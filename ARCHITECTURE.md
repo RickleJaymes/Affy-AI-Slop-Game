@@ -1,0 +1,101 @@
+# DUSKHOLD — Architecture Plan
+
+Original third-person zombie survival game. Godot 4.8, GDScript, Forward+.
+
+## Guiding rules
+- **Data-driven**: weapons, zombies, items, recipes, structures and waves are `Resource` scripts
+  with `.tres` instances under `resources/`. Tweak numbers there, not in code.
+- **Small focused scripts**: one responsibility per script, composed as child nodes
+  (components) instead of god-scripts.
+- **Decoupling through signals**: cross-system events go through the `Events` autoload bus;
+  parent ↔ child talk uses direct calls (down) and signals (up).
+- **Every milestone ends playable**, verified by `tools/check.sh` (parse check + timed headless run).
+
+## Folder structure
+```
+duskhold/
+├─ project.godot
+├─ autoload/                 # global singletons (kept tiny)
+│  ├─ events.gd              # Events: global signal bus
+│  ├─ settings.gd            # Settings: user prefs, persisted to user://settings.cfg
+│  ├─ controls.gd            # Controls: default input map + rebinding persistence
+│  ├─ game_state.gd          # GameState: day, wave, kills, run stats          (M3+)
+│  ├─ audio_manager.gd       # AudioManager: pooled 2D/3D one-shots, music      (M6)
+│  └─ save_system.gd         # SaveSystem: save/load to user://                 (M7)
+├─ scenes/
+│  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (M7)
+│  ├─ player/                # player.tscn, player.gd, camera_rig.gd, survivor_model.gd, player_stats.gd
+│  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
+│  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
+│  ├─ world/                 # test_map.tscn, town map (M6), props, day_night.gd
+│  ├─ items/                 # pickup.tscn, loot_container.tscn                        (M4)
+│  ├─ building/              # structure.gd, build_placer.gd, structure scenes         (M5)
+│  └─ ui/                    # hud, pause_menu, settings_panel, inventory, crafting, menus
+├─ scripts/
+│  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
+│  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/
+├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
+├─ tools/                    # check.sh, map builder & editor-side helper scripts
+└─ build/windows/            # export output (M8, git-ignored)
+```
+
+## Gameplay scene tree (game.tscn)
+```
+Game (Node3D, game.gd)                 – wires systems together for one play session
+├─ World (instanced map scene)
+│  ├─ WorldEnvironment / DirectionalLight3D (Sun)
+│  ├─ NavigationRegion3D               – (M3) baked navmesh; static geometry lives under it
+│  │  └─ Geometry …                    – StaticBody3D buildings, walls, props
+│  ├─ LootSpawns / ZombieSpawns        – Marker3D groups                     (M3/M4)
+│  └─ DayNight (day_night.gd)          – (M6)
+├─ Player (CharacterBody3D, player.gd)
+│  ├─ CollisionShape3D (capsule, resized when crouching)
+│  ├─ CeilingCheck (ShapeCast3D)       – blocks standing up under obstacles
+│  ├─ Model (survivor_model.gd)        – procedural humanoid with procedural animation
+│  ├─ Stats (player_stats.gd)          – stamina (+ health/hunger/thirst in M4)
+│  ├─ CameraRig (camera_rig.gd, top_level, yaw)
+│  │  └─ Pitch → SpringArm3D (shoulder offset) → Camera3D
+│  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
+│  ├─ Inventory                        – (M4) grid inventory + hotbar data
+│  └─ BuildPlacer                      – (M5) ghost preview placement
+├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner
+├─ Structures (Node3D)                 – (M5) player-built structures
+├─ HUD (CanvasLayer)                   – crosshair, stamina, health, ammo, compass …
+└─ PauseMenu (CanvasLayer, PROCESS_MODE_ALWAYS) → SettingsPanel
+```
+
+## Autoloads
+| Name | Responsibility |
+|---|---|
+| `Events` | Signal bus: `noise_emitted(pos, radius, source)`, `player_damaged`, `zombie_killed(data, headshot)`, `hit_confirmed(pos, dmg, headshot, killed)`, `wave_started(n)`, `day_changed(n)`, `structure_destroyed`, … |
+| `Settings` | Sensitivity, FOV, invert-Y, damage numbers, volumes, graphics preset; emits `changed`; saves `user://settings.cfg` |
+| `Controls` | Single source of default key bindings, applies saved overrides, rebinding API (M7) |
+| `GameState` | Run stats (kills, days, wave), pause state helper |
+| `AudioManager` | Pooled `AudioStreamPlayer3D`s, music layers that ramp with horde intensity |
+| `SaveSystem` | Serializes player, inventory, structures, world time to `user://save_0.json` |
+
+## Resources (data)
+| Class | Key fields |
+|---|---|
+| `WeaponData` | id, display_name, kind (HITSCAN/MELEE), damage, headshot_mult, fire_rate, automatic, mag_size, reload_time, spread_hip/ads, recoil (pitch/yaw/recovery), range, ammo_item, noise_radius, stamina_cost (melee) |
+| `ZombieData` | id, max_health, walk/run speed, damage, attack_range/rate, stagger_threshold, scale, color, score, structure_damage |
+| `ItemData` | id, name, icon, category, weight, max_stack, grid size, use effects (heal/food/water/stamina), equips_weapon |
+| `RecipeData` | inputs: Array[ItemAmount], output item or StructureData, amount, craft_time |
+| `StructureData` | name, scene, max_health, cost, repair cost, snap size, placement rules |
+| `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |
+
+## Physics layers
+1 World · 2 Player · 3 Zombie · 4 Structure · 5 Hitbox (zombie damage areas) · 6 Interactable · 7 Ragdoll · 8 Ghost (build preview)
+
+## Performance strategy (M3+)
+- Zombie pool: pre-instance N zombies, recycle on death instead of free/instance.
+- AI tick budget: near zombies think every physics frame, mid every 3rd, far every 8th; far zombies skip
+  nav path refresh and use straight-line steering. Visibility/LOD: lower-poly mesh + no shadows when far.
+- Navmesh baked once (static geometry); structures carve via `NavigationObstacle3D` avoidance.
+- Physics interpolation on: simulation at 60 Hz, smooth rendering at any refresh rate.
+
+## Testing
+`tools/check.sh`: imports the project, parse-checks every script, then runs the game headless for a few
+hundred frames (plus `tools/smoke_test.gd` that drives the player with simulated input) and fails on any
+`SCRIPT ERROR`/`ERROR`. Visual checks via Xvfb + software Vulkan screenshots.

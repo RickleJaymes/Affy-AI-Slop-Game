@@ -1,0 +1,56 @@
+## Player survival stats. Milestone 1: stamina. Health/hunger/thirst join in M4.
+class_name PlayerStats
+extends Node
+
+signal stamina_changed(current: float, maximum: float)
+
+@export var max_stamina := 100.0
+@export var stamina_regen := 18.0        ## per second
+@export var regen_delay := 0.8           ## seconds after spending before regen starts
+@export var exhausted_recover := 30.0    ## after hitting 0, sprint unlocks again at this value
+
+var stamina := 0.0
+## True after stamina hit zero, until it recovers to `exhausted_recover`.
+var exhausted := false
+var _regen_timer := 0.0
+
+
+func _ready() -> void:
+	stamina = max_stamina
+
+
+func _physics_process(delta: float) -> void:
+	if _regen_timer > 0.0:
+		_regen_timer -= delta
+	elif stamina < max_stamina:
+		_set_stamina(stamina + stamina_regen * delta)
+	if exhausted and stamina >= exhausted_recover:
+		exhausted = false
+
+
+## Continuous drain (sprinting). Returns false once empty.
+func drain(amount: float) -> bool:
+	_regen_timer = regen_delay
+	_set_stamina(stamina - amount)
+	if stamina <= 0.0:
+		exhausted = true
+		return false
+	return true
+
+
+## One-off cost (jump, melee swing). Only spends if affordable.
+func try_spend(amount: float) -> bool:
+	if exhausted or stamina < amount:
+		return false
+	_regen_timer = regen_delay
+	_set_stamina(stamina - amount)
+	return true
+
+
+func _set_stamina(value: float) -> void:
+	var clamped := clampf(value, 0.0, max_stamina)
+	if is_equal_approx(clamped, stamina):
+		return
+	stamina = clamped
+	stamina_changed.emit(stamina, max_stamina)
+	Events.player_stamina_changed.emit(stamina, max_stamina)

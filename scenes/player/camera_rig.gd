@@ -1,0 +1,172 @@
+## Over-the-shoulder orbit camera.
+## Tree: CameraRig (yaw) → Pitch → ShoulderArm (SpringArm sideways) → BackArm (SpringArm back)
+##       → CameraMount (positioned by the arm) → Camera3D (bob/roll applied locally).
+## Two spring arms keep the camera out of walls both sideways (shoulder) and behind the player.
+class_name CameraRig
+extends Node3D
+
+@export_group("Follow")
+@export var height_standing := 1.55
+@export var height_crouched := 1.05
+@export var follow_sharpness := 20.0      ## horizontal follow (lower = more lag)
+@export var follow_sharpness_y := 12.0    ## vertical follow, softer for jumps/landing
+@export var pitch_min_deg := -70.0
+@export var pitch_max_deg := 60.0
+
+@export_group("Arm")
+@export var arm_length := 3.0
+@export var arm_length_aim := 2.0
+@export var shoulder_offset := 0.7
+@export var shoulder_offset_aim := 0.72
+@export var arm_sharpness := 10.0
+
+@export_group("FOV")
+@export var aim_fov_mult := 0.7
+@export var sprint_fov_add := 6.0
+@export var fov_sharpness := 9.0
+
+@export_group("Feel")
+@export var bob_frequency := 1.75   ## radians of bob phase per meter travelled
+@export var bob_amount := 0.03
+@export var roll_from_strafe := 0.012
+@export var roll_from_look := 0.0006
+@export var max_roll_deg := 2.5
+@export var land_kick := 0.03       ## camera dip per m/s of landing speed
+
+@onready var pitch_node: Node3D = $Pitch
+@onready var shoulder_arm: SpringArm3D = $Pitch/ShoulderArm
+@onready var back_arm: SpringArm3D = $Pitch/ShoulderArm/BackArm
+@onready var camera: Camera3D = $Pitch/ShoulderArm/BackArm/CameraMount/Camera3D
+
+var yaw := 0.0
+var pitch := 0.0
+var shoulder_side := 1.0   ## +1 right shoulder, -1 left
+
+var _player: Player
+var _shoulder := 0.6       ## signed, smoothed shoulder offset
+var _bob_phase := 0.0
+var _bob_weight := 0.0
+var _land_offset := 0.0
+var _land_velocity := 0.0
+var _look_delta := Vector2.ZERO
+var _roll := 0.0
+var _recoil := Vector2.ZERO  ## (pitch, yaw) kick that recovers over time (used by weapons, M2)
+
+
+func _ready() -> void:
+	_player = get_parent() as Player
+	top_level = true
+	# Moved every rendered frame from the player's interpolated transform, so no interpolation here.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for arm in [shoulder_arm, back_arm]:
+		arm.add_excluded_object(_player.get_rid())
+	yaw = _player.global_rotation.y
+	global_position = _player.global_position + Vector3.UP * height_standing
+	_shoulder = shoulder_offset
+	camera.fov = Settings.get_value("fov")
+	Events.player_landed.connect(_on_player_landed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _player.has_control():
+		return
+	if event is InputEventMouseMotion:
+		var sens: float = Settings.get_value("mouse_sensitivity") * 0.01
+		if _player.is_aiming:
+			sens *= Settings.get_value("ads_sensitivity")
+		var invert := -1.0 if Settings.get_value("invert_y") else 1.0
+		yaw = wrapf(yaw - event.relative.x * sens, -PI, PI)
+		pitch = clampf(pitch - event.relative.y * sens * invert, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+		_look_delta += event.relative
+	elif event.is_action_pressed("shoulder_swap"):
+		shoulder_side = -shoulder_side
+
+
+func _process(delta: float) -> void:
+	_follow(delta)
+	_update_arms(delta)
+	_update_fov(delta)
+	_update_feel(delta)
+	rotation = Vector3(0.0, yaw + _recoil.y, 0.0)
+	pitch_node.rotation.x = pitch + _recoil.x
+
+
+## Adds a recoil kick in radians. Recovers automatically.
+func add_recoil(pitch_kick: float, yaw_kick: float) -> void:
+	_recoil += Vector2(pitch_kick, yaw_kick)
+
+
+## Ray from the screen center. Used for aiming weapons (M2).
+func get_aim_ray() -> Dictionary:
+	var origin := camera.global_position
+	var dir := -camera.global_basis.z
+	return {"origin": origin, "direction": dir}
+
+
+func _follow(delta: float) -> void:
+	var height := lerpf(height_standing, height_crouched, _player.crouch_amount)
+	var target := _player.get_global_transform_interpolated().origin + Vector3.UP * height
+	var pos := global_position
+	var t_xz := 1.0 - exp(-follow_sharpness * delta)
+	var t_y := 1.0 - exp(-follow_sharpness_y * delta)
+	pos.x = lerpf(pos.x, target.x, t_xz)
+	pos.z = lerpf(pos.z, target.z, t_xz)
+	pos.y = lerpf(pos.y, target.y, t_y)
+	global_position = pos
+
+
+func _update_arms(delta: float) -> void:
+	var t := 1.0 - exp(-arm_sharpness * delta)
+	var aiming := _player.is_aiming
+	var target_shoulder := (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side
+	_shoulder = lerpf(_shoulder, target_shoulder, t)
+	# Shoulder arm points sideways (+X or -X); its length is the shoulder distance.
+	var side := 1.0 if _shoulder >= 0.0 else -1.0
+	shoulder_arm.rotation.y = side * PI * 0.5
+	shoulder_arm.spring_length = absf(_shoulder)
+	back_arm.rotation.y = -side * PI * 0.5
+	back_arm.spring_length = lerpf(back_arm.spring_length, arm_length_aim if aiming else arm_length, t)
+
+
+func _update_fov(delta: float) -> void:
+	var target: float = Settings.get_value("fov")
+	if _player.is_aiming:
+		target *= aim_fov_mult
+	elif _player.is_sprinting:
+		target += sprint_fov_add
+	camera.fov = lerpf(camera.fov, target, 1.0 - exp(-fov_sharpness * delta))
+
+
+## Subtle head bob, strafe/look roll, landing dip and recoil recovery.
+func _update_feel(delta: float) -> void:
+	var speed := _player.get_horizontal_speed()
+	var bob_enabled: bool = Settings.get_value("head_bob")
+	var target_weight := 0.0
+	if bob_enabled and _player.is_on_floor():
+		target_weight = clampf(speed / _player.sprint_speed, 0.0, 1.0) * (0.35 if _player.is_aiming else 1.0)
+	_bob_weight = lerpf(_bob_weight, target_weight, 1.0 - exp(-8.0 * delta))
+	_bob_phase = fmod(_bob_phase + speed * bob_frequency * delta, TAU * 2.0)
+	var bob := Vector3(cos(_bob_phase) * 0.6, sin(_bob_phase * 2.0), 0.0) * bob_amount * _bob_weight
+
+	# Damped spring for the landing dip.
+	var accel := -140.0 * _land_offset - 16.0 * _land_velocity
+	_land_velocity += accel * delta
+	_land_offset += _land_velocity * delta
+
+	camera.position = bob + Vector3(0.0, _land_offset, 0.0)
+
+	# Roll from strafing and from horizontal mouse movement.
+	var local_vel := _player.velocity.rotated(Vector3.UP, -yaw)
+	var target_roll := -local_vel.x * roll_from_strafe - _look_delta.x * roll_from_look
+	if not bob_enabled:
+		target_roll = 0.0
+	var max_roll := deg_to_rad(max_roll_deg)
+	_roll = lerpf(_roll, clampf(target_roll, -max_roll, max_roll), 1.0 - exp(-6.0 * delta))
+	camera.rotation.z = _roll
+	_look_delta = Vector2.ZERO
+
+	_recoil = _recoil.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
+
+
+func _on_player_landed(fall_speed: float) -> void:
+	_land_velocity -= minf(fall_speed * land_kick, 0.35) * 8.0

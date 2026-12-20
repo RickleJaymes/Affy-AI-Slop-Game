@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scenes/player/survivor_model.gd" id="2_model"]
+[ext_resource type="Script" path="res://scenes/player/player_stats.gd" id="3_stats"]
+[ext_resource type="Script" path="res://scenes/player/camera_rig.gd" id="4_rig"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="ceiling_sphere"]
+radius = 0.28
+
+[sub_resource type="SphereShape3D" id="arm_sphere"]
+radius = 0.18
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 13
+floor_max_angle = 0.872665
+floor_snap_length = 0.35
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("capsule")
+
+[node name="CeilingCheck" type="ShapeCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("ceiling_sphere")
+target_position = Vector3(0, 0.65, 0)
+collision_mask = 9
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2_model")
+
+[node name="Stats" type="Node" parent="."]
+script = ExtResource("3_stats")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("4_rig")
+
+[node name="Pitch" type="Node3D" parent="CameraRig"]
+
+[node name="ShoulderArm" type="SpringArm3D" parent="CameraRig/Pitch"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 0)
+collision_mask = 9
+shape = SubResource("arm_sphere")
+spring_length = 0.6
+margin = 0.05
+
+[node name="BackArm" type="SpringArm3D" parent="CameraRig/Pitch/ShoulderArm"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0, 0, 0)
+collision_mask = 9
+shape = SubResource("arm_sphere")
+spring_length = 3.0
+margin = 0.05
+
+[node name="CameraMount" type="Node3D" parent="CameraRig/Pitch/ShoulderArm/BackArm"]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch/ShoulderArm/BackArm/CameraMount"]
+current = true
+fov = 75.0
+near = 0.05
+far = 400.0

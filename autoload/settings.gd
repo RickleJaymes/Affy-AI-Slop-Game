@@ -1,0 +1,58 @@
+## User preferences. Persisted to user://settings.cfg; emits `changed` whenever a value is set.
+extends Node
+
+signal changed(key: String, value: Variant)
+
+const PATH := "user://settings.cfg"
+const SECTION := "game"
+
+## Default values. Adding a key here is all that is needed to persist a new setting.
+const DEFAULTS := {
+	"mouse_sensitivity": 0.25,   # radians per 100 pixels of mouse movement
+	"ads_sensitivity": 0.6,      # multiplier while aiming down sights
+	"invert_y": false,
+	"fov": 75.0,
+	"head_bob": true,
+	"damage_numbers": true,
+}
+
+var _values := {}
+
+
+func _ready() -> void:
+	_values = DEFAULTS.duplicate()
+	load_settings()
+
+
+func get_value(key: String) -> Variant:
+	return _values.get(key, DEFAULTS.get(key))
+
+
+func set_value(key: String, value: Variant, save := true) -> void:
+	if _values.get(key) == value:
+		return
+	_values[key] = value
+	changed.emit(key, value)
+	if save:
+		save_settings()
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(PATH) != OK:
+		return
+	for key in DEFAULTS:
+		_values[key] = cfg.get_value(SECTION, key, DEFAULTS[key])
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	for key in _values:
+		cfg.set_value(SECTION, key, _values[key])
+	cfg.save(PATH)
+
+
+func reset_to_defaults() -> void:
+	for key in DEFAULTS:
+		set_value(key, DEFAULTS[key], false)
+	save_settings()
