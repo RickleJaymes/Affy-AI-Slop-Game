@@ -1,0 +1,49 @@
+## Generic health pool. Attach to anything that can be damaged (zombies, dummies, structures, player).
+class_name HealthComponent
+extends Node
+
+signal damaged(info: DamageInfo)
+signal healed(amount: float)
+signal died(info: DamageInfo)
+signal health_changed(current: float, maximum: float)
+
+@export var max_health := 100.0
+@export var invulnerable := false
+
+var health := 0.0
+
+
+func _ready() -> void:
+	health = max_health
+
+
+func is_dead() -> bool:
+	return health <= 0.0
+
+
+## Applies damage. Returns the damage actually dealt.
+func take_damage(info: DamageInfo) -> float:
+	if invulnerable or is_dead():
+		return 0.0
+	var dealt := minf(info.amount, health)
+	health -= dealt
+	damaged.emit(info)
+	health_changed.emit(health, max_health)
+	if health <= 0.0:
+		died.emit(info)
+	return dealt
+
+
+func heal(amount: float) -> void:
+	if is_dead():
+		return
+	var before := health
+	health = minf(health + amount, max_health)
+	if health > before:
+		healed.emit(health - before)
+		health_changed.emit(health, max_health)
+
+
+func reset() -> void:
+	health = max_health
+	health_changed.emit(health, max_health)

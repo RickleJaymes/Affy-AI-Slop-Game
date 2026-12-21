@@ -50,7 +50,11 @@ var _land_offset := 0.0
 var _land_velocity := 0.0
 var _look_delta := Vector2.ZERO
 var _roll := 0.0
-var _recoil := Vector2.ZERO  ## (pitch, yaw) kick that recovers over time (used by weapons, M2)
+var _recoil_vel := Vector2.ZERO     ## (pitch, yaw) rad/s still being applied from recent shots
+var _recoil_to_recover := 0.0       ## pitch that will drift back down after firing stops
+var _since_shot := 10.0
+var _punch := 0.0                   ## camera pushed back on each shot (spring)
+var _punch_vel := 0.0
 
 
 func _ready() -> void:
@@ -76,7 +80,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			sens *= Settings.get_value("ads_sensitivity")
 		var invert := -1.0 if Settings.get_value("invert_y") else 1.0
 		yaw = wrapf(yaw - event.relative.x * sens, -PI, PI)
-		pitch = clampf(pitch - event.relative.y * sens * invert, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+		var pitch_delta: float = -event.relative.y * sens * invert
+		pitch = clampf(pitch + pitch_delta, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+		# Pulling down against recoil counts as recovery, so the view never over-corrects.
+		if pitch_delta < 0.0:
+			_recoil_to_recover = maxf(_recoil_to_recover + pitch_delta, 0.0)
 		_look_delta += event.relative
 	elif event.is_action_pressed("shoulder_swap"):
 		shoulder_side = -shoulder_side
@@ -86,14 +94,34 @@ func _process(delta: float) -> void:
 	_follow(delta)
 	_update_arms(delta)
 	_update_fov(delta)
+	_update_recoil(delta)
 	_update_feel(delta)
-	rotation = Vector3(0.0, yaw + _recoil.y, 0.0)
-	pitch_node.rotation.x = pitch + _recoil.x
+	rotation = Vector3(0.0, yaw, 0.0)
+	pitch_node.rotation.x = pitch
 
 
-## Adds a recoil kick in radians. Recovers automatically.
-func add_recoil(pitch_kick: float, yaw_kick: float) -> void:
-	_recoil += Vector2(pitch_kick, yaw_kick)
+## Kicks the view by the given radians over a few frames. `recovery` (0..1) is the share of
+## the vertical kick that drifts back once firing stops.
+func add_recoil(pitch_kick: float, yaw_kick: float, recovery := 0.6) -> void:
+	_recoil_vel += Vector2(pitch_kick, yaw_kick) * 20.0
+	_recoil_to_recover += maxf(pitch_kick, 0.0) * recovery
+	_since_shot = 0.0
+	_punch_vel += 0.9 * clampf(absf(pitch_kick) * 60.0, 0.3, 1.5)
+
+
+func _update_recoil(delta: float) -> void:
+	var step := _recoil_vel * delta
+	pitch = clampf(pitch + step.x, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
+	yaw = wrapf(yaw + step.y, -PI, PI)
+	_recoil_vel *= exp(-20.0 * delta)
+	_since_shot += delta
+	if _since_shot > 0.12 and _recoil_to_recover > 0.0:
+		var back := _recoil_to_recover * (1.0 - exp(-7.0 * delta))
+		pitch -= back
+		_recoil_to_recover -= back
+	var punch := Spring.step(_punch, _punch_vel, 260.0, 22.0, delta)
+	_punch = punch.x
+	_punch_vel = punch.y
 
 
 ## Ray from the screen center. Used for aiming weapons (M2).
@@ -149,11 +177,11 @@ func _update_feel(delta: float) -> void:
 	var bob := Vector3(cos(_bob_phase) * 0.6, sin(_bob_phase * 2.0), 0.0) * bob_amount * _bob_weight
 
 	# Damped spring for the landing dip.
-	var accel := -140.0 * _land_offset - 16.0 * _land_velocity
-	_land_velocity += accel * delta
-	_land_offset += _land_velocity * delta
+	var land := Spring.step(_land_offset, _land_velocity, 140.0, 16.0, delta)
+	_land_offset = land.x
+	_land_velocity = land.y
 
-	camera.position = bob + Vector3(0.0, _land_offset, 0.0)
+	camera.position = bob + Vector3(0.0, _land_offset, _punch * 0.06)
 
 	# Roll from strafing and from horizontal mouse movement.
 	var local_vel := _player.velocity.rotated(Vector3.UP, -yaw)
@@ -165,7 +193,6 @@ func _update_feel(delta: float) -> void:
 	camera.rotation.z = _roll
 	_look_delta = Vector2.ZERO
 
-	_recoil = _recoil.lerp(Vector2.ZERO, 1.0 - exp(-10.0 * delta))
 
 
 func _on_player_landed(fall_speed: float) -> void:

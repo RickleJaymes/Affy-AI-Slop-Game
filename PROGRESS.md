@@ -7,8 +7,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Milestone | State |
 |---|---|
 | 1 – Core feel | ✅ done |
-| 2 – Combat | ⏭ next |
-| 3 – Zombies | planned |
+| 2 – Combat | ✅ done |
+| 3 – Zombies | ⏭ next |
 | 4 – Survival loop | planned |
 | 5 – Base building & crafting | planned |
 | 6 – World & atmosphere | planned |
@@ -41,6 +41,32 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - Tooling: `tools/check.sh` (import → load every script with autoloads → automated smoke test that
   drives the player with simulated input). `godot --path . -- --screenshots=<dir>` captures a visual tour.
 
+## Milestone 2 – Combat (done)
+- **Data-driven weapons**: `WeaponData` resources in `resources/weapons/` — `rifle.tres` (full-auto),
+  `pistol.tres` (semi-auto), `machete.tres` and `bat.tres` (melee). Damage, headshot multiplier, fire rate,
+  magazine, reload time, spread (hip/aim/move/air/bloom), recoil, melee reach/arc/timing/stamina cost,
+  noise radius and sounds are all tweakable in the inspector.
+- **Hitscan**: rays start at the camera (so the crosshair is exact) and are re-checked from the
+  character's shoulder, so cover between you and the target still blocks shots. Spread is a real
+  cone; the crosshair gap is computed from that cone, so what you see is what you get.
+- **Recoil**: kick spread over a few frames, partial recovery after firing, recovery cancelled by
+  pulling down yourself; camera punch and a gun-recoil spring on the character.
+- **Melee**: wind-up / strike / recover swing, sweep hits up to 3 targets in an arc, aimed hits on a
+  head count as headshots, costs stamina (no swing when exhausted).
+- **Feedback**: muzzle flash (light + additive quads), tracers, per-surface impact particles
+  (concrete, wood, metal sparks, flesh), pooled bullet-hole decals on static surfaces, hit markers
+  (white / yellow headshot / red kill) with sounds, floating damage numbers (toggle in Settings),
+  reload ring around the crosshair, ammo panel.
+- **Damage model**: `HealthComponent` + `Hitbox` areas (physics layer 5) with per-region multipliers and
+  `is_head`; zombies in M3 reuse the same components. `DamageInfo` carries amount/type/direction/impulse.
+- **Target dummies** on the test map (flinch, topple on death, stand back up after 3 s).
+- **Sounds**: generated placeholder WAVs (`tools/generate_sounds.gd`) played through a pooled
+  `AudioManager`. Gunshots emit `Events.noise_emitted` for zombie hearing in M3.
+- Fixed: camera springs could explode to infinity on long frames; all springs now use the
+  substepped `Spring.step` helper.
+- Smoke test now also covers auto fire, damage, reload, weapon switching, pistol headshot multiplier,
+  melee hit + stamina cost and killing a target.
+
 ## Controls
 | Action | Key |
 |---|---|
@@ -51,8 +77,11 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Aim | Right mouse |
 | Swap shoulder | Q |
 | Pause / back | Esc |
+| Fire / melee swing | Left mouse |
+| Reload | R |
+| Weapons | 1 rifle · 2 pistol · 3 machete · mouse wheel cycles |
 | Toggle help | F1 |
-| (M2+) Fire / Reload / Interact / Weapons / Inventory | LMB / R / E / 1-3, mouse wheel buttons / Tab |
+| (M4+) Interact / Inventory | E / Tab |
 
 ## Decisions made (ambiguities resolved)
 - **Game name: DUSKHOLD.** Original name; days are for scavenging, at dusk you hold your base.
@@ -72,11 +101,12 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   solver may come later if the town map needs stairs.
 
 ## Known issues / notes
-- The procedural character is a placeholder: arms are a generic "aim" pose until weapons exist (M2).
-- No audio yet (M6).
+- The procedural character's arm poses only approximate the weapon grip (placeholder art).
+- Only combat sounds exist so far (generated placeholders); ambience/music in M6.
+- No ragdolls yet — dummies topple with a tween; zombie deaths in M3.
 - Headless runs log an ALSA warning on machines without a sound card; harmless.
 
-## Next (Milestone 2 – Combat)
-WeaponData resources (rifle, pistol, bat/machete), hitscan firing from the camera ray with spread &
-recoil, muzzle flash, impact particles + decals, ammo/reload, weapon switching, melee with stamina cost,
-hit markers, damage-number toggle, headshot multiplier, damage targets in the test map.
+## Next (Milestone 3 – Zombies)
+Baked navmesh on the test map, zombie scene reusing HealthComponent/Hitbox, ZombieData resources
+(walker, runner, tank), state machine (wander, hear noise, chase, attack, stagger, die), pooled
+wave spawner with rising difficulty, tiered AI tick rates for 50+ zombies at 60 fps.

@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.62, 0.45, 0.26, 1)
+roughness = 0.7
+
+[sub_resource type="CylinderMesh" id="bat"]
+material = SubResource("wood")
+top_radius = 0.016
+bottom_radius = 0.036
+height = 0.82
+radial_segments = 10
+
+[node name="Bat" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.33)
+mesh = SubResource("bat")

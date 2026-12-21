@@ -375,6 +375,7 @@ func _car(id: String, pos: Vector3, yaw: float, paint: Material) -> void:
 	body.position = pos
 	body.rotation.y = yaw
 	_add(geo, body)
+	body.set_meta(&"surface", &"metal")
 	_mesh_part(body, _box_mesh(Vector3(1.9, 0.75, 4.3)), paint, Vector3(0, 0.7, 0))
 	_mesh_part(body, _box_mesh(Vector3(1.7, 0.6, 2.2)), paint, Vector3(0, 1.35, 0.25))
 	_mesh_part(body, _box_mesh(Vector3(1.72, 0.45, 2.0)), mats.glass, Vector3(0, 1.37, 0.25))
@@ -392,6 +393,7 @@ func _tree(pos: Vector3) -> void:
 	body.position = pos
 	body.rotation.y = rng.randf() * TAU
 	_add(geo, body)
+	body.set_meta(&"surface", &"wood")
 	var s := rng.randf_range(0.8, 1.4)
 	_mesh_part(body, _cyl_mesh(0.22 * s, 3.0 * s), mats.bark, Vector3(0, 1.5 * s, 0))
 	for k in 3:
@@ -418,6 +420,7 @@ func _ramp(id: String, foot: Vector3, run: float, rise: float, width: float, yaw
 	pivot.name = _uname(id)
 	pivot.position = foot
 	pivot.rotation.y = yaw
+	pivot.set_meta(&"surface", _surface_for(mat))
 	_add(geo, pivot)
 	var thick := 0.3
 	var center := Vector3(0, rise * 0.5 - thick * 0.5 * cos(angle), -run * 0.5 - thick * 0.5 * sin(angle))
@@ -441,7 +444,17 @@ func _box(id: String, size: Vector3, pos: Vector3, mat: Material, yaw := 0.0, co
 	_mesh_part(node, _box_mesh(size), mat, Vector3.ZERO)
 	if collide:
 		_collider(node, size, Vector3.ZERO)
+		node.set_meta(&"surface", _surface_for(mat))
 	return node
+
+
+## Impact-effect surface tag read by weapons (Fx.SURFACES keys).
+func _surface_for(mat: Material) -> StringName:
+	if mat in [mats.wood, mats.bark, mats.foliage]:
+		return &"wood"
+	if mat in [mats.metal, mats.rust, mats.car_red, mats.car_blue]:
+		return &"metal"
+	return &"concrete"
 
 
 func _cylinder(id: String, radius: float, height: float, pos: Vector3, mat: Material) -> void:
@@ -449,6 +462,7 @@ func _cylinder(id: String, radius: float, height: float, pos: Vector3, mat: Mate
 	body.name = _uname(id)
 	body.position = pos
 	_add(geo, body)
+	body.set_meta(&"surface", _surface_for(mat))
 	_mesh_part(body, _cyl_mesh(radius, height), mat, Vector3.ZERO)
 	var cs := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()

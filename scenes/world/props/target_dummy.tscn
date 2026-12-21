@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/props/target_dummy.gd" id="1_dummy"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://scripts/components/health_component.gd" id="3_health"]
+
+[sub_resource type="StandardMaterial3D" id="burlap"]
+albedo_color = Color(0.68, 0.58, 0.38, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="post_mat"]
+albedo_color = Color(0.3, 0.22, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="head_mat"]
+albedo_color = Color(0.75, 0.62, 0.42, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="base_mesh"]
+material = SubResource("post_mat")
+top_radius = 0.32
+bottom_radius = 0.36
+height = 0.08
+
+[sub_resource type="CylinderMesh" id="post_mesh"]
+material = SubResource("post_mat")
+top_radius = 0.045
+bottom_radius = 0.05
+height = 0.7
+
+[sub_resource type="CapsuleMesh" id="torso_mesh"]
+material = SubResource("burlap")
+radius = 0.24
+height = 0.9
+
+[sub_resource type="SphereMesh" id="head_mesh"]
+material = SubResource("head_mat")
+radius = 0.15
+height = 0.3
+
+[sub_resource type="CapsuleShape3D" id="blocker_shape"]
+radius = 0.3
+height = 1.9
+
+[sub_resource type="CapsuleShape3D" id="body_shape"]
+radius = 0.26
+height = 0.95
+
+[sub_resource type="SphereShape3D" id="head_shape"]
+radius = 0.16
+
+[node name="TargetDummy" type="Node3D"]
+script = ExtResource("1_dummy")
+
+[node name="Blocker" type="StaticBody3D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Blocker"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("blocker_shape")
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="Base" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("base_mesh")
+
+[node name="Post" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("post_mesh")
+
+[node name="Torso" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17, 0)
+mesh = SubResource("torso_mesh")
+
+[node name="Head" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
+mesh = SubResource("head_mesh")
+
+[node name="BodyHitbox" type="Area3D" parent="Pivot" node_paths=PackedStringArray("health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17, 0)
+script = ExtResource("2_hitbox")
+health = NodePath("../../Health")
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="Pivot/BodyHitbox"]
+shape = SubResource("body_shape")
+
+[node name="HeadHitbox" type="Area3D" parent="Pivot" node_paths=PackedStringArray("health")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.78, 0)
+script = ExtResource("2_hitbox")
+health = NodePath("../../Health")
+is_head = true
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="Pivot/HeadHitbox"]
+shape = SubResource("head_shape")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 200.0

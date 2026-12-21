@@ -11,3 +11,10 @@ signal noise_emitted(position: Vector3, radius: float, source: Node)
 
 # --- UI ---
 signal pause_toggled(paused: bool)
+
+# --- Combat ---
+signal weapon_equipped(weapon: WeaponData)
+signal ammo_changed(in_mag: int, reserve: int)
+## A player attack damaged something. Drives hit markers and damage numbers.
+signal hit_confirmed(position: Vector3, damage: float, headshot: bool, killed: bool)
+signal reload_started(duration: float)

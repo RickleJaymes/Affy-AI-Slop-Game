@@ -1,0 +1,308 @@
+## Owns the player's loadout: equipping, firing, reloading, melee swings and ammo bookkeeping.
+## Hit detection lives in WeaponTrace, visuals in Fx / MuzzleFlash, numbers in WeaponData.
+class_name WeaponHolder
+extends Node
+
+enum State { READY, EQUIPPING, RELOADING, SWINGING }
+
+@export var loadout: Array[WeaponData] = []
+## Seconds the body keeps facing the aim direction after an attack.
+@export var combat_pose_time := 0.9
+@export var max_cleave := 3   ## melee: max targets hit per swing
+
+const SWITCH_SOUND := preload("res://assets/audio/generated/weapon_switch.wav")
+const MAG_OUT_SOUND := preload("res://assets/audio/generated/mag_out.wav")
+const MELEE_HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
+
+var current: WeaponData
+var state := State.READY
+var combat_timer := 0.0
+var ammo := AmmoPouch.new()
+
+var _player: Player
+var _index := -1
+var _mag := {}            # weapon id -> rounds loaded
+var _state_time := 0.0
+var _cooldown := 0.0
+var _bloom := 0.0
+var _model: Node3D
+var _muzzle: Node3D
+var _flash: MuzzleFlash
+var _melee_hit_done := false
+
+
+func _ready() -> void:
+	_player = get_parent() as Player
+	for w in loadout:
+		_mag[w.id] = w.mag_size
+		if not w.is_melee():
+			ammo.add(w.ammo_type, w.starting_reserve)
+	equip.call_deferred(0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _player.has_control():
+		return
+	for i in 3:
+		if event.is_action_pressed("weapon_%d" % (i + 1)):
+			equip(i)
+	if event.is_action_pressed("weapon_next"):
+		equip(wrapi(_index + 1, 0, loadout.size()))
+	elif event.is_action_pressed("weapon_prev"):
+		equip(wrapi(_index - 1, 0, loadout.size()))
+	elif event.is_action_pressed("reload"):
+		start_reload()
+
+
+func _physics_process(delta: float) -> void:
+	if current == null:
+		return
+	_cooldown -= delta
+	combat_timer -= delta
+	_state_time += delta
+	_bloom = move_toward(_bloom, 0.0, current.spread_recovery * delta)
+	match state:
+		State.EQUIPPING:
+			if _state_time >= current.equip_time:
+				state = State.READY
+		State.RELOADING:
+			if _state_time >= current.reload_time:
+				_finish_reload()
+		State.SWINGING:
+			_update_swing()
+	_handle_trigger()
+
+
+# ---------------------------------------------------------------- public API
+
+func equip(index: int) -> void:
+	if index < 0 or index >= loadout.size() or (index == _index and current != null):
+		return
+	if state == State.SWINGING:
+		return
+	_index = index
+	current = loadout[index]
+	state = State.EQUIPPING
+	_state_time = 0.0
+	_bloom = 0.0
+	_swap_model()
+	AudioManager.play_2d(SWITCH_SOUND, -8.0)
+	Events.weapon_equipped.emit(current)
+	_emit_ammo()
+
+
+func start_reload() -> void:
+	if current == null or current.is_melee() or state != State.READY:
+		return
+	if get_mag() >= current.mag_size or ammo.count(current.ammo_type) <= 0:
+		return
+	state = State.RELOADING
+	_state_time = 0.0
+	AudioManager.play_2d(MAG_OUT_SOUND, -4.0)
+	Events.reload_started.emit(current.reload_time)
+
+
+func get_mag() -> int:
+	return _mag.get(current.id, 0) if current else 0
+
+
+func get_reserve() -> int:
+	return ammo.count(current.ammo_type) if current and not current.is_melee() else 0
+
+
+## True while attacking, so the player can't sprint at the same time.
+func blocks_sprint() -> bool:
+	return state == State.SWINGING or (_player.has_control() and Input.is_action_pressed("fire"))
+
+
+## Current cone half-angle in degrees (used for shots and the crosshair).
+func get_spread_degrees() -> float:
+	if current == null or current.is_melee():
+		return 0.0
+	var s := current.spread_aim if _player.is_aiming else current.spread_hip
+	s += clampf(_player.get_horizontal_speed() / _player.sprint_speed, 0.0, 1.0) * current.spread_move
+	if not _player.is_on_floor():
+		s += current.spread_air
+	s += _bloom
+	if _player.crouching:
+		s *= 0.8
+	return s
+
+
+## 0..1 while reloading, -1 otherwise.
+func reload_progress() -> float:
+	return clampf(_state_time / current.reload_time, 0.0, 1.0) if state == State.RELOADING else -1.0
+
+
+## 0..1 through a melee swing, -1 otherwise.
+func swing_progress() -> float:
+	return clampf(_state_time / current.swing_time, 0.0, 1.0) if state == State.SWINGING else -1.0
+
+
+## 0..1 while drawing a weapon, 1 when ready.
+func equip_progress() -> float:
+	return clampf(_state_time / current.equip_time, 0.0, 1.0) if state == State.EQUIPPING else 1.0
+
+
+# ---------------------------------------------------------------- firing
+
+func _handle_trigger() -> void:
+	if not _player.has_control() or not Input.is_action_pressed("fire"):
+		return
+	var just := Input.is_action_just_pressed("fire")
+	if state != State.READY or _cooldown > 0.0:
+		return
+	if current.is_melee():
+		_start_swing()
+	elif not current.automatic and not just:
+		return
+	elif get_mag() > 0:
+		_fire()
+	elif just:
+		AudioManager.play_2d(current.empty_sound, -6.0)
+		_cooldown = 0.25
+		start_reload()
+
+
+func _fire() -> void:
+	var data := current
+	_mag[data.id] -= 1
+	_cooldown = data.fire_interval()
+	combat_timer = combat_pose_time
+	var space := _player.get_world_3d().direct_space_state
+	var aim := _player.camera_rig.get_aim_ray()
+	var shoulder := _player.get_shoulder_position()
+	var muzzle_pos := _muzzle.global_position if _muzzle else shoulder
+	var exclude: Array[RID] = [_player.get_rid()]
+	var spread := get_spread_degrees()
+	for i in data.pellets:
+		var dir := _spread_direction(aim.direction, spread)
+		var hit := WeaponTrace.hitscan(space, aim.origin, dir, shoulder, data.range, exclude)
+		Fx.tracer(muzzle_pos, hit.position)
+		if hit and not hit.get("miss", false):
+			_apply_hit(hit, dir, data.damage, DamageInfo.Type.BULLET)
+	_bloom = minf(_bloom + data.spread_per_shot, data.spread_max_bloom)
+	var mult := data.aim_recoil_mult if _player.is_aiming else 1.0
+	_player.camera_rig.add_recoil(deg_to_rad(data.recoil_pitch) * mult,
+			deg_to_rad(randf_range(-data.recoil_yaw, data.recoil_yaw)) * mult, data.recoil_recovery)
+	_player.model.kick(1.0)
+	if _flash:
+		_flash.flash()
+	AudioManager.play_2d(data.fire_sound, data.fire_volume_db, 0.04)
+	Events.noise_emitted.emit(_player.global_position, data.noise_radius, _player)
+	_emit_ammo()
+
+
+## Random direction inside a cone of `degrees` half-angle (uniform over the disc).
+func _spread_direction(dir: Vector3, degrees: float) -> Vector3:
+	if degrees <= 0.0:
+		return dir
+	var radius := sqrt(randf()) * tan(deg_to_rad(degrees))
+	var angle := randf() * TAU
+	var b := Basis.looking_at(dir)
+	return (dir + b.x * cos(angle) * radius + b.y * sin(angle) * radius).normalized()
+
+
+func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.Type) -> void:
+	var collider: Object = hit.collider
+	if collider is Hitbox:
+		var hb := collider as Hitbox
+		var info := DamageInfo.create(damage, type, hit.position, dir, _player)
+		info.impulse = current.impact_force
+		var dealt := hb.receive_hit(info, current.headshot_multiplier)
+		if dealt > 0.0:
+			Events.hit_confirmed.emit(hit.position, dealt, info.is_headshot, hb.health.is_dead())
+		Fx.impact(hit.position, hit.normal, hb.surface, false)
+		return
+	Fx.impact(hit.position, hit.normal, _surface_of(collider), collider is StaticBody3D)
+	if collider is RigidBody3D:
+		var body := collider as RigidBody3D
+		body.apply_impulse(dir * current.impact_force, hit.position - body.global_position)
+
+
+static func _surface_of(collider: Object) -> StringName:
+	if collider and collider.has_meta(&"surface"):
+		return collider.get_meta(&"surface")
+	return &"concrete"
+
+
+# ---------------------------------------------------------------- melee
+
+func _start_swing() -> void:
+	if not _player.stats.try_spend(current.stamina_cost):
+		_cooldown = 0.2
+		return
+	state = State.SWINGING
+	_state_time = 0.0
+	_melee_hit_done = false
+	combat_timer = combat_pose_time
+	AudioManager.play_2d(current.fire_sound, -4.0, 0.12)
+
+
+func _update_swing() -> void:
+	if not _melee_hit_done and _state_time >= current.hit_time:
+		_melee_hit_done = true
+		_melee_hit()
+	if _state_time >= current.swing_time:
+		state = State.READY
+
+
+func _melee_hit() -> void:
+	var space := _player.get_world_3d().direct_space_state
+	var aim := _player.camera_rig.get_aim_ray()
+	var shoulder := _player.get_shoulder_position()
+	var exclude: Array[RID] = [_player.get_rid()]
+	var chest := shoulder - Vector3(0, 0.3, 0)
+	var targets := WeaponTrace.melee_targets(space, chest, aim.direction, current.melee_reach, current.melee_arc)
+	# An aimed trace upgrades the hit to whatever region the crosshair is on (e.g. the head).
+	var aimed := WeaponTrace.hitscan(space, aim.origin, aim.direction, shoulder, current.melee_reach + 0.4, exclude)
+	var aimed_hb: Hitbox = null
+	if aimed and not aimed.get("miss", false):
+		aimed_hb = aimed.collider as Hitbox
+	var hits := 0
+	for hb in targets:
+		if hits >= max_cleave:
+			break
+		var use := aimed_hb if aimed_hb and aimed_hb.health == hb.health else hb
+		_apply_hit({"position": use.global_position, "normal": -aim.direction, "collider": use},
+				aim.direction, current.damage, DamageInfo.Type.MELEE)
+		hits += 1
+	if hits > 0:
+		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
+		_player.camera_rig.add_recoil(deg_to_rad(-0.6), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
+	elif aimed and not aimed.get("miss", false):
+		Fx.impact(aimed.position, aimed.normal, _surface_of(aimed.collider), aimed.collider is StaticBody3D)
+	Events.noise_emitted.emit(_player.global_position, current.noise_radius, _player)
+
+
+# ---------------------------------------------------------------- helpers
+
+func _finish_reload() -> void:
+	var need := current.mag_size - get_mag()
+	_mag[current.id] += ammo.take(current.ammo_type, need)
+	state = State.READY
+	AudioManager.play_2d(current.reload_sound, -4.0)
+	_emit_ammo()
+
+
+func _swap_model() -> void:
+	if _model:
+		_model.queue_free()
+	_model = null
+	_muzzle = null
+	_flash = null
+	if current.model == null:
+		return
+	_model = current.model.instantiate()
+	_player.model.attach_weapon(_model, current.hold)
+	_muzzle = _model.get_node_or_null("Muzzle")
+	if _muzzle:
+		_flash = MuzzleFlash.new()
+		_muzzle.add_child(_flash)
+
+
+func _emit_ammo() -> void:
+	if current.is_melee():
+		Events.ammo_changed.emit(-1, -1)
+	else:
+		Events.ammo_changed.emit(get_mag(), get_reserve())

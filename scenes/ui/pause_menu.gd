@@ -10,7 +10,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	%ResumeButton.pressed.connect(set_paused.bind(false))
 	%SettingsButton.pressed.connect(_show_settings.bind(true))
-	%QuitButton.pressed.connect(func(): get_tree().quit())
+	%QuitButton.pressed.connect(func(): App.quit(get_tree()))
 	settings_panel.back_pressed.connect(_show_settings.bind(false))
 	set_paused(false)
 

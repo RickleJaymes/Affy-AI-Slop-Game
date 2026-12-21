@@ -10,11 +10,13 @@ Scavenge by day, fortify and hold out against the horde at dusk.
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · RMB aim · Q swap shoulder · Esc pause · F1 help
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
+1/2/3 weapons · Q swap shoulder · Esc pause · F1 help
 
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated smoke test (headless).
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test map.
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
+- `godot --headless --path . --script tools/generate_sounds.gd` — regenerate placeholder sound effects.
 
 Windows build/export instructions will be added in Milestone 8.

@@ -33,6 +33,7 @@ extends CharacterBody3D
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var model: SurvivorModel = $Model
 @onready var stats: PlayerStats = $Stats
+@onready var weapons: WeaponHolder = $WeaponHolder
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
 
@@ -69,12 +70,17 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_check_landing()
 	_update_facing(delta)
-	model.animate(delta, get_horizontal_speed(), crouch_amount, is_on_floor(), is_aiming, is_sprinting)
+	model.animate(delta, self)
 
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
 	return input_override or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+## Where shots are traced from (roughly the right shoulder height).
+func get_shoulder_position() -> Vector3:
+	return global_position + Vector3.UP * lerpf(1.45, 0.95, crouch_amount)
 
 
 func get_horizontal_speed() -> float:
@@ -92,7 +98,8 @@ func _read_input() -> void:
 		else:
 			crouching = true
 
-	var wants_sprint := Input.is_action_pressed("sprint") and input_dir.length() > 0.2 and not is_aiming
+	var wants_sprint := Input.is_action_pressed("sprint") and input_dir.length() > 0.2 and not is_aiming \
+			and not weapons.blocks_sprint()
 	is_sprinting = wants_sprint and not stats.exhausted and is_on_floor()
 	if is_sprinting and crouching and not _try_stand():
 		is_sprinting = false
@@ -144,7 +151,7 @@ func _apply_movement(delta: float) -> void:
 	if crouch_amount > 0.5:
 		speed = crouch_speed
 	elif is_aiming:
-		speed = aim_speed
+		speed = aim_speed * (weapons.current.aim_move_speed_mult if weapons.current else 1.0)
 	elif is_sprinting:
 		speed = sprint_speed
 
@@ -167,10 +174,10 @@ func _check_landing() -> void:
 	_was_on_floor = on_floor
 
 
-## Body faces the camera while aiming, otherwise the direction of travel.
+## Body faces the camera while aiming or attacking, otherwise the direction of travel.
 func _update_facing(delta: float) -> void:
 	var target_yaw := model.rotation.y
-	if is_aiming:
+	if is_aiming or weapons.combat_timer > 0.0:
 		target_yaw = camera_rig.yaw
 	elif get_horizontal_speed() > 0.4:
 		target_yaw = atan2(-velocity.x, -velocity.z)
