@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"motel"
+title = "Room 6"
+place = "Motel"
+text = "Dear guest,\n\nwe hope you enjoyed your stay. Please note that the scratching in the wall is NOT covered by our quiet hours policy.\n\nCheckout is at 10. Nobody has checked out since Saturday."
+story = false
+paper = Color(0.8, 0.82, 0.86, 1)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"freight"
+title = "Delivery note"
+place = "Freight hall"
+text = "FROM: Brannock Lumber\nTO: every hardware store in the state\nGOODS: 220 pallets old growth, untreated\n\nHELD - by order of Dr. J. Hale. Do not ship. Do not open. Do not stack near people.\n\n(So at least that stopped here. Somebody buy that woman a drink.)"
+story = false
+paper = Color(0.84, 0.8, 0.7, 1)

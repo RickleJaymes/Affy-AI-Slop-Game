@@ -21,6 +21,8 @@ const SKIP_HOLD := 0.55
 var clock: DayNight
 
 var wave := 0
+## Below 1 once the story has cut off the water: everyone has less health.
+var weakness := 1.0
 var phase := Phase.STOPPED
 var timer := 0.0
 
@@ -268,7 +270,7 @@ func _spawn_next() -> void:
 ## Comes on top of the horde, a third into the night. The second one is tougher.
 func _send_boss() -> void:
 	_boss_due = false
-	var z := manager.spawn(config.boss, _entry_points[0], true, 1.0 + 0.6 * config.boss_waves.find(wave))
+	var z := manager.spawn(config.boss, _entry_points[0], true, (1.0 + 0.6 * config.boss_waves.find(wave)) * weakness)
 	if z:
 		z.pinned = true
 		_members[z] = true
@@ -282,12 +284,12 @@ func call_reinforcements(count: int) -> void:
 	for i in count:
 		if from.is_empty() or manager.alive_count > manager.pool_size - RESERVE:
 			return
-		manager.spawn(config.pick(2), from[0] + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true, config.health_multiplier(maxi(wave, 1)))
+		manager.spawn(config.pick(2), from[0] + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true, config.health_multiplier(maxi(wave, 1)) * weakness)
 
 
 func _spawn_at(base: Vector3, strength: int) -> Zombie:
 	var jitter := Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-	return manager.spawn(config.pick(strength, manager.count_of), base + jitter, true, config.health_multiplier(strength))
+	return manager.spawn(config.pick(strength, manager.count_of), base + jitter, true, config.health_multiplier(strength) * weakness)
 
 
 func _on_member_gone(z: Zombie) -> void:

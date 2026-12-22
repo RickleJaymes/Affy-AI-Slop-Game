@@ -28,6 +28,7 @@ var world: Node3D
 var clock: DayNight          ## null on the test range, which has fixed light
 var jobs: JobBoard
 var extraction: Extraction
+var story: StoryLine         ## null on the test range
 
 @onready var player: Player = $Player
 @onready var spawner: WaveSpawner = $WaveSpawner
@@ -92,6 +93,18 @@ func _ready() -> void:
 	jobs.automatic = _tool == "" and clock != null
 	add_child(jobs)
 	extraction = Extraction.create(self, spawner)
+	if clock:
+		story = StoryLine.new()
+		story.name = "Story"
+		story.automatic = _tool == ""
+		add_child(story)
+		var journal := Journal.new()
+		journal.name = "Journal"
+		journal.story = story
+		add_child(journal)
+		if _tool == "" and _class == "":
+			Events.run_started.connect(func() -> void: add_child(IntroCard.new()))
+		story.unattended = _class != ""
 	SaveSystem.enabled = _tool == "" and _class == ""
 	Records.enabled = _tool == "" and _class == ""
 	var saved := SaveSystem.pending

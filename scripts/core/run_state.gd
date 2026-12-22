@@ -15,6 +15,7 @@ static func capture(game: Game) -> Dictionary:
 		"waves": game.spawner.save_state(),
 		"player": game.player.save_state(),
 		"jobs": game.jobs.save_state(),
+		"story": game.story.save_state(),
 		"exit_open": game.extraction != null and game.extraction.state != Extraction.State.CLOSED,
 		"structures": tree.get_nodes_in_group("structure").map(func(s: Structure) -> Dictionary: return s.save_state()),
 		"containers": tree.get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool:
@@ -31,6 +32,7 @@ static func apply(game: Game, state: Dictionary) -> void:
 	game.spawner.load_state(state.waves)
 	game.player.load_state(state.player)
 	game.jobs.load_state(state.jobs)
+	game.story.load_state(state.get("story", {}))
 	if state.exit_open and game.extraction:
 		game.extraction.open.call_deferred()
 	var root := tree.get_first_node_in_group("structure_root")

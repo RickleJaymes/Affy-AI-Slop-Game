@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/npc_moist.res" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/moist.wav" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"moist"
+display_name = "BIG MOIST"
+line = "GAMES OVER, I QUIT, I AM AFK"
+voice = ExtResource("3")
+manner = 0
+lamp = Color(1, 0.72, 0.42, 1)
+body = ExtResource("2")
+skin = Color(0.66, 0.46, 0.35, 1)
+top = Color(0.5, 0.14, 0.06, 1)
+bottom = Color(0.09, 0.1, 0.13, 1)
+accent = Color(0.55, 0.5, 0.4, 1)
+hair_shade = 0.0

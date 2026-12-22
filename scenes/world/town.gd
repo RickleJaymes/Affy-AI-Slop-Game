@@ -23,6 +23,7 @@ func _ready() -> void:
 			if data.manner == NpcData.Manner.POINT and wife:
 				npc.point_target = wife.global_position + Vector3.UP * 0.75
 	add_child(TurretStore.new())
+	add_child(StoreLights.new())
 	for m: Node3D in get_tree().get_nodes_in_group("beacon_lamp"):
 		_light_beacon(m)
 	Graphics.changed.connect(_apply_quality)

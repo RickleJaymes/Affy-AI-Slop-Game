@@ -1,5 +1,5 @@
 ## Automated test of townspeople, turret shop, side jobs, skipping the wait and the way out.
-## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|escape]
+## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|escape|tale]
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -31,6 +31,8 @@ func _run() -> void:
 	if argument in ["", "jobs"]:
 		await _test_jobs()
 		await _test_long_jobs()
+	if argument in ["", "tale"]:
+		await _test_tale()
 	if argument in ["", "escape"]:
 		await _test_skip()
 		await _test_escape()
@@ -67,7 +69,11 @@ func _test_people() -> void:
 	var affy := _npc(&"affy")
 	var bd := _npc(&"bd")
 	var man := _npc(&"old_man")
-	_check(affy != null and bd != null and man != null, "Affy, BD and This Old Man are in town")
+	var moist := _npc(&"moist")
+	_check(affy != null and bd != null and man != null and moist != null, "Affy, BD, This Old Man and Big Moist are in town")
+	_said.clear()
+	await _talk(moist)
+	_check(_said == ["BIG MOIST: GAMES OVER, I QUIT, I AM AFK"] and moist.data.voice != null, "Big Moist quits %s" % [_said])
 	for t in 2:
 		_said.clear()
 		await _talk(affy)
@@ -86,6 +92,64 @@ func _test_people() -> void:
 	await _wait(0.5)
 	_check(z.is_alive() and is_instance_valid(man), "zombies leave townspeople alone")
 	_manager.despawn_all()
+
+
+## Plays the whole story through, page by page.
+func _test_tale() -> void:
+	var story := get_parent().story as StoryLine
+	var journal := get_parent().get_node("Journal") as Journal
+	_player.role.choose(ClassData.all()[0])
+	var pages := get_tree().get_nodes_in_group("page")
+	_check(pages.size() == NoteData.ORDER.size() - 1, "every page lies somewhere (%d)" % pages.size())
+	for c in story.chapters:
+		for name: StringName in c.reward:
+			_check(Items.has(name), "chapter reward %s exists" % name)
+		_check(c.place == "" or get_tree().get_first_node_in_group(c.place) != null, "chapter '%s' has its place" % c.title)
+	story.automatic = true
+	await _wait(0.2)
+	_check(story.current().id == &"message" and Waypoint.all(get_tree()).any(func(w: Waypoint) -> bool: return w.label == "JUNE'S CLINIC"), "the story starts at the clinic")
+	for i in 4:
+		var c := story.current()
+		var page: Page = pages.filter(func(p: Page) -> bool: return p.data == c.note)[0]
+		await _go(NavigationServer3D.map_get_closest_point(_manager.nav_map, page.global_position) + Vector3.UP * 0.05)
+		_check(_player.global_position.distance_to(page.global_position) < 2.4, "'%s' is within reach (%.1f m)" % [c.note.title, _player.global_position.distance_to(page.global_position)])
+		for t in 12:
+			await _aim_at(page.global_position + Vector3.UP * 0.1, 20)
+			await _wait(0.1)
+			if _player.interactor.focused and _player.interactor.focused.prompt.begins_with("Read"):
+				break
+		await _tap("interact")
+		_check(journal.is_open() and get_tree().paused, "reading '%s' opens it" % c.note.title)
+		journal.close()
+		await _wait(0.2)
+		_check(story.step == i + 1, "chapter %d is done" % (i + 1))
+	await _wait(12.0)
+	_check(story.radio.said > 0, "Wren calls on the radio")
+	_check(story.current().kind == ChapterData.Kind.BOSS, "now it is the Foreman's turn")
+	Events.zombie_killed.emit(_spawner.config.boss, true, Vector3.ZERO)
+	await _wait(0.2)
+	_check(story.current().id == &"case", "his key opens the saw room")
+	story._spot.interacted.emit(_player)
+	await _wait(0.2)
+	_check(story.found.has(&"mill") and story.current().id == &"valve", "June's letter and the case")
+	journal.close()
+	_manager.despawn_all()
+	await _go(story._way.global_position + Vector3(0, 0.1, 2.0))
+	story._spot.interacted.emit(_player)
+	await _wait(20.0)
+	_check(_manager.alive_count >= 6 and story.fraction() > 0.35, "the valve draws them in (%d, %d%%)" % [_manager.alive_count, story.fraction() * 100])
+	await _wait(27.0)
+	_check(story.is_done(&"valve") and _spawner.weakness < 1.0, "with the water off the horde gets weaker")
+	_manager.despawn_all()
+	var saved: Dictionary = bytes_to_var(var_to_bytes(story.save_state()))
+	story.step = 0
+	story.found.clear()
+	story._clear_place()
+	story.load_state(saved)
+	_check(story.step == 7 and story.found.size() == 5, "the story is saved")
+	story._on_extracted()
+	_check(story.current() == null and story.epilogue()[0] == "THE CASE IS OUT", "and it has an ending")
+	story.automatic = false
 
 
 func _test_shop() -> void:

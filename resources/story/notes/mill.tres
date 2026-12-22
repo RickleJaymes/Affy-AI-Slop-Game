@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mill"
+title = "Hey, you."
+place = "Brannock Lumber, the office"
+text = "You came. Of course you came.\n\nI got the sample. It's in the steel case, sealed, do NOT open it, I know you.\n\nI also got bitten. It's fine. It's not fine. I'm writing this quickly while my hand still does what I tell it.\n\nShut the valve at the water tower. Then get the case on that helicopter. There's a lab waiting for it, Wren knows who. With this they can make something that works.\n\nDon't come looking for me in the trees. Whoever you find there, it isn't me.\n\nYou were always my favourite. You were the only one, but still.\n\n- June"
+story = true
+paper = Color(0.88, 0.83, 0.72, 1)

@@ -11,6 +11,9 @@ var k: Kit
 var flip := 1.0                       ## -1 mirrors the floor plan
 var probes: Node3D
 var spots: Node3D                     ## parent of loot and zombie markers
+var theme := ""                       ## loot table for everything searchable in this building
+var lining := "plaster"               ## what the walls look like from inside
+var goods: Array[Color] = []          ## colours of what stands on its shelves
 var footprints: Array[Dictionary] = []
 
 
@@ -19,6 +22,9 @@ var footprints: Array[Dictionary] = []
 func shell(s: Dictionary) -> void:
 	var size: Vector2 = s.size
 	var h: float = s.get("height", 3.1)
+	theme = s.get("loot", "")
+	lining = s.get("inner_mat", "plaster")
+	goods.assign(s.get("goods", []))
 	flip = -1.0 if s.get("flip", false) else 1.0
 	k.begin(s.id, Transform3D(Basis(Vector3.UP, deg_to_rad(s.get("yaw", 0.0))), s.pos))
 	footprints.append({"id": s.id, "pos": s.pos, "yaw": deg_to_rad(s.get("yaw", 0.0)), "size": size, "height": h, "wood": s.get("floor", "planks") == "planks"})
@@ -77,7 +83,7 @@ func _wall(pos: Vector3, yaw: float, length: float, h: float, openings: Array, m
 			continue
 		var c := Vector3((p[0] + p[1]) * 0.5, (p[2] + p[3]) * 0.5, 0)
 		k.box(Vector3(size.x, size.y, T * 0.5), c + Vector3(0, 0, T * 0.25), mat, tint, {"foot": 0.45, "skip": ["z-"]})
-		k.box(Vector3(size.x, size.y, T * 0.5), c - Vector3(0, 0, T * 0.25), "plaster", inner, {"foot": 0.7, "skip": ["z+"]})
+		k.box(Vector3(size.x, size.y, T * 0.5), c - Vector3(0, 0, T * 0.25), lining, inner, {"foot": 0.7, "skip": ["z+"]})
 		k.collide(size, c, Kit.SOUND.get(mat, &"concrete"))
 		k.occlude(size, c)
 		if p[2] == 0.0 and size.y > 1.0:
@@ -221,7 +227,7 @@ func divider(along_x: bool, fixed: float, from: float, to: float, h: float, gaps
 			return
 		var size := Vector3(b - a, y1 - y0, 0.14) if along_x else Vector3(0.14, y1 - y0, b - a)
 		var c := Vector3((a + b) * 0.5, (y0 + y1) * 0.5, fixed) if along_x else Vector3(fixed, (y0 + y1) * 0.5, (a + b) * 0.5)
-		k.box(size, c, "plaster", tint, {"solid": true, "foot": 0.7})
+		k.box(size, c, lining, tint, {"solid": true, "foot": 0.7})
 	for g: float in gaps:
 		put.call(cursor, g - 0.65, 0.0, h)
 		put.call(g - 0.65, g + 0.65, 2.3, h)
@@ -246,11 +252,13 @@ func thing(id: String, x: float, z: float, deg := 0.0, tint := WHITE, solid := V
 
 
 func chest(kind: String, x: float, z: float, deg := 0.0, y := 0.0) -> void:
-	k.container(kind, p(x, z, y), yaw(deg))
+	k.container(kind, p(x, z, y), yaw(deg), theme if kind != "medbox" or theme == "pharmacy" else "")
 
 
 func loot(x: float, z: float) -> void:
-	k.marker("loot_spawn", p(x, z, 0.1), spots)
+	var m: Marker3D = k.marker("loot_spawn", p(x, z, 0.1), spots)
+	if theme != "":
+		m.set_meta("loot", theme)
 
 
 func lurker(x: float, z: float) -> void:
@@ -305,8 +313,10 @@ func shelf(x: float, z: float, w: float, turned := false, h := 1.8, depth := 0.5
 			if k.rng.randf() < fill:
 				var bh := k.rng.randf_range(0.1, 0.3)
 				var c := p(x, z, y + 0.015 + bh * 0.5) + b * Vector3(cursor + bw * 0.5, 0, k.rng.randf_range(-0.08, 0.08))
-				var goods := Color.from_hsv(k.rng.randf(), k.rng.randf_range(0.15, 0.6), k.rng.randf_range(0.35, 0.8))
-				k.box(Vector3(bw - 0.03, bh, depth * 0.55), c, "plaster", goods, {"rot": b * Basis(Vector3.UP, k.rng.randf_range(-0.2, 0.2)), "skip": ["y-"]})
+				var tone := Color.from_hsv(k.rng.randf(), k.rng.randf_range(0.15, 0.6), k.rng.randf_range(0.35, 0.8))
+				if not goods.is_empty():
+					tone = goods[k.rng.randi() % goods.size()] * k.rng.randf_range(0.7, 1.1)
+				k.box(Vector3(bw - 0.03, bh, depth * 0.55), c, "plaster", tone, {"rot": b * Basis(Vector3.UP, k.rng.randf_range(-0.2, 0.2)), "skip": ["y-"]})
 			cursor += bw
 	k.collide(Vector3(w, h, depth), p(x, z, h * 0.5), &"metal" if metal else &"wood", b)
 

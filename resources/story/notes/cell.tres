@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cell"
+title = "Scratched into a tin cup"
+place = "Police station, cell"
+text = "day 1  they locked me up for shouting that the trees were sick\nday 2  deputy brought water. didn't drink it. he did.\nday 3  deputy bit the other deputy\nday 4  sheriff opened my door, said sorry, gave me his sandwich\n\nbest cop I ever met"
+story = false
+paper = Color(0.6, 0.61, 0.62, 1)

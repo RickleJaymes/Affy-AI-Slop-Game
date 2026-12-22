@@ -40,6 +40,7 @@ const DEFAULT_BINDINGS := {
 	"skills": ["key:K"],
 	"flashlight": ["key:T"],
 	"map": ["key:M"],
+	"journal": ["key:J"],
 	"help": ["key:F1"],
 	"fullscreen": ["key:F11"],
 	"inventory": ["key:Tab", "key:I"],

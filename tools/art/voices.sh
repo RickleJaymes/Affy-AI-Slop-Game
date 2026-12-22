@@ -12,4 +12,8 @@ sox "$T/a.wav" -r 44100 "$OUT/affy.wav" pitch 130 equalizer 1250 1.2q 7 bass -5 
 flite -voice awb --setf duration_stretch=1.4 --setf int_f0_target_mean=95 --setf int_f0_target_stddev=14 \
 	-t "Have you met, my wife?" -o "$T/o.wav"
 sox "$T/o.wav" -r 44100 "$OUT/old_man.wav" pitch -170 tremolo 6.5 32 equalizer 900 1q 3 treble -4 norm -2 pad 0 0.1
+# Big Moist: deep, wet, out of breath, done with it.
+flite -voice kal16 --setf duration_stretch=1.22 --setf int_f0_target_mean=82 --setf int_f0_target_stddev=20 \
+	-t "Games over. I quit! I am, A F K." -o "$T/m.wav"
+sox "$T/m.wav" -r 44100 "$OUT/moist.wav" pitch -260 bass 7 equalizer 500 1q 4 overdrive 6 12 treble -3 norm -2 pad 0 0.1
 rm -r "$T"

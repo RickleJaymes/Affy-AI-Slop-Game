@@ -8,6 +8,7 @@ const DOOR := 0.045      ## door thickness
 const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
 @export var data: ContainerData
+@export var loot: LootTable            ## what the shop it stands in sells; empty = the usual for its kind
 
 var inventory: Inventory
 var searched := false
@@ -52,7 +53,7 @@ func _on_interacted(player: Player) -> void:
 	_is_open = true
 	if not searched:
 		searched = true
-		for stack in data.loot.roll() + _class_finds(player.role):
+		for stack in _table().roll() + _class_finds(player.role):
 			inventory.add(stack)
 		Events.container_searched.emit()
 	_update_prompt()
@@ -61,11 +62,15 @@ func _on_interacted(player: Player) -> void:
 	Events.container_opened.emit(self)
 
 
+func _table() -> LootTable:
+	return loot if loot else data.loot
+
+
 ## What some classes find on top of the usual loot.
 func _class_finds(role: PlayerClass) -> Array[ItemStack]:
 	var extra: Array[ItemStack] = []
 	if randf() < role.bonus(&"loot_chance"):
-		extra = data.loot.roll()
+		extra = _table().roll()
 	if role.bonus(&"salvage") > 0.0:
 		extra.append(Items.stack(&"scrap", randi_range(2, 4)))
 		extra.append(Items.stack(&"wood", randi_range(2, 4)))

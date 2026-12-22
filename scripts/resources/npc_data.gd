@@ -24,6 +24,6 @@ enum Manner { LOITER, STARE, POINT }
 
 static func all() -> Array[NpcData]:
 	var list: Array[NpcData] = []
-	for id in ["bd", "affy", "old_man"]:
+	for id in ["bd", "affy", "old_man", "moist"]:
 		list.append(load("res://resources/npcs/%s.tres" % id))
 	return list

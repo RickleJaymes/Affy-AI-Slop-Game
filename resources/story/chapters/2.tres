@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/police.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"shift"
+title = "The night shift"
+hint = "Read the sheriff's log"
+kind = 0
+place = "story_police"
+label = "POLICE STATION"
+note = ExtResource("2")
+prompt = ""
+hold_seconds = 0.0
+calls = PackedStringArray()
+done_calls = PackedStringArray("Eleven men in one night. And nobody rang the bell.", "The pharmacy is right across the road from there. See what the Foreman was buying.")
+summary = "Eleven men of the night shift vanished. The Foreman lied about it."
+xp = 240
+reward = {&"shells": 16, &"rifle_ammo": 60}

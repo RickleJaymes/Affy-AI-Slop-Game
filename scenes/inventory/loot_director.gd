@@ -44,7 +44,10 @@ func _fill_spots(chance: float) -> void:
 	for m: Node3D in _spots:
 		if is_instance_valid(_spots[m]) or randf() > chance:
 			continue
-		for stack in ground_table.roll():
+		var table := ground_table
+		if m.has_meta("loot") and randf() < 0.7:         # things from the shop itself
+			table = load("res://resources/loot/%s.tres" % m.get_meta("loot"))
+		for stack in table.roll():
 			_spots[m] = Pickup.spawn(self, stack, m.global_position)
 
 

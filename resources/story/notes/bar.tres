@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bar"
+title = "Tab"
+place = "The Last Round"
+text = "Brannock night shift, table 4:\n\n  11 beers\n  11 beers\n  11 waters\n  11 waters\n  11 waters\n  11 waters\n  11 waters\n\nThey never paid. They just sat there and drank and looked at the door. At midnight they all stood up at the same time."
+story = false
+paper = Color(0.84, 0.8, 0.7, 1)

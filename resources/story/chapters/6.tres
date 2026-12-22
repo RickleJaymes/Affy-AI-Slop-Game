@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/mill.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"case"
+title = "The steel case"
+hint = "Get June's sample out of the mill"
+kind = 2
+place = "story_mill"
+label = "LUMBER MILL"
+note = ExtResource("2")
+prompt = "Take the steel case"
+hold_seconds = 1.5
+calls = PackedStringArray()
+done_calls = PackedStringArray("Oh. Oh, June.", "I am sorry. I really am. Let us finish what she started. The valve is at the water tower.")
+summary = "June is gone. She left you the sample, and a job to finish."
+xp = 420
+reward = {&"medkit": 2}

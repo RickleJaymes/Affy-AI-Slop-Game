@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hardware"
+title = "Return slip"
+place = "Hardware store"
+text = "ITEM: 1 chainsaw\nREASON FOR RETURN: \"keeps stopping\"\nCHECKED BY: Dale\n\nCustomer was from the mill. Chain was full of white thread, like roots, but it moved when I pulled it. Threw the lot in the burn barrel.\n\nIt screamed. I'm going to say it was the barrel."
+story = false
+paper = Color(0.84, 0.8, 0.7, 1)

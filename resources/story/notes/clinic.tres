@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clinic"
+title = "To whoever comes after me"
+place = "Clinic, front desk"
+text = "Four men from the night shift tonight. Fever, black fingernails, thirsty all the time and scared of nothing.\n\nIt isn't a virus. I have looked at the blood until my eyes gave out. Something GROWS in there, thin as thread.\n\nThey all work at the mill. All of them. The sheriff won't close it, he says I need proof. So I am going to get him proof.\n\nIf my idiot sibling shows up: I told you not to come. There's soup in the back.\n\n- June Hale"
+story = true
+paper = Color(0.84, 0.8, 0.7, 1)

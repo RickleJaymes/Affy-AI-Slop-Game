@@ -130,6 +130,12 @@ func _make_materials() -> void:
 	glass.metallic_specular = 0.7
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ResourceSaver.save(glass, "res://assets/materials/town_glass.tres")
+	var neon := StandardMaterial3D.new()
+	neon.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	neon.vertex_color_use_as_albedo = true
+	neon.vertex_color_is_srgb = true
+	neon.albedo_color = Color(1.25, 1.25, 1.25)
+	ResourceSaver.save(neon, "res://assets/materials/town_neon.tres")
 	var water := StandardMaterial3D.new()
 	water.albedo_color = Color(0.018, 0.026, 0.02)
 	water.roughness = 0.07

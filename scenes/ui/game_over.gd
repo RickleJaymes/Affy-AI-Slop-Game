@@ -34,7 +34,9 @@ func _show(escaped: bool) -> void:
 		SaveSystem.lose_run()
 	await get_tree().create_timer(6.0 if escaped else 1.6, false).timeout
 	var title := $Root/Center/Panel/Box/Title as Label
-	title.text = "YOU MADE IT OUT" if escaped else "YOU DIED"
+	var story := get_tree().get_first_node_in_group("story") as StoryLine
+	var ending := story.epilogue() if story else ["YOU MADE IT OUT", ""]
+	title.text = ending[0] if escaped else "YOU DIED"
 	title.add_theme_color_override("font_color", Color(0.62, 0.88, 0.45) if escaped else Color(0.92, 0.24, 0.17))
 	($Root/Dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.02, 0.05, 0.03, 0.6) if escaped else Color(0.09, 0.008, 0.006, 0.62))
 	%RestartButton.text = "NEW RUN"
@@ -47,6 +49,8 @@ func _show(escaped: bool) -> void:
 	if role.data:
 		reached = "%s, level %d\n" % [role.data.display_name, role.level] + reached
 	reached += "\nSide jobs done: %d" % (get_tree().get_first_node_in_group("job_board") as JobBoard).finished
+	if story:
+		reached = (ending[1] + "\n\n" if escaped else "") + reached + "\nStory: %d of %d chapters, %d of %d pages" % [mini(story.step, story.chapters.size()), story.chapters.size(), story.found.size(), NoteData.ORDER.size()]
 	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
 			GameState.kills, GameState.headshots, secs / 60, secs % 60]
 	root_control.visible = true

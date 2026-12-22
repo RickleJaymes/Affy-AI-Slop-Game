@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pharmacy"
+title = "Order book"
+place = "Pharmacy counter"
+text = "BRANNOCK LUMBER CO. - on account\n\nMar 3    antifungal cream ........ 40 tubes\nMar 9    antifungal tablets ...... all we had\nMar 11   antifungal, ANIMAL ...... all we had\nMar 12   same again. Paid cash. He was sweating.\n\nHe asked if it works on wood. I said what kind of question is that. He said the old grove, the one they weren't supposed to cut. He said it came out of the wood.\n\nDr. Hale took a copy of this page and all the children from Elm Street to the SCHOOL."
+story = true
+paper = Color(0.8, 0.84, 0.78, 1)

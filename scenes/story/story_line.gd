@@ -1,0 +1,285 @@
+## The story: one chapter after the other, told by pages in the town and a voice on the radio.
+## It runs beside the nights; nobody has to follow it, but it says why you are here.
+class_name StoryLine
+extends Node3D
+
+signal chapter_started(chapter: ChapterData)
+signal chapter_done(chapter: ChapterData)
+signal page_found(note: NoteData)
+
+const COLOR := Color(0.95, 0.52, 0.36)
+const RADIO := preload("res://resources/story/radio.tres")
+const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
+const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
+const HOLD_REACH := 15.0
+const PAGE_XP := 40
+const WEAKER := 0.85              ## horde health once the valve is shut
+
+var chapters := ChapterData.all()
+## Index of the chapter in progress; chapters.size() when all are done.
+var step := 0
+var found := {}                   ## note id -> true
+var foreman_dead := false
+var radio := Radio.new()
+## Off in tests, which want the radio to be quiet.
+var automatic := true
+## Nobody is there to close the pages.
+var unattended := false
+
+var _player: Player
+var _spawner: WaveSpawner
+var _manager: ZombieManager
+var _way: Waypoint
+var _spot: Interactable
+var _case: Node3D
+var _held := -1.0                 # seconds the place has been held, below 0 = not started
+var _next_guests := 0.0
+var _started := false
+var _cried := false
+
+
+func _ready() -> void:
+	add_to_group("story")
+	add_child(radio)
+	_player = get_tree().get_first_node_in_group("player") as Player
+	_spawner = get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
+	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	for note in NoteData.all():
+		if note.id != &"mill":        # June's letter turns up with the case
+			_lay_out(note)
+	Events.day_started.connect(_on_day)
+	Events.night_started.connect(func(day: int) -> void: _chat("nights", RADIO.nights, day - 1, 5.0))
+	Events.extracted.connect(_on_extracted)
+	Events.zombie_killed.connect(func(data: ZombieData, _head: bool, _at: Vector3) -> void:
+		if data.boss:
+			foreman_dead = true)
+	Events.player_health_changed.connect(func(now: float, most: float) -> void:
+		if not _cried and now > 0.0 and now < most * 0.22:
+			_cried = true
+			_chat("wounded", RADIO.wounded, 0, 1.0))
+
+
+func current() -> ChapterData:
+	return chapters[step] if step < chapters.size() else null
+
+
+## Share of the current task, below 0 if there is nothing to measure.
+func fraction() -> float:
+	return clampf(_held / current().hold_seconds, 0.0, 1.0) if current() and current().kind == ChapterData.Kind.HOLD and _held >= 0.0 else -1.0
+
+
+func hint() -> String:
+	var c := current()
+	if c == null:
+		return ""
+	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
+		return "Stay close until the pipes are empty" if _near() else "Go back to the valve!"
+	return c.hint
+
+
+func _physics_process(delta: float) -> void:
+	if not automatic or not GameState.running or _player.role.data == null:
+		return
+	if not _started:
+		_started = true
+		_begin(false)
+	var c := current()
+	if c == null:
+		return
+	match c.kind:
+		ChapterData.Kind.READ:
+			if found.has(c.note.id):
+				finish()
+		ChapterData.Kind.BOSS:
+			if foreman_dead or _spawner.wave > _spawner.config.boss_waves[0] and not _boss_alive():
+				finish()
+		ChapterData.Kind.HOLD:
+			_hold(delta)
+
+
+func _begin(quiet: bool) -> void:
+	var c := current()
+	if c == null:
+		return
+	chapter_started.emit(c)
+	if not quiet:
+		radio.say("%d_start" % (step + 1), c.calls, 9.0 if step == 0 else 1.0)
+	var place := get_tree().get_first_node_in_group(c.place) as Node3D if c.place != "" else null
+	if place == null:
+		return
+	_way = Waypoint.create(self, c.label, COLOR, place.global_position + Vector3.UP * 0.7)
+	match c.kind:
+		ChapterData.Kind.TAKE:
+			_lay_out(c.note)
+			_case = _make_case(place.global_transform)
+			_offer(c, place.global_position + place.global_basis.x * 0.5 + Vector3.UP * 0.2, func() -> void:
+				_open_note(c.note)
+				_visit(place.global_position, 6)
+				finish())
+		ChapterData.Kind.HOLD:
+			_held = -1.0
+			_offer(c, place.global_position + Vector3.UP * 1.1, func() -> void:
+				_held = 0.0
+				_next_guests = 1.0
+				_spot.queue_free()
+				Events.noise_emitted.emit(place.global_position, 70.0, self))
+
+
+func _offer(c: ChapterData, at: Vector3, run: Callable) -> void:
+	_spot = Interactable.create(Vector3(0.9, 0.9, 0.9), at, c.prompt)
+	_spot.hold_time = 1.5
+	_spot.interacted.connect(func(_p: Player) -> void: run.call())
+	add_child(_spot)
+
+
+## Water runs out while everything within earshot comes to see.
+func _hold(delta: float) -> void:
+	if _held < 0.0:
+		return
+	if _near():
+		_held += delta
+	_next_guests -= delta
+	if _next_guests <= 0.0:
+		_next_guests = 6.5
+		_visit(_way.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 34.0, 3 + GameState.wave / 3)
+	if _held >= current().hold_seconds:
+		finish()
+
+
+func _near() -> bool:
+	return _way != null and _player.global_position.distance_to(_way.global_position) < HOLD_REACH
+
+
+func _visit(from: Vector3, count: int) -> void:
+	for i in count:
+		var at := NavigationServer3D.map_get_closest_point(_manager.nav_map, from + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)))
+		if at.distance_to(_player.global_position) > 5.0:
+			_manager.spawn(_spawner.config.pick(maxi(GameState.wave, 2), _manager.count_of), at, true, _spawner.config.health_multiplier(maxi(GameState.wave, 1)))
+
+
+func _boss_alive() -> bool:
+	return _manager.alive_zombies().any(func(z: Zombie) -> bool: return z.data.boss)
+
+
+func finish() -> void:
+	var c := current()
+	_clear_place()
+	for item: StringName in c.reward:
+		var stack := Items.stack(item, c.reward[item])
+		_player.pick_up(stack)
+		if stack.count > 0:
+			Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, stack, _player.global_position)
+	_player.role.add_xp(c.xp)
+	AudioManager.play_2d(DONE_SOUND, -5.0)
+	radio.say("%d_done" % (step + 1), c.done_calls, 1.2)
+	step += 1
+	_apply_effects()
+	chapter_done.emit(c)
+	_begin(false)
+
+
+func _clear_place() -> void:
+	for n: Variant in [_way, _spot, _case]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_way = null
+	_spot = null
+	_case = null
+	_held = -1.0
+
+
+func is_done(id: StringName) -> bool:
+	for i in mini(step, chapters.size()):
+		if chapters[i].id == id:
+			return true
+	return false
+
+
+func _apply_effects() -> void:
+	_spawner.weakness = WEAKER if is_done(&"valve") else 1.0
+
+
+# ---------------------------------------------------------------- pages
+
+func _lay_out(note: NoteData) -> void:
+	var spot := get_tree().get_first_node_in_group(("story_" if note.story else "note_") + note.id) as Node3D
+	if spot == null:
+		return
+	Page.place(self, note, spot.global_transform).read.connect(_open_note.bind(note))
+
+
+func _open_note(note: NoteData) -> void:
+	if not found.has(note.id):
+		found[note.id] = true
+		_player.role.add_xp(PAGE_XP)
+	AudioManager.play_2d(PAGE_SOUND, -6.0)
+	page_found.emit(note)
+
+
+# ---------------------------------------------------------------- radio, ending
+
+func _on_day(day: int) -> void:
+	_cried = false
+	_chat("mornings", RADIO.mornings, day - 1, 6.0)
+
+
+func _chat(name: String, lines: PackedStringArray, index: int, after: float) -> void:
+	if automatic:
+		radio.say_one(name, lines, index, after)
+
+
+func _on_extracted() -> void:
+	radio.hush()
+	if current() and current().kind == ChapterData.Kind.LEAVE:
+		_clear_place()
+		step += 1
+
+
+## [heading, text] for the end of a run that got out.
+func epilogue() -> Array[String]:
+	if step >= chapters.size():
+		return ["THE CASE IS OUT", "Four months later the first shots are handed out in a school gym. The label says HALE-1.\nNineteen children are first in line."]
+	if is_done(&"case"):
+		return ["YOU GOT IT OUT", "The case reaches the lab. The water in Brannock still runs, and it runs downhill.\nIt will do. It has to."]
+	if step > 0:
+		return ["YOU MADE IT OUT", "You know a little of what happened here, and nobody believes that little.\nJune's work is still lying in the mill."]
+	return ["YOU MADE IT OUT", "You never found out what happened to June.\nSome nights the radio clicks, as if somebody wants to say something."]
+
+
+## A steel case with a red cross and a lamp that is still green.
+func _make_case(at: Transform3D) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	n.global_transform = at.translated_local(Vector3(0.5, 0.0, 0.0))
+	for part: Array in [[Vector3(0.44, 0.2, 0.3), Vector3(0, 0.1, 0), Color(0.55, 0.58, 0.6), 0.0], [Vector3(0.45, 0.02, 0.31), Vector3(0, 0.12, 0), Color(0.2, 0.21, 0.22), 0.0],
+			[Vector3(0.14, 0.012, 0.045), Vector3(0, 0.2, 0), Color(0.7, 0.08, 0.05), 0.0], [Vector3(0.045, 0.012, 0.14), Vector3(0, 0.2, 0), Color(0.7, 0.08, 0.05), 0.0],
+			[Vector3(0.03, 0.02, 0.03), Vector3(0.17, 0.2, 0.1), Color(0.2, 1.0, 0.4), 1.5]]:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[0]
+		var m := StandardMaterial3D.new()
+		m.albedo_color = part[2]
+		m.metallic = 0.5 if part[3] == 0.0 else 0.0
+		m.roughness = 0.45
+		if part[3] > 0.0:
+			m.emission_enabled = true
+			m.emission = part[2] * part[3]
+		box.material = m
+		mi.mesh = box
+		mi.position = part[1]
+		n.add_child(mi)
+	return n
+
+
+func save_state() -> Dictionary:
+	return {"step": step, "found": found.keys(), "foreman": foreman_dead}
+
+
+func load_state(s: Dictionary) -> void:
+	step = clampi(s.get("step", 0), 0, chapters.size())
+	for id: StringName in s.get("found", []):
+		found[id] = true
+	foreman_dead = s.get("foreman", false)
+	_started = true
+	_apply_effects()
+	_begin(true)

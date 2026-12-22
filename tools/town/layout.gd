@@ -72,7 +72,7 @@ func _streets() -> void:
 			k.ground(Vector2(2.2, 0.5), Vector3(s * 6.4, 0.018, o), "paint", PAINT)
 			k.ground(Vector2(0.5, 2.2), Vector3(o, 0.018, s * 6.4), "paint", PAINT)
 	# Parking bays and forecourts
-	_lot(Vector3(-26, 0, 13.5), Vector2(26, 13))
+	_lot(Vector3(-28.8, 0, 13.5), Vector2(20.4, 13))
 	_lot(Vector3(52, 0, -4.0 - 0.0), Vector2(0.1, 0.1))
 	_lot(Vector3(38, 0, 13.0), Vector2(34, 11))
 	_lot(Vector3(30, 0, 45.5), Vector2(26, 12))
@@ -142,6 +142,10 @@ func _buildings() -> void:
 	homes.cabin("Cabin", Vector3(50, 0, -94), 12)
 	homes.cabin("Cabin2", Vector3(-56, 0, -96), -35)
 	shops.turret_store(Vector3(-52, 0, 13.8), 180)
+	shops.taco_shop(Vector3(-12.6, 0, 14.6), 180)
+	shops.bar(Vector3(13.2, 0, 14.8), 180)
+	shops.gun_store(Vector3(-65.4, 0, -13.0), 0)
+	shops.sports_store(Vector3(67.4, 0, 14.6), 180)
 	Outskirts.new().build(self, shops, homes)
 
 
@@ -208,7 +212,7 @@ func _street_furniture() -> void:
 	for q: Array in [[-33.5, -27.2, 0], [-8, -26.5, 90], [25.5, -26.4, 0], [44, -27.0, 180], [20.8, 26, 90], [-14.6, 28.0, 90], [71, -23, 90]]:
 		k.prop("dumpster", Vector3(q[0], 0.01, q[1]), deg_to_rad(q[2]), [Color(0.16, 0.3, 0.2), Color(0.2, 0.26, 0.34)][k.rng.randi() % 2], Vector3(1.9, 1.3, 1.1), "prop", 70.0)
 	for i in 26:
-		var spot: Vector2 = [Vector2(-30, -26.5), Vector2(-10, -25), Vector2(24, -25), Vector2(43, -25.5), Vector2(-70, -40), Vector2(-52, -52.0), Vector2(30, -52), Vector2(14, 6.5),
+		var spot: Vector2 = [Vector2(-30, -26.5), Vector2(-10, -25), Vector2(24, -25), Vector2(43, -25.5), Vector2(-70, -40), Vector2(-52, -52.0), Vector2(30, -52), Vector2(24, 7.4),
 				Vector2(-40, 6.3), Vector2(62, 6.2), Vector2(-6.4, -30), Vector2(6.3, 40), Vector2(50, 78)][i % 13]
 		k.prop("trash_bags", Vector3(spot.x + k.rng.randf_range(-3, 3), 0.02, spot.y + k.rng.randf_range(-0.6, 0.6)), k.rng.randf() * TAU, Color.WHITE, Vector3.ZERO, "prop", 45.0, k.rng.randf_range(0.8, 1.15))
 	for q: Array in [[8, 3.0, 20], [-7.6, -2.2, 80], [9.2, 5.8, 130], [52, 3.6, 10], [53.8, 4.4, 50], [-30, -45.2, 0], [21, -2.9, 90], [-1.0, 24, 40], [38, 40.5, 70]]:
@@ -219,12 +223,12 @@ func _street_furniture() -> void:
 	for q: Array in [[8.6, -1.6, 82], [9.0, 1.9, 98], [-9.0, 7.0, 5], [44.0, 2.6, 75], [44.6, -0.6, 100], [1.6, 9.8, 6], [-3.0, -9.4, -10]]:
 		_barrier(Vector3(q[0], 0, q[1]), deg_to_rad(q[2]))
 	# Bus shelter and benches
-	k.box(Vector3(3.6, 0.1, 1.5), Vector3(-17, 2.5, 6.4), "metal", Color(0.4, 0.45, 0.45))
-	k.box(Vector3(3.5, 2.0, 0.05), Vector3(-17, 1.4, 7.05), "glass")
-	for x in [-18.7, -15.3]:
+	k.box(Vector3(3.6, 0.1, 1.5), Vector3(-65, 2.5, 6.4), "metal", Color(0.4, 0.45, 0.45))
+	k.box(Vector3(3.5, 2.0, 0.05), Vector3(-65, 1.4, 7.05), "glass")
+	for x in [-66.7, -63.3]:
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 7.0), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 5.8), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
-	for q: Array in [[-17, 6.7, 0.0], [20, -6.5, 0.0], [66, 6.7, 0.0], [-6.7, 30, PI * 0.5]]:
+	for q: Array in [[-65, 6.7, 0.0], [20, -6.5, 0.0], [66, 6.7, 0.0], [-6.7, 30, PI * 0.5]]:
 		var r := Basis(Vector3.UP, q[2])
 		for i in 3:
 			k.box(Vector3(1.8, 0.05, 0.13), Vector3(q[0], 0.5, q[1]) + r * Vector3(0, 0, -0.16 + i * 0.16), "planks", Color(0.7, 0.55, 0.4), {"rot": r})
@@ -420,7 +424,7 @@ func _landmarks() -> void:
 ## Loose things lying about outdoors.
 func _wild_loot() -> void:
 	for q: Array in [[-60, 8.2], [20, 7.6], [70, -8], [-8, 40], [9, 58], [-33, -28.6], [27, -28.2], [48, -29], [-55, -30], [-74, -60], [75, -58], [31, -86], [-30, -88], [-66, 58],
-			[-28, 66], [48, 90], [20, 74], [66, 20], [-100, 12], [104, 4], [-20, 17], [36, 47], [-88, -80], [88, 40]]:
+			[-28, 66], [48, 90], [20, 74], [66, 24], [-100, 12], [104, 4], [-20.5, 19], [36, 47], [-88, -80], [88, 40]]:
 		k.marker("loot_spawn", Vector3(q[0], 0.1, q[1]), markers)
 	for q: Array in [[-78, 3.8, 90], [20.6, 32, 90], [58, 42, -90], [-30, 90, 0]]:
 		k.container("crate", Vector3(q[0], 0, q[1]), deg_to_rad(q[2]))

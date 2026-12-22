@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"police"
+title = "Sheriff's log, last page"
+place = "Police station, reception"
+text = "THU  Eleven men didn't come home from Brannock Lumber. Wives at my desk all night.\n\nFRI  Drove up there. Foreman says they quit. Eleven. All at once. Blood on his collar, wouldn't shake my hand.\n\nSAT  Doc Hale was right. Ask at the PHARMACY who has been buying up all the fungus medicine. That's a man who knows what he's got.\n\nSUN  Told my deputies to go home to their families. Told them to lock the door behind them. I should have listened on Thursday."
+story = true
+paper = Color(0.78, 0.79, 0.76, 1)

@@ -35,6 +35,7 @@ wait
 run story_people -- --story-test=people &
 run story_jobs -- --story-test=jobs &
 run story_escape -- --story-test=escape &
+run story_tale -- --story-test=tale &
 wait
 run menu_flow -- --menu-test=flow &
 run menu_state -- --menu-test=state &
@@ -42,7 +43,7 @@ run menu_death -- --menu-test=death &
 run menu_keys -- --menu-test=keys &
 wait
 
-for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak classes_extra weapons_guns specials weapons_gear town_map town_walk town_night story_people story_jobs story_escape menu_flow menu_state menu_death menu_keys; do
+for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak classes_extra weapons_guns specials weapons_gear town_map town_walk town_night story_people story_jobs story_escape story_tale menu_flow menu_state menu_death menu_keys; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

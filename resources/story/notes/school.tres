@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"school"
+title = "June's list"
+place = "School, teacher's desk"
+text = "19 children, 4 adults, one very old dog.\n\nThe bus leaves at six. I counted them on. I counted them twice. They made it over the bridge before it went.\n\nWhat we know now:\n  - it came out of the old grove, in the logs\n  - the mill washed the logs in water from the TOWER\n  - and let it run back\n  - so it is in every tap in town\n\nI need one clean sample from the saw room, and somebody has to shut that valve. The Foreman carries the only key and he doesn't sleep any more.\n\nI'm going up there tonight.   J."
+story = true
+paper = Color(0.84, 0.8, 0.7, 1)

@@ -5,7 +5,7 @@ extends RefCounted
 const CHUNK := 40.0
 ## Texture tile size in metres.
 const TILE := {"brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
-		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0}
+		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0}
 const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
@@ -175,11 +175,14 @@ func prop(id: String, pos: Vector3, yaw := 0.0, tint := Color.WHITE, solid := Ve
 	return mi
 
 
-func container(kind: String, pos: Vector3, yaw := 0.0) -> void:
+## `theme` = loot table of the shop it stands in, instead of the usual one for its kind.
+func container(kind: String, pos: Vector3, yaw := 0.0, theme := "") -> void:
 	var c: Node3D = load("res://scenes/inventory/loot_container.tscn").instantiate()
 	c.name = kind.capitalize()
 	c.set("data", load("res://resources/containers/%s.tres" % kind))
 	c.transform = at * Transform3D(Basis(Vector3.UP, yaw), pos)
+	if theme != "":
+		c.set("loot", load("res://resources/loot/%s.tres" % theme))
 	add(geo, c)
 
 
@@ -225,7 +228,7 @@ func commit() -> void:
 			a[Mesh.ARRAY_TEX_UV] = g.uvs
 			a[Mesh.ARRAY_INDEX] = g.indices
 			tris += g.indices.size() / 3
-			var target := glass if mat in ["glass", "paint", "water"] else mesh
+			var target := glass if mat in ["glass", "paint", "water", "neon"] else mesh
 			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
 		for m: ArrayMesh in [mesh, glass]:

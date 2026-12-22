@@ -1,9 +1,10 @@
-## Under the minimap: how far away rescue is, and the side jobs on offer.
+## Under the minimap: how far away rescue is, the story so far, and the side jobs on offer.
 extends Control
 
 var _spawner: WaveSpawner
 var _board: JobBoard
 var _way_out: Extraction
+var _story: StoryLine
 var _fresh := {}               # job -> seconds since it appeared
 
 
@@ -11,6 +12,7 @@ func _process(delta: float) -> void:
 	if _spawner == null:
 		_spawner = get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 		_board = get_tree().get_first_node_in_group("job_board") as JobBoard
+		_story = get_tree().get_first_node_in_group("story") as StoryLine
 		_way_out = get_tree().get_first_node_in_group("extraction") as Extraction
 		return
 	if _board:
@@ -23,6 +25,7 @@ func _draw() -> void:
 	if _spawner == null or _way_out == null:
 		return
 	var y := _draw_main()
+	y = _draw_story(y)
 	for job in _board.active:
 		y = _draw_job(job, y)
 
@@ -64,6 +67,20 @@ func _draw_main() -> float:
 	if value >= 0.0:
 		HudDraw.bar(self, Rect2(14, 51, size.x - 30, 5), value, tone, 0.0, goal if _way_out.state == Extraction.State.CLOSED else 1, 3.0)
 	return 72.0
+
+
+func _draw_story(y: float) -> float:
+	var c := _story.current() if _story else null
+	if c == null or (c.kind == ChapterData.Kind.LEAVE and _way_out.state != Extraction.State.CLOSED):
+		return y
+	var f := _story.fraction()
+	var h := 52.0 if f < 0.0 else 58.0
+	HudDraw.plate(self, Rect2(0, y, size.x, h), Color(HudDraw.PLATE, 0.68), 8, StoryLine.COLOR)
+	HudDraw.text(self, Vector2(14, y + 21), c.title.to_upper(), 16, StoryLine.COLOR)
+	HudDraw.text(self, Vector2(14, y + 40), _story.hint(), 14, Color(HudDraw.BONE, 0.85), -1, HudDraw.BODY)
+	if f >= 0.0:
+		HudDraw.bar(self, Rect2(14, y + 47, size.x - 30, 4), f, StoryLine.COLOR, 0.0, 1, 3.0)
+	return y + h + 8.0
 
 
 func _draw_job(job: Job, y: float) -> float:
