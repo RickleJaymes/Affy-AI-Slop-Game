@@ -23,6 +23,18 @@ var _data: ZombieData
 var _body: CharacterBody
 var _joints := {}         # bone name -> Joint
 var _order: Array[Joint] = []
+# The same ones by name: looked up many thousand times a second.
+var _hips: Joint
+var _spine: Joint
+var _head: Joint
+var _thigh_l: Joint
+var _thigh_r: Joint
+var _shin_l: Joint
+var _shin_r: Joint
+var _arm_l: Joint
+var _arm_r: Joint
+var _forearm_l: Joint
+var _forearm_r: Joint
 var _skeleton: Skeleton3D
 var _mesh: MeshInstance3D
 var _far_mesh: MeshInstance3D
@@ -56,6 +68,7 @@ func build(health: HealthComponent) -> void:
 		var j := Joint.new()
 		_joints[b] = j
 		_order.append(j)
+		set("_" + b, j)
 	add_child(_skeleton)
 	_mesh = MeshInstance3D.new()
 	_mesh.material_override = MATERIAL
@@ -163,14 +176,14 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 	var stride := clampf(speed / 3.0, 0.0, 1.0)
 	var swing := sin(_phase) * lerpf(0.0, 0.75, minf(speed * 1.2, 1.0)) * lerpf(0.7, 1.1, stride)
 	var limp := _data.limp
-	_joints.hips.position.y = _body.joints.hips.y - maxf(0.0, sin(_phase)) * 0.07 * limp * minf(speed, 1.0)
-	_joints.hips.rotation = Vector3(0, sin(_phase) * 0.12, sin(_phase) * 0.1 * limp)
-	_joints.spine.rotation = Vector3(-0.18 - 0.22 * _reach - 0.15 * stride, -sin(_phase) * 0.14 * stride, sin(t * 1.1) * 0.06 + 0.08 * limp)
-	_joints.head.rotation = Vector3(0.15 + 0.15 * _reach, sin(t * 0.7) * 0.25 * (1.0 - _reach), 0.25 * limp * sin(t * 0.5))
-	_joints.thigh_l.rotation.x = swing * (1.0 - 0.45 * limp)
-	_joints.thigh_r.rotation.x = -swing
-	_joints.shin_l.rotation.x = -maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0)
-	_joints.shin_r.rotation.x = -maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0)
+	_hips.position.y = _body.joints.hips.y - maxf(0.0, sin(_phase)) * 0.07 * limp * minf(speed, 1.0)
+	_hips.rotation = Vector3(0, sin(_phase) * 0.12, sin(_phase) * 0.1 * limp)
+	_spine.rotation = Vector3(-0.18 - 0.22 * _reach - 0.15 * stride, -sin(_phase) * 0.14 * stride, sin(t * 1.1) * 0.06 + 0.08 * limp)
+	_head.rotation = Vector3(0.15 + 0.15 * _reach, sin(t * 0.7) * 0.25 * (1.0 - _reach), 0.25 * limp * sin(t * 0.5))
+	_thigh_l.rotation.x = swing * (1.0 - 0.45 * limp)
+	_thigh_r.rotation.x = -swing
+	_shin_l.rotation.x = -maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0)
+	_shin_r.rotation.x = -maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0)
 	var sway := sin(t * 2.3) * 0.08
 	_arm("l", lerpf(-swing * 0.5, 1.35 + sway, _reach), 0.12, lerpf(0.2, 0.15, _reach))
 	_arm("r", lerpf(swing * 0.5, 1.2 - sway, _reach), 0.12, lerpf(0.3, 0.35, _reach))
@@ -185,7 +198,7 @@ func pose_attack(u: float, hit: float) -> void:
 	var slam := smoothstep(hit * 0.75, hit, u) * (1.0 - smoothstep(hit, 1.0, u))
 	_arm("l", 1.3 + raise * 1.1 - slam * 0.5, 0.2 + slam * 0.3, 0.3 + raise * 0.6)
 	_arm("r", 1.3 + raise * 1.3 - slam * 0.6, 0.2 + slam * 0.3, 0.3 + raise * 0.8)
-	_joints.spine.rotation.x = -0.25 + raise * 0.35 - slam * 0.45
+	_spine.rotation.x = -0.25 + raise * 0.35 - slam * 0.45
 	_apply_pose()
 
 
@@ -200,45 +213,45 @@ func pose_special(kind: SpecialData.Kind, u: float, since: float, delta: float) 
 	match kind:
 		SpecialData.Kind.SPIT:
 			_stance(0.05)
-			_joints.spine.rotation = Vector3(0.42 * wind * (1.0 - go) - 0.75 * go * (1.0 - done), sin(t * 18.0) * 0.05 * wind, 0)
-			_joints.head.rotation = Vector3(0.45 * wind * (1.0 - go) - 0.1 * go, 0, 0)
+			_spine.rotation = Vector3(0.42 * wind * (1.0 - go) - 0.75 * go * (1.0 - done), sin(t * 18.0) * 0.05 * wind, 0)
+			_head.rotation = Vector3(0.45 * wind * (1.0 - go) - 0.1 * go, 0, 0)
 			_arm("l", -0.5 * wind + 0.7 * go, -0.45, 0.6)
 			_arm("r", -0.5 * wind + 0.7 * go, -0.45, 0.6)
 		SpecialData.Kind.POUNCE:
 			var air := go * (1.0 - done)
 			_stance(0.42 * wind * (1.0 - go))
-			_joints.spine.rotation = Vector3(-0.95 * wind * (1.0 - go) - 0.7 * air, 0, 0)
-			_joints.head.rotation = Vector3(0.7 * wind, 0, 0)
-			_joints.thigh_l.rotation.x = lerpf(_joints.thigh_l.rotation.x, -0.7, air)
-			_joints.thigh_r.rotation.x = lerpf(_joints.thigh_r.rotation.x, -0.3, air)
+			_spine.rotation = Vector3(-0.95 * wind * (1.0 - go) - 0.7 * air, 0, 0)
+			_head.rotation = Vector3(0.7 * wind, 0, 0)
+			_thigh_l.rotation.x = lerpf(_thigh_l.rotation.x, -0.7, air)
+			_thigh_r.rotation.x = lerpf(_thigh_r.rotation.x, -0.3, air)
 			_arm("l", -0.7 * wind * (1.0 - go) + 2.5 * go, -0.2, 0.5)
 			_arm("r", -0.7 * wind * (1.0 - go) + 2.6 * go, -0.2, 0.4)
 		SpecialData.Kind.WAIL:
 			var shake := sin(t * 34.0) * 0.03 * wind
 			_stance(0.0)
-			_joints.spine.rotation = Vector3(0.35 * wind * (1.0 - done), shake, 0)
-			_joints.head.rotation = Vector3(0.55 * wind * (1.0 - done) + shake, shake * 2.0, 0)
+			_spine.rotation = Vector3(0.35 * wind * (1.0 - done), shake, 0)
+			_head.rotation = Vector3(0.55 * wind * (1.0 - done) + shake, shake * 2.0, 0)
 			_arm("l", 0.3 + 0.2 * wind, -1.15 * wind * (1.0 - done), 0.5 + shake * 3.0)
 			_arm("r", 0.3 + 0.2 * wind, -1.15 * wind * (1.0 - done), 0.5 - shake * 3.0)
 		SpecialData.Kind.BURST:
 			var tremble := sin(t * 40.0) * 0.06 * u
 			_stance(0.1 * u)
-			_joints.spine.rotation = Vector3(0.3 * u, tremble, tremble)
-			_joints.head.rotation = Vector3(0.5 * u, 0, tremble)
+			_spine.rotation = Vector3(0.3 * u, tremble, tremble)
+			_head.rotation = Vector3(0.5 * u, 0, tremble)
 			_arm("l", 0.9, 0.3 * u, 1.5)
 			_arm("r", 0.9, 0.3 * u, 1.5)
 			_skeleton.scale = Vector3(1.0 + 0.16 * u, 1.0, 1.0 + 0.16 * u) * _scale
 		_:
 			if since > 0.0 and charging:
 				animate(delta, 7.5, 0.4)
-				_joints.spine.rotation.x = -0.85
-				_joints.head.rotation.x = 0.3
+				_spine.rotation.x = -0.85
+				_head.rotation.x = 0.3
 				_arm("l", -0.6, -0.4, 0.9)
 				_arm("r", -0.6, -0.4, 0.9)
 			else:
 				_stance(0.12 * wind + 0.2 * go * (1.0 - done))
-				_joints.spine.rotation = Vector3(0.32 * wind * (1.0 - go) - 1.0 * go * (1.0 - done), 0, 0)
-				_joints.head.rotation = Vector3(0.2 * wind, 0, 0)
+				_spine.rotation = Vector3(0.32 * wind * (1.0 - go) - 1.0 * go * (1.0 - done), 0, 0)
+				_head.rotation = Vector3(0.2 * wind, 0, 0)
 				_arm("l", 2.9 * wind * (1.0 - go) + 1.5 * go * (1.0 - done), 0.1, 0.35)
 				_arm("r", 2.9 * wind * (1.0 - go) + 1.5 * go * (1.0 - done), 0.1, 0.35)
 	_apply_pose()
@@ -246,13 +259,13 @@ func pose_special(kind: SpecialData.Kind, u: float, since: float, delta: float) 
 
 ## Both feet planted, hips lowered by `drop`.
 func _stance(drop: float) -> void:
-	_joints.hips.position.y = _body.joints.hips.y - drop
-	_joints.hips.rotation = Vector3.ZERO
+	_hips.position.y = _body.joints.hips.y - drop
+	_hips.rotation = Vector3.ZERO
 	var bend := acos(clampf(1.0 - drop / 0.86, -1.0, 1.0))
-	_joints.thigh_l.rotation = Vector3(bend + 0.2, 0, -0.08)
-	_joints.thigh_r.rotation = Vector3(bend - 0.1, 0, 0.08)
-	_joints.shin_l.rotation = Vector3(-bend * 2.0 - 0.1, 0, 0)
-	_joints.shin_r.rotation = Vector3(-bend * 2.0 - 0.1, 0, 0)
+	_thigh_l.rotation = Vector3(bend + 0.2, 0, -0.08)
+	_thigh_r.rotation = Vector3(bend - 0.1, 0, 0.08)
+	_shin_l.rotation = Vector3(-bend * 2.0 - 0.1, 0, 0)
+	_shin_r.rotation = Vector3(-bend * 2.0 - 0.1, 0, 0)
 
 
 ## u: 0..1. Recoils along `local_dir` (direction the hit pushed, in zombie space).
@@ -261,8 +274,8 @@ func pose_stagger(u: float, local_dir: Vector3) -> void:
 	rotation = Vector3(local_dir.z * 0.18, 0, -local_dir.x * 0.18) * k
 	if _lod == Lod.FAR:
 		return
-	_joints.spine.rotation = Vector3(-0.2 + local_dir.z * 0.6 * k, 0, -local_dir.x * 0.6 * k)
-	_joints.head.rotation.x = 0.5 * k
+	_spine.rotation = Vector3(-0.2 + local_dir.z * 0.6 * k, 0, -local_dir.x * 0.6 * k)
+	_head.rotation.x = 0.5 * k
 	_arm("l", 0.6 + k * 0.6, -0.5 * k, 0.6)
 	_arm("r", 0.4 + k * 0.4, -0.6 * k, 0.5)
 	_apply_pose()
@@ -409,13 +422,13 @@ func pose_death(u: float) -> void:
 	rotation = Vector3(_fall_dir.z, 0, -_fall_dir.x) * (PI * 0.48) * fall
 	position.y = 0.12 * _data.width_scale * fall
 	var bend := buckle * (1.0 - fall * 0.7)
-	_joints.hips.position.y = _body.joints.hips.y - 0.3 * bend
-	_joints.thigh_l.rotation.x = bend * 1.0 + 0.2 * _fall_side * fall
-	_joints.thigh_r.rotation.x = bend * 0.8 - 0.25 * _fall_side * fall
-	_joints.shin_l.rotation.x = -bend * 1.7 - 0.3 * fall
-	_joints.shin_r.rotation.x = -bend * 1.5
-	_joints.spine.rotation = Vector3(-0.25 * bend, 0.3 * _fall_side * fall, 0.15 * _fall_side * fall)
-	_joints.head.rotation = Vector3(0.4 * buckle, 0.6 * _fall_side * fall, 0)
+	_hips.position.y = _body.joints.hips.y - 0.3 * bend
+	_thigh_l.rotation.x = bend * 1.0 + 0.2 * _fall_side * fall
+	_thigh_r.rotation.x = bend * 0.8 - 0.25 * _fall_side * fall
+	_shin_l.rotation.x = -bend * 1.7 - 0.3 * fall
+	_shin_r.rotation.x = -bend * 1.5
+	_spine.rotation = Vector3(-0.25 * bend, 0.3 * _fall_side * fall, 0.15 * _fall_side * fall)
+	_head.rotation = Vector3(0.4 * buckle, 0.6 * _fall_side * fall, 0)
 	_arm("l", 1.0 * bend + 0.5 * fall, -0.9 * fall, 0.4)
 	_arm("r", 0.7 * bend + 0.2 * fall, -1.1 * fall, 0.7)
 	_apply_pose()
@@ -424,18 +437,22 @@ func pose_death(u: float) -> void:
 # ---------------------------------------------------------------- internals
 
 func _arm(side: String, pitch: float, inward: float, elbow: float) -> void:
-	_joints["arm_" + side].rotation = Vector3(pitch, 0, inward if side == "l" else -inward)
-	_joints["forearm_" + side].rotation.x = elbow
+	if side == "l":
+		_arm_l.rotation = Vector3(pitch, 0, inward)
+		_forearm_l.rotation.x = elbow
+	else:
+		_arm_r.rotation = Vector3(pitch, 0, -inward)
+		_forearm_r.rotation.x = elbow
 
 
 ## Copies the joints to the skeleton and moves the hitboxes along.
 func _apply_pose() -> void:
-	_skeleton.set_bone_pose_position(0, _joints.hips.position)
+	_skeleton.set_bone_pose_position(0, _hips.position)
 	for i in _order.size():
 		_skeleton.set_bone_pose_rotation(i, Quaternion.from_euler(_order[i].rotation))
-	var hips: Transform3D = _joints.hips.transform()
-	var spine: Transform3D = hips * _joints.spine.transform()
-	var head: Transform3D = spine * _joints.head.transform()
+	var hips: Transform3D = _hips.transform()
+	var spine: Transform3D = hips * _spine.transform()
+	var head: Transform3D = spine * _head.transform()
 	_place_hitbox(0, head, 0.13)
 	_place_hitbox(1, spine, 0.28)
 	_place_hitbox(2, hips, -0.45)

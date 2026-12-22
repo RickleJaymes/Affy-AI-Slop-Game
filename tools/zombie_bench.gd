@@ -20,7 +20,10 @@ func _ready() -> void:
 	var config := (get_parent().get_node("WaveSpawner") as WaveSpawner).config
 	for i in int(argument):
 		var p := player.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(10, 60)
-		manager.spawn(config.pick(6), p, true)
+		var kind := config.pick(6)
+		while kind.special and kind.special.kind == SpecialData.Kind.BURST:     # they would blow up the crowd being measured
+			kind = config.pick(6)
+		manager.spawn(kind, p, true)
 	if argument.ends_with(":base"):
 		_build_base(player)
 	for i in WARMUP_FRAMES:

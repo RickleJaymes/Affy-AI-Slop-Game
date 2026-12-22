@@ -47,7 +47,7 @@ const SHOTS := {
 	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "journal"]],
 	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "page"]],
 	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "intro"]],
-	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "ending"]],
+	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "ending", "wait:150"]],
 	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:gunner", "radio"]],
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["class:mechanic", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["class:mechanic", "special:retcher:0:-9", "wait:34"]],

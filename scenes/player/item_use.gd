@@ -60,9 +60,9 @@ func activate_slot(index: int) -> void:
 
 
 func _throw(index: int, item: ItemData) -> void:
-	if _next_throw > Time.get_ticks_msec():
+	if _next_throw > Engine.get_physics_frames():
 		return
-	_next_throw = Time.get_ticks_msec() + 700
+	_next_throw = Engine.get_physics_frames() + Engine.physics_ticks_per_second * 7 / 10
 	cancel()
 	_player.weapons.interrupt()
 	_player.builder.cancel()

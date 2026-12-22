@@ -35,13 +35,14 @@ affy-ai-slop-game/
 │  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
 │  ├─ npcs/                  # npc (talk, stare, point), npc_model; data in resources/npcs/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
+│  ├─ story/                 # story_line (chapters, pages, endings), radio, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
-├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
 └─ build/windows/            # export output (M8, git-ignored)
@@ -54,6 +55,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 ├─ Soundscape (soundscape.gd)          – ambience and layered music
 ├─ Weather (weather.gd)                – rain, lightning, crows, distant gunfire
 ├─ Jobs (job_board.gd)                 – side jobs
+├─ Story (story_line.gd), Journal      – chapters, radio, pages; what the journal shows
 ├─ Extraction (extraction.gd)          – landing zone and helicopter after the last wave
 ├─ World (instanced map scene)
 │  ├─ WorldEnvironment / DirectionalLight3D (Sun)
@@ -98,6 +100,9 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `ItemData` | id, name, icon, category, weight, max_stack, use effects (heal/food/water/stamina), weapon |
 | `LootTable` / `ContainerData` | weighted entries and rolls / container look, slots, search time, restock chance |
 | `ClassData` / `PerkData` / `SkillData` | class: passives, skills, perks, starting kit, looks / stat changes, condition / effect script, cooldown, duration, power, reach |
+| `SpecialData` | trick of a special infected: kind, warning, reach, cooldown, power |
+| `BoonData` | a find for the rest of the run: rarity, stat changes, how often it stacks |
+| `ChapterData` / `NoteData` / `RadioData` | story step: what to do where, radio lines, reward / a page to read / daily radio lines |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |

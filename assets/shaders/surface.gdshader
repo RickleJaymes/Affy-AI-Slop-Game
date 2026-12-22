@@ -44,10 +44,10 @@ void fragment() {
 	float puddle = smoothstep(0.6, 0.72, texture(clouds, wpos.xz * 0.021).a) * wetness * step(0.6, wnormal.y);
 	ALBEDO = col * mix(1.0, 0.45, puddle) * mix(0.55, 1.0, paint.a);
 	METALLIC = orm.b;
-	ROUGHNESS = clamp(mix(orm.g + (grit - 0.5) * 0.35, 0.12, puddle), 0.12, 1.0);
+	ROUGHNESS = clamp(mix(orm.g + (grit - 0.5) * 0.35, 0.42, puddle), 0.3, 1.0);   // any smoother and a low sun glares
 	NORMAL_MAP = mix(texture(normal_map, UV).rgb, vec3(0.5, 0.5, 1.0), puddle);
 	NORMAL_MAP_DEPTH = normal_depth;
 	AO = orm.r * paint.a;
 	AO_LIGHT_AFFECT = 0.2;
-	SPECULAR = mix(0.35, 0.5, puddle);
+	SPECULAR = mix(0.35, 0.16, puddle);
 }

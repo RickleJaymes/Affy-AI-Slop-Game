@@ -35,7 +35,9 @@ func _show(escaped: bool) -> void:
 	await get_tree().create_timer(6.0 if escaped else 1.6, false).timeout
 	var title := $Root/Center/Panel/Box/Title as Label
 	var story := get_tree().get_first_node_in_group("story") as StoryLine
-	var ending := story.epilogue() if story else ["YOU MADE IT OUT", ""]
+	var ending: Array[String] = ["YOU MADE IT OUT", ""]
+	if story:
+		ending = story.epilogue()
 	title.text = ending[0] if escaped else "YOU DIED"
 	title.add_theme_color_override("font_color", Color(0.62, 0.88, 0.45) if escaped else Color(0.92, 0.24, 0.17))
 	($Root/Dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.02, 0.05, 0.03, 0.6) if escaped else Color(0.09, 0.008, 0.006, 0.62))

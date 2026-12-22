@@ -159,9 +159,10 @@ func _tier_for(pos: Vector3) -> int:
 func _pose_rate(z: Zombie) -> int:
 	var camera := player.camera_rig.camera
 	var to := z.global_position - camera.global_position
-	if z.distance_to_player() > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
-		return 4
-	return 1 if z.tier == 0 else 2
+	var distance := z.distance_to_player()
+	if distance > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
+		return 5
+	return 1 if distance < 12.0 else (2 if distance < 32.0 else 3)
 
 
 func _lod_for(pos: Vector3) -> ZombieModel.Lod:
