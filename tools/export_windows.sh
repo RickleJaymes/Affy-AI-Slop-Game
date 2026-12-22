@@ -23,11 +23,11 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$LINUX" "$TMP/game" && chmod +x "$TMP/game"
-TESTS="smoke-test zombie-test loot-test build-test class-test town-test menu-test story-test weapon-test"
+TESTS="smoke-test zombie-test loot-test build-test class-test town-test menu-test story-test=people story-test=jobs story-test=escape story-test=tale weapon-test"
 ln -s "$PWD/$EXE" "$TMP/game.pck"
 n=0
 for t in $TESTS; do
-  ( cd "$TMP" && timeout 100 ./game --headless --fixed-fps 60 -- "--$t" >"$t.log" 2>&1; echo "$?" >"$t.code" ) &
+  ( cd "$TMP" && timeout 100 ./game --headless --fixed-fps 60 -- "--$t" >"$t.log" 2>&1 && echo 0 >"$t.code" || echo "$?" >"$t.code" ) &
   n=$((n + 1)); [ $((n % 4)) = 0 ] && wait
 done
 wait

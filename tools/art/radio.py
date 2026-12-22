@@ -11,7 +11,7 @@ OUT = os.path.join(ROOT, "assets", "audio", "radio")
 
 def lists(path):
     text = open(path, encoding="utf-8").read()
-    for name, body in re.findall(r'^(\w+) = PackedStringArray\((.*)\)$', text, re.M):
+    for name, body in re.findall(r'^(\w+) = Array\[String\]\(\[(.*)\]\)$', text, re.M):
         yield name, re.findall(r'"((?:[^"\\]|\\.)*)"', body)
 
 

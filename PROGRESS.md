@@ -237,6 +237,9 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   shade, a film grade. Halos and black specks on cars fixed.
 - **Rules**: bigger stacks, food and water last more than twice as long, zombies can't reach you on a car, the camera sits
   further over the right shoulder.
+- **Two bugs that only the packed game showed**: Godot's export empties `PackedStringArray` fields of data files, so the radio had
+  no lines (they are `Array[String]` now). And a rare crash in Godot's audio thread, which reads volume data already freed by the
+  main thread; `AudioManager._process` waits for the mix once per frame to prevent it.
 - **Checked**: `tools/check.sh` groups (23), one unattended run per class, photos with and without anti-aliasing.
   Compared with 0.8.0 on the same machine: a frame takes 559-772 ms instead of 578-862 ms to draw with the software renderer (four
   views), with 3-9% more draw calls; 110 hunting zombies cost about 9.9 instead of 9.3 ms of processor time per frame (three pairs of

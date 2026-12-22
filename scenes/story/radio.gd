@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 ## `name` + "_<number>" are the recordings that go with these lines.
-func say(name: String, lines: PackedStringArray, after := 0.0) -> void:
+func say(name: String, lines: Array[String], after := 0.0) -> void:
 	if lines.is_empty():
 		return
 	if _queue.is_empty():
@@ -32,7 +32,7 @@ func say(name: String, lines: PackedStringArray, after := 0.0) -> void:
 		_queue.append(["%s_%d" % [name, i], lines[i]])
 
 
-func say_one(name: String, lines: PackedStringArray, index: int, after := 0.0) -> void:
+func say_one(name: String, lines: Array[String], index: int, after := 0.0) -> void:
 	if index >= 0 and index < lines.size() and lines[index] != "":
 		if _queue.is_empty():
 			_busy = maxf(_busy, after)

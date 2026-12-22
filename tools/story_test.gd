@@ -105,6 +105,8 @@ func _test_tale() -> void:
 		for name: StringName in c.reward:
 			_check(Items.has(name), "chapter reward %s exists" % name)
 		_check(c.place == "" or get_tree().get_first_node_in_group(c.place) != null, "chapter '%s' has its place" % c.title)
+	_check(story.chapters.all(func(c: ChapterData) -> bool: return not (c.calls + c.done_calls).is_empty()) \
+			and StoryLine.RADIO.mornings.size() > 5 and not StoryLine.RADIO.wounded.is_empty(), "the radio has its lines")
 	story.automatic = true
 	await _wait(0.2)
 	_check(story.current().id == &"message" and Waypoint.all(get_tree()).any(func(w: Waypoint) -> bool: return w.label == "JUNE'S CLINIC"), "the story starts at the clinic")

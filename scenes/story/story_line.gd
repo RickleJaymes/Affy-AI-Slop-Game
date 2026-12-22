@@ -223,7 +223,7 @@ func _on_day(day: int) -> void:
 	_chat("mornings", RADIO.mornings, day - 1, 6.0)
 
 
-func _chat(name: String, lines: PackedStringArray, index: int, after: float) -> void:
+func _chat(name: String, lines: Array[String], index: int, after: float) -> void:
 	if automatic:
 		radio.say_one(name, lines, index, after)
 

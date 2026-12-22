@@ -36,6 +36,13 @@ func _ready() -> void:
 		_pool_2d.append(p)
 
 
+## Waits for a mix in progress. Godot 4.8 frees replaced volume data a frame later even if the audio
+## thread is still reading it (AudioServer::update), which is a rare crash; this closes the gap.
+func _process(_delta: float) -> void:
+	AudioServer.lock()
+	AudioServer.unlock()
+
+
 func _make_buses() -> void:
 	for bus: StringName in [EFFECTS, AMBIENCE, MUSIC]:
 		AudioServer.add_bus()

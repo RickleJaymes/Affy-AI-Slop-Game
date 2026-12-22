@@ -22,8 +22,8 @@ const COUNT := 8
 @export var note: NoteData
 @export var prompt := ""                  ## for TAKE and HOLD
 @export var hold_seconds := 0.0
-@export var calls: PackedStringArray = []          ## said on the radio when it begins
-@export var done_calls: PackedStringArray = []     ## and once it is done
+@export var calls: Array[String] = []          ## said on the radio when it begins
+@export var done_calls: Array[String] = []     ## and once it is done
 @export var summary := ""                 ## what the journal says afterwards
 @export var xp := 200
 @export var reward := {}                  ## item id -> amount
