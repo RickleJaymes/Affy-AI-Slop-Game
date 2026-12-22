@@ -39,6 +39,8 @@ var nav := ZombieNavigator.new()
 var active := false
 ## Wave zombies always know where the player is; ambient ones must see or hear them.
 var hunting := false
+## Part of a side job: never cleared away to make room.
+var pinned := false
 ## 0 near (full physics), 1 mid, 2 far (path-following without physics).
 var tier := 0
 
@@ -88,6 +90,7 @@ func _ready() -> void:
 func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: float) -> void:
 	data = p_data
 	hunting = p_hunting
+	pinned = false
 	speed_factor = 1.0 + randf_range(-data.speed_variation, data.speed_variation)
 	var capsule := collision.shape as CapsuleShape3D
 	capsule.radius = 0.3 * lerpf(1.0, data.width_scale, 0.6)

@@ -2,8 +2,8 @@
 class_name StructureData
 extends Resource
 
-enum Kind { WALL, DOOR, SPIKES }
-enum Look { WOOD_WALL, METAL_WALL, BARRICADE, DOOR, SPIKES }
+enum Kind { WALL, DOOR, SPIKES, TURRET }
+enum Look { WOOD_WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET }
 
 @export var id: StringName
 @export var display_name := "Structure"
@@ -25,4 +25,11 @@ enum Look { WOOD_WALL, METAL_WALL, BARRICADE, DOOR, SPIKES }
 @export_group("Spikes")
 @export var spike_damage := 18.0           ## per zombie, every `spike_interval`
 @export var spike_interval := 0.4
+@export_group("Turret")
+@export var turret_damage := 20.0
+@export var turret_reach := 20.0
+@export var turret_rounds := 120          ## in a new one, and the most it holds
+@export var turret_load := 30              ## rounds put in at a time
+
+@export_group("Spikes")
 @export var spike_wear := 3.0              ## health the trap loses per zombie hurt

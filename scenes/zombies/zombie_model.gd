@@ -117,7 +117,7 @@ func set_hitboxes_active(active: bool) -> void:
 
 ## Locomotion pose. `aggression` 0 = shambling, 1 = reaching for prey.
 func animate(delta: float, speed: float, aggression: float) -> void:
-	_phase = fmod(_phase + speed * 4.0 / _data.height_scale * delta, TAU)
+	_phase = fmod(_phase + TAU * (0.5 + 0.2 * speed) * minf(speed * 1.5, 1.0) / _data.height_scale * delta, TAU)
 	if _lod == Lod.FAR:
 		_far_mesh.position.y = absf(sin(_phase)) * 0.05
 		_far_mesh.rotation.z = sin(_phase) * 0.05

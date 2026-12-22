@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/npc_affy.res" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/affy.wav" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"affy"
+display_name = "Affy"
+line = "I KNOW WHATS WRONG WITH IT, IT AINT GOT NO GAS IN IT"
+voice = ExtResource("3")
+manner = 0
+body = ExtResource("2")
+skin = Color(0.76, 0.5, 0.38, 1)
+top = Color(0.52, 0.13, 0.1, 1)
+bottom = Color(0.16, 0.24, 0.38, 1)
+accent = Color(0.62, 0.48, 0.22, 1)
+hair_shade = 0.55

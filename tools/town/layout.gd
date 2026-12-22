@@ -4,6 +4,7 @@ extends RefCounted
 const Buildings := preload("res://tools/town/buildings.gd")
 const Homes := preload("res://tools/town/homes.gd")
 const Shops := preload("res://tools/town/shops.gd")
+const Outskirts := preload("res://tools/town/outskirts.gd")
 const PAINT := Color(0.85, 0.84, 0.8)
 const YELLOW := Color(0.85, 0.64, 0.18)
 const CAR_COLORS: Array[Color] = [Color(0.42, 0.1, 0.08), Color(0.14, 0.22, 0.32), Color(0.62, 0.6, 0.55), Color(0.2, 0.28, 0.2), Color(0.55, 0.46, 0.28), Color(0.12, 0.12, 0.13), Color(0.36, 0.45, 0.5)]
@@ -26,6 +27,7 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	_buildings()
 	k.begin("Street", Transform3D.IDENTITY)
 	_vehicles()
+	_affy()
 	_street_furniture()
 	_yards()
 	_checkpoint()
@@ -41,8 +43,8 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 
 func _streets() -> void:
 	k.begin("Street", Transform3D.IDENTITY)
-	_road(Vector3(0, 0, 0), Vector2(260, 8), false)
-	_road(Vector3(0, 0, 0), Vector2(260, 8), true)
+	_road(Vector3(0, 0, 0), Vector2(440, 8), false)
+	_road(Vector3(0, 0, 0), Vector2(440, 8), true)
 	_road(Vector3(0, 0, -50), Vector2(164, 6.4), false)
 	_road(Vector3(-79, 0, -25), Vector2(56, 6.0), true)
 	_road(Vector3(79, 0, -25), Vector2(56, 6.0), true)
@@ -58,9 +60,9 @@ func _streets() -> void:
 			_sidewalk(Vector3((r[0] + r[1]) * 0.5, 0, z), Vector2(r[1] - r[0], 1.6))
 	# Markings
 	for along in [false, true]:
-		for i in range(-31, 32):
+		for i in range(-54, 55):
 			var c := i * 4.0
-			if absf(c) < 7.0 or (along and absf(c + 50.0) < 5.0):
+			if absf(c) < 7.0 or absf(absf(c) - (132.0 if along else 140.0)) < 5.0 or (along and absf(c + 50.0) < 5.0):
 				continue
 			var p := Vector3(0, 0.018, c) if along else Vector3(c, 0.018, 0)
 			k.ground(Vector2(0.14, 2.0) if along else Vector2(2.0, 0.14), p, "paint", YELLOW)
@@ -139,6 +141,8 @@ func _buildings() -> void:
 	homes.trailer("Trailer4", Vector3(33, 0, 65), 8, 4)
 	homes.cabin("Cabin", Vector3(50, 0, -94), 12)
 	homes.cabin("Cabin2", Vector3(-56, 0, -96), -35)
+	shops.turret_store(Vector3(-52, 0, 13.8), 180)
+	Outskirts.new().build(self, shops, homes)
 
 
 # ---------------------------------------------------------------- cars
@@ -151,9 +155,18 @@ func _vehicles() -> void:
 			["sedan", 1.9, 17, 4, true], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 52, 8, true],
 			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
 			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true], ["sedan", 54.6, 11.0, 184, false],
-			["sedan", -21.5, 13.8, 84, true], ["pickup", -36.5, 11, 150, false], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true], ["sedan", 44, 72, 30, true],
+			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true], ["sedan", 44, 72, 30, true],
 			["sedan", -88, 2.0, 78, true], ["sedan", 1.8, -80, 20, true], ["pickup", -2.0, 84, 170, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
 		_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
+
+
+## Affy's pickup, out of gas between the pumps and the turret shop.
+func _affy() -> void:
+	var at := Vector3(-38.6, 0, 10.6)
+	var yaw := deg_to_rad(150)
+	_car("pickup", at, yaw, false)
+	k.marker("affy_truck", at, markers).rotation.y = yaw
+	k.marker("npc_affy", Vector3(-40.6, 0.02, 7.7), markers).rotation.y = 0.35
 
 
 func _car(id: String, pos: Vector3, yaw: float, trunk: bool) -> void:
@@ -185,7 +198,7 @@ func _street_furniture() -> void:
 		_lamp(Vector3(4.7 * signf(z), 0, z), -PI * 0.5 if z > 0 else PI * 0.5)
 	# Power line along Main Street and the northern road.
 	var last := Vector3.INF
-	for x in range(-112, 113, 28):
+	for x in range(-196, 197, 28):
 		last = _pole(Vector3(x, 0, 8.4 if absf(x) < 80 else 6.5), last)
 	last = Vector3.INF
 	for x in range(-84, 85, 28):
@@ -211,7 +224,7 @@ func _street_furniture() -> void:
 	for x in [-18.7, -15.3]:
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 7.0), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 5.8), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
-	for q: Array in [[-17, 6.7, 0.0], [20, -6.5, 0.0], [-46, 6.7, 0.0], [-6.7, 30, PI * 0.5]]:
+	for q: Array in [[-17, 6.7, 0.0], [20, -6.5, 0.0], [66, 6.7, 0.0], [-6.7, 30, PI * 0.5]]:
 		var r := Basis(Vector3.UP, q[2])
 		for i in 3:
 			k.box(Vector3(1.8, 0.05, 0.13), Vector3(q[0], 0.5, q[1]) + r * Vector3(0, 0, -0.16 + i * 0.16), "planks", Color(0.7, 0.55, 0.4), {"rot": r})
@@ -417,9 +430,18 @@ func _spawns() -> void:
 	var spawn: Marker3D = k.marker("player_spawn", Vector3(3.6, 0.1, 12.5), k.root)
 	spawn.name = "PlayerSpawn"
 	# Horde entry points: the woods all around, road ends, and a few gaps inside the town.
-	for i in 26:
-		var a := TAU * i / 26.0
-		var edge := Vector3(cos(a), 0, sin(a)) * 142.0
-		k.marker("zombie_spawn", Vector3(clampf(edge.x, -104, 104), 0.1, clampf(edge.z, -104, 104)), markers)
+	for gx in 11:
+		for gz in 11:
+			var at := Vector3(-185 + gx * 37.0 + k.rng.randf_range(-7, 7), 0.1, -185 + gz * 37.0 + k.rng.randf_range(-7, 7))
+			if maxf(absf(at.x), absf(at.z)) > 100.0 and _is_open(at):
+				k.marker("zombie_spawn", at, markers)
 	for q: Array in [[-70, 14], [70, 34], [0, 70], [0, -72], [-88, -26], [88, -26], [10, 62], [-46, 56], [74, -40], [-10, -28.5], [70, 6]]:
 		k.marker("zombie_spawn", Vector3(q[0], 0.1, q[1]), markers)
+
+
+## Not in or right beside a building, a parked car or a yard fence.
+func _is_open(at: Vector3) -> bool:
+	for f in b.footprints:
+		if Vector2(at.x - f.pos.x, at.z - f.pos.z).length() < f.size.length() * 0.5 + 2.0:
+			return false
+	return true

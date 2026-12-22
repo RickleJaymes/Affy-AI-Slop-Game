@@ -86,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if pitch_delta < 0.0:
 			_recoil_to_recover = maxf(_recoil_to_recover + pitch_delta, 0.0)
 		_look_delta += event.relative
-	elif event.is_action_pressed("shoulder_swap"):
+	elif event.is_action_pressed("shoulder_swap") or (_player.is_aiming and event.is_action_pressed("aim_shoulder")):
 		shoulder_side = -shoulder_side
 
 

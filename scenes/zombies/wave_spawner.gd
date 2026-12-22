@@ -4,9 +4,14 @@
 class_name WaveSpawner
 extends Node
 
-enum Phase { STOPPED, RESTING, SPAWNING, CLEARING }
+enum Phase { STOPPED, RESTING, SPAWNING, CLEARING, SIEGE }
 
 const MIN_SPAWN_DISTANCE := 30.0
+const LURKER_REACH := 85.0       ## houses are filled when the player gets this close, once a day
+const NEIGHBOURHOOD := 105.0     ## most loners walk about within this distance of the player
+const FORGOTTEN := 150.0         ## loners further away are moved closer
+const RESERVE := 14              ## pool kept free for side jobs and packs
+const SKIP_HOLD := 0.55
 
 @export var config: WaveConfig
 @export var manager: ZombieManager
@@ -22,6 +27,9 @@ var timer := 0.0
 var _to_spawn := 0
 var _day_timer := 0.0
 var _pack_timer := 0.0
+var _skip := 0.0
+var _siege_alive := 40
+var _looked_in := {}         # lurk marker -> true, since dawn
 var _members := {}                    # living zombies of the current wave
 var _entry_points: Array[Vector3] = []
 
@@ -50,6 +58,7 @@ func _begin() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_watch_skip(delta)
 	match phase:
 		Phase.RESTING:
 			if clock:
@@ -66,6 +75,63 @@ func _physics_process(delta: float) -> void:
 		Phase.CLEARING:
 			if _members.is_empty():
 				_finish_wave()
+		Phase.SIEGE:
+			timer -= delta
+			if timer <= 0.0:
+				timer = 0.45
+				if manager.alive_count < _siege_alive:
+					_entry_points = _choose_entry_points(4)
+					_spawn_at(_entry_points.pick_random(), maxi(wave, 6))
+
+
+## True when there is only waiting left: by day, or once the night's horde is dead.
+func can_skip() -> bool:
+	if clock == null:
+		return phase == Phase.RESTING
+	return clock.running and not clock.hurrying and GameState.running and (not clock.is_night if phase == Phase.RESTING else phase == Phase.STOPPED and clock.is_night)
+
+
+## 0..1 while the skip key is held.
+func skip_progress() -> float:
+	return clampf(_skip / SKIP_HOLD, 0.0, 1.0)
+
+
+## Straight to the next wave (or the next morning). Waiting less is worth some experience.
+func skip_wait() -> void:
+	if not can_skip():
+		return
+	var saved := timer
+	if clock:
+		saved = clock.hurry()
+	else:
+		timer = 0.0
+	Events.wait_skipped.emit(saved)
+
+
+## Holding out for the helicopter: they keep coming until it is over.
+func start_siege(alive: int) -> void:
+	phase = Phase.SIEGE
+	_siege_alive = alive
+	timer = 0.0
+
+
+## Back to the usual rhythm of days and nights.
+func end_siege() -> void:
+	if clock and clock.is_night:
+		phase = Phase.STOPPED
+		clock.speed = 9.0
+	else:
+		_rest(clock.seconds_until_dusk() if clock else config.rest_time)
+
+
+func _watch_skip(delta: float) -> void:
+	if can_skip() and manager.player.has_control() and Input.is_action_pressed("skip_wait"):
+		_skip += delta
+		if _skip >= SKIP_HOLD:
+			_skip = 0.0
+			skip_wait()
+	else:
+		_skip = 0.0
 
 
 func remaining() -> int:
@@ -81,7 +147,7 @@ func start_wave(number: int) -> void:
 	GameState.wave = wave
 	_to_spawn = config.count_for(wave)
 	_members.clear()
-	_entry_points = _choose_entry_points(mini(2 + wave / 3, 5))
+	_entry_points = _choose_entry_points(mini(3 + wave / 2, 7))
 	phase = Phase.SPAWNING
 	timer = 0.0
 	Events.wave_started.emit(wave, _to_spawn)
@@ -89,12 +155,13 @@ func start_wave(number: int) -> void:
 
 ## Idle wanderers scattered over the map, away from the player.
 func spawn_ambient(count: int) -> void:
-	var tries := count * 12
+	var tries := count * 40
 	while count > 0 and tries > 0:
 		tries -= 1
 		var p := NavigationServer3D.map_get_random_point(manager.nav_map, 1, true)
-		if p.y > 0.5 or p.distance_to(manager.player.global_position) < MIN_SPAWN_DISTANCE:
-			continue   # skip rooftops, crate tops and spots too close
+		var d := p.distance_to(manager.player.global_position)
+		if p.y > 0.5 or d < MIN_SPAWN_DISTANCE or (d > NEIGHBOURHOOD and count % 3 != 0):
+			continue   # skip rooftops, crate tops and spots too close or too far out
 		manager.spawn(config.pick(1), p)
 		count -= 1
 
@@ -102,8 +169,24 @@ func spawn_ambient(count: int) -> void:
 ## Zombies standing around inside houses, waiting for someone to open the door.
 func _fill_buildings() -> void:
 	for m: Node3D in get_tree().get_nodes_in_group("zombie_lurk"):
-		if randf() < config.lurker_chance and m.global_position.distance_to(manager.player.global_position) > 14.0:
+		if _looked_in.has(m) or m.global_position.distance_to(manager.player.global_position) > LURKER_REACH or manager.alive_count > manager.pool_size - RESERVE:
+			continue
+		_looked_in[m] = true
+		if randf() < config.lurker_chance and m.global_position.distance_to(manager.player.global_position) > 14.0 and not _is_taken(m.global_position):
 			manager.spawn(config.pick(1), m.global_position)
+
+
+## Loners the player left far behind are of no use there.
+func _bring_closer() -> void:
+	for z in manager.alive_zombies():
+		if not z.hunting and not z.pinned and z.distance_to_player() > FORGOTTEN:
+			z.release()
+			spawn_ambient(1)
+			return
+
+
+func _is_taken(spot: Vector3) -> bool:
+	return manager.alive_zombies().any(func(z: Zombie) -> bool: return z.global_position.distance_to(spot) < 4.0)
 
 
 ## By day the map slowly refills with loners, and now and then a small pack picks up the trail.
@@ -112,7 +195,9 @@ func _update_day(delta: float) -> void:
 		return
 	_day_timer -= delta
 	if _day_timer <= 0.0:
-		_day_timer = 12.0
+		_day_timer = 2.0
+		_fill_buildings()
+		_bring_closer()
 		var wanted := mini(config.day_wanderers + config.day_wanderers_per_day * (clock.day - 1), config.max_wanderers)
 		if manager.alive_count < wanted:
 			spawn_ambient(1)
@@ -124,20 +209,25 @@ func _update_day(delta: float) -> void:
 			manager.spawn(config.pick(clock.day), from + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true)
 
 
-func _on_night(day: int) -> void:
+func _on_night(_day: int) -> void:
 	# Loners far out of sight make room for the horde.
 	for z in manager.alive_zombies():
-		if not z.hunting and z.distance_to_player() > 60.0:
+		if not z.hunting and not z.pinned and z.distance_to_player() > 60.0:
 			z.release()
-	start_wave(day)
+	if phase != Phase.SIEGE:
+		start_wave(wave + 1)
 
 
 ## The sun ends the night whatever is left: stragglers stay, but no more come.
 func _on_day(_day: int) -> void:
+	if phase == Phase.SIEGE:
+		return
 	if phase == Phase.SPAWNING or phase == Phase.CLEARING:
 		_to_spawn = 0
 		_members.clear()
 		Events.wave_cleared.emit(wave)
+	_looked_in.clear()
+	_fill_buildings()
 	_pack_timer = config.pack_interval
 	_rest(clock.seconds_until_dusk())
 
@@ -152,11 +242,12 @@ func _spawn_next() -> void:
 	timer = config.interval_for(wave)
 	if clock:
 		timer = clock.night_seconds * config.night_share / config.count_for(wave) * randf_range(0.3, 1.7)
-	if manager.alive_count >= config.max_alive:
+	if _members.size() >= config.alive_cap(wave) or manager.alive_count > manager.pool_size - RESERVE:
+		timer = 0.25           # as soon as there is room again
 		return
-	var base: Vector3 = _entry_points.pick_random()
-	var jitter := Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-	var z := manager.spawn(config.pick(wave), base + jitter, true, config.health_multiplier(wave))
+	if randf() < 0.04:         # now and then the horde comes from somewhere else
+		_entry_points = _choose_entry_points(_entry_points.size())
+	var z := _spawn_at(_entry_points.pick_random(), wave)
 	if z == null:
 		return
 	_members[z] = true
@@ -164,6 +255,11 @@ func _spawn_next() -> void:
 	_to_spawn -= 1
 	if _to_spawn <= 0:
 		phase = Phase.CLEARING
+
+
+func _spawn_at(base: Vector3, strength: int) -> Zombie:
+	var jitter := Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
+	return manager.spawn(config.pick(strength), base + jitter, true, config.health_multiplier(strength))
 
 
 func _on_member_gone(z: Zombie) -> void:

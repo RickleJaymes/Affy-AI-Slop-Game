@@ -16,6 +16,9 @@
 [ext_resource type="Script" path="res://scenes/ui/help_panel.gd" id="help_panel"]
 [ext_resource type="Script" path="res://scenes/ui/skill_bar.gd" id="skill_bar"]
 [ext_resource type="Script" path="res://scenes/ui/big_map.gd" id="big_map"]
+[ext_resource type="Script" path="res://scenes/ui/waypoint_layer.gd" id="waypoints"]
+[ext_resource type="Script" path="res://scenes/ui/objective_panel.gd" id="objectives"]
+[ext_resource type="Script" path="res://scenes/ui/subtitles.gd" id="subtitles"]
 
 [sub_resource type="ShaderMaterial" id="pain_mat"]
 shader = ExtResource("pain")
@@ -37,6 +40,31 @@ offset_top = 0.0
 offset_right = 0.0
 offset_bottom = 0.0
 mouse_filter = 2
+
+[node name="Waypoints" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("waypoints")
+
+[node name="Objectives" type="Control" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -318.0
+offset_top = 226.0
+offset_right = -28.0
+offset_bottom = 460.0
+mouse_filter = 2
+script = ExtResource("objectives")
+
+[node name="Subtitles" type="Control" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -230.0
+offset_bottom = -156.0
+mouse_filter = 2
+script = ExtResource("subtitles")
 
 [node name="DamageIndicator" type="Control" parent="."]
 anchors_preset = -1
@@ -214,8 +242,8 @@ visible = false
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -160.0
-offset_top = 216.0
+offset_top = 0.0
 offset_right = -34.0
-offset_bottom = 240.0
+offset_bottom = 22.0
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 2

@@ -42,9 +42,21 @@ func _run() -> void:
 
 # ---------------------------------------------------------------- the map
 
+## The usual search gives up after some distance; here the whole map counts.
+func _long_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = _manager.nav_map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var r := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, r)
+	return r.path
+
+
 ## Horizontal gap between `to` and the closest point the navmesh path gets to.
 func _path_gap(from: Vector3, to: Vector3) -> float:
-	var path := NavigationServer3D.map_get_path(_manager.nav_map, from, to, true)
+	var path := _long_path(from, to)
 	if path.is_empty():
 		return INF
 	var end := path[-1]
@@ -159,7 +171,7 @@ func _test_walks() -> void:
 	var failed: Array[String] = []
 	for g in goals:
 		# Start some way back along the route, outside the building.
-		var path := NavigationServer3D.map_get_path(_manager.nav_map, _start_pos, g, true)
+		var path := _long_path(_start_pos, g)
 		var back := 0.0
 		var i := path.size() - 1
 		while i > 0 and back < 16.0:
@@ -178,7 +190,7 @@ func _test_edges() -> void:
 	for i in 12:
 		var a := TAU * i / 12.0
 		var out := Vector3(sin(a), 0, cos(a))
-		var from := NavigationServer3D.map_get_closest_point(_manager.nav_map, out * 100.0)
+		var from := NavigationServer3D.map_get_closest_point(_manager.nav_map, out * (Town.HALF - 14.0))
 		await _put(from + Vector3.UP * 0.1)
 		_player.camera_rig.yaw = atan2(-out.x, -out.z)
 		Input.action_press("move_forward")
@@ -249,12 +261,13 @@ func _test_day_and_night() -> void:
 	Events.day_started.connect(func(d: int) -> void: heard.day = d)
 	Events.wave_cleared.connect(func(w: int) -> void: heard.cleared = w)
 	await _put(_start_pos)
+	_clock.set_time(1, 13.0)
+	var bright: float = _clock._sun.light_energy
 	_clock.set_time(1, 19.0)
 	_spawner._begin()
 	await _wait(0.2)
 	_check(_manager.alive_count > 10, "loners and lurkers populate the town by day (%d)" % _manager.alive_count)
 	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.timer > 0.0, "the horde waits for the night")
-	var bright: float = get_tree().get_first_node_in_group("day_night")._sun.light_energy
 	_clock.running = true
 	await _wait(_clock.seconds_until_dusk() + 1.0)
 	_check(heard.night == 1 and _clock.is_night, "night falls")

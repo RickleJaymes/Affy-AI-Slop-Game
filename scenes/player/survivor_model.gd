@@ -4,18 +4,23 @@
 class_name SurvivorModel
 extends Node3D
 
+signal footfall        ## a foot touches down
+signal magazine_dropped(magazine: MeshInstance3D)
+
 @export var skin_color := Color(0.72, 0.52, 0.4)
 @export var jacket_color := Color(0.27, 0.31, 0.22)
 @export var pants_color := Color(0.2, 0.21, 0.24)
 
-@export var stride_frequency := 4.2   ## walk-cycle radians per meter travelled
 @export var hip_height := 0.95
+## Walk cycles (two steps) per second: a slow base that rises gently with speed, so the legs take
+## longer strides at a run instead of whirling.
+@export var cadence_base := 0.72
+@export var cadence_per_speed := 0.115
 
 ## Arm poses: [shoulder pitch (forward/up), inward swing, elbow bend], radians.
 const POSES := {
 	"melee_idle_r": Vector3(0.35, 0.0, 1.1),
 	"melee_windup_r": Vector3(2.7, -0.4, 1.4), "melee_strike_r": Vector3(0.3, 0.7, 0.2),
-	"reload_l": Vector3(0.5, 0.35, 1.5),
 }
 
 const BODY := preload("res://assets/models/survivor.res")
@@ -39,6 +44,13 @@ var _mesh: MeshInstance3D
 var _grip_r := Vector3.ZERO           # where the hands go on the held gun
 var _grip_l := Vector3.ZERO
 var _hold := -1                       # WeaponData.Hold or -1 for empty hands
+var _mag: MeshInstance3D              # moving parts of the held gun
+var _bolt: MeshInstance3D
+var _reload := -1.0                   # progress of the reload being shown, -1 when none
+var _dropped := false
+var _cycle := 0.0                     # bolt thrown back by a shot
+var _hips_yaw := 0.0
+var _sink := 0.0
 var _phase := 0.0
 var _time := 0.0
 var _move_w := 0.0
@@ -56,6 +68,8 @@ func _ready() -> void:
 
 func attach_weapon(model: Node3D, hold: WeaponData.Hold) -> void:
 	_hold = hold
+	_mag = model.get_node_or_null("Mag")
+	_bolt = model.get_node_or_null("Bolt")
 	(hand_mount if hold == WeaponData.Hold.MELEE else gun_mount).add_child(model)
 	var info: Dictionary = (model.get_node("Mesh") as MeshInstance3D).mesh.get_meta("info", {})
 	if info.has("right"):
@@ -65,9 +79,11 @@ func attach_weapon(model: Node3D, hold: WeaponData.Hold) -> void:
 
 func clear_weapon() -> void:
 	_hold = -1
+	_mag = null
+	_bolt = null
 
 
-## Recoil impulse for the held gun.
+## Colours of the chosen class.
 func dress(skin: Color, jacket: Color, pants: Color, accent: Color) -> void:
 	_mesh.set_instance_shader_parameter("skin_color", skin)
 	_mesh.set_instance_shader_parameter("top_color", jacket)
@@ -81,8 +97,10 @@ func set_faded(faded: bool) -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if faded else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+## Recoil impulse for the held gun.
 func kick(amount: float) -> void:
 	_kick_vel += amount * 9.0
+	_cycle = 1.0
 
 
 ## Collapse on the spot; animation stops afterwards.
@@ -108,13 +126,15 @@ func animate(delta: float, p: Player) -> void:
 	var speed := p.get_horizontal_speed()
 	var w := p.weapons
 	var smooth := 1.0 - exp(-10.0 * delta)
-	_phase = fmod(_phase + speed * stride_frequency * delta, TAU)
+	_step_forward(speed, p, delta)
 	_move_w = lerpf(_move_w, clampf(speed / 6.0, 0.0, 1.0), smooth)
 	_air_w = lerpf(_air_w, 0.0 if p.is_on_floor() else 1.0, smooth)
 	var combat := p.is_aiming or (w != null and w.combat_timer > 0.0)
 	_ready_w = lerpf(_ready_w, 1.0 if combat else 0.0, 1.0 - exp(-14.0 * delta))
 	var reloading := w != null and w.reload_progress() >= 0.0
-	_reload_w = lerpf(_reload_w, 1.0 if reloading else 0.0, smooth)
+	_reload = w.reload_progress() if reloading else -1.0
+	_reload_w = move_toward(_reload_w, 1.0 if reloading else 0.0, delta * 7.0)
+	_cycle = move_toward(_cycle, 0.0, delta * 14.0)
 	# Damped spring for weapon recoil.
 	var k := Spring.step(_kick, _kick_vel, 320.0, 26.0, delta)
 	_kick = k.x
@@ -126,36 +146,44 @@ func animate(delta: float, p: Player) -> void:
 	_animate_weapon(pitch, w)
 	if _hold == WeaponData.Hold.RIFLE or _hold == WeaponData.Hold.PISTOL:
 		_reach_for(1, gun_mount.transform * _grip_r, 1.0)
-		_reach_for(0, gun_mount.transform * _grip_l, 1.0 - _reload_w)
+		_animate_reload(gun_mount.transform)
 	_sync_skeleton()
 
 
 func _animate_body(crouch: float, sprinting: bool, pitch: float, speed: float) -> void:
-	var lift := absf(sin(_phase))
 	var breathe := sin(_time * 1.8) * 0.01
-	_hips.position.y = hip_height - crouch * 0.38 + lift * 0.05 * _move_w + breathe
+	_hips.position.y = hip_height - crouch * 0.38 - _sink + breathe
 	var lean := 0.08 + crouch * 0.35 + (0.22 if sprinting else 0.0) * _move_w
-	_spine.rotation.x = -lean + pitch * 0.4 * _ready_w
-	_head.rotation.x = lean * 0.6 + pitch * 0.35 * _ready_w
+	# The chest turns toward the camera side while the hands work on the gun.
+	var show := smoothstep(0.0, 1.0, _reload_w) * 0.95
+	_hips.rotation.y = _hips_yaw
+	_spine.rotation = Vector3(-lean + pitch * 0.4 * _ready_w * (1.0 - _reload_w), -_hips_yaw - show, 0.0)
+	_head.rotation = Vector3(lean * 0.6 + pitch * 0.35 * _ready_w - _reload_w * 0.22, show * 0.7, 0.0)
 
-	var swing := sin(_phase) * lerpf(0.25, 0.85, _move_w) * minf(speed * 0.6, 1.0)
+	# Longer reach and higher heels the faster it goes.
+	var going := clampf(speed / 1.2, 0.0, 1.0)
+	var reach := lerpf(0.3, 0.8, _move_w * _move_w) * going
+	# Spread legs reach less far down, so the hips dip with every step; a run keeps some float.
+	_sink = (1.0 - cos(sin(_phase) * reach)) * lerpf(0.85, 0.5, _move_w) * (1.0 - crouch) * (1.0 - _air_w)
+	var tuck := lerpf(0.55, 1.5, _move_w * _move_w) * going
 	for i in 2:
-		var leg_swing := swing * (1.0 if i == 0 else -1.0)
-		_thighs[i].rotation.x = leg_swing + crouch * 0.9 + _air_w * 0.5
-		var knee_phase := _phase + (0.0 if i == 0 else PI)
-		_knees[i].rotation.x = -maxf(0.0, -sin(knee_phase)) * 0.9 * _move_w - crouch * 1.5 - _air_w * 0.8
+		var at := _phase + (0.0 if i == 0 else PI)
+		_thighs[i].rotation.x = sin(at) * reach + 0.12 * _move_w + crouch * 0.9 + _air_w * 0.5
+		# The knee folds while the leg swings through and gives a little when it takes the weight.
+		var through := pow(maxf(0.0, cos(at + 0.45)), 1.4)
+		var weight := maxf(0.0, cos(at - 2.2)) * 0.22 * _move_w
+		_knees[i].rotation.x = -through * tuck - weight - 0.06 - crouch * 1.5 - _air_w * 0.8
 
 
 func _animate_arms(speed: float, w: WeaponHolder) -> void:
 	# Free arm swing (opposite to the legs) is the base layer.
-	var swing := sin(_phase) * lerpf(0.25, 0.85, _move_w) * minf(speed * 0.6, 1.0)
+	var swing := sin(_phase) * lerpf(0.25, 0.8, _move_w) * minf(speed * 0.6, 1.0)
 	var free_l := Vector3(-swing * 0.8, 0.0, 0.25 + _move_w * 0.6)
 	var free_r := Vector3(swing * 0.8, 0.0, 0.25 + _move_w * 0.6)
 	var pose_l := free_l
 	var pose_r := free_r
 	if _hold == WeaponData.Hold.MELEE:
 		pose_r = _melee_pose(w.swing_progress() if w else -1.0) + Vector3(swing * 0.2, 0, 0)
-	pose_l = pose_l.lerp(POSES.reload_l, _reload_w)
 	# Small bob of the gun arms while walking so they don't look glued on.
 	var bob := Vector3(sin(_phase * 2.0) * 0.04 * _move_w, 0, 0)
 	_set_arm(0, pose_l + bob, -1.0)
@@ -219,12 +247,61 @@ func _animate_weapon(pitch: float, w: WeaponHolder) -> void:
 			pos = Vector3(0.1, 0.2, -0.3).lerp(Vector3(0.05, 0.5, -0.5), _ready_w)
 			rot = Vector3(-0.7, 0.1, 0.0).lerp(Vector3(pitch + level, 0.0, 0.0), _ready_w)
 	pos.z += _kick * 0.05
-	rot.x += _kick * 0.08 + _reload_w * 0.3
-	rot.z += _reload_w * 0.5
+	rot.x += _kick * 0.08
+	if _reload_w > 0.0:
+		var pistol := _hold == WeaponData.Hold.PISTOL
+		var held := Vector3(0.08, 0.42, -0.36) if pistol else Vector3(0.1, 0.42, -0.27)
+		var move := ReloadMotion.gun_offset(_hold as WeaponData.Hold, maxf(_reload, 0.0) if _reload >= 0.0 else 1.0)
+		pos = pos.lerp(held + move[0], _reload_w)
+		rot = rot.lerp(Vector3(level * 0.5 - 0.1, 0.25, 0.0) + move[1], _reload_w)
 	pos.y -= (1.0 - equip) * 0.25 - sin(_phase * 2.0) * 0.012 * _move_w
 	rot.x -= (1.0 - equip) * 0.8
 	gun_mount.position = pos
 	gun_mount.rotation = rot
+
+
+## Left hand, magazine and bolt.
+func _animate_reload(gun: Transform3D) -> void:
+	var hold := _hold as WeaponData.Hold
+	var grip := gun * _grip_l
+	if _reload < 0.0:
+		_dropped = false
+		_reach_for(0, grip, 1.0)
+		if _mag:
+			_mag.transform = Transform3D.IDENTITY
+			_mag.visible = true
+			_bolt.position.z = _cycle * (0.03 if hold == WeaponData.Hold.PISTOL else 0.05)
+		return
+	var palm := grip.lerp(ReloadMotion.hand(hold, _reload, gun, _grip_l), smoothstep(0.0, 1.0, _reload_w))
+	_reach_for(0, palm, 1.0)
+	_bolt.position.z = ReloadMotion.bolt(hold, _reload)
+	if not _dropped and _reload >= ReloadMotion.drop_time(hold):
+		_dropped = true
+		_mag.visible = true
+		magazine_dropped.emit(_mag)
+	var state := ReloadMotion.mag_state(hold, _reload)
+	_mag.visible = state != ReloadMotion.Mag.GONE
+	# In the hand it moves with the palm, a little askew until it finds the well.
+	var offset := gun.affine_inverse() * palm - ReloadMotion.mag_grip(hold)
+	var askew := Basis(Vector3.RIGHT, -minf(offset.length() * 1.6, 0.7))
+	_mag.transform = Transform3D(askew, ReloadMotion.mag_grip(hold) + offset - askew * ReloadMotion.mag_grip(hold)) if state == ReloadMotion.Mag.IN_HAND else Transform3D.IDENTITY
+
+
+## Advances the walk cycle. Legs point where the body travels, stepping backwards if need be.
+func _step_forward(speed: float, p: Player, delta: float) -> void:
+	var way := p.velocity.rotated(Vector3.UP, -rotation.y)
+	var turn := atan2(-way.x, -way.z) if speed > 0.4 else 0.0
+	var direction := 1.0
+	if absf(turn) > PI * 0.55:
+		turn = wrapf(turn - PI, -PI, PI)
+		direction = -1.0
+	_hips_yaw = lerp_angle(_hips_yaw, clampf(turn, -1.0, 1.0), 1.0 - exp(-9.0 * delta))
+	var before := _phase
+	var cadence := (cadence_base + cadence_per_speed * speed) * minf(speed, 1.0)
+	_phase = wrapf(_phase + direction * TAU * cadence * delta, 0.0, TAU)
+	# A foot lands when a thigh is furthest forward.
+	if speed > 0.5 and p.is_on_floor() and signf(cos(before)) != signf(cos(_phase)):
+		footfall.emit()
 
 
 # ---------------------------------------------------------------- construction

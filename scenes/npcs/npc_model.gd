@@ -1,0 +1,110 @@
+## Body of a townsperson: stands, breathes, shifts its weight, follows someone with its head and
+## can point at things. Same skeleton as everybody else (see CharacterBody).
+class_name NpcModel
+extends Node3D
+
+const MATERIAL := preload("res://assets/materials/character_alive.tres")
+const ARM_DOWN := {"arm_l": Vector3(0.12, 0, -0.13), "arm_r": Vector3(0.12, 0, 0.13)}
+
+var look_at_point := Vector3.ZERO      ## world position the eyes are on
+var watching := false
+var point_at := Vector3.ZERO
+var pointing := false
+
+var _data: NpcData
+var _skeleton: Skeleton3D
+var _bones := {}
+var _time := randf() * 20.0
+var _head := Vector2.ZERO              # yaw, pitch
+var _point := 0.0
+var _talk := 0.0
+var _twitch := 0.0
+var _tilt := 0.0
+
+
+func setup(data: NpcData) -> void:
+	_data = data
+	_skeleton = data.body.make_skeleton()
+	add_child(_skeleton)
+	for b in CharacterBody.BONES:
+		_bones[b] = _skeleton.find_bone(b)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = data.body.mesh
+	mesh.skin = data.body.skin
+	mesh.material_override = MATERIAL
+	mesh.visibility_range_end = 90.0
+	mesh.set_instance_shader_parameter("skin_color", data.skin)
+	mesh.set_instance_shader_parameter("top_color", data.top)
+	mesh.set_instance_shader_parameter("bottom_color", data.bottom)
+	mesh.set_instance_shader_parameter("accent_color", data.accent)
+	mesh.set_instance_shader_parameter("look", Vector4(7.0, 0.0, data.hair_shade, 0.0))
+	mesh.set_instance_shader_parameter("craze", data.craze)
+	_skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+
+
+## Nods along while speaking.
+func talk(seconds: float) -> void:
+	_talk = seconds
+
+
+func eye_height() -> float:
+	return _data.body.joints.hips.y + _data.body.joints.spine.y + _data.body.joints.head.y + 0.13
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_talk = maxf(_talk - delta, 0.0)
+	var smooth := 1.0 - exp(-6.0 * delta)
+	var staring := _data.manner == NpcData.Manner.STARE
+	# --- head
+	var goal := Vector2.ZERO
+	if watching:
+		var to := global_transform.affine_inverse() * look_at_point - Vector3.UP * eye_height()
+		goal = Vector2(clampf(atan2(-to.x, -to.z), -1.25, 1.25), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.5, 0.5))
+	else:
+		goal = Vector2(sin(_time * 0.31) * 0.4 + sin(_time * 0.73) * 0.2, sin(_time * 0.5) * 0.08)
+	_head = _head.lerp(goal, 1.0 - exp(-14.0 * delta) if staring else smooth)
+	if staring:                        # never blinks, just tilts and twitches
+		_twitch -= delta
+		if _twitch <= 0.0:
+			_twitch = randf_range(1.2, 4.5)
+			_tilt = randf_range(-0.38, 0.38)
+	var jaw := absf(sin(_time * 9.0)) * 0.07 * float(_talk > 0.0)
+	var lean := 0.0 if not staring else 0.12
+	var roll := lerpf(_skeleton.get_bone_pose_rotation(_bones.head).get_euler().z, _tilt, 1.0 - exp(-16.0 * delta))
+	_pose("head", Vector3(_head.y + jaw + lean, _head.x * 0.75, roll))
+	# --- body
+	var sway := sin(_time * 0.6) * (0.03 if not staring else 0.006)
+	_skeleton.set_bone_pose_position(_bones.hips, _data.body.offset("hips") + Vector3(sway * 0.8, sin(_time * 1.7) * 0.004, 0))
+	_pose("hips", Vector3(0, 0, sway * 0.5))
+	_pose("spine", Vector3(-lean - 0.03 + sin(_time * 1.7) * 0.012, _head.x * 0.25, -sway))
+	for side in ["l", "r"]:
+		var s := -1.0 if side == "l" else 1.0
+		_pose("thigh_" + side, Vector3(0.03 * s, 0, 0.05 * s - sway * 0.5))
+		_pose("shin_" + side, Vector3(-0.05 - 0.03 * s, 0, 0))
+		_pose("arm_" + side, ARM_DOWN["arm_" + side] + Vector3(sin(_time * 0.9 + s) * 0.03, 0, 0))
+		_pose("forearm_" + side, Vector3(0.3, 0, 0))
+	if _data.manner == NpcData.Manner.LOITER:       # thumbs behind the straps
+		_pose("arm_l", Vector3(0.3, 0.35, -0.42))
+		_pose("forearm_l", Vector3(2.05, 0.0, 0))
+		_pose("arm_r", Vector3(0.45 + 0.5 * float(_talk > 0.0) * absf(sin(_time * 3.0)), -0.2, 0.25))
+		_pose("forearm_r", Vector3(0.7 + 0.6 * float(_talk > 0.0), 0, 0))
+	_point = lerpf(_point, float(pointing), smooth)
+	if _point > 0.01:
+		_raise_arm()
+
+
+## The right arm swings up until the hand points at `point_at`.
+func _raise_arm() -> void:
+	var spine := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones.spine)
+	var dir := (spine.affine_inverse() * point_at - _data.body.offset("arm_r")).normalized()
+	var arm := Quaternion(Vector3.DOWN, dir)
+	var i: int = _bones.arm_r
+	_skeleton.set_bone_pose_rotation(i, _skeleton.get_bone_pose_rotation(i).slerp(arm, _point))
+	var wobble := sin(_time * 7.0) * 0.03
+	_pose("forearm_r", Vector3(lerpf(0.3, 0.06 + wobble, _point), 0, 0))
+
+
+func _pose(bone: String, euler: Vector3) -> void:
+	_skeleton.set_bone_pose_rotation(_bones[bone], Quaternion.from_euler(euler))

@@ -49,6 +49,14 @@ func _init() -> void:
 	_save("vanish", _breath(0.9))
 	_save("decoy_beep", _beep(0.32))
 	_save("level_up", _chime([392.0, 523.25, 659.25, 783.99]))
+	_save("bolt_back", _rack(0.2, 900.0, 2300.0))
+	_save("bolt_home", _rack(0.22, 2100.0, 700.0))
+	_save("rotor", _rotor(2.0, 11.0, 0.85))
+	_save("engine_idle", _rotor(1.5, 26.0, 0.5))
+	_save("thunder_1", _thunder(5.0, 0.25))
+	_save("thunder_2", _thunder(6.0, 0.9))
+	_save("rain", _rain(4.0))
+	_save("crow", _crow())
 	print("generate_sounds: done")
 	quit()
 
@@ -92,6 +100,25 @@ func _mech(length: float, clicks: Array, hz: float) -> PackedFloat32Array:
 			var t := float(i - start) / RATE
 			out[i] += (sin(TAU * hz * t) * 0.5 + rng.randf_range(-1, 1) * 0.6) * exp(-t * 90.0)
 	return _normalize(out, 0.6)
+
+
+## Steel sliding on steel, ending in a hard clack.
+func _rack(length: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var hit := int(n * 0.38)
+	var lp := 0.0
+	for i in n:
+		var noise := rng.randf_range(-1, 1)
+		lp += (noise - lp) * 0.5
+		if i < hit:
+			var u := float(i) / hit
+			out[i] = (noise - lp) * 0.35 * sin(PI * u) * (0.6 + 0.4 * sin(u * 90.0))
+		else:
+			var t := float(i - hit) / RATE
+			out[i] = (sin(TAU * lerpf(from_hz, to_hz, 0.5) * t) * 0.6 + sin(TAU * 310.0 * t) * 0.7 + noise * 0.7) * exp(-t * 70.0)
+	return _normalize(out, 0.75)
 
 
 ## Short bursts of filtered noise: cloth, wrappers, chewing.
@@ -252,6 +279,86 @@ func _chime(notes: Array) -> PackedFloat32Array:
 			var t := float(i - start) / RATE
 			out[i] += (sin(TAU * notes[k] * t) + 0.3 * sin(TAU * notes[k] * 2.0 * t)) * minf(t * 200.0, 1.0) * exp(-t * 4.5)
 	return _normalize(out, 0.6)
+
+
+## Something heavy that turns: a dull beat over rushing air. Loops cleanly.
+func _rotor(length: float, beats: float, air: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	var mid := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var beat := fmod(t * beats, 1.0)
+		var noise := rng.randf_range(-1, 1)
+		low += (noise - low) * 0.03
+		mid += (noise - mid) * 0.18
+		var pulse := exp(-beat * 5.5)
+		out[i] = low * (1.2 + 5.0 * pulse) + mid * air * (0.18 + 0.6 * pulse) + sin(TAU * beats * 4.0 * t) * 0.16 + sin(beat * PI) * 0.12
+	return _normalize(out, 0.85)
+
+
+## Steady rain with drops picked out of it. The end is blended into the start so it loops.
+func _rain(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var tail := int(0.4 * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n + tail)
+	var low := 0.0
+	var drop := 0.0
+	var hz := 2000.0
+	for i in n + tail:
+		var noise := rng.randf_range(-1, 1)
+		low += (noise - low) * 0.32
+		if rng.randf() < 0.004:
+			drop = rng.randf_range(0.2, 0.8)
+			hz = rng.randf_range(1400.0, 4200.0)
+		drop *= 0.994
+		raw[i] = low * 0.55 + noise * 0.12 + sin(TAU * hz * i / RATE) * drop * 0.12
+	var out := raw.slice(0, n)
+	for i in tail:
+		var u := float(i) / tail
+		out[i] = raw[i] * sqrt(u) + raw[n + i] * sqrt(1.0 - u)
+	return _normalize(out, 0.6)
+
+
+## Three hoarse calls.
+func _crow() -> PackedFloat32Array:
+	var n := int(1.5 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for caw in 3:
+		var start := int(caw * 0.46 * RATE)
+		var phase := 0.0
+		for i in int(0.32 * RATE):
+			var u := i / (0.32 * RATE)
+			phase += TAU * (620.0 - 170.0 * u + 25.0 * sin(u * 60.0)) / RATE
+			var rasp := 0.55 + 0.45 * signf(sin(phase * 0.13))
+			out[start + i] += (signf(sin(phase)) * 0.4 + sin(phase * 2.0) * 0.5 + rng.randf_range(-0.5, 0.5)) * rasp * sin(PI * pow(u, 0.6))
+	return _normalize(out, 0.6)
+
+
+## A crack and a long roll. `far` 0 close by, 1 miles away.
+func _thunder(length: float, far: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	var deep := 0.0
+	var rolls: Array[Vector2] = []
+	for i in 7:
+		rolls.append(Vector2(rng.randf_range(0.0, length * 0.55), rng.randf_range(0.4, 1.0)))
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1, 1)
+		low += (noise - low) * lerpf(0.09, 0.03, far)
+		deep += (low - deep) * 0.05
+		var env := 0.0
+		for r in rolls:
+			env += r.y * exp(-maxf(t - r.x, 0.0) * 1.7) * smoothstep(r.x - 0.12, r.x, t)
+		out[i] = (low * 0.6 + deep * 3.0) * env * minf((length - t) * 1.2, 1.0) + noise * exp(-t * 14.0) * (1.0 - far) * 0.7
+	return _normalize(out, 0.9)
 
 
 func _normalize(data: PackedFloat32Array, peak: float) -> PackedFloat32Array:

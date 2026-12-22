@@ -56,6 +56,8 @@ func _update_press(delta: float) -> void:
 		_pressed = &""
 	if _pressed == &"":
 		for o in options:
+			if o.action == &"dismantle" and _player.is_aiming:
+				continue             # the same key swaps shoulders then
 			if Input.is_action_just_pressed(o.action) and not (o.action == &"interact" and _wait_release):
 				_pressed = o.action
 				_hold = 0.0

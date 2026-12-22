@@ -16,6 +16,7 @@ const TOOLS := {
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
 	"--class-test": ["res://tools/class_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
+	"--story-test": ["res://tools/story_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
@@ -62,6 +63,11 @@ func _ready() -> void:
 	var sound := Soundscape.new()
 	sound.name = "Soundscape"
 	add_child(sound)
+	if clock:
+		var weather := Weather.new()
+		weather.name = "Weather"
+		weather.clock = clock
+		add_child(weather)
 	var spawn := world.get_node_or_null("PlayerSpawn") as Marker3D
 	if spawn:
 		player.global_position = spawn.global_position
@@ -69,6 +75,11 @@ func _ready() -> void:
 	for data in ClassData.all():
 		if data.id == _class:
 			player.role.choose(data)
+	var jobs := JobBoard.new()
+	jobs.name = "Jobs"
+	jobs.automatic = _tool == "" and clock != null
+	add_child(jobs)
+	Extraction.create(self, spawner)
 	if _tool == "":
 		if player.role.data == null:
 			$ClassSelect.open(player)

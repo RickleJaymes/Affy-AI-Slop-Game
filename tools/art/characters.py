@@ -18,7 +18,8 @@ class Body:
         self.name = name
         d = dict(hip=0.95, spine=0.08, neck=0.62, shoulder=(0.2, 0.5), upper=0.3, thigh_at=(0.1, -0.05), thigh=0.44,
                  fat=1.0, belly=0.0, chest=1.0, limb=1.0, head=1.0, sleeve="long", hair="none", hump=0.0, gaunt=0.0, gear=False,
-                 hood=False, gash=False, female=False, jaw=0.0, cap=False, tris=9000, tear=0.0, hands=1.0, barefoot=False)
+                 hood=False, gash=False, female=False, jaw=0.0, cap=False, tris=9000, tear=0.0, hands=1.0, barefoot=False,
+                 living=False, eye=1.0, overalls=False, hat=None, glasses=False)
         d.update(o)
         self.__dict__.update(d)
         self.sh = v(self.shoulder[0], self.hip + self.spine + self.shoulder[1], 0)
@@ -129,9 +130,45 @@ class Body:
             out[TOP] = smin(out[TOP], smin(smax(back, -(length(p - v(0, s.head_y + 0.05, 0.06)) - 0.085), 0.02), collar, 0.03) - fold, 0.03)
         if s.gear:
             s.equipment(p, m, g, a, out)
+        if s.overalls:
+            s.dungarees(p, m, y0, out)
+        if s.hat == "straw":
+            out[GEAR] = np.minimum(out[GEAR], s.straw_hat(h) * s.head)
+        if s.glasses:
+            out[GEAR] = np.minimum(out[GEAR], s.spectacles(h, hm) * s.head)
         if s.cap:
             out[GEAR] = np.minimum(out[GEAR], s.cap_shape(h) * s.head)
         return out
+
+    def dungarees(self, p, m, y0, out):
+        """Bib and straps of a pair of overalls, a second skin over the shirt."""
+        shirt = out[TOP]
+        shell = np.abs(shirt) - 0.013
+        front = np.maximum(np.abs(p[:, 0]) - 0.105, np.maximum(np.maximum(p[:, 1] - 1.4 - y0, 0.9 + y0 - p[:, 1]), p[:, 2] + 0.02))
+        waist = np.maximum(p[:, 1] - 1.12 - y0, 0.88 + y0 - p[:, 1])
+        straps = np.maximum(np.abs(m[:, 0] - 0.088) - 0.02, 1.3 + y0 - p[:, 1])
+        bib = smax(shell, np.min(np.stack([front, waist, straps]), 0), 0.006)
+        pocket = box(p, (0, 1.29 + y0, -0.14 - self.belly * 0.6), (0.055, 0.045, 0.03), 0.01)
+        bib = smin(bib, smax(pocket, shirt - 0.02, 0.004), 0.004)
+        out[BOTTOM] = smin(out[BOTTOM], bib, 0.012)
+
+    def straw_hat(self, h):
+        """Wide, tired brim and a dented crown."""
+        a = np.arctan2(h[:, 0], h[:, 2])
+        weave = np.sin(length(h[:, [0, 2]]) * 520) * 0.0012 + np.sin(a * 60) * 0.0008
+        r = length(h[:, [0, 2]] - np.array([0, 0.012], f32))
+        droop = 0.198 - np.clip(r - 0.09, 0, 1) * 0.12 + np.sin(a * 2 + 0.6) * 0.09 * np.clip(r - 0.09, 0, 1) + np.sin(a * 5) * 0.03 * np.clip(r - 0.12, 0, 1)
+        brim = np.maximum(np.abs(h[:, 1] - droop) - 0.005, r - 0.205 - np.sin(a * 7) * 0.006 - np.sin(a * 23) * 0.003)
+        crown = smax(ellipsoid(h, (0, 0.2, 0.012), (0.094, 0.125, 0.11)), -(h[:, 1] - 0.19), 0.006)
+        crown = smax(crown, -ellipsoid(h, (0, 0.35, 0.0), (0.03, 0.045, 0.09)), 0.02)
+        band = np.maximum(np.abs(ellipsoid(h, (0, 0.2, 0.012), (0.096, 0.4, 0.112))) - 0.004, np.abs(h[:, 1] - 0.215) - 0.013)
+        return np.minimum(smin(brim, crown, 0.01) - weave, band)
+
+    def spectacles(self, h, m):
+        rim = torus((m - v(0.032, 0.127, -0.103)) @ rot("x", np.pi / 2), (0, 0, 0), 1, 0.0205, 0.0024)
+        bridge = cone(h, (-0.012, 0.131, -0.107), (0.012, 0.131, -0.107), 0.002, 0.002)
+        arm = cone(m, (0.053, 0.129, -0.1), (0.081, 0.138, 0.012), 0.0022, 0.0022)
+        return np.min(np.stack([rim, bridge, arm]), 0)
 
     def hand(self, a, wrist, side):
         """Relaxed, slightly curled hand. Palm faces the body, thumb forward (-Z)."""
@@ -155,14 +192,14 @@ class Body:
 
     def face(self, h, m):
         """Head in local space: origin at the neck joint, chin about y=0.03, crown about y=0.27."""
-        g = self.gaunt
+        g, s_eye = self.gaunt, self.eye
         d = ellipsoid(h, (0, 0.165, 0.012), (0.077, 0.1, 0.095))
         d = smin(d, ellipsoid(h, (0, 0.09 - self.jaw * 0.3, -0.036), (0.054 - g * 0.006, 0.066, 0.055)), 0.035)
         d = smin(d, length(h - v(0, 0.036 - self.jaw * 0.4, -0.072)) - 0.017, 0.03)
         d = smin(d, cone(m, (0.028, 0.03 - self.jaw * 0.3, -0.058), (0.058, 0.075, -0.004), 0.013, 0.014), 0.03)       # jaw line
         d = smin(d, ellipsoid(m, (0.05, 0.105, -0.06), (0.02, 0.014, 0.022)), 0.022)                          # cheek bones
         d = smin(d, cone(m, (0.006, 0.152, -0.09), (0.052, 0.15, -0.066), 0.009, 0.007), 0.02)                 # brow
-        d = smax(d, -(length((m - v(0.032, 0.129, -0.1)) * v(0.8, 1.15, 0.9)) - (0.0165 + g * 0.003)), 0.014)  # sockets
+        d = smax(d, -(length((m - v(0.032, 0.129, -0.1)) * v(0.8, 1.15 / s_eye, 0.9)) - (0.0165 * s_eye + g * 0.003)), 0.014)  # sockets
         if g:
             d = smax(d, -ellipsoid(m, (0.062, 0.075, -0.066), (0.014 + g * 0.004, 0.024, 0.026)), 0.022)                # hollow cheeks
         d = smin(d, smin(cone(h, (0, 0.139, -0.092), (0, 0.1, -0.114), 0.0075, 0.0115), ellipsoid(m, (0.011, 0.096, -0.104), (0.0085, 0.0075, 0.01)), 0.008), 0.012)
@@ -172,7 +209,7 @@ class Body:
         d = smax(d, -ellipsoid(h, (0, mouth_y - gape * 0.4, -0.099), (0.021, gape, 0.02 + self.jaw * 0.25)), 0.004)
         ear = smax(ellipsoid(m, (0.08, 0.122, 0.01), (0.011, 0.031, 0.02)), -ellipsoid(m, (0.09, 0.124, 0.004), (0.008, 0.02, 0.011)), 0.004)
         d = smin(d, ear, 0.008)
-        return d, length(m - v(0.031, 0.1285, -0.0735)) - 0.0145
+        return d, length(m - v(0.031, 0.1285, -0.0735 - (s_eye - 1) * 0.006)) - 0.0145 * s_eye
 
     def hair_shape(self, h, m, y0, p):
         style = self.hair
@@ -190,6 +227,19 @@ class Body:
             jag = h[:, 1] + 0.085 + np.sin(np.arctan2(h[:, 0], h[:, 2]) * 11) * 0.03
             d = smin(d, smax(smin(drape, side_, 0.03) - strand * 1.8, -jag, 0.01), 0.02)
             d = smax(d, -(ellipsoid(h, (0, 0.1, -0.12), (0.062, 0.09, 0.09))), 0.01)
+        if style == "wild":        # hasn't seen a comb since the world ended
+            a, b = np.arctan2(h[:, 0], h[:, 2] - 0.02), np.arctan2(h[:, 1] - 0.17, length(h[:, [0, 2]]))
+            tuft = (np.abs(np.sin(a * 5.5 + np.sin(b * 6))) ** 0.7 * np.abs(np.cos(b * 5 + a)) ** 0.5) * 0.045 + wobble(h, 45, 7) * 0.02
+            mop = ellipsoid(h, (0, 0.185, 0.03), (0.092, 0.108, 0.105)) - tuft
+            d = np.minimum(d, smax(mop, -(line + 0.004), 0.008))
+        if style == "old":         # bald on top, a white fringe and a beard down to the chest
+            d = smax(d, h[:, 1] - 0.185, 0.012)
+            d = np.minimum(d, cone(m, (0.018, 0.157, -0.103), (0.05, 0.155, -0.082), 0.0075, 0.006) - strand)
+        if style in ("old", "long_beard"):
+            beard = smax(ellipsoid(h, (0, 0.05, -0.045), (0.066, 0.06, 0.066)) - strand * 1.5, h[:, 1] - 0.085 - np.abs(h[:, 0]) * 0.45, 0.008)
+            tail = cone(h, (0, 0.03, -0.075), (0.008, -0.13, -0.1), 0.055, 0.016, (v(0, 0, 1), 0.7)) - strand * 2.2
+            beard = smin(beard, tail, 0.03)
+            d = np.minimum(d, smax(beard, -ellipsoid(h, (0, 0.066, -0.104), (0.022, 0.009, 0.03)), 0.004))
         if style == "beard":
             beard = smax(ellipsoid(h, (0, 0.05, -0.04), (0.064, 0.058, 0.062)) - strand, h[:, 1] - 0.079 - np.abs(h[:, 0]) * 0.45, 0.008)
             d = np.minimum(d, smax(beard, -ellipsoid(h, (0, 0.066, -0.104), (0.022, 0.009, 0.03)), 0.004))
@@ -285,7 +335,7 @@ class Body:
         y0 = self.hip - 0.95
         rigid = (region == GEAR) & (p[:, 1] > 1.1 + y0) & (np.abs(p[:, 0]) < 0.3) & (p[:, 1] < self.head_y + 0.05)
         w[rigid] = np.eye(len(BONES))[BONES.index("spine")]
-        headish = ((region == HAIR) | (region == EYE)) | ((region == GEAR) & (p[:, 1] >= self.head_y + 0.05)) & (np.abs(p[:, 0]) < 0.2)
+        headish = ((region == HAIR) | (region == EYE)) | ((region == GEAR) & (p[:, 1] >= self.head_y + 0.05)) & (np.abs(p[:, 0]) < (0.26 if self.hat else 0.2))
         w[headish] = np.eye(len(BONES))[BONES.index("head")]
         order = np.argsort(-w, 1)[:, :4]
         top = np.take_along_axis(w, order, 1)
@@ -312,9 +362,12 @@ class Body:
     def iris(self, p):
         """Distance from the middle of the pupil, 1 = one iris away."""
         h = (p - v(0, self.head_y, -self.hump * 0.4)) / self.head
-        return np.clip(np.hypot(np.abs(h[:, 0]) - 0.0305, h[:, 1] - 0.127) / 0.012, 0, 1).astype(f32)
+        return np.clip(np.hypot(np.abs(h[:, 0]) - 0.0305, h[:, 1] - 0.127) / (0.012 * self.eye), 0, 1).astype(f32)
 
     def gore(self, p, region):
+        if self.living:       # leather boots, black frames, straw hats in the accent colour
+            head = p[:, 1] - self.head_y
+            return np.where(head < 0, 0.0, np.where((head > 0.16) & (self.hat is not None), 1.0, 0.33)).astype(f32)
         if self.gear:
             self.regions(p)
             return np.where(p[:, 1] > self.head_y + 0.06, 1.0, self.kit).astype(f32)      # kit shade instead of gore
@@ -355,6 +408,9 @@ class Body:
 ZOMBIE = dict(hip=0.9, neck=0.6, shoulder=(0.195, 0.49), thigh_at=(0.1, -0.04), thigh=0.42, gaunt=0.7, jaw=0.05)
 BODIES = [
     Body("survivor", gear=True, cap=True, hair="beard", tris=16000, fat=1.04),
+    Body("npc_bd", living=True, eye=1.55, hair="wild", sleeve="short", fat=0.93, jaw=0.02, gaunt=0.35, limb=0.94, tris=11000),
+    Body("npc_affy", living=True, hair="long_beard", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.14, limb=1.08, hands=1.08, tris=13000),
+    Body("npc_old_man", living=True, hair="old", glasses=True, sleeve="long", hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03, tris=13000),
     Body("zombie_man", **ZOMBIE, sleeve="torn", tear=1.0, hair="patchy", gash=True, tris=7000),
     Body("zombie_woman", **{**ZOMBIE, "shoulder": (0.175, 0.48)}, sleeve="short", tear=0.6, hair="long", female=True, fat=0.88, limb=0.86, head=0.95, tris=7000),
     Body("zombie_hoodie", **ZOMBIE, sleeve="long", hood=True, hair="none", fat=1.12, belly=0.05, limb=1.1, tris=7000),

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/npc_bd.res" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bd"
+display_name = "BD"
+line = ""
+manner = 1
+lamp = Color(0.95, 1, 0.8, 1)
+lamp_flickers = true
+body = ExtResource("2")
+skin = Color(0.74, 0.57, 0.47, 1)
+top = Color(0.62, 0.6, 0.54, 1)
+bottom = Color(0.3, 0.32, 0.4, 1)
+hair_shade = 0.18
+craze = 1.0

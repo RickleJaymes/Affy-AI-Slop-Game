@@ -2,7 +2,7 @@
 extends Control
 
 const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"],
-		[["reload"], "Reload"], [["interact"], "Use / search"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Class skills"], [["skills"], "Class & perks"], [["flashlight"], "Flashlight"], [["map"], "Map"], [["shoulder_swap"], "Swap shoulder"], [["pause"], "Menu"]]
+		[["reload"], "Reload"], [["interact"], "Use / search"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Class skills"], [["skills"], "Class & perks"], [["flashlight"], "Flashlight"], [["map"], "Map"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["skip_wait"], "Hold: skip the wait"], [["pause"], "Menu"]]
 const FIRST_SHOW := 16.0
 
 var _time := 0.0
@@ -29,9 +29,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	HudDraw.plate(self, Rect2(0, 0, 300, 52 + ROWS.size() * 29), Color(HudDraw.PLATE, 0.6), 10, HudDraw.AMBER)
+	HudDraw.plate(self, Rect2(0, 0, 340, 52 + ROWS.size() * 29), Color(HudDraw.PLATE, 0.6), 10, HudDraw.AMBER)
 	HudDraw.text(self, Vector2(18, 30), "CONTROLS", 18, HudDraw.AMBER)
-	HudDraw.key_cap(self, Vector2(258, 13), Controls.key_name(&"help"), 22)
+	HudDraw.key_cap(self, Vector2(298, 13), Controls.key_name(&"help"), 22)
 	var y := 44.0
 	for row: Array in ROWS:
 		var x := 18.0

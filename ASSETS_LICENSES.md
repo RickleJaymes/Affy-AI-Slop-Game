@@ -26,6 +26,7 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
 | Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
+| Voices of Affy and This Old Man | `assets/audio/voices/*.wav` | `tools/art/voices.sh`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
 | Effect textures (bullet hole, flash, smoke) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at run time |
 
 Godot Engine is MIT licensed (https://godotengine.org/license). Its default font, Open Sans, is under the SIL Open Font License 1.1.

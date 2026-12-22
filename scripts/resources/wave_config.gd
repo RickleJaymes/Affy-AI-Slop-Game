@@ -16,6 +16,9 @@ extends Resource
 @export var count_per_wave := 5
 @export var max_count := 120
 @export var max_alive := 60                ## cap on zombies alive at once
+@export var alive_start := 0               ## cap in the first wave (0 = always max_alive)...
+@export var alive_per_wave := 0            ## ...rising with each one
+@export var last_wave := 0                 ## survive this many and you can leave (0 = no end)
 @export var ambient_count := 8             ## wanderers on the map at the start
 
 @export_group("Days")                      ## only used where there is a day/night cycle
@@ -33,6 +36,10 @@ extends Resource
 
 func count_for(wave: int) -> int:
 	return mini(base_count + count_per_wave * (wave - 1), max_count)
+
+
+func alive_cap(wave: int) -> int:
+	return max_alive if alive_start == 0 else mini(alive_start + alive_per_wave * (wave - 1), max_alive)
 
 
 func interval_for(wave: int) -> float:

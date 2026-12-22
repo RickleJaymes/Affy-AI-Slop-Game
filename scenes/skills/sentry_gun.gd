@@ -3,38 +3,32 @@
 class_name SentryGun
 extends Node3D
 
+signal fired
+
 const SHOT := preload("res://assets/audio/generated/sentry_shot.wav")
 const DEPLOY := preload("res://assets/audio/generated/build_place.wav")
 const POWER_DOWN := preload("res://assets/audio/generated/sentry_off.wav")
 const FIRE_INTERVAL := 0.2
 const LOOK_INTERVAL := 0.25
-const HEAD_HEIGHT := 0.78
 const TURN := 9.0                   ## radians per second
 
 var damage := 16.0
 var reach := 17.0
-var time_left := 25.0
+var time_left := 25.0               ## INF = runs for good
+var rounds := -1                    ## shots left, -1 = as many as it likes
 
 var _target: Zombie
 var _look := 0.0
 var _fire := 0.6                    # a moment to unfold
-var _head := Node3D.new()
+var _head: Node3D
 var _flash := MuzzleFlash.new()
 var _manager: ZombieManager
-
-static var _stand_mesh: Mesh
-static var _head_mesh: Mesh
 
 
 func _ready() -> void:
 	add_to_group("sentry")
 	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
-	if _stand_mesh == null:
-		_make_meshes()
-	_add_mesh(self, _stand_mesh)
-	_head.position.y = HEAD_HEIGHT
-	add_child(_head)
-	_add_mesh(_head, _head_mesh)
+	_head = SentryModel.create(self).get_node("Head")
 	_flash.position = Vector3(0, 0.02, -0.56)
 	_head.add_child(_flash)
 	scale = Vector3.ONE * 0.2
@@ -46,6 +40,9 @@ func _physics_process(delta: float) -> void:
 	time_left -= delta
 	if time_left <= 0.0:
 		_switch_off()
+		return
+	if rounds == 0:
+		_head.rotation.x = lerpf(_head.rotation.x, -0.45, delta * 3.0)      # hangs its head
 		return
 	_look -= delta
 	_fire -= delta
@@ -67,6 +64,8 @@ func _physics_process(delta: float) -> void:
 
 func _shoot(dir: Vector3) -> void:
 	_fire = FIRE_INTERVAL
+	if rounds > 0:
+		rounds -= 1
 	var muzzle := _head.global_transform * _flash.position
 	var at := _target.global_position + Vector3.UP * randf_range(0.95, 1.35) * _target.data.height_scale
 	Fx.tracer(muzzle, at)
@@ -78,6 +77,7 @@ func _shoot(dir: Vector3) -> void:
 	var dealt := _target.health.take_damage(info)
 	Fx.damage_number(at, dealt, false, not _target.is_alive())
 	Events.noise_emitted.emit(global_position, 18.0, self)
+	fired.emit()
 
 
 func _is_target(z: Zombie) -> bool:
@@ -103,37 +103,8 @@ func _can_see(z: Zombie) -> bool:
 func _switch_off() -> void:
 	set_physics_process(false)
 	AudioManager.play_3d(POWER_DOWN, global_position, -4.0, 0.03, 6.0, 40.0)
-	Fx.impact(global_position + Vector3.UP * HEAD_HEIGHT, Vector3.UP, &"metal", false)
+	Fx.impact(global_position + Vector3.UP * SentryModel.HEAD_HEIGHT, Vector3.UP, &"metal", false)
 	var tw := create_tween()
 	tw.tween_property(_head, "rotation:x", -0.6, 0.35)
 	tw.tween_property(self, "scale", Vector3.ONE * 0.05, 0.25).set_delay(0.5)
 	tw.tween_callback(queue_free)
-
-
-func _add_mesh(parent: Node3D, mesh: Mesh) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.visibility_range_end = 70.0
-	parent.add_child(mi)
-
-
-static func _make_meshes() -> void:
-	var steel := Color(0.3, 0.31, 0.33)
-	var dark := Color(0.06, 0.065, 0.07)
-	var paint := Color(0.5, 0.3, 0.05)
-	var stand := MeshKit.new()
-	for i in 3:
-		var out := Vector3(sin(i * TAU / 3.0), 0, -cos(i * TAU / 3.0))
-		stand.rod(out * 0.4 + Vector3.UP * 0.02, Vector3.UP * 0.58, 0.018, steel, 0.8, 0.45)
-		stand.block(Vector3(0.08, 0.025, 0.08), MeshKit.place(out * 0.4 + Vector3.UP * 0.012), dark, 0.0, 0.9, 0.006)
-	stand.rod(Vector3(0, 0.42, 0), Vector3(0, HEAD_HEIGHT - 0.06, 0), 0.035, dark, 0.6, 0.5, 12)
-	_stand_mesh = stand.commit()
-	var head := MeshKit.new()
-	head.block(Vector3(0.2, 0.17, 0.32), MeshKit.place(Vector3(0, 0.02, 0.02)), paint, 0.2, 0.55, 0.02)
-	head.block(Vector3(0.11, 0.15, 0.2), MeshKit.place(Vector3(-0.16, 0.0, 0.05)), Color(0.12, 0.15, 0.09), 0.1, 0.6, 0.01)   # ammo box
-	head.block(Vector3(0.05, 0.05, 0.09), MeshKit.place(Vector3(0.06, 0.13, -0.06)), dark, 0.2, 0.3, 0.008)       # camera
-	head.rod(Vector3(0.06, 0.13, -0.104), Vector3(0.06, 0.13, -0.112), 0.016, Color(0.7, 0.05, 0.03), 0.0, 0.15, 12)
-	for x: float in [-0.032, 0.032]:
-		head.rod(Vector3(x, 0.02, -0.12), Vector3(x, 0.02, -0.52), 0.015, dark, 0.8, 0.35, 10)
-	head.block(Vector3(0.11, 0.06, 0.05), MeshKit.place(Vector3(0, 0.02, -0.3)), steel, 0.8, 0.4, 0.008)
-	_head_mesh = head.commit()

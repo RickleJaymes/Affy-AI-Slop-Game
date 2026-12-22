@@ -8,8 +8,8 @@ const Kit := preload("res://tools/town/kit.gd")
 const Layout := preload("res://tools/town/layout.gd")
 const Land := preload("res://tools/town/land.gd")
 const OUT := "res://scenes/world/town.tscn"
-const NAV_TILES := 6
-const HALF := 114.0          ## playable half size
+const NAV_TILES := 10
+const HALF := 200.0          ## playable half size
 
 var town: Node3D
 var kit: RefCounted
@@ -130,6 +130,14 @@ func _make_materials() -> void:
 	glass.metallic_specular = 0.7
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	ResourceSaver.save(glass, "res://assets/materials/town_glass.tres")
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.018, 0.026, 0.02)
+	water.roughness = 0.07
+	water.metallic_specular = 0.75
+	water.normal_enabled = true
+	water.normal_texture = load("res://assets/textures/dirt_normal.jpg")
+	water.normal_scale = 0.12
+	ResourceSaver.save(water, "res://assets/materials/town_water.tres")
 	for e: Array in [["leaves_pine", Color(1.15, 1.3, 1.1)], ["leaves_oak", Color(1.4, 1.35, 1.1)]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/foliage.gdshader")

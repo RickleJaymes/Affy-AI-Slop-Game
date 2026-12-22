@@ -52,6 +52,11 @@ func _ready() -> void:
 	Events.day_started.connect(func(_day: int) -> void:
 		_cheated = false
 		add_xp(NIGHT_XP))
+	Events.job_finished.connect(func(job: Job) -> void: add_xp(job.xp))
+	Events.wait_skipped.connect(func(seconds: float) -> void:
+		var gain := clampi(int(seconds / 6.0), 0, 40)
+		add_xp(gain)
+		Events.notice.emit("No time to waste: +%d XP" % gain, Events.NOTICE_INFO))
 
 
 ## Starts the run as this class: its gear, clothes and passives.
@@ -134,7 +139,7 @@ func _add_all(modifiers: Dictionary) -> void:
 # ---------------------------------------------------------------- levels and perks
 
 func xp_needed() -> int:
-	return 100 + 60 * (level - 1)
+	return 140 + 130 * (level - 1)
 
 
 func add_xp(amount: int) -> void:

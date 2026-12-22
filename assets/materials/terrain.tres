@@ -17,4 +17,4 @@ shader_parameter/dirt_albedo = ExtResource("3_2njj2")
 shader_parameter/dirt_normal = ExtResource("4_lqqj3")
 shader_parameter/mask = ExtResource("7_5lb2e")
 shader_parameter/clouds = ExtResource("2_dicvw")
-shader_parameter/world_size = 260.0
+shader_parameter/world_size = 440.0

@@ -13,6 +13,8 @@ instance uniform vec4 bottom_color : source_color = vec4(0.18, 0.19, 0.24, 1.0);
 instance uniform vec4 accent_color : source_color = vec4(0.44, 0.235, 0.19, 1.0);   // hat and bedroll of the living
 instance uniform vec4 look = vec4(0.0, 0.5, 0.0, 0.0);                // seed, blood, hair shade, hit flash
 
+instance uniform float craze = 0.0;                                      // wide bloodshot eyes with pinprick pupils
+
 varying vec3 bind_pos;
 varying vec4 bake;   // ambient occlusion, gore (kit shade on the living), eyes, iris
 
@@ -46,7 +48,7 @@ void fragment() {
 	skin = mix(skin, skin * vec3(1.18, 0.82, 0.76), (1.0 - bake.x) * 0.8);
 	vec3 top = top_color.rgb * mix(0.72, 1.16, fine.r);
 	vec3 bottom = bottom_color.rgb * mix(0.7, 1.25, fine.r);
-	vec3 hair = mix(vec3(0.045, 0.035, 0.03), vec3(0.3, 0.24, 0.16), look.z) * mix(0.6, 1.4, fine.r);
+	vec3 hair = mix(mix(vec3(0.045, 0.035, 0.03), vec3(0.3, 0.24, 0.16), min(look.z * 1.6, 1.0)), vec3(0.62, 0.61, 0.58), smoothstep(0.75, 1.0, look.z)) * mix(0.6, 1.4, fine.r);
 	// Boots at the bottom, packs and straps above.
 	float shade = bake.y * (1.0 - undead) * 3.0;
 	vec3 kit = mix(vec3(0.085, 0.055, 0.035), vec3(0.028, 0.029, 0.032), clamp(shade, 0.0, 1.0));
@@ -70,6 +72,14 @@ void fragment() {
 	vec3 iris_col = mix(vec3(0.06, 0.1, 0.12), vec3(0.62, 0.6, 0.42), undead);
 	vec3 eye_col = mix(iris_col, white, smoothstep(mix(0.66, 0.42, undead), mix(0.8, 0.55, undead), bake.w));
 	eye_col = mix(vec3(0.004), eye_col, smoothstep(mix(0.26, 0.12, undead), mix(0.4, 0.24, undead), bake.w));
+	// Wild eyes: pinprick pupils of two sizes, jittering, with veins creeping in from the rim.
+	vec2 gaze = vec2(abs(bind_pos.x) - 0.0315, bind_pos.y - 1.778) + vec2(sin(TIME * 31.0), cos(TIME * 23.0)) * 0.0004;
+	float from_pupil = length(gaze);
+	float vein = smoothstep(0.72, 1.0, abs(sin(atan(gaze.y, gaze.x) * 4.5 + sin(from_pupil * 500.0) * 0.8))) * smoothstep(0.009, 0.02, from_pupil);
+	vec3 mad = mix(vec3(0.66, 0.62, 0.56), vec3(0.5, 0.05, 0.03), vein * 0.8 + smoothstep(0.018, 0.026, from_pupil) * 0.4);
+	mad = mix(vec3(0.16, 0.36, 0.38), mad, smoothstep(0.0062, 0.0072, from_pupil));
+	mad = mix(vec3(0.002), mad, smoothstep(0.0, 0.0008, from_pupil - (bind_pos.x > 0.0 ? 0.0036 : 0.0022)));
+	eye_col = mix(eye_col, mad, craze);
 	col = mix(col, eye_col, eye);
 
 	ALBEDO = mix(col, vec3(1.0, 0.85, 0.7), look.w * 0.5) * mix(0.5, 1.0, bake.x);
@@ -77,7 +87,7 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(mix(0.92, 0.58, r.x), 0.28, max(gore * 0.75, eye));
 	SPECULAR = 0.35;
-	EMISSION = vec3(1.0, 0.62, 0.18) * eye * mix(0.05, 3.2, night) * undead * (1.0 - bake.w * 0.7);
+	EMISSION = mad * eye * craze * mix(0.05, 0.12, night) + vec3(1.0, 0.62, 0.18) * eye * mix(0.05, 3.2, night) * undead * (1.0 - bake.w * 0.7);
 
 	// Fine relief from the weave, without tangents (surface gradient from screen derivatives).
 	float h = (fine.r * cloth + fine.g * r.x * 0.6) * 0.0016;

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Speaks the lines of the townsfolk with CMU Flite (free voices) and roughs them up with sox.
+# Needs: apt install flite sox      Run: sh tools/art/voices.sh
+cd "$(dirname "$0")/../.." || exit 1
+OUT=assets/audio/voices
+T=$(mktemp -d)
+# Affy: nasal, slow drawl.
+flite -voice rms --setf duration_stretch=1.18 --setf int_f0_target_mean=128 --setf int_f0_target_stddev=26 \
+	-t "I know, whuts wrong with it. It ain't got no gas in it!" -o "$T/a.wav"
+sox "$T/a.wav" -r 44100 "$OUT/affy.wav" pitch 130 equalizer 1250 1.2q 7 bass -5 overdrive 4 10 norm -2 pad 0 0.1
+# This Old Man: low, slow and shaky.
+flite -voice awb --setf duration_stretch=1.4 --setf int_f0_target_mean=95 --setf int_f0_target_stddev=14 \
+	-t "Have you met, my wife?" -o "$T/o.wav"
+sox "$T/o.wav" -r 44100 "$OUT/old_man.wav" pitch -170 tremolo 6.5 32 equalizer 900 1q 3 treble -4 norm -2 pad 0 0.1
+rm -r "$T"

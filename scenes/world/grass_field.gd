@@ -6,7 +6,7 @@ extends Node3D
 
 const TILE := 8.0
 const TUFTS := 520                 # per tile at full density
-const WORLD_HALF := 128.0
+const WORLD_HALF := Town.GROUND * 0.5 - 2.0
 
 var _near: MultiMesh
 var _far: MultiMesh
@@ -21,6 +21,7 @@ func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://assets/shaders/grass.gdshader")
 	_material.set_shader_parameter("density_map", preload("res://assets/town/ground_mask.png"))
+	_material.set_shader_parameter("world_size", Town.GROUND)
 	_material.set_shader_parameter("clouds", preload("res://assets/textures/detail.png"))
 	Graphics.changed.connect(_rebuild)
 	_rebuild()

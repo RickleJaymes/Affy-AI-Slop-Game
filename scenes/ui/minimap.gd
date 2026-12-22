@@ -4,7 +4,7 @@ class_name Minimap
 extends Control
 
 const MAP := preload("res://assets/town/map.png")
-const WORLD := 260.0
+const WORLD := Town.GROUND
 const SPAN := 84.0            ## metres across
 
 var _player: Player
@@ -61,6 +61,11 @@ func _draw_overlay() -> void:
 		var p := Vector2(to.x, to.z).rotated(yaw) * scale_px
 		if p.length() < radius - 5.0:
 			_overlay.draw_circle(c + p, 3.6 if z.data.id == &"tank" else 2.6, Color(HudDraw.RED if hunting else Color(0.9, 0.6, 0.4), 0.95))
+	for w in Waypoint.all(get_tree()):
+		var to := w.global_position - _player.global_position
+		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 8.0)
+		_overlay.draw_colored_polygon(PackedVector2Array([c + p + Vector2(0, -8), c + p + Vector2(7, 0), c + p + Vector2(0, 8), c + p + Vector2(-7, 0)]), Color(0, 0, 0, 0.6))
+		_overlay.draw_colored_polygon(PackedVector2Array([c + p + Vector2(0, -6), c + p + Vector2(5, 0), c + p + Vector2(0, 6), c + p + Vector2(-5, 0)]), w.color)
 	var north := Vector2(0, -radius + 1).rotated(yaw)
 	_overlay.draw_circle(c + north, 9.0, Color(0.05, 0.05, 0.055, 0.9))
 	HudDraw.text(_overlay, c + north + Vector2(0, 5), "N", 14, HudDraw.AMBER, 0)

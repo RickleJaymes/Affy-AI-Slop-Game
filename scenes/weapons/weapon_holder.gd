@@ -10,8 +10,10 @@ enum State { READY, EQUIPPING, RELOADING, SWINGING }
 @export var combat_pose_time := 0.9
 @export var max_cleave := 3   ## melee: max targets hit per swing
 
-const SWITCH_SOUND := preload("res://assets/audio/generated/weapon_switch.wav")
 const MAG_OUT_SOUND := preload("res://assets/audio/generated/mag_out.wav")
+const BOLT_BACK_SOUND := preload("res://assets/audio/generated/bolt_back.wav")
+const BOLT_HOME_SOUND := preload("res://assets/audio/generated/bolt_home.wav")
+const GUN_MATERIAL := preload("res://assets/materials/gun.tres")
 const MELEE_HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
 
 var current: WeaponData          ## null = empty hands
@@ -28,11 +30,13 @@ var _model: Node3D
 var _muzzle: Node3D
 var _flash: MuzzleFlash
 var _melee_hit_done := false
+var _reload_sounds := 0          ## how many sounds of the current reload have played
 
 
 func _ready() -> void:
 	_player = get_parent() as Player
 	_player.inventory.changed.connect(_on_inventory_changed)
+	(_player.get_node("Model") as SurvivorModel).magazine_dropped.connect(_throw_magazine)
 	equip.call_deferred(0)
 
 
@@ -59,6 +63,7 @@ func _physics_process(delta: float) -> void:
 			if _state_time >= draw_time():
 				state = State.READY
 		State.RELOADING:
+			_play_reload_sounds()
 			if _state_time >= reload_time():
 				_finish_reload()
 		State.SWINGING:
@@ -82,7 +87,6 @@ func equip(slot: int) -> void:
 	_state_time = 0.0
 	_bloom = 0.0
 	_swap_model()
-	AudioManager.play_2d(SWITCH_SOUND, -8.0)
 	Events.weapon_equipped.emit(current)
 	_emit_ammo()
 
@@ -111,7 +115,7 @@ func start_reload() -> void:
 		return
 	state = State.RELOADING
 	_state_time = 0.0
-	AudioManager.play_2d(MAG_OUT_SOUND, -4.0)
+	_reload_sounds = 0
 	Events.reload_started.emit(reload_time())
 
 
@@ -324,8 +328,28 @@ func _finish_reload() -> void:
 	var need := current.mag_size - get_mag()
 	_stack.rounds += _player.inventory.take(current.ammo_type, need)
 	state = State.READY
-	AudioManager.play_2d(current.reload_sound, -4.0)
 	_emit_ammo()
+
+
+## Each click comes when the hands get there.
+func _play_reload_sounds() -> void:
+	var times := ReloadMotion.sound_times(current.hold)
+	while _reload_sounds < times.size() and reload_progress() >= times[_reload_sounds]:
+		AudioManager.play_2d([MAG_OUT_SOUND, current.reload_sound, BOLT_BACK_SOUND, BOLT_HOME_SOUND][_reload_sounds], -3.0, 0.05)
+		if _reload_sounds in [1, 3]:
+			_player.camera_rig.add_recoil(deg_to_rad(0.35), deg_to_rad(randf_range(-0.2, 0.2)), 1.0)
+		_reload_sounds += 1
+
+
+## The empty magazine flies off and lies around for a while.
+func _throw_magazine(mag: MeshInstance3D) -> void:
+	if not mag.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var body := _player.model.global_basis
+	var away := body * Vector3(randf_range(-1.6, -0.9), randf_range(0.2, 0.9), randf_range(-0.8, -0.2)) + _player.velocity * 0.6
+	var center := mag.global_transform * (ReloadMotion.mag_grip(current.hold) * 0.8)
+	var t := Throwable.launch(_player.get_parent(), mag.mesh, center, away, 12.0)
+	t.dress(GUN_MATERIAL, ReloadMotion.mag_grip(current.hold) * -0.8, mag.global_basis)
 
 
 func _swap_model() -> void:

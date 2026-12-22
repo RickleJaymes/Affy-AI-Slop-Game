@@ -4,11 +4,20 @@ extends Control
 const ROW := 34.0
 
 var _player: Player
+var _clock: DayNight
+var _dark_for := 0.0          # seconds in the dark without a light, tonight
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
+		_clock = get_tree().get_first_node_in_group("day_night") as DayNight
+	elif _clock and _clock.darkness < 0.3:
+		_dark_for = 0.0
+	elif not _player.flashlight.on:
+		_dark_for += delta
+	else:
+		_dark_for = INF
 	queue_redraw()
 
 
@@ -29,6 +38,8 @@ func _draw() -> void:
 	elif is_instance_valid(target):
 		for o in target.options():
 			rows.append({"key": o.action, "text": o.prompt, "hold": o.hold})
+	elif _clock and _clock.darkness > 0.45 and _dark_for < 25.0:
+		rows.append({"key": &"flashlight", "text": "Switch on the flashlight"})
 	var y := 0.0
 	if title != "":
 		HudDraw.text(self, Vector2(size.x * 0.5, 20), title, 19, HudDraw.RED if warn else HudDraw.BONE, 0)

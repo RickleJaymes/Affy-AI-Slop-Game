@@ -1,46 +1,77 @@
-## One perk on the class screen (K): owned, ready to pick, or locked. Click to pick it.
+## A tile on the class screen (K): just a picture and a name. What it does is told in one place,
+## below the tiles, for the one the mouse is on. Perks can be picked with a click; passives and
+## skills (`fixed`) are only there to look at.
 class_name PerkCard
 extends Control
 
 signal pressed
+signal focused_on(card: PerkCard)
 
-var perk: PerkData
+var item: Resource               ## PerkData or SkillData
 var role: PlayerClass
-var _hover := false
+var fixed := false
+var key := ""                    ## key cap in the corner (skills)
+var selected := false:
+	set(value):
+		selected = value
+		queue_redraw()
 
 
-func _init(p_perk: PerkData, p_role: PlayerClass) -> void:
-	perk = p_perk
+func _init(p_item: Resource, p_role: PlayerClass, p_fixed := false, p_key := "") -> void:
+	item = p_item
 	role = p_role
-	custom_minimum_size = Vector2(330, 128)
+	fixed = p_fixed
+	key = p_key
+	custom_minimum_size = Vector2(118, 96) if fixed else Vector2(140, 150)
 	focus_mode = FOCUS_ALL
-	for s: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
-		s.connect(func() -> void:
-			_hover = has_focus() or get_global_rect().has_point(get_global_mouse_position())
-			queue_redraw())
+	mouse_entered.connect(focused_on.emit.bind(self))
+	focus_entered.connect(focused_on.emit.bind(self))
 	role.changed.connect(queue_redraw)
+
+
+## Can be bought right now.
+func is_open() -> bool:
+	return not fixed and role.perk_problem(item) == ""
+
+
+func is_owned() -> bool:
+	return fixed or role.owned.has(item.id)
 
 
 func _gui_input(event: InputEvent) -> void:
 	var click: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	if click or event.is_action_pressed("ui_accept"):
+	if not fixed and (click or event.is_action_pressed("ui_accept")):
 		pressed.emit()
 		accept_event()
 
 
 func _draw() -> void:
 	var color := role.data.color
-	var problem := role.perk_problem(perk)
-	var owned := role.owned.has(perk.id)
-	var open := problem == ""
-	var back := Color(color * 0.26, 0.95) if owned else (Color(0.09, 0.095, 0.1, 0.95) if open else Color(0.045, 0.05, 0.055, 0.9))
-	if open and _hover:
-		back = back.lerp(color, 0.16)
-	HudDraw.plate(self, Rect2(Vector2.ZERO, size), back, 12, color if owned or open else Color.TRANSPARENT)
-	var strength := 1.0 if owned or open else 0.5
-	HudDraw.plate(self, Rect2(16, 16, 54, 54), Color(color, 0.18 * strength), 8)
-	HudDraw.glyph(self, Rect2(26, 26, 34, 34), perk.icon, Color(color, strength))
-	HudDraw.text(self, Vector2(84, 34), perk.display_name, 20, Color(HudDraw.BONE, strength))
-	HudDraw.paragraph(self, Vector2(84, 42), perk.description, size.x - 100, 15, Color(HudDraw.BONE, 0.75 * strength))
-	var status := "PICK THIS PERK" if open else problem.to_upper()
-	HudDraw.text(self, Vector2(size.x - 14, size.y - 12), status, 14, color if owned or open else HudDraw.MUTED, 1)
+	var mid := size.x * 0.5
+	if fixed:
+		if selected:
+			HudDraw.plate(self, Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.05), 8)
+		HudDraw.glyph(self, Rect2(mid - 17, 14, 34, 34), item.icon, Color(color, 1.0 if selected else 0.8))
+		HudDraw.text(self, Vector2(mid, 78), item.display_name, 14, HudDraw.BONE if selected else Color(HudDraw.BONE, 0.7), 0)
+		if key != "":
+			HudDraw.key_cap(self, Vector2(mid + 20, 8), key, 19, color)
+		return
+	var owned := is_owned()
+	var open := is_open()
+	var back := Color(color, 0.2) if owned else Color(1, 1, 1, 0.045 if open else 0.02)
+	if selected:
+		back.a += 0.07
+	HudDraw.plate(self, Rect2(Vector2.ZERO, size), back, 12)
+	var strength := 1.0 if owned else (0.9 if open else 0.3)
+	HudDraw.glyph(self, Rect2(mid - 27, 28, 54, 54), item.icon, Color(color if owned else HudDraw.BONE, strength))
+	HudDraw.text(self, Vector2(mid, 122), item.display_name, 16 if item.display_name.length() < 17 else 14, Color(HudDraw.BONE, maxf(strength, 0.45)), 0)
+	if owned:
+		draw_polyline(PackedVector2Array([Vector2(size.x - 24, 15), Vector2(size.x - 19, 20), Vector2(size.x - 10, 10)]), color, 2.5, true)
+	elif open:                                       # this one is yours if you want it
+		var glow := 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.004)
+		draw_rect(Rect2(mid - 26, size.y - 9, 52, 3), Color(color, 1.0 if selected else glow))
+
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree() and is_open():
+		queue_redraw()

@@ -2,11 +2,21 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/models/rifle.res" id="1"]
 [ext_resource type="Material" path="res://assets/materials/gun.tres" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/rifle_mag.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/rifle_bolt.res" id="4"]
 
 [node name="Rifle" type="Node3D"]
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")
+material_override = ExtResource("2")
+
+[node name="Mag" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+material_override = ExtResource("2")
+
+[node name="Bolt" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4")
 material_override = ExtResource("2")
 
 [node name="Muzzle" type="Marker3D" parent="."]

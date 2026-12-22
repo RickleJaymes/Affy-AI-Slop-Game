@@ -35,7 +35,7 @@ func _initialize() -> void:
 	env.volumetric_fog_ambient_inject = 0.3
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.1
-	env.adjustment_saturation = 1.02
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 0.82
 	ResourceSaver.save(env, "res://assets/environment/town_environment.tres")
 	quit()

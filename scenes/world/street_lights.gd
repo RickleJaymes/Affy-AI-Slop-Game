@@ -10,10 +10,12 @@ var _lamps: Array[SpotLight3D] = []
 var _flicker: Array[SpotLight3D] = []
 var _fires: Array[OmniLight3D] = []
 var _bulb: StandardMaterial3D
+var _broken: Array[Node3D] = []
 var _time := 0.0
 
 
 func _ready() -> void:
+	add_to_group("street_lights")
 	_clock = get_tree().get_first_node_in_group("day_night") as DayNight
 	_bulb = StandardMaterial3D.new()
 	_bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -23,9 +25,22 @@ func _ready() -> void:
 	for m: Node3D in get_tree().get_nodes_in_group("street_lamp"):
 		if rng.randf() < WORKING:
 			_add_lamp(m, rng.randf() < 0.3)
+		else:
+			_broken.append(m)
 	for m: Node3D in get_tree().get_nodes_in_group("campfire"):
 		_add_fire(m)
 	Graphics.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+## The substation runs again: every lamp works, and none of them flicker.
+func restore_power() -> void:
+	for m in _broken:
+		_add_lamp(m, false)
+	_broken.clear()
+	for l in _flicker:
+		l.light_energy = 5.0
+	_flicker.clear()
 	_apply_quality()
 
 

@@ -30,7 +30,9 @@ affy-ai-slop-game/
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # class skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
-│  ├─ world/                 # town.scn, day_night, street_lights, grass_field, soundscape, test range
+│  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
+│  ├─ npcs/                  # npc (talk, stare, point), npc_model; data in resources/npcs/
+│  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
@@ -48,6 +50,9 @@ affy-ai-slop-game/
 Game (Node3D, game.gd)                 – picks the map, wires systems together for one play session
 ├─ DayNight (day_night.gd)             – clock, sun, sky and fog; starts nights and days
 ├─ Soundscape (soundscape.gd)          – ambience and layered music
+├─ Weather (weather.gd)                – rain, lightning, crows, distant gunfire
+├─ Jobs (job_board.gd)                 – side jobs
+├─ Extraction (extraction.gd)          – landing zone and helicopter after the last wave
 ├─ World (instanced map scene)
 │  ├─ WorldEnvironment / DirectionalLight3D (Sun)
 │  ├─ NavigationRegion3D               – (M3) baked navmesh; static geometry lives under it

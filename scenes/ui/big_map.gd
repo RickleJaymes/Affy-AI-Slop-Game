@@ -3,11 +3,12 @@ extends Control
 
 ## Name -> where on the map (metres).
 const PLACES := {
-	"HARDWARE": Vector2(-46, -25), "GROCERY": Vector2(-21, -4), "DINER": Vector2(15, -4), "PHARMACY": Vector2(33, -26), "SHERIFF": Vector2(56, -4), "GAS": Vector2(-26, 33),
-	"FREIGHT": Vector2(38, 29), "CHAPEL": Vector2(-60, 44), "BARN": Vector2(-70, 88), "FARM": Vector2(-42, 92), "TRAILERS": Vector2(41, 66), "CABIN": Vector2(50, -84), "OLD CABIN": Vector2(-56, -86),
-	"WATER TOWER": Vector2(86, -76), "ROADBLOCK": Vector2(95, 10), "CAMP": Vector2(-94, -34), "ELM STREET": Vector2(0, -50),
+	"TOWN CENTRE": Vector2(0, -26), "TURRETS": Vector2(-52, 26), "GAS": Vector2(-24, 38), "FREIGHT": Vector2(38, 44), "CHAPEL": Vector2(-60, 46), "TRAILERS": Vector2(41, 92), "BARN": Vector2(-66, 92),
+	"ELM STREET": Vector2(0, -52), "OAK AVENUE": Vector2(-60, -132), "LUMBER MILL": Vector2(102, -168), "RADIO MAST": Vector2(-168, -178), "SUBSTATION": Vector2(172, -98), "SWAMP": Vector2(-176, -54),
+	"MOTEL": Vector2(-118, 4), "SCHOOL": Vector2(-42, 166), "CLINIC": Vector2(36, 164), "AIRSTRIP": Vector2(174, 28), "SCRAPYARD": Vector2(166, 172), "FARMLAND": Vector2(-170, 112), "WATER TOWER": Vector2(86, -72),
+	"CAMP": Vector2(-94, -34),
 }
-const WORLD := 260.0
+const WORLD := Town.GROUND
 
 var _player: Player
 
@@ -52,6 +53,11 @@ func _draw() -> void:
 		draw_line(r.position + Vector2(0, o), r.position + Vector2(side, o), Color(1, 1, 1, 0.05))
 	for label: String in PLACES:
 		HudDraw.text(self, _at(r, PLACES[label]) + Vector2(0, 5), label, 15, HudDraw.BONE, 0)
+	for w in Waypoint.all(get_tree()):
+		var c := _at(r, Vector2(w.global_position.x, w.global_position.z))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12), c + Vector2(10, 0), c + Vector2(0, 12), c + Vector2(-10, 0)]), Color(0, 0, 0, 0.7))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(7, 0), c + Vector2(0, 9), c + Vector2(-7, 0)]), w.color)
+		HudDraw.text(self, c + Vector2(0, 28), w.label, 16, w.color, 0)
 	var p := _at(r, Vector2(_player.global_position.x, _player.global_position.z))
 	var arrow := PackedVector2Array()
 	for v: Vector2 in [Vector2(0, -13), Vector2(8, 9), Vector2(0, 5), Vector2(-8, 9)]:

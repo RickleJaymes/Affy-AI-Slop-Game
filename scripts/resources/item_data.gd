@@ -6,7 +6,7 @@ extends Resource
 enum Category { WEAPON, AMMO, MEDICAL, FOOD, DRINK, MATERIAL, STRUCTURE }
 ## Which drawing ItemIcon uses.
 enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTLE, SCRAP, WOOD,
-		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES }
+		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET }
 
 @export var id: StringName
 @export var display_name := "Item"

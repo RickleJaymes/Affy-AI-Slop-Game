@@ -6,25 +6,26 @@ extends Node3D
 const DAWN := 6.0
 const DUSK := 20.0
 const MOON_DIR := Vector3(-0.45, 0.62, -0.5)      # matches the moon in sky.gdshader
+const HURRY_RATE := 2.6                          # hours per second while skipping ahead
 const STEP := 0.1                                 # seconds between lighting updates
 ## hour, light energy, light colour, zenith, horizon, lit cloud, dark cloud, ambient, fog colour, fog density
 const KEYS := [
-	[0.0, 0.0, Color(1, 0.6, 0.4), Color(0.05, 0.075, 0.145), Color(0.125, 0.16, 0.235), Color(0.2, 0.235, 0.32), Color(0.055, 0.07, 0.11), 2.0, Color(0.085, 0.11, 0.165), 0.0075],
-	[5.0, 0.0, Color(1, 0.6, 0.4), Color(0.055, 0.08, 0.15), Color(0.17, 0.17, 0.23), Color(0.24, 0.25, 0.32), Color(0.07, 0.08, 0.12), 1.5, Color(0.12, 0.12, 0.16), 0.009],
-	[6.4, 0.55, Color(1.0, 0.6, 0.36), Color(0.15, 0.21, 0.36), Color(0.78, 0.5, 0.36), Color(1.0, 0.68, 0.5), Color(0.3, 0.28, 0.36), 0.8, Color(0.5, 0.4, 0.36), 0.009],
-	[8.5, 1.7, Color(1.0, 0.85, 0.66), Color(0.17, 0.31, 0.53), Color(0.68, 0.68, 0.64), Color(1.0, 0.95, 0.86), Color(0.48, 0.51, 0.57), 0.85, Color(0.6, 0.6, 0.57), 0.0036],
-	[13.0, 2.1, Color(1.0, 0.94, 0.83), Color(0.14, 0.3, 0.56), Color(0.62, 0.68, 0.7), Color(1.0, 0.98, 0.94), Color(0.5, 0.54, 0.6), 0.85, Color(0.6, 0.63, 0.63), 0.0028],
-	[17.2, 1.75, Color(1.0, 0.78, 0.52), Color(0.16, 0.28, 0.48), Color(0.8, 0.66, 0.48), Color(1.0, 0.86, 0.68), Color(0.44, 0.42, 0.47), 0.8, Color(0.62, 0.54, 0.44), 0.0036],
-	[19.3, 0.8, Color(1.0, 0.5, 0.24), Color(0.15, 0.17, 0.32), Color(0.86, 0.43, 0.23), Color(1.0, 0.56, 0.34), Color(0.26, 0.2, 0.28), 0.8, Color(0.48, 0.31, 0.24), 0.0055],
-	[20.4, 0.0, Color(1.0, 0.42, 0.2), Color(0.08, 0.1, 0.19), Color(0.36, 0.24, 0.26), Color(0.36, 0.27, 0.32), Color(0.1, 0.1, 0.14), 0.8, Color(0.19, 0.155, 0.18), 0.0068],
-	[21.5, 0.0, Color(1.0, 0.42, 0.2), Color(0.05, 0.075, 0.145), Color(0.125, 0.16, 0.235), Color(0.2, 0.235, 0.32), Color(0.055, 0.07, 0.11), 2.0, Color(0.085, 0.11, 0.165), 0.0075],
-	[24.0, 0.0, Color(1, 0.6, 0.4), Color(0.05, 0.075, 0.145), Color(0.125, 0.16, 0.235), Color(0.2, 0.235, 0.32), Color(0.055, 0.07, 0.11), 2.0, Color(0.085, 0.11, 0.165), 0.0075],
+	[0.0, 0.0, Color(1, 0.6, 0.4), Color(0.024, 0.036, 0.062), Color(0.058, 0.075, 0.1), Color(0.1, 0.12, 0.155), Color(0.028, 0.035, 0.052), 1.5, Color(0.045, 0.058, 0.08), 0.0125],
+	[5.0, 0.0, Color(1, 0.6, 0.4), Color(0.03, 0.042, 0.068), Color(0.085, 0.09, 0.11), Color(0.13, 0.14, 0.17), Color(0.04, 0.045, 0.06), 1.2, Color(0.07, 0.075, 0.09), 0.015],
+	[6.4, 0.3, Color(0.95, 0.66, 0.48), Color(0.12, 0.15, 0.2), Color(0.42, 0.34, 0.3), Color(0.56, 0.46, 0.4), Color(0.19, 0.18, 0.21), 1.05, Color(0.28, 0.25, 0.24), 0.0165],
+	[8.5, 0.85, Color(0.95, 0.88, 0.76), Color(0.2, 0.25, 0.3), Color(0.46, 0.48, 0.46), Color(0.66, 0.66, 0.63), Color(0.28, 0.3, 0.32), 1.25, Color(0.37, 0.39, 0.375), 0.0095],
+	[13.0, 1.05, Color(0.95, 0.93, 0.86), Color(0.2, 0.26, 0.31), Color(0.45, 0.49, 0.49), Color(0.68, 0.69, 0.68), Color(0.28, 0.31, 0.33), 1.3, Color(0.38, 0.41, 0.405), 0.0075],
+	[17.2, 0.85, Color(0.98, 0.8, 0.6), Color(0.18, 0.22, 0.27), Color(0.48, 0.44, 0.38), Color(0.64, 0.58, 0.5), Color(0.25, 0.25, 0.27), 1.4, Color(0.36, 0.345, 0.31), 0.009],
+	[19.3, 0.4, Color(1.0, 0.52, 0.28), Color(0.1, 0.11, 0.16), Color(0.46, 0.27, 0.18), Color(0.56, 0.33, 0.23), Color(0.15, 0.13, 0.16), 1.7, Color(0.24, 0.175, 0.15), 0.0115],
+	[20.4, 0.0, Color(1.0, 0.42, 0.2), Color(0.045, 0.055, 0.09), Color(0.16, 0.12, 0.13), Color(0.18, 0.14, 0.16), Color(0.05, 0.05, 0.07), 1.5, Color(0.09, 0.08, 0.09), 0.0125],
+	[21.5, 0.0, Color(1, 0.6, 0.4), Color(0.024, 0.036, 0.062), Color(0.058, 0.075, 0.1), Color(0.1, 0.12, 0.155), Color(0.028, 0.035, 0.052), 1.5, Color(0.045, 0.058, 0.08), 0.0125],
+	[24.0, 0.0, Color(1, 0.6, 0.4), Color(0.024, 0.036, 0.062), Color(0.058, 0.075, 0.1), Color(0.1, 0.12, 0.155), Color(0.028, 0.035, 0.052), 1.5, Color(0.045, 0.058, 0.08), 0.0125],
 ]
 
 @export var start_hour := 9.0
-@export var day_seconds := 420.0          ## dawn to dusk
-@export var night_seconds := 240.0
-@export var moon_energy := 0.6
+@export var day_seconds := 330.0          ## dawn to dusk
+@export var night_seconds := 230.0
+@export var moon_energy := 0.34
 @export var environment: Environment
 @export var running := true
 
@@ -33,14 +34,21 @@ var day := 1
 var is_night := false
 ## Raised to hurry through what is left of a night whose horde is already dead.
 var speed := 1.0
+## The player doesn't want to wait: the sky races on to the next dusk or dawn.
+var hurrying := false
 ## 0 in daylight, 1 deep in the night.
 var darkness := 0.0
+
+## 0 dry, 1 pouring.
+var rain := 0.0
+## Lightning, fades by itself (see Weather).
+var flash := 0.0
 
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _tick := 0.0
 var _drift := 0.0
-var _cover := 0.5
+var _cover := 0.62
 
 
 func _init() -> void:
@@ -73,8 +81,9 @@ func _process(delta: float) -> void:
 	_drift += delta
 	if running:
 		_advance(delta)
+	flash = move_toward(flash, 0.0, delta * 3.2)
 	_tick += delta
-	if _tick >= STEP:
+	if _tick >= (0.0 if hurrying or flash > 0.0 else STEP):
 		_tick = 0.0
 		refresh()
 
@@ -97,13 +106,23 @@ func seconds_until_dawn() -> float:
 	return wrapf(DAWN - hour, 0.0, 24.0) / (24.0 - DUSK + DAWN) * night_seconds
 
 
+## Skips to the next dusk or dawn. Returns the real seconds saved, 0 if that isn't possible.
+func hurry() -> float:
+	if hurrying or not running:
+		return 0.0
+	hurrying = true
+	return (seconds_until_dawn() / speed) if is_night else seconds_until_dusk()
+
+
 func clock_text() -> String:
 	return "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 6.0) * 10]
 
 
 func _advance(delta: float) -> void:
 	var rate := (DUSK - DAWN) / day_seconds
-	if is_night:
+	if hurrying:
+		rate = HURRY_RATE
+	elif is_night:
 		rate = (24.0 - DUSK + DAWN) / night_seconds * speed
 	hour += rate * delta
 	if hour >= 24.0:
@@ -114,6 +133,7 @@ func _advance(delta: float) -> void:
 		return
 	is_night = night_now
 	speed = 1.0
+	hurrying = false
 	if is_night:
 		Events.night_started.emit(day)
 	else:
@@ -122,8 +142,10 @@ func _advance(delta: float) -> void:
 
 
 func _pick_weather() -> void:
-	var target: float = [0.42, 0.5, 0.58, 0.72][randi() % 4]
-	create_tween().tween_property(self, "_cover", target, 25.0)
+	var target: float = [0.58, 0.64, 0.7, 0.78, 0.82][randi() % 5]
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "_cover", target, 25.0)
+	tw.tween_property(self, "rain", smoothstep(0.7, 0.82, target), 40.0)
 
 
 func _apply_quality() -> void:
@@ -150,6 +172,9 @@ func refresh() -> void:
 		_sun.light_energy = moon_energy * smoothstep(0.3, 1.0, darkness)
 		_sun.light_color = Color(0.55, 0.68, 1.0)
 		_sun.basis = Basis.looking_at(-MOON_DIR.normalized())
+	if flash > 0.0:
+		_sun.light_energy += flash * 2.2
+		_sun.light_color = _sun.light_color.lerp(Color(0.8, 0.88, 1.0), flash)
 	_sun.visible = _sun.light_energy > 0.01
 	var grey := smoothstep(0.5, 0.75, _cover) * 0.35 * (1.0 - darkness)
 	for e: Array in [["zenith", 3], ["horizon", 4], ["cloud_lit", 5], ["cloud_dark", 6]]:
@@ -162,11 +187,12 @@ func refresh() -> void:
 	_sky.set_shader_parameter("cover", _cover)
 	_sky.set_shader_parameter("drift", _drift)
 	_sky.set_shader_parameter("ground", a[8].lerp(b[8], t) * 0.4)
-	environment.ambient_light_energy = lerpf(a[7], b[7], t)
+	environment.ambient_light_energy = lerpf(a[7], b[7], t) * (1.0 + flash * 2.0)
+	environment.tonemap_exposure = lerpf(1.55, 1.12, darkness)
 	environment.fog_light_color = a[8].lerp(b[8], t)
-	environment.fog_density = lerpf(a[9], b[9], t)
-	environment.volumetric_fog_density = lerpf(0.004, 0.012, darkness)
+	environment.fog_density = lerpf(a[9], b[9], t) * lerpf(1.0, 1.35, rain)
+	environment.volumetric_fog_density = lerpf(0.011, 0.018, darkness)
 	environment.volumetric_fog_albedo = Color(0.85, 0.82, 0.78)
 	RenderingServer.global_shader_parameter_set("night", darkness)
 	for p: ReflectionProbe in get_tree().get_nodes_in_group("interior_probe"):
-		p.ambient_color_energy = lerpf(1.7, 0.14, darkness)
+		p.ambient_color_energy = lerpf(1.9, 0.08, darkness)

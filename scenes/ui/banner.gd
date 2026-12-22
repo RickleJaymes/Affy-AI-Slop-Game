@@ -10,7 +10,16 @@ var _tween: Tween
 
 func _ready() -> void:
 	modulate.a = 0.0
-	Events.night_started.connect(func(day: int) -> void: announce("NIGHT %d" % day, "They are coming. Hold out until dawn.", HudDraw.RED))
+	Events.wave_started.connect(func(wave: int, _count: int) -> void:
+		if not _has_clock():
+			return
+		var last := _last_wave()
+		if wave == last:
+			announce("THE LAST NIGHT", "Live through this one and a helicopter can reach you.", HudDraw.RED)
+		else:
+			announce("NIGHT %d" % wave + (" OF %d" % last if wave < last else ""), "They are coming. Hold out until dawn.", HudDraw.RED))
+	Events.extraction_open.connect(func() -> void: _announce_later("WAY OUT", "Get to the landing zone and call the helicopter.", Color(0.6, 0.88, 0.45)))
+	Events.job_finished.connect(func(job: Job) -> void: announce("JOB DONE", "%s   +%d XP" % [job.title, job.xp], Job.COLOR))
 	Events.day_started.connect(func(day: int) -> void: announce("DAY %d" % day, "You made it. Scavenge, eat, rebuild.", HudDraw.AMBER))
 	Events.wave_started.connect(func(wave: int, _count: int) -> void:
 		if not _has_clock():
@@ -20,6 +29,16 @@ func _ready() -> void:
 			announce("WAVE %d CLEARED" % wave, "", HudDraw.AMBER)
 		elif _clock().is_night:
 			announce("HORDE DEFEATED", "The rest of the night is yours.", HudDraw.AMBER))
+
+
+func _last_wave() -> int:
+	return (get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner).config.last_wave
+
+
+## After whatever is on screen right now.
+func _announce_later(title: String, sub: String, tone: Color) -> void:
+	await get_tree().create_timer(4.2, false).timeout
+	announce(title, sub, tone)
 
 
 func _clock() -> DayNight:

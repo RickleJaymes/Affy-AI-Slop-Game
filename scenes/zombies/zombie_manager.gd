@@ -5,8 +5,8 @@ extends Node3D
 
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
-@export var pool_size := 90                 ## alive cap plus room for corpses
-@export var paths_per_tick := 5             ## navmesh queries allowed per physics tick
+@export var pool_size := 150                ## alive cap plus room for corpses
+@export var paths_per_tick := 7             ## navmesh queries allowed per physics tick
 @export_group("Update tiers (meters)")
 @export var near_distance := 22.0
 @export var far_distance := 48.0

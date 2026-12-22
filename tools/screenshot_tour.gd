@@ -35,6 +35,28 @@ const SHOTS := {
 	"portrait_bruiser": [18.6, Vector3(-30, 0, 4), 60.0, -2.0, ["class:bruiser", "portrait:0"]],
 	"portrait_mechanic": [15.5, Vector3(-9, 0, 47), 170.0, -2.0, ["class:mechanic", "base", "portrait:0"]],
 	"portrait_drifter": [9.5, Vector3(-92, 0, -46), 10.0, 0.0, ["class:drifter", "portrait:0"]],
+	"reload_rifle": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["reel:reload"]],
+	"reload_pistol": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["slot:1", "reel:reload"]],
+	"walk": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:walk"]],
+	"sprint": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:sprint"]],
+	"affy": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy"]],
+	"bd": [13.0, Vector3(19.0, 0.05, -11.2), 0.0, -6.0, ["talk:bd"]],
+	"old_man": [13.0, Vector3(-51.6, 0.05, 12.8), 165.0, -5.0, ["talk:old_man"]],
+	"affy_face": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy:0.7"]],
+	"bd_face": [13.0, Vector3(19.0, 0.05, -11.2), 0.0, -6.0, ["talk:bd:0.3"]],
+	"old_face": [13.0, Vector3(-51.6, 0.05, 12.8), 165.0, -5.0, ["talk:old_man:-1.6"]],
+	"store": [12.0, Vector3(-50.0, 0, 1.0), 165.0, 0.0, []],
+	"airstrip": [18.6, Vector3(166, 0, 48), 25.0, 2.0, ["heli"]],
+	"mast": [8.0, Vector3(-150, 0, -146), 45.0, 10.0, []],
+	"swamp": [6.6, Vector3(-154, 0, -40), 70.0, -5.0, []],
+	"school": [14.0, Vector3(-30, 0, 124), 160.0, 0.0, []],
+	"oak": [17.0, Vector3(-30, 0, -131), 85.0, -3.0, []],
+	"mill": [15.0, Vector3(86, 0, -128), -50.0, 0.0, []],
+	"rain": [15.0, Vector3(3.6, 0.1, 12.5), 20.0, 0.0, ["rain", "zombies:14:12"]],
+	"dark": [23.0, Vector3(6, 0, 3), -88.0, 0.0, ["dark"]],
+	"bright": [23.0, Vector3(6, 0, 3), -88.0, 0.0, ["light", "zombies:12:9"]],
+	"jobs": [14.0, Vector3(3.6, 0.1, 12.5), 20.0, -3.0, ["job:headshots", "job:supply", "wait:14"]],
+	"won": [18.0, Vector3(166, 0, 40), 25.0, 2.0, ["won"]],
 	"death": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "die"]],
 }
 
@@ -81,6 +103,8 @@ func _do(what: String) -> void:
 				if c.id == parts[1]:
 					_player.role.choose(c)
 			await _frames(12)
+		"reel":
+			await _reel(parts[1])
 		"classes":
 			_game.get_node("ClassSelect").open(_player)
 			await _frames(12)
@@ -88,6 +112,38 @@ func _do(what: String) -> void:
 			_player.role.add_xp(280)
 			_player.role.take_perk(_player.role.data.perks[0])
 			_game.get_node("SkillScreen").open()
+		"talk":
+			for n: Npc in get_tree().get_nodes_in_group("npc"):
+				if n.data.id == parts[1]:
+					n._on_talk(_player)
+					if parts.size() > 2:
+						await _frames(24)
+						_close_up(n, float(parts[2]))
+			await _frames(26)
+		"heli":
+			var h := Helicopter.new()
+			_game.add_child(h)
+			h.arrive(Vector3(174, 0, 28), 0.5)
+			await _frames(20)
+		"rain":
+			for i in 24:
+				_game.clock._cover = 0.8
+				_game.clock.rain = 1.0
+				await _frames(1)
+		"dark":
+			await _frames(12)
+		"job":
+			(_game.get_node("Jobs") as JobBoard).start(parts[1])
+		"won":
+			var out := _game.get_node("Extraction") as Extraction
+			out.open()
+			out.call_helicopter()
+			_game.get_node("WaveSpawner").end_siege()
+			out.time_left = 1.0
+			await _frames(12)
+			out._on_landed()
+			out.board()
+			await _frames(30)
 		"skill":
 			_player.role.use(int(parts[1]))
 		"wait":
@@ -160,7 +216,68 @@ func _do(what: String) -> void:
 			await _frames(3 if parts[0] == "hurt" else 45)
 
 
+## Contact sheet of an animation: the player's view, or from the side for walking.
+func _reel(kind: String) -> void:
+	_game.get_node("HUD").visible = false
+	var frames: Array[Image] = []
+	var w := _player.weapons
+	if kind == "reload":
+		w._stack.rounds = 3
+		while w.state != WeaponHolder.State.READY:
+			await _frames(1)
+		w.start_reload()
+		w.set_physics_process(false)
+		for i in 12:
+			w._state_time = w.reload_time() * (i + 0.6) / 12.0
+			await _frames(4)
+			frames.append(_crop(0.3, 0.3, 0.6))
+		w.set_physics_process(true)
+		w.interrupt()
+	else:
+		var cam := Camera3D.new()
+		cam.fov = 40.0
+		_game.add_child(cam)
+		cam.make_current()
+		_extra = [cam]
+		Input.action_press("move_forward")
+		if kind == "sprint":
+			Input.action_press("sprint")
+		await _frames(20)
+		var side := Basis(Vector3.UP, _player.camera_rig.yaw) * Vector3(-3.2, 0.9, -0.2)
+		for i in 12:
+			await _frames(1)
+			cam.look_at_from_position(_player.get_global_transform_interpolated().origin + side, _player.get_global_transform_interpolated().origin + Vector3.UP * 0.9)
+			await RenderingServer.frame_post_draw
+			frames.append(_crop(0.45))
+		Input.action_release("move_forward")
+		Input.action_release("sprint")
+	var size := frames[0].get_size()
+	var sheet := Image.create(size.x * 6, size.y * 2, false, Image.FORMAT_RGB8)
+	for i in frames.size():
+		frames[i].convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 6 * size.x, i / 6 * size.y))
+	sheet.save_png(argument.get_slice(":", 0).path_join("reel_%s_%s.png" % [kind, w.current.id]))
+
+
+func _crop(share: float, top := 0.0, bottom := 1.0) -> Image:
+	var img := get_viewport().get_texture().get_image()
+	var s := img.get_size()
+	return img.get_region(Rect2i(int(s.x * (0.5 - share * 0.62)), int(s.y * top), int(s.x * share), int(s.y * (bottom - top))))
+
+
 ## Puts a camera in front of the character, with the HUD off.
+func _close_up(n: Npc, side: float) -> void:
+	_game.get_node("HUD").visible = false
+	_player.model.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	_game.add_child(cam)
+	var face := n._model.global_basis
+	cam.look_at_from_position(n.global_position + face * Vector3(side, 1.6, -2.4), n.global_position + Vector3.UP * 1.35)
+	cam.make_current()
+	_extra = [cam]
+
+
 func _portrait(light: bool) -> void:
 	_game.get_node("HUD").visible = false
 	var yaw := _player.camera_rig.yaw
@@ -204,6 +321,7 @@ func _reset() -> void:
 		n.queue_free()
 	_extra.clear()
 	_game.get_node("HUD").visible = true
+	_player.model.visible = true
 	_player.camera_rig.camera.make_current()
 	for a in ["aim", "fire"]:
 		Input.action_release(a)

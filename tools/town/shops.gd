@@ -87,7 +87,8 @@ func diner(pos: Vector3, yaw: float) -> void:
 	for q: Array in [[-1.6, 1.8], [2.5, -3.4], [4.5, 1.6]]:
 		b.loot(q[0], q[1])
 	b.lurker(-5.0, 0.6)
-	b.lurker(0.5, -3.4)
+	var bd: Marker3D = b.k.marker("npc_bd", b.p(2.6, -1.5, 0.03), b.spots)      # behind the counter
+	bd.rotation.y = b.k.at.basis.get_euler().y + PI
 
 
 func pharmacy(pos: Vector3, yaw: float) -> void:
@@ -203,12 +204,12 @@ func gas_station(pos: Vector3, yaw: float) -> void:
 	b.k.collide(Vector3(0.3, 4, 0.3), b.p(-9.5, 14, 2), &"metal")
 
 
-func warehouse(pos: Vector3, yaw: float) -> void:
-	b.shell({"id": "Warehouse", "pos": pos, "yaw": yaw, "size": Vector2(28, 20), "height": 6.2, "wall": "corrugated", "wall_tint": Color(0.75, 0.85, 0.9), "roof_mat": "corrugated",
+func warehouse(pos: Vector3, yaw: float, id := "Warehouse", title := "KESTREL FREIGHT", tint := Color(0.75, 0.85, 0.9)) -> void:
+	b.shell({"id": id, "pos": pos, "yaw": yaw, "size": Vector2(28, 20), "height": 6.2, "wall": "corrugated", "wall_tint": tint, "roof_mat": "corrugated",
 			"roof_tint": Color(0.75, 0.7, 0.66), "rise": 2.0, "floor": "concrete", "inner_tint": Color(0.6, 0.62, 0.6), "trim": Color(0.45, 0.5, 0.52),
 			"openings": {"front": [_w(-11.0, 1.6), _gap(-4.0, 4.4, 4.4), _gap(7.0, 4.4, 4.4)], "back": [_d(-10.0, 80.0), _gap(6.0, 4.4, 4.4)],
 			"left": [_w(5.0, 1.6), _w(-5.0, 1.6)], "right": [_w(4.0, 1.6, "boarded", 1.4)]}})
-	b.sign_board("KESTREL FREIGHT", -4.0, 5.3, 10.0, 9.0, 1.0, Color(0.2, 0.28, 0.34), Color(0.9, 0.9, 0.86))
+	b.sign_board(title, -4.0, 5.3, 10.0, 9.0, 1.0, Color(0.2, 0.28, 0.34), Color(0.9, 0.9, 0.86))
 	b.divider(true, 4.6, -13.76, -8.0, 3.0, [-10.0], Color(0.7, 0.7, 0.66))
 	b.divider(false, -8.0, 4.6, 9.76, 3.0, [], Color(0.7, 0.7, 0.66))
 	b.table(-12.4, 7.6, 1.0, 1.8)
@@ -267,8 +268,8 @@ func chapel(pos: Vector3, yaw: float) -> void:
 	b.lurker(6.0, -2.4)
 
 
-func barn(pos: Vector3, yaw: float) -> void:
-	b.shell({"id": "Barn", "pos": pos, "yaw": yaw, "size": Vector2(12, 16), "height": 4.4, "rise": 3.4, "wall": "planks", "wall_tint": Color(0.85, 0.36, 0.28), "roof_mat": "corrugated",
+func barn(pos: Vector3, yaw: float, id := "Barn") -> void:
+	b.shell({"id": id, "pos": pos, "yaw": yaw, "size": Vector2(12, 16), "height": 4.4, "rise": 3.4, "wall": "planks", "wall_tint": Color(0.85, 0.36, 0.28), "roof_mat": "corrugated",
 			"roof_tint": Color(0.8, 0.72, 0.66), "floor": "planks", "floor_tint": Color(0.7, 0.62, 0.5), "inner_tint": Color(0.6, 0.48, 0.36), "trim": Color(0.92, 0.9, 0.85),
 			"openings": {"front": [_gap(0.0, 3.6, 3.4)], "back": [_gap(0.0, 2.4, 2.8)], "left": [_w(3.0, 1.0)], "right": [_w(-3.0, 1.0)]}})
 	for q: Array in [[-4.6, 5.6, 0.0], [-4.6, 4.2, 0.0], [-4.5, 4.9, 0.85], [4.6, -5.8, 0.0], [4.5, -4.4, 0.0], [-4.7, -6.2, 0.0]]:
@@ -283,3 +284,140 @@ func barn(pos: Vector3, yaw: float) -> void:
 	b.loot(1.8, 3.0)
 	b.lurker(0.0, -1.0)
 	b.lurker(-1.6, 3.0)
+
+
+## This Old Man's shop on Main Street: guns in the window and one on a pedestal.
+func turret_store(pos: Vector3, yaw: float) -> void:
+	b.shell({"id": "TurretStore", "pos": pos, "yaw": yaw, "size": Vector2(12, 10), "height": 3.5, "roof": "flat", "wall": "brick", "wall_tint": Color(0.72, 0.66, 0.62), "parapet": 0.9,
+			"floor": "planks", "floor_tint": Color(0.7, 0.6, 0.5), "inner_tint": Color(0.5, 0.42, 0.34), "trim": Color(0.28, 0.3, 0.26),
+			"openings": {"front": [_shop(-3.5, 3.8, "clean"), _gap(0.0, 1.7), _shop(3.5, 3.8, "clean")], "back": [_d(-4.4, 70.0)], "left": [_w(0.0, 1.2, "boarded")]}})
+	b.sign_board("THIS OLD MAN'S TURRETS", 0, 3.85, 5.0, 9.6, 0.9, Color(0.2, 0.22, 0.18), Color(0.95, 0.7, 0.25))
+	var wood := Color(0.62, 0.48, 0.36)
+	for x in [-3.6, 3.6]:        # shop window platforms
+		b.k.box(Vector3(3.4, 0.32, 1.3), b.p(x, 3.8, 0.18), "planks", wood, {"solid": true})
+		for dx in [-0.9, 0.9]:
+			b.k.marker("turret_display", b.p(x + dx, 3.8, 0.34), b.spots).rotation.y = b.k.at.basis.get_euler().y + PI + dx * 0.3
+	b.counter(2.4, -1.6, 3.4, false, Color(0.42, 0.32, 0.22), 1.02)
+	b.k.marker("turret_counter", b.p(2.4, -1.4, 1.05), b.spots)
+	b.shelf(3.4, -4.4, 4.4, false, 2.2, 0.5, true, 0.7)
+	b.shelf(5.5, 0.6, 3.4, true, 1.9, 0.45, true, 0.6)
+	b.chest("toolbox", -5.4, 1.8, 90)
+	b.chest("crate", -1.6, -4.3)
+	b.chest("toolbox", 0.2, -4.4)
+	# The pedestal, with a rug, a rope and a little sign
+	b.rug(-3.6, -1.6, 2.2, 2.2, Color(0.34, 0.07, 0.08))
+	b.k.box(Vector3(1.2, 0.3, 1.2), b.p(-3.6, -1.6, 0.19), "planks", Color(0.4, 0.28, 0.2), {"solid": true})
+	b.k.marker("turret_wife", b.p(-3.6, -1.6, 0.34), b.spots).rotation.y = b.k.at.basis.get_euler().y + PI
+	for sx in [-1.0, 1.0]:
+		b.k.pipe(b.p(-3.6 + sx * 1.05, -0.5), b.p(-3.6 + sx * 1.05, -0.5, 0.9), 0.025, "metal", Color(0.85, 0.65, 0.25), 8)
+	b.k.pipe(b.p(-4.65, -0.5, 0.84), b.p(-3.6, -0.5, 0.66), 0.018, "plaster", Color(0.5, 0.06, 0.08), 6)
+	b.k.pipe(b.p(-3.6, -0.5, 0.66), b.p(-2.55, -0.5, 0.84), 0.018, "plaster", Color(0.5, 0.06, 0.08), 6)
+	b.sign_board("NOT FOR SALE", -3.6, 2.2, -4.7, 1.9, 0.34, Color(0.4, 0.3, 0.2), Color(0.95, 0.88, 0.7))
+	var man: Marker3D = b.k.marker("npc_old_man", b.p(0.0, -1.8, 0.03), b.spots)
+	man.rotation.y = b.k.at.basis.get_euler().y + PI
+	b.loot(4.4, 1.6)
+
+
+## A row of rooms, each with its own door to the car park.
+func motel(pos: Vector3, yaw: float) -> void:
+	var front := []
+	for i in 5:
+		front.append(_d(-10.6 + i * 5.2, 70.0 if i != 3 else 20.0, 1.15, Color(0.2, 0.36, 0.36)))
+		front.append(_w(-8.8 + i * 5.2, 1.3))
+	b.shell({"id": "Motel", "pos": pos, "yaw": yaw, "size": Vector2(26.4, 7.4), "height": 3.0, "roof": "flat", "wall": "plaster", "wall_tint": Color(0.86, 0.74, 0.62), "parapet": 0.4,
+			"floor": "planks", "inner_tint": Color(0.62, 0.62, 0.52), "trim": Color(0.24, 0.4, 0.4), "openings": {"front": front, "back": [_w(-7.6, 0.8), _w(2.6, 0.8), _w(8.0, 0.8)]}})
+	b.sign_board("PINE REST MOTEL", 0, 3.3, 3.7, 9.0, 0.8, Color(0.15, 0.3, 0.3), Color(1.0, 0.86, 0.6))
+	b.k.box(Vector3(26.4, 0.1, 1.7), b.p(0, 4.4, 2.75), "corrugated", Color(0.6, 0.6, 0.58))
+	for i in 6:
+		b.k.box(Vector3(0.12, 2.7, 0.12), b.p(-13.0 + i * 5.2, 5.1, 1.35), "trim", Color(0.24, 0.4, 0.4), {"solid": true})
+	for i in 5:
+		var x := -10.4 + i * 5.2
+		if i > 0:
+			b.divider(false, x - 2.6, -3.46, 3.46, 3.0, [-2.4] if i == 2 else [], Color(0.62, 0.62, 0.52))
+		b.thing("bed", x + 1.1, -2.2, 0, [Color(0.5, 0.2, 0.18), Color(0.2, 0.3, 0.36), Color(0.45, 0.4, 0.22)][i % 3], Vector3(1.5, 0.6, 2.1))
+		b.chest(["cabinet", "medbox", "cabinet", "locker", "cabinet"][i], x - 1.7, -3.15)
+		b.lurker(x - 0.8, 0.4 if i % 2 else -0.4)
+	b.loot(-10.8, 0.8)
+	b.loot(5.0, 0.8)
+	b.loot(-5.6, 1.0)
+
+
+func school(pos: Vector3, yaw: float) -> void:
+	b.shell({"id": "School", "pos": pos, "yaw": yaw, "size": Vector2(30, 16), "height": 3.8, "roof": "flat", "wall": "brick", "wall_tint": Color(1.05, 0.9, 0.82), "parapet": 0.8,
+			"floor": "tiles", "floor_tint": Color(0.85, 0.9, 0.82), "inner_tint": Color(0.7, 0.78, 0.7), "trim": Color(0.8, 0.8, 0.76),
+			"openings": {"front": [_w(-12.4, 2.0), _w(-9.0, 2.0), _w(-5.6, 2.0), _gap(0.0, 2.6), _w(5.6, 2.0), _w(9.0, 2.0), _w(12.4, 2.0)],
+			"back": [_w(-11.0, 2.0), _w(-7.0, 2.0), _gap(0.0, 2.0), _w(7.0, 2.0), _w(11.0, 2.0)], "left": [_d(0.0, 80.0)], "right": [_d(0.0, 80.0)]}})
+	b.sign_board("CEDAR FALLS ELEMENTARY", 0, 4.15, 8.0, 13.0, 0.95, Color(0.24, 0.3, 0.22), Color(0.95, 0.92, 0.8))
+	var tint := Color(0.7, 0.78, 0.7)
+	b.divider(true, 1.6, -14.76, -2.2, 3.8, [-12.6, -4.6], tint)        # hall runs left to right
+	b.divider(true, 1.6, 2.2, 14.76, 3.8, [4.6, 12.6], tint)
+	b.divider(true, -1.6, -14.76, -2.2, 3.8, [-4.6, -12.6], tint)
+	b.divider(true, -1.6, 2.2, 14.76, 3.8, [4.6, 12.6], tint)
+	for x in [-2.2, 2.2]:
+		b.divider(false, x, 1.6, 7.76, 3.8, [], tint)
+		b.divider(false, x, -7.76, -1.6, 3.8, [], tint)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			for i in 6:
+				var x: float = sx * (6.0 + (i % 3) * 2.5)
+				var z: float = sz * (3.9 + (i / 3) * 2.0)
+				if b.k.rng.randf() < 0.8:
+					b.table(x, z, 0.8, 0.5, 0.68, Color(0.9, 0.8, 0.62))
+					b.thing("chair", x + 0.1, z + 0.62 * sz, 180 if sz < 0 else 0)
+			b.k.box(Vector3(0.05, 1.2, 3.0), b.p(sx * 14.7, sz * 4.8, 1.7), "plaster", Color(0.1, 0.17, 0.12))
+	for i in 6:
+		b.chest("locker" if i % 2 == 0 else "cabinet", -10.4 + i * 0.9, 1.05 + 0.0, 180)
+	b.chest("locker", 8.0, -1.05)
+	b.chest("locker", 9.0, -1.05)
+	b.chest("medbox", 14.4, 6.8, -90)
+	b.chest("crate", -14.0, -6.9, 90)
+	for q: Array in [[-1.0, 0.0], [12.0, 0.2], [-13.2, 3.0], [5.0, -6.9], [4.2, 6.9]]:
+		b.loot(q[0], q[1])
+	for q: Array in [[0.0, 5.0], [-7.0, 0.0], [6.0, 0.0], [-4.2, 3.0], [4.2, -3.0], [-10.6, -6.9], [10.6, 6.9], [0.0, -5.0]]:
+		b.lurker(q[0], q[1])
+
+
+func clinic(pos: Vector3, yaw: float) -> void:
+	b.shell({"id": "Clinic", "pos": pos, "yaw": yaw, "size": Vector2(20, 13), "height": 3.6, "roof": "flat", "wall": "plaster", "wall_tint": Color(0.86, 0.9, 0.9), "parapet": 0.7,
+			"floor": "tiles", "inner_tint": Color(0.78, 0.86, 0.86), "trim": Color(0.3, 0.42, 0.46),
+			"openings": {"front": [_shop(-6.0, 4.4), _gap(0.0, 2.4), _w(5.0, 1.6), _w(8.0, 1.6, "boarded")], "back": [_w(-7.0), _d(-1.2, 70.0), _w(4.0), _w(8.0)], "left": [_w(-3.0)]}})
+	b.sign_board("COUNTY CLINIC  +", 0, 3.95, 6.5, 9.0, 0.95, Color(0.8, 0.84, 0.84), Color(0.62, 0.1, 0.1))
+	var tint := Color(0.78, 0.86, 0.86)
+	b.divider(true, 0.0, -9.76, 9.76, 3.6, [-6.6, 0.0, 7.0], tint)
+	for x in [-3.4, 3.4]:
+		b.divider(false, x, -6.26, 0.0, 3.6, [-2.0], tint)
+	b.counter(4.6, 2.6, 3.6, false, Color(0.7, 0.78, 0.8), 1.05)
+	for q: Array in [[-7.6, -4.6, 0], [-5.0, -4.6, 0], [6.0, -4.6, 0], [8.6, -4.6, 0]]:
+		b.thing("bed", q[0], q[1], q[2], Color(0.55, 0.66, 0.68), Vector3(1.5, 0.6, 2.1))
+	for x in [-8.6, -7.4, -6.2]:
+		b.thing("chair", x, 1.0, 0)
+	for q: Array in [[-1.6, -5.9, 0], [0.4 + 1.2, -5.9, 0], [9.4, 1.2, -90], [9.4, 3.0, -90], [-9.4, -1.2, 90]]:
+		b.chest("medbox", q[0], q[1], q[2])
+	b.chest("cabinet", 5.0, 0.75)
+	b.chest("fridge", 2.7, -5.7)
+	b.thing("covered_body", -2.0, 3.6, 40)
+	b.thing("covered_body", 5.4, -2.2, 90)
+	for q: Array in [[0.2, 3.4], [-6.0, -2.0], [7.0, -2.2], [0.4, -3.4]]:
+		b.loot(q[0], q[1])
+	for q: Array in [[-3.0, 2.2], [0.0, -2.6], [-6.4, -2.2], [7.4, -1.6], [7.0, 4.6]]:
+		b.lurker(q[0], q[1])
+
+
+func hangar(pos: Vector3, yaw: float) -> void:
+	b.shell({"id": "Hangar", "pos": pos, "yaw": yaw, "size": Vector2(22, 14), "height": 5.6, "rise": 2.4, "wall": "corrugated", "wall_tint": Color(0.82, 0.84, 0.78), "roof_mat": "corrugated", "roof_tint": Color(0.62, 0.64, 0.6),
+			"floor": "concrete", "inner_tint": Color(0.56, 0.58, 0.55), "trim": Color(0.4, 0.42, 0.38), "openings": {"front": [_gap(0.0, 13.0, 4.6)], "back": [_d(-8.0, 70.0), _w(4.0, 1.6)], "left": [_w(0.0, 1.6)]}})
+	b.sign_board("FIELD 7", 0, 5.15, 7.0, 4.6, 0.8, Color(0.24, 0.27, 0.2), Color(0.9, 0.88, 0.74))
+	for q: Array in [[-9.6, -4.6, 1.5], [-8.0, -5.4, 1.1], [9.6, 3.6, 1.4], [9.4, -5.6, 1.6]]:
+		b.k.box(Vector3.ONE * q[2], b.p(q[0], q[1], q[2] * 0.5), "planks", Color(0.62, 0.62, 0.46), {"solid": true, "foot": 0.7, "rot": Basis(Vector3.UP, q[0])})
+	b.table(4.0, -5.6, 2.6, 0.9, 0.86)
+	b.shelf(-3.6, -6.2, 5.0, false, 2.4, 0.7, true, 0.5)
+	b.chest("toolbox", -10.3, 1.0, 90)
+	b.chest("toolbox", 7.0, -6.2)
+	b.chest("crate", 10.0, 0.6, -90)
+	b.chest("locker", 10.3, -2.4, -90)
+	b.chest("locker", 10.3, -3.4, -90)
+	b.thing("tyres", -9.0, 5.0, 40, Color.WHITE, Vector3(1.2, 0.7, 1.2))
+	for q: Array in [[0.0, 0.0], [6.0, 3.0], [-6.0, -2.0]]:
+		b.loot(q[0], q[1])
+	for q: Array in [[-4.0, 1.0], [3.0, -3.0], [7.6, -0.6]]:
+		b.lurker(q[0], q[1])

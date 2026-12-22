@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ContainerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/container_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/loot/supply.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Supply Drop"
+loot = ExtResource("2")
+slots = 16
+search_time = 1.5
+size = Vector3(1.5, 1.05, 1.05)
+color = Color(0.17, 0.22, 0.13, 1)
+accent = Color(0.6, 0.35, 0.05, 1)
+metallic = 0.3
+top_lid = true
+surface = &"metal"
+restock_chance = 0.0

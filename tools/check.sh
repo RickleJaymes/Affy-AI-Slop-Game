@@ -28,8 +28,12 @@ run town_map -- --town-test=map &
 run town_walk -- --town-test=walk &
 run town_night -- --town-test=night &
 wait
+run story_people -- --story-test=people &
+run story_jobs -- --story-test=jobs &
+run story_escape -- --story-test=escape &
+wait
 
-for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak town_map town_walk town_night; do
+for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak town_map town_walk town_night story_people story_jobs story_escape; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

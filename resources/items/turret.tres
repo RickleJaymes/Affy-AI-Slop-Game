@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/turret.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"turret"
+display_name = "Auto Turret"
+description = "Bolts to the ground and shoots whatever is dead and moving. Eats rifle ammo."
+category = 6
+weight = 4.0
+max_stack = 3
+icon = 17
+color = Color(0.5, 0.3, 0.05, 1)
+structure = ExtResource("2")

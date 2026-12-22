@@ -53,6 +53,8 @@ func _build(d: StructureData) -> void:
 			_door(d.size)
 		StructureData.Look.SPIKES:
 			_spikes(d.size)
+		StructureData.Look.TURRET:
+			add_child(SentryModel.create())
 
 
 func _wood_wall(s: Vector3) -> void:

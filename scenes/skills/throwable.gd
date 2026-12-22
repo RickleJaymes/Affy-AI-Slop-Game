@@ -67,6 +67,18 @@ func _fly(delta: float) -> void:
 		_body.rotation = Vector3(0, _body.rotation.y, 0) if pulse_every > 0.0 else _body.rotation
 
 
+## For meshes whose origin isn't their middle: material, offset of the mesh and starting turn.
+func dress(material: Material, offset: Vector3, turn: Basis) -> void:
+	var mesh := _body.mesh
+	_body.mesh = null
+	_body.basis = turn.orthonormalized()
+	var inner := MeshInstance3D.new()
+	inner.mesh = mesh
+	inner.material_override = material
+	inner.position = offset
+	_body.add_child(inner)
+
+
 static func grenade_mesh() -> Mesh:
 	if not _meshes.has("grenade"):
 		var kit := MeshKit.new()

@@ -3,8 +3,8 @@
 class_name Town
 extends Node3D
 
-const HALF := 114.0        ## playable half size
-const GROUND := 260.0      ## metres covered by the ground mask and the map picture
+const HALF := 200.0        ## playable half size
+const GROUND := 440.0      ## metres covered by the ground mask and the map picture
 
 
 func _ready() -> void:
@@ -15,8 +15,48 @@ func _ready() -> void:
 	var lights := StreetLights.new()
 	lights.name = "Lights"
 	add_child(lights)
+	for data in NpcData.all():
+		var spot := get_tree().get_first_node_in_group("npc_" + data.id) as Node3D
+		if spot:
+			var npc := Npc.spawn(self, data, spot.global_transform)
+			var wife := get_tree().get_first_node_in_group("turret_wife") as Node3D
+			if data.manner == NpcData.Manner.POINT and wife:
+				npc.point_target = wife.global_position + Vector3.UP * 0.75
+	add_child(TurretStore.new())
+	for m: Node3D in get_tree().get_nodes_in_group("beacon_lamp"):
+		_light_beacon(m)
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
+
+
+## The red lamp on the radio mast: a landmark that still blinks through the fog.
+func _light_beacon(at: Node3D) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 5.0
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	look.disable_fog = true
+	var spot := GradientTexture2D.new()
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.5)
+	spot.fill_to = Vector2(0.5, 0.0)
+	spot.gradient = Gradient.new()
+	spot.gradient.offsets = [0.0, 0.12, 1.0]
+	spot.gradient.colors = [Color(1.0, 0.5, 0.4), Color(0.7, 0.05, 0.02), Color.BLACK]
+	look.albedo_texture = spot
+	quad.material = look
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	at.add_child(mi)
+	var tw := mi.create_tween().set_loops()
+	tw.tween_property(look, "albedo_color", Color.WHITE, 0.25)
+	tw.tween_interval(0.5)
+	tw.tween_property(look, "albedo_color", Color(0.05, 0.05, 0.05), 0.6)
+	tw.tween_interval(1.1)
 
 
 func _apply_quality() -> void:

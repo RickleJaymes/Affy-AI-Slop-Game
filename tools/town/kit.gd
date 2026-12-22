@@ -223,7 +223,7 @@ func commit() -> void:
 			a[Mesh.ARRAY_TEX_UV] = g.uvs
 			a[Mesh.ARRAY_INDEX] = g.indices
 			tris += g.indices.size() / 3
-			var target := glass if mat in ["glass", "paint"] else mesh
+			var target := glass if mat in ["glass", "paint", "water"] else mesh
 			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
 		for m: ArrayMesh in [mesh, glass]:
@@ -235,6 +235,8 @@ func commit() -> void:
 			if m == glass:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.visibility_range_end = 110.0
+			else:
+				mi.visibility_range_end = 280.0        # fog has swallowed it by then
 			add(visuals, mi)
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()
