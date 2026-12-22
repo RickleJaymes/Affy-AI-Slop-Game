@@ -194,6 +194,14 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - `--story-test` covers townspeople, shop, turret, jobs, skipping and the way out.
 - 110 hunting zombies: about 8 ms CPU per frame in the build container (p95 12 ms).
 
+## Hotfix 0.7.1
+- **Crash while walking around**: the bigger town has 57 buildings with a reflection probe each, the project
+  allowed 48. The renderer aborts on the first one that doesn't fit. Now 96, and `--town-test` fails if the town
+  ever gets close to the limit. `--roam-test` (needs a display) renders every building in one run.
+- **Glare on cars and other shiny things**: 0.7 raised the daytime exposure without the glow settings.
+  Higher glow threshold with a cap, softer highlights from sun and lamps, no mirror-smooth puddles and windows,
+  no divisions by zero in the prop and character shaders, and a flashlight that dims on what is close.
+
 ## Known issues
 - GPU frame rate of the new graphics is unmeasured; lower the preset in Settings if it stutters.
 - Zombie hands poke through a wall while they hit it.

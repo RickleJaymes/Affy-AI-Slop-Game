@@ -68,6 +68,7 @@ func _ready() -> void:
 	_sun.shadow_enabled = true
 	_sun.shadow_blur = 1.2
 	_sun.light_angular_distance = 0.4
+	_sun.light_specular = 0.4
 	_sun.shadow_opacity = 0.96
 	_sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_sun)

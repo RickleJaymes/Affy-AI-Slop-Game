@@ -17,6 +17,7 @@ const TOOLS := {
 	"--class-test": ["res://tools/class_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
 	"--story-test": ["res://tools/story_test.gd", TOWN],
+	"--roam-test": ["res://tools/roam_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }

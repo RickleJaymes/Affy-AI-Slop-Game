@@ -24,6 +24,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	await _wait(0.5)
 	_start_pos = _player.global_position
+	_test_probes()
 	if argument in ["", "map"]:
 		_test_places()
 		_test_containers()
@@ -295,3 +296,10 @@ func _test_day_and_night() -> void:
 	_clock.set_time(3, 5.98)
 	await _wait(2.0)
 	_check(heard.cleared == 2 and _spawner.phase == WaveSpawner.Phase.RESTING, "dawn ends the attack whatever is left")
+
+
+## The renderer crashes as soon as it has seen more reflection probes than the atlas has room for.
+func _test_probes() -> void:
+	var probes := get_tree().get_nodes_in_group("interior_probe").size()
+	var room := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count"))
+	_check(probes > 0 and probes <= room - 16, "room for every reflection probe (%d of %d)" % [probes, room])

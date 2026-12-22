@@ -21,7 +21,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 w = abs(normalize(cross(dFdx(bind_pos), dFdy(bind_pos))));
+	// Edge-on pixels have no slope: normalize() would give NaN there, which glow smears into blobs.
+	vec3 slope = cross(dFdx(bind_pos), dFdy(bind_pos));
+	vec3 w = abs(slope) / max(length(slope), 1e-12) + 1e-3;
 	w = pow(w, vec3(4.0));
 	w /= max(w.x + w.y + w.z, 0.001);
 	vec3 p = bind_pos * scale;
@@ -40,7 +42,8 @@ void fragment() {
 
 	ALBEDO = col * mix(0.45, 1.0, bake.x);
 	METALLIC = COLOR.a * (1.0 - rust) * (1.0 - grime);
-	ROUGHNESS = mix(mix(bake.y * mix(0.85, 1.2, f.g), 0.95, rust), 0.95, grime * 0.8);
+	ROUGHNESS = max(mix(mix(bake.y * mix(0.85, 1.2, f.g), 0.95, rust), 0.95, grime * 0.8), 0.34);
+	SPECULAR = 0.35;
 	AO = bake.x;
 	AO_LIGHT_AFFECT = 0.25;
 	EMISSION = COLOR.rgb * bake.z * glow * 9.0;

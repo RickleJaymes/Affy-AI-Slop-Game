@@ -22,9 +22,10 @@ func _initialize() -> void:
 	env.ssao_intensity = 2.0
 	env.ssao_light_affect = 0.15
 	env.ssil_intensity = 0.8
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = 0.4
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.7      # above daylight exposure: only real lights glow
+	env.glow_hdr_luminance_cap = 4.0   # and no glint flares up
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.0

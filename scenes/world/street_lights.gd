@@ -68,6 +68,7 @@ func _add_lamp(at: Node3D, flickers: bool) -> void:
 	l.spot_angle = 58.0
 	l.spot_attenuation = 0.8
 	l.light_volumetric_fog_energy = 2.5
+	l.light_specular = 0.08
 	l.shadow_enabled = false
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 70.0

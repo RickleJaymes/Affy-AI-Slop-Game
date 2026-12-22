@@ -28,7 +28,9 @@ vec4 tri(vec3 p, vec3 w) {
 }
 
 void fragment() {
-	vec3 bn = abs(normalize(cross(dFdx(bind_pos), dFdy(bind_pos))));
+	// Edge-on pixels have no slope: normalize() would give NaN there, which glow smears into blobs.
+	vec3 slope = cross(dFdx(bind_pos), dFdy(bind_pos));
+	vec3 bn = abs(slope) / max(length(slope), 1e-12) + 1e-3;
 	bn = pow(bn, vec3(4.0));
 	bn /= max(bn.x + bn.y + bn.z, 0.001);
 	float seed = look.x;
@@ -98,5 +100,6 @@ void fragment() {
 	float det = dot(dpx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	float fade = 1.0 - smoothstep(4.0, 9.0, length(VERTEX));
-	NORMAL = normalize(abs(det) * NORMAL - grad * fade);
+	vec3 bent = abs(det) * NORMAL - grad * fade;
+	NORMAL = dot(bent, bent) > 1e-24 ? normalize(bent) : NORMAL;
 }

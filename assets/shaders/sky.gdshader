@@ -45,7 +45,7 @@ void sky() {
 		float facing = max(dot(d, sun_dir), 0.0);
 		col += sun_color * (pow(facing, 6.0) * 0.22 + pow(facing, 64.0) * 0.5) * sun_glow;
 		if (!AT_CUBEMAP_PASS) {
-			col += sun_color * smoothstep(0.99985, 0.99992, dot(d, sun_dir)) * 18.0 * sun_glow;
+			col += sun_color * smoothstep(0.99985, 0.99992, dot(d, sun_dir)) * 5.0 * sun_glow;
 			if (night > 0.01 && d.y > 0.0) {
 				vec3 moon = normalize(vec3(-0.45, 0.62, -0.5));
 				float disc = smoothstep(0.99925, 0.99945, dot(d, moon));
