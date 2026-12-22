@@ -3,14 +3,12 @@
 [ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/models/rifle.tscn" id="2_model"]
 [ext_resource type="AudioStream" path="res://assets/audio/generated/rifle_shot.wav" id="3_snd"]
-[ext_resource type="AudioStream" path="res://assets/audio/generated/mag_in.wav" id="4_snd"]
 [ext_resource type="AudioStream" path="res://assets/audio/generated/dry_fire.wav" id="5_snd"]
 
 [resource]
 script = ExtResource("1_script")
 model = ExtResource("2_model")
 fire_sound = ExtResource("3_snd")
-reload_sound = ExtResource("4_snd")
 empty_sound = ExtResource("5_snd")
 id = &"rifle"
 display_name = "Scav Rifle"
@@ -25,9 +23,10 @@ automatic = true
 noise_radius = 55.0
 ammo_type = &"rifle_ammo"
 mag_size = 30
-reload_time = 2.1
+reload_time = 2.3
+reload = 0
 spread_hip = 2.4
-spread_aim = 0.3
+spread_aim = 0.07
 spread_move = 2.2
 spread_air = 5.0
 spread_per_shot = 0.45
@@ -36,6 +35,6 @@ spread_recovery = 6.0
 recoil_pitch = 0.85
 recoil_yaw = 0.4
 recoil_recovery = 0.6
-aim_recoil_mult = 0.6
+aim_recoil_mult = 0.45
 equip_time = 0.45
 fire_volume_db = -2.0

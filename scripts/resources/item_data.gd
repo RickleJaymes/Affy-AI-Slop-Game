@@ -6,7 +6,7 @@ extends Resource
 enum Category { WEAPON, AMMO, MEDICAL, FOOD, DRINK, MATERIAL, STRUCTURE }
 ## Which drawing ItemIcon uses.
 enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTLE, SCRAP, WOOD,
-		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET }
+		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET, BOLTS, MOLOTOV, PIPE_BOMB, KEY }
 
 @export var id: StringName
 @export var display_name := "Item"
@@ -19,6 +19,9 @@ enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTL
 
 @export_group("Weapon")
 @export var weapon: WeaponData
+
+@export_group("Thrown")
+@export var thrown: ThrownData          ## thrown straight from the quick bar
 
 @export_group("Structure")
 @export var structure: StructureData    ## placeable with build mode
@@ -43,7 +46,7 @@ func is_structure() -> bool:
 
 ## Belongs on the quick bar.
 func is_usable() -> bool:
-	return is_weapon() or is_structure() or is_consumable()
+	return is_weapon() or is_structure() or is_consumable() or thrown != null
 
 
 func is_consumable() -> bool:

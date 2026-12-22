@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/weapons/dual_pistols.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"dual_pistols"
+display_name = "Twin Pistols"
+description = "One in each hand. Nobody said it was accurate."
+category = 0
+weight = 1.9
+max_stack = 1
+icon = 1
+color = Color(0.62, 0.6, 0.52, 1)
+weapon = ExtResource("2")

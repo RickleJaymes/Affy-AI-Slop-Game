@@ -5,7 +5,10 @@
 [ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
 [ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
 [ext_resource type="Resource" path="res://resources/items/machete.tres" id="i_machete"]
+[ext_resource type="Resource" path="res://resources/items/crowbar.tres" id="i_crowbar"]
+[ext_resource type="Resource" path="res://resources/items/sledge.tres" id="i_sledge"]
 [ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
+[ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
 
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
@@ -24,7 +27,21 @@ max_count = 12
 [sub_resource type="Resource" id="e_machete"]
 script = ExtResource("2")
 item = ExtResource("i_machete")
-weight = 0.4
+weight = 0.3
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_crowbar"]
+script = ExtResource("2")
+item = ExtResource("i_crowbar")
+weight = 0.7
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_sledge"]
+script = ExtResource("2")
+item = ExtResource("i_sledge")
+weight = 0.3
 min_count = 1
 max_count = 1
 
@@ -35,9 +52,16 @@ weight = 1.0
 min_count = 8
 max_count = 16
 
+[sub_resource type="Resource" id="e_pipe_bomb"]
+script = ExtResource("2")
+item = ExtResource("i_pipe_bomb")
+weight = 0.4
+min_count = 1
+max_count = 1
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_machete"), SubResource("e_pistol_ammo")])
+entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_machete"), SubResource("e_crowbar"), SubResource("e_sledge"), SubResource("e_pistol_ammo"), SubResource("e_pipe_bomb")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.0

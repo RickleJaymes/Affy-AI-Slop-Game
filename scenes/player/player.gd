@@ -39,7 +39,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @export_group("Inventory")
 @export var backpack_slots := 24
 @export var hotbar_slots := 8
-@export var carry_weight := 35.0     ## kg
+@export var carry_weight := 50.0     ## kg
 ## Item id -> amount given at the start of a run.
 @export var starting_kit := {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1,
 		&"canned_food": 1, &"rifle_ammo": 120, &"pistol_ammo": 36}
@@ -67,7 +67,10 @@ var inventory: Inventory
 var input_dir := Vector2.ZERO
 var is_sprinting := false
 var is_aiming := false
+var model_hidden := false      ## by a menu or a photo; the scope hides the body too
 var crouching := false
+## Standing on a car: nothing on the ground can reach up there.
+var on_vehicle := false
 ## 0 = standing, 1 = fully crouched (smoothed, drives collider, camera and model).
 var crouch_amount := 0.0
 
@@ -236,6 +239,20 @@ func _check_landing() -> void:
 	if on_floor and not _was_on_floor and _last_vertical_speed < -2.0:
 		Events.player_landed.emit(-_last_vertical_speed)
 	_was_on_floor = on_floor
+	# Counts until the feet touch something else, so hopping on the roof stays safe.
+	if on_floor and Engine.get_physics_frames() % 6 == 0:
+		on_vehicle = _floor_is_vehicle()
+
+
+func _floor_is_vehicle() -> bool:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit.get_normal().y > 0.5 and hit.get_collider().has_meta(&"vehicle"):
+			return true
+	var from := global_position + Vector3.UP * 0.3
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.7, Layers.WORLD | Layers.STRUCTURE, [get_rid()])
+	var below := get_world_3d().direct_space_state.intersect_ray(q)
+	return not below.is_empty() and below.collider.has_meta(&"vehicle")
 
 
 ## Body faces the camera while aiming or attacking, otherwise the direction of travel.

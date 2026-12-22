@@ -1,4 +1,4 @@
-## A zombie's body and procedural animation: one skinned mesh on an 11-bone skeleton, dressed at
+## A zombie's body and procedural animation: one skinned mesh on a 23-bone skeleton (11 limbs that move, hands that keep their claw), dressed at
 ## random from its ZombieData. Far away it switches to a cheap unskinned stand-in.
 class_name ZombieModel
 extends Node3D
@@ -39,6 +39,9 @@ var _look := Vector4.ZERO
 var _reach := 0.0         # arms raised toward prey
 var _fall_dir := Vector3.BACK
 var _fall_side := 1.0
+var _flames: GPUParticles3D
+
+static var _flame_count := 0
 
 
 ## Creates nodes once; `setup` then restyles them for whichever zombie type is spawned.
@@ -46,6 +49,7 @@ func build(health: HealthComponent) -> void:
 	_skeleton = Skeleton3D.new()
 	for b in CharacterBody.BONES:
 		_skeleton.add_bone(b)
+	for b in CharacterBody.BONES.slice(0, CharacterBody.LIMBS):
 		var j := Joint.new()
 		_joints[b] = j
 		_order.append(j)
@@ -75,15 +79,18 @@ func setup(data: ZombieData) -> void:
 	_scale = data.height_scale * randf_range(0.96, 1.04)
 	_body = data.bodies.pick_random()
 	_body.apply_rest(_skeleton)
-	for b in CharacterBody.BONES:
+	for b: String in _joints:
 		_joints[b].position = _body.offset(b)
 		_joints[b].rotation = Vector3.ZERO
+	CharacterBody.pose_fingers(_skeleton, 0, randf_range(0.25, 0.6), 0.1)
+	CharacterBody.pose_fingers(_skeleton, 1, randf_range(0.25, 0.6), 0.1)
 	_mesh.mesh = _body.mesh
 	_mesh.skin = _body.skin
 	_far_mesh.mesh = _body.far_mesh
 	_skeleton.scale = Vector3.ONE * _scale
 	_far_mesh.scale = Vector3.ONE * _scale
 	_dress()
+	set_burning(false)
 
 	var s := _scale
 	var w := data.width_scale
@@ -103,6 +110,17 @@ func set_wounds(damage_ratio: float) -> void:
 	_look.y = maxf(_look.y, 0.4 + damage_ratio * 0.6)
 	for mi: MeshInstance3D in [_mesh, _far_mesh]:
 		mi.set_instance_shader_parameter("look", _look)
+
+
+## Flames around the body. Only a dozen zombies get visible ones, the rest burn unseen in the crowd.
+func set_burning(on: bool) -> void:
+	if on and _flames == null and _flame_count < 12:
+		_flame_count += 1
+		_flames = SkillFx.flames(0.2, 14)
+		add_child(_flames)
+	if _flames:
+		_flames.position.y = 0.8 * _scale
+		_flames.emitting = on
 
 
 func set_lod(lod: Lod, force := false) -> void:
@@ -177,6 +195,11 @@ func pose_stagger(u: float, local_dir: Vector3) -> void:
 	_arm("l", 0.6 + k * 0.6, -0.5 * k, 0.6)
 	_arm("r", 0.4 + k * 0.4, -0.6 * k, 0.5)
 	_apply_pose()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _flames:
+		_flame_count -= 1
 
 
 func begin_death(local_dir: Vector3) -> void:

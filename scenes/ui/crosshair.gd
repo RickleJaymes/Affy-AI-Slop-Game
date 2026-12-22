@@ -12,6 +12,8 @@ extends Control
 var spread := 0.0
 ## Melee weapons show only the dot.
 var dot_only := false
+## The scope has its own cross hairs.
+var scoped := false
 ## 0..1 while reloading, < 0 hides the ring.
 var reload_progress := -1.0
 
@@ -37,9 +39,10 @@ func show_hit(headshot: bool, killed: bool) -> void:
 
 func _draw() -> void:
 	var c := size * 0.5
-	draw_circle(c, 2.4, outline)
-	draw_circle(c, 1.4, color)
-	if not dot_only:
+	if not scoped:
+		draw_circle(c, 2.4, outline)
+		draw_circle(c, 1.4, color)
+	if not dot_only and not scoped:
 		var gap := base_gap + _shown_spread
 		for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			var a: Vector2 = c + dir * gap

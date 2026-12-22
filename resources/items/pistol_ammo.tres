@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"pistol_ammo"
 display_name = "Pistol Ammo"
-description = "Fits the Service Pistol."
+description = "For the Service Pistol, the Twins and the Rattler."
 category = 1
 weight = 0.008
-max_stack = 60
+max_stack = 300
 icon = 4
 color = Color(0.8, 0.75, 0.55, 1)

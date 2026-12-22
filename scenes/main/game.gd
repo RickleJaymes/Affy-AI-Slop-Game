@@ -16,6 +16,7 @@ const TOOLS := {
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
 	"--class-test": ["res://tools/class_test.gd", TEST_RANGE],
+	"--weapon-test": ["res://tools/weapon_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
 	"--story-test": ["res://tools/story_test.gd", TOWN],
 	"--roam-test": ["res://tools/roam_test.gd", TOWN],

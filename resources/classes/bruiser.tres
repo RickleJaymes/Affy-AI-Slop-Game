@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
+[ext_resource type="Resource" path="res://assets/models/class_bruiser.res" id="body"]
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
 [ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
@@ -107,9 +108,11 @@ order = 1
 passives = Array[ExtResource("perk")]([SubResource("thick_skin"), SubResource("heavy_swing")])
 skills = Array[ExtResource("skill")]([SubResource("slam"), SubResource("rage")])
 perks = Array[ExtResource("perk")]([SubResource("bloodsport"), SubResource("wide_arc"), SubResource("iron_gut"), SubResource("quick_wrists"), SubResource("aftershock"), SubResource("too_stubborn")])
-kit = {&"bat": 1, &"machete": 1, &"rifle": 1, &"pistol": 1, &"medkit": 1, &"bandage": 1, &"water": 1, &"canned_food": 2, &"rifle_ammo": 60, &"pistol_ammo": 36}
-skin_color = Color(0.55, 0.37, 0.27, 1)
-jacket_color = Color(0.34, 0.09, 0.08, 1)
-pants_color = Color(0.13, 0.13, 0.15, 1)
-accent_color = Color(0.16, 0.16, 0.17, 1)
+kit = {&"shotgun": 1, &"sledge": 1, &"pistol": 1, &"medkit": 1, &"bandage": 1, &"water": 1, &"canned_food": 2, &"shells": 42, &"pistol_ammo": 48}
+skin_color = Color(0.5, 0.33, 0.24, 1)
+jacket_color = Color(0.12, 0.12, 0.13, 1)
+pants_color = Color(0.1, 0.12, 0.17, 1)
+accent_color = Color(0.33, 0.05, 0.035, 1)
 portrait = ExtResource("portrait")
+body = ExtResource("body")
+hair_shade = 0.05

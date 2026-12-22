@@ -4,5 +4,5 @@
 transparency = 1
 cull_mode = 2
 albedo_color = Color(0.32, 0.38, 0.38, 0.32)
-metallic_specular = 0.45
-roughness = 0.3
+metallic_specular = 0.7
+roughness = 0.08

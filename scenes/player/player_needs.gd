@@ -6,8 +6,8 @@ extends Node
 const TICK := 0.5
 const LOW := 25.0
 
-@export var food_minutes := 26.0        ## full to empty
-@export var water_minutes := 18.0
+@export var food_minutes := 62.0        ## full to empty
+@export var water_minutes := 44.0
 @export var sprint_multiplier := 1.6    ## sprinting burns through both faster
 @export var starve_damage := 0.5        ## health per second for each empty meter
 

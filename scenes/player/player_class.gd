@@ -71,7 +71,7 @@ func choose(p_data: ClassData) -> void:
 	_recompute()
 	_player.health.reset()
 	_player.stats.restore(1000.0)
-	_player.model.dress(data.skin_color, data.jacket_color, data.pants_color, data.accent_color)
+	_player.model.dress(data)
 	_player.weapons.unequip()
 	_player.inventory.clear()
 	for id: StringName in data.kit:

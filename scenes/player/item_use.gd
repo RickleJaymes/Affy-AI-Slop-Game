@@ -4,6 +4,7 @@ extends Node
 
 var _stack: ItemStack
 var _time := 0.0
+var _next_throw := 0
 
 @onready var _player := get_parent() as Player
 
@@ -50,10 +51,27 @@ func activate_slot(index: int) -> void:
 		cancel()
 		_player.builder.cancel()
 		_player.weapons.equip(index)
+	elif stack.item.thrown:
+		_throw(index, stack.item)
 	elif stack.item.is_structure():
 		_player.builder.start(stack)
 	elif stack.item.is_consumable():
 		_start(stack)
+
+
+func _throw(index: int, item: ItemData) -> void:
+	if _next_throw > Time.get_ticks_msec():
+		return
+	_next_throw = Time.get_ticks_msec() + 700
+	cancel()
+	_player.weapons.interrupt()
+	_player.builder.cancel()
+	_player.inventory.remove_at(index, 1)
+	var aim := _player.camera_rig.get_aim_ray()
+	var from := _player.get_shoulder_position() + (aim.direction as Vector3) * 0.5
+	ThrownBomb.throw(_player.get_parent(), item, from, (aim.direction as Vector3) * 15.0 + Vector3.UP * 3.2 + _player.velocity * 0.5)
+	_player.model.kick(1.2)
+	AudioManager.play_2d(preload("res://assets/audio/generated/melee_swing.wav"), -6.0, 0.1)
 
 
 func cancel() -> void:

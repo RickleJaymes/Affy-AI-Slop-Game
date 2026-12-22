@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/sledge.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/slam_swing.wav" id="3_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+id = &"sledge"
+display_name = "Sledgehammer"
+kind = 1
+hold = 3
+damage = 165.0
+headshot_multiplier = 1.6
+impact_force = 14.0
+noise_radius = 6.0
+ammo_type = &""
+mag_size = 0
+swing_time = 1.15
+hit_time = 0.52
+melee_reach = 2.5
+melee_arc = 110.0
+stamina_cost = 26.0
+equip_time = 0.6
+swings = Array[StringName]([&"smash", &"swing", &"swing_back"])
+max_targets = 6

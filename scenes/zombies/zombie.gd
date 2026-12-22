@@ -59,6 +59,7 @@ var target_point := Vector3.ZERO         # where it touched it
 var separation := Vector3.ZERO
 var speed_factor := 1.0
 
+const BURN_DAMAGE := 16.0      ## per second
 const NOTICE_ANYWAY := 3.5     ## a lured zombie still goes for a player this close
 
 var _state: ZombieState
@@ -70,6 +71,7 @@ var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
 var _slow_time := 0.0
+var _burning := 0.0                       # seconds left on fire
 var _lured := 0.0                         # seconds left of chasing a decoy instead of the player
 var _blocked_by: Structure                # bumped into since the last think
 var _move_dir := Vector3.ZERO
@@ -112,6 +114,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	can_see_player = false
 	lost_time = 0.0
 	_slow_time = 0.0
+	_burning = 0.0
 	_lured = 0.0
 	_blocked_by = null
 	target_structure = null
@@ -152,6 +155,13 @@ func think(delta: float) -> void:
 	if state_id == &"dead":
 		return
 	_lured -= delta
+	if _burning > 0.0:
+		_burning -= delta
+		health.take_damage(DamageInfo.create(BURN_DAMAGE * delta, DamageInfo.Type.FIRE, eye_position(), Vector3.UP, null))
+		if health.is_dead():
+			return
+		if _burning <= 0.0:
+			model.set_burning(false)
 	can_see_player = _check_sight()
 	_detour_cooldown -= delta
 	_state.think(self, delta)
@@ -240,6 +250,13 @@ func is_fooled() -> bool:
 	return player().role.hidden or (_lured > 0.0 and distance_to_player() >= NOTICE_ANYWAY)
 
 
+## Keeps burning for a while after leaving a fire.
+func ignite(seconds := 3.0) -> void:
+	if is_alive():
+		_burning = maxf(_burning, seconds)
+		model.set_burning(true)
+
+
 func is_unaware() -> bool:
 	return is_alive() and state_id in [&"idle", &"wander", &"investigate"]
 
@@ -271,8 +288,10 @@ func has_clear_line() -> bool:
 
 
 func in_attack_range(extra := 0.0) -> bool:
+	if player().on_vehicle:
+		return false
 	var to := player().global_position - global_position
-	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.9   # reaches up onto crates and cars
+	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.9   # reaches up onto crates
 
 
 func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
@@ -435,6 +454,7 @@ func _on_damaged(info: DamageInfo) -> void:
 
 func _on_died(info: DamageInfo) -> void:
 	hit_dir_local = _flat_local(info.direction)
+	model.set_burning(false)
 	change_state(&"dead")
 	Events.zombie_killed.emit(data, info.is_headshot, global_position)
 	died.emit(self)

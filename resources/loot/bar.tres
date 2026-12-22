@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
+[ext_resource type="Resource" path="res://resources/items/molotov.tres" id="i_molotov"]
+[ext_resource type="Resource" path="res://resources/items/water.tres" id="i_water"]
+[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="i_canned_food"]
+[ext_resource type="Resource" path="res://resources/items/bat.tres" id="i_bat"]
+[ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
+
+[sub_resource type="Resource" id="e_soda"]
+script = ExtResource("2")
+item = ExtResource("i_soda")
+weight = 5.0
+min_count = 2
+max_count = 4
+
+[sub_resource type="Resource" id="e_molotov"]
+script = ExtResource("2")
+item = ExtResource("i_molotov")
+weight = 3.0
+min_count = 1
+max_count = 3
+
+[sub_resource type="Resource" id="e_water"]
+script = ExtResource("2")
+item = ExtResource("i_water")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_canned_food"]
+script = ExtResource("2")
+item = ExtResource("i_canned_food")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_bat"]
+script = ExtResource("2")
+item = ExtResource("i_bat")
+weight = 0.5
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_revolver"]
+script = ExtResource("2")
+item = ExtResource("i_revolver")
+weight = 0.2
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_soda"), SubResource("e_molotov"), SubResource("e_water"), SubResource("e_canned_food"), SubResource("e_bat"), SubResource("e_revolver")])
+min_rolls = 2
+max_rolls = 3
+nothing_weight = 0.4

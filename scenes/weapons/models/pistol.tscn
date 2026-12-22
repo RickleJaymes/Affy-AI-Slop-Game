@@ -3,7 +3,7 @@
 [ext_resource type="ArrayMesh" path="res://assets/models/pistol.res" id="1"]
 [ext_resource type="Material" path="res://assets/materials/gun.tres" id="2"]
 [ext_resource type="ArrayMesh" path="res://assets/models/pistol_mag.res" id="3"]
-[ext_resource type="ArrayMesh" path="res://assets/models/pistol_slide.res" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/pistol_bolt.res" id="4"]
 
 [node name="Pistol" type="Node3D"]
 

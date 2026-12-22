@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/lmg.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/lmg_shot.wav" id="3_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/dry_fire.wav" id="5_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+empty_sound = ExtResource("5_snd")
+id = &"lmg"
+display_name = "Meat Grinder LMG"
+kind = 0
+hold = 0
+damage = 36.0
+headshot_multiplier = 2.2
+range = 150.0
+impact_force = 5.0
+fire_rate = 11.0
+automatic = true
+noise_radius = 65.0
+ammo_type = &"rifle_ammo"
+mag_size = 90
+reload_time = 4.8
+reload = 8
+spread_hip = 3.6
+spread_aim = 0.35
+spread_move = 3.0
+spread_air = 7.0
+spread_per_shot = 0.22
+spread_max_bloom = 3.0
+spread_recovery = 5.0
+recoil_pitch = 0.75
+recoil_yaw = 0.55
+recoil_recovery = 0.5
+aim_recoil_mult = 0.5
+equip_time = 0.8
+fire_volume_db = -2.0
+pierce = 1
+aim_move_speed_mult = 0.55

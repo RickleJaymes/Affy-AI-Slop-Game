@@ -4,7 +4,14 @@ extends Resource
 
 enum Kind { HITSCAN, MELEE }
 ## How the character holds it (drives the procedural arm pose).
-enum Hold { RIFLE, PISTOL, MELEE }
+enum Hold { RIFLE, PISTOL, MELEE, TWO_HANDED, DUAL }
+enum Reload { MAGAZINE, STICK, PISTOL, SHELLS, QUAD, SNIPER, CYLINDER, DUAL, BOX, CROSSBOW }
+## Clips of each reload style; the shotguns repeat the middle one until the tube is full.
+const RELOADS := {
+	Reload.MAGAZINE: [&"magazine"], Reload.STICK: [&"stick"], Reload.PISTOL: [&"pistol"], Reload.SNIPER: [&"sniper"], Reload.CYLINDER: [&"cylinder"],
+	Reload.DUAL: [&"dual"], Reload.BOX: [&"box"], Reload.CROSSBOW: [&"crossbow"],
+	Reload.SHELLS: [&"shells_start", &"shells_load", &"shells_end"], Reload.QUAD: [&"quad_start", &"quad_load", &"quad_end"],
+}
 
 @export var id: StringName
 @export var display_name := "Weapon"
@@ -24,12 +31,19 @@ enum Hold { RIFLE, PISTOL, MELEE }
 @export var fire_rate := 8.0          ## shots per second
 @export var automatic := true
 @export var pellets := 1              ## >1 for shotguns
-@export var noise_radius := 45.0      ## zombies inside this radius hear the shot (M3)
+@export var noise_radius := 45.0      ## zombies inside this radius hear the shot
+@export var cycle: StringName = &""   ## clip played after every shot (pump, bolt_action)
+@export var pierce := 0               ## bodies a shot goes through before it stops
+@export var falloff_from := 0.0       ## full damage up to here, 40% at `range`; 0 = no falloff
+@export var tracer := true
+@export var recover := 0.0            ## chance to get the round back from what it hit
 
 @export_group("Ammo")
 @export var ammo_type: StringName = &"rifle_ammo"   ## id of the ammo ItemData
 @export var mag_size := 30
-@export var reload_time := 2.0
+@export var reload_time := 2.0        ## from empty to full
+@export var reload := Reload.MAGAZINE
+@export var shells_per_load := 1      ## shotguns: how many go in at once
 
 @export_group("Accuracy (degrees)")
 @export var spread_hip := 2.2
@@ -52,10 +66,15 @@ enum Hold { RIFLE, PISTOL, MELEE }
 @export var melee_reach := 2.1
 @export var melee_arc := 80.0         ## degrees
 @export var stamina_cost := 14.0
+@export var swings: Array[StringName] = [&"slash", &"backhand", &"chop"]   ## combo, see WeaponClips
+@export var max_targets := 3
+@export var structure_mult := 1.0
 
 @export_group("Handling")
 @export var equip_time := 0.35
 @export var aim_move_speed_mult := 1.0
+@export var zoom := 1.0               ## extra magnification down the sights
+@export var scope := false            ## look through a scope while aiming
 
 @export_group("Audio")
 @export var fire_sound: AudioStream
@@ -66,6 +85,11 @@ enum Hold { RIFLE, PISTOL, MELEE }
 
 func is_melee() -> bool:
 	return kind == Kind.MELEE
+
+
+## Loads shell by shell, so it can be cut short to fire.
+func loads_singly() -> bool:
+	return RELOADS[reload].size() > 1
 
 
 ## Seconds between shots.

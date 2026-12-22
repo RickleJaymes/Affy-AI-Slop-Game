@@ -6,7 +6,7 @@ class_name CameraRig
 extends Node3D
 
 @export_group("Follow")
-@export var height_standing := 1.55
+@export var height_standing := 1.6
 @export var height_crouched := 1.05
 @export var follow_sharpness := 20.0      ## horizontal follow (lower = more lag)
 @export var follow_sharpness_y := 12.0    ## vertical follow, softer for jumps/landing
@@ -14,14 +14,14 @@ extends Node3D
 @export var pitch_max_deg := 60.0
 
 @export_group("Arm")
-@export var arm_length := 3.0
-@export var arm_length_aim := 2.0
-@export var shoulder_offset := 0.7
-@export var shoulder_offset_aim := 0.72
+@export var arm_length := 2.75
+@export var arm_length_aim := 1.45
+@export var shoulder_offset := 1.05
+@export var shoulder_offset_aim := 0.74
 @export var arm_sharpness := 10.0
 
 @export_group("FOV")
-@export var aim_fov_mult := 0.7
+@export var aim_fov_mult := 0.68
 @export var sprint_fov_add := 6.0
 @export var fov_sharpness := 9.0
 
@@ -41,6 +41,7 @@ extends Node3D
 var yaw := 0.0
 var pitch := 0.0
 var shoulder_side := 1.0   ## +1 right shoulder, -1 left
+var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
 var _shoulder := 0.6       ## signed, smoothed shoulder offset
@@ -77,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var sens: float = Settings.get_value("mouse_sensitivity") * 0.01
 		if _player.is_aiming:
-			sens *= Settings.get_value("ads_sensitivity")
+			sens *= Settings.get_value("ads_sensitivity") * lerpf(1.0, 0.42, scope)
 		var invert := -1.0 if Settings.get_value("invert_y") else 1.0
 		yaw = wrapf(yaw - event.relative.x * sens, -PI, PI)
 		var pitch_delta: float = -event.relative.y * sens * invert
@@ -91,6 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_scope(delta)
 	_follow(delta)
 	_update_arms(delta)
 	_update_fov(delta)
@@ -124,6 +126,11 @@ func _update_recoil(delta: float) -> void:
 	_punch_vel = punch.y
 
 
+## How hard the last shot is still pushing, for the scope's shadow.
+func punch() -> float:
+	return _punch
+
+
 ## Ray from the screen center. Used for aiming weapons (M2).
 func get_aim_ray() -> Dictionary:
 	var origin := camera.global_position
@@ -143,23 +150,32 @@ func _follow(delta: float) -> void:
 	global_position = pos
 
 
+## The view moves up to the eye before the scope opens, then the body is out of the way.
+func _update_scope(delta: float) -> void:
+	var w := _player.weapons
+	var on := _player.is_aiming and w.current != null and w.current.scope and w.state == WeaponHolder.State.READY
+	scope = move_toward(scope, 1.0 if on else 0.0, delta * (5.0 if on else 9.0))
+	_player.model.visible = scope < 0.75 and not _player.model_hidden
+
+
 func _update_arms(delta: float) -> void:
-	var t := 1.0 - exp(-arm_sharpness * delta)
+	var t := 1.0 - exp(-arm_sharpness * (1.0 + scope) * delta)
 	var aiming := _player.is_aiming
-	var target_shoulder := (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side
+	var target_shoulder := (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side * lerpf(1.0, 0.25, scope)
 	_shoulder = lerpf(_shoulder, target_shoulder, t)
 	# Shoulder arm points sideways (+X or -X); its length is the shoulder distance.
 	var side := 1.0 if _shoulder >= 0.0 else -1.0
 	shoulder_arm.rotation.y = side * PI * 0.5
 	shoulder_arm.spring_length = absf(_shoulder)
 	back_arm.rotation.y = -side * PI * 0.5
-	back_arm.spring_length = lerpf(back_arm.spring_length, arm_length_aim if aiming else arm_length, t)
+	back_arm.spring_length = lerpf(back_arm.spring_length, (arm_length_aim if aiming else arm_length) * (1.0 - scope), t)
 
 
 func _update_fov(delta: float) -> void:
 	var target: float = Settings.get_value("fov")
 	if _player.is_aiming:
-		target *= aim_fov_mult
+		var w := _player.weapons.current
+		target *= lerpf(aim_fov_mult, w.zoom, scope) if w and w.scope else aim_fov_mult
 	elif _player.is_sprinting:
 		target += sprint_fov_add
 	camera.fov = lerpf(camera.fov, target, 1.0 - exp(-fov_sharpness * delta))

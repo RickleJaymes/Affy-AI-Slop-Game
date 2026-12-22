@@ -133,12 +133,14 @@ func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHIT
 # ---------------------------------------------------------------- nodes
 
 ## `overhead` parts (roofs, ceilings) are left out of the navmesh so nothing plans a route up there.
-func collide(size: Vector3, pos: Vector3, surface := &"concrete", basis := Basis.IDENTITY, overhead := false) -> void:
-	var key := "%s|%s%s" % [_body_name, surface, "|top" if overhead else ""]
+func collide(size: Vector3, pos: Vector3, surface := &"concrete", basis := Basis.IDENTITY, overhead := false, vehicle := false) -> void:
+	var key := "%s|%s%s%s" % [_body_name, surface, "|top" if overhead else "", "|car" if vehicle else ""]
 	if not _bodies.has(key):
 		var body := StaticBody3D.new()
 		body.name = "%s_%s" % [_body_name, surface]
 		body.set_meta(&"surface", surface)
+		if vehicle:
+			body.set_meta(&"vehicle", true)      # out of reach for zombies on the ground
 		add(roofs if overhead else geo, body)
 		_bodies[key] = body
 	var skey := size.snapped(Vector3.ONE * 0.001)

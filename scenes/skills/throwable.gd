@@ -5,6 +5,7 @@ extends Node3D
 
 signal pulsed        ## every `pulse_every` seconds once it lies still
 signal expired
+signal landed(at: Vector3, normal: Vector3)       ## first touch
 
 const BOUNCE_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 const RADIUS := 0.06
@@ -56,6 +57,7 @@ func _fly(delta: float) -> void:
 		_body.rotate_object_local(Vector3(0.6, 0.0, 0.8), velocity.length() * delta * 1.4)
 		return
 	global_position = hit.position + hit.normal * RADIUS
+	landed.emit(global_position, hit.normal)
 	if hit.collider is Zombie:
 		velocity = hit.normal * 0.8      # drops at its feet
 		return

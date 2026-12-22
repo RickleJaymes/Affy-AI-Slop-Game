@@ -1,5 +1,5 @@
 ## Art preview: puts baked models on a lit stage and saves screenshots.
-## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: people, props
+## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: classes, npcs, infected, specials, props, guns
 extends SceneTree
 
 var stage: Node3D
@@ -52,38 +52,64 @@ func _shoot(id: String, from: Vector3, at: Vector3) -> void:
 	root.get_texture().get_image().save_png(out + "/" + id + ".png")
 
 
-func _people() -> void:
-	var mat: ShaderMaterial = load("res://assets/materials/character.tres")
-	var living: ShaderMaterial = load("res://assets/materials/character_alive.tres")
-	var i := 0
-	for id in ["survivor", "zombie_man", "zombie_woman", "zombie_hoodie", "zombie_runner", "zombie_tank"]:
-		var body: CharacterBody = load("res://assets/models/%s.res" % id)
-		var sk := body.make_skeleton()
-		stage.add_child(sk)
-		sk.position = Vector3(i * 1.25 - 3.1, 0, 0)
-		var mi := MeshInstance3D.new()
-		mi.mesh = body.mesh
-		mi.skin = body.skin
-		mi.material_override = living if i == 0 else mat
-		sk.add_child(mi)
-		mi.skeleton = NodePath("..")
-		if i == 0:
-			mi.set_instance_shader_parameter("skin_color", Color(0.78, 0.57, 0.44))
-			mi.set_instance_shader_parameter("top_color", Color(0.23, 0.27, 0.18))
-			mi.set_instance_shader_parameter("bottom_color", Color(0.2, 0.19, 0.17))
-			mi.set_instance_shader_parameter("look", Vector4(1, 0, 0.35, 0))
-		else:
-			mi.set_instance_shader_parameter("top_color", [Color(0.5, 0.42, 0.3), Color(0.42, 0.16, 0.14), Color(0.2, 0.26, 0.33), Color(0.4, 0.38, 0.3), Color(0.3, 0.3, 0.24)][i - 1])
-			mi.set_instance_shader_parameter("look", Vector4(i * 1.3, 0.6, 0.2 * i, 0))
-		for side in ["l", "r"]:
-			var s := 1.0 if side == "l" else -1.0
-			sk.set_bone_pose_rotation(sk.find_bone("arm_" + side), Quaternion.from_euler(Vector3(0.25 if i == 0 else 0.6, 0, -s * 0.12)))
-			sk.set_bone_pose_rotation(sk.find_bone("forearm_" + side), Quaternion.from_euler(Vector3(0.5, 0, 0)))
-		i += 1
-	await _shoot("people_front", Vector3(0, 1.5, -8.5), Vector3(0, 0.95, 0))
-	await _shoot("people_back", Vector3(-3.6, 1.9, 5.5), Vector3(-1.6, 1.0, 0))
-	await _shoot("people_faces", Vector3(-1.9, 1.72, -2.6), Vector3(-1.9, 1.6, 0))
-	await _shoot("people_faces2", Vector3(1.4, 1.72, -3.4), Vector3(1.6, 1.4, 0))
+func _person(id: String, at: Vector3, yaw := 0.0) -> void:
+	var living := not id.begins_with("zombie")
+	var body: CharacterBody = load("res://assets/models/%s.res" % id)
+	var sk := body.make_skeleton()
+	stage.add_child(sk)
+	sk.position = at
+	sk.rotation.y = yaw
+	var mi := MeshInstance3D.new()
+	mi.mesh = body.mesh
+	mi.skin = body.skin
+	mi.material_override = load("res://assets/materials/%s.tres" % ("character_alive" if living else "character"))
+	sk.add_child(mi)
+	mi.skeleton = NodePath("..")
+	var look: Array = LOOKS.get(id, [Color(0.36, 0.42, 0.3), Color(0.3, 0.27, 0.22), Color(0.17, 0.18, 0.22), Color(0.5, 0.42, 0.06), 0.3])
+	for k in 4:
+		mi.set_instance_shader_parameter(["skin_color", "top_color", "bottom_color", "accent_color"][k], look[k])
+	mi.set_instance_shader_parameter("look", Vector4(at.x * 1.3, 0.0 if living else 0.6, look[4], 0))
+	for side in ["l", "r"]:
+		var s := 1.0 if side == "l" else -1.0
+		sk.set_bone_pose_rotation(sk.find_bone("arm_" + side), Quaternion.from_euler(Vector3(0.2, 0, -s * 0.22)))
+		sk.set_bone_pose_rotation(sk.find_bone("forearm_" + side), Quaternion.from_euler(Vector3(0.45, 0, 0)))
+
+
+const LOOKS := {
+	"class_gunner": [Color(0.62, 0.43, 0.33), Color(0.17, 0.2, 0.13), Color(0.16, 0.16, 0.12), Color(0.3, 0.1, 0.07), 0.3],
+	"class_bruiser": [Color(0.5, 0.33, 0.24), Color(0.12, 0.12, 0.13), Color(0.1, 0.12, 0.17), Color(0.33, 0.05, 0.035), 0.05],
+	"class_mechanic": [Color(0.66, 0.48, 0.38), Color(0.1, 0.17, 0.25), Color(0.1, 0.17, 0.25), Color(0.62, 0.3, 0.04), 0.5],
+	"class_drifter": [Color(0.55, 0.38, 0.28), Color(0.15, 0.14, 0.13), Color(0.11, 0.1, 0.1), Color(0.13, 0.17, 0.15), 0.0],
+	"npc_moist": [Color(0.66, 0.46, 0.35), Color(0.5, 0.14, 0.06), Color(0.09, 0.1, 0.13), Color(0.55, 0.5, 0.4), 0.0],
+}
+
+
+func _row(ids: Array, name: String) -> void:
+	for i in ids.size():
+		_person(ids[i], Vector3((i - (ids.size() - 1) * 0.5) * -1.2, 0, 0))
+		_person(ids[i], Vector3((i - (ids.size() - 1) * 0.5) * -1.2, 0, 60), PI)
+	var far := 0.9 + ids.size() * 0.95
+	await _shoot(name + "_front", Vector3(0, 1.3, -far - 1.6), Vector3(0, 0.93, 0))
+	await _shoot(name + "_back", Vector3(0, 1.5, 58.4 - far), Vector3(0, 0.93, 60))
+	for i in ids.size():
+		var x := (i - (ids.size() - 1) * 0.5) * -1.2
+		await _shoot("%s_face%d" % [name, i], Vector3(x + 0.35, 1.68, -1.35), Vector3(x, 1.52, 0))
+
+
+func _classes() -> void:
+	await _row(["class_gunner", "class_bruiser", "class_mechanic", "class_drifter"], "classes")
+
+
+func _npcs() -> void:
+	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist"], "npcs")
+
+
+func _infected() -> void:
+	await _row(["zombie_man", "zombie_woman", "zombie_hoodie", "zombie_heavy", "zombie_old", "zombie_runner"], "infected")
+
+
+func _specials() -> void:
+	await _row(["zombie_retcher", "zombie_pouncer", "zombie_wailer", "zombie_gasbag", "zombie_hardcase", "zombie_tank", "zombie_foreman"], "specials")
 
 
 func _put(id: String, pos: Vector3, yaw: float, mat: String, tint := Color.WHITE) -> void:
@@ -120,8 +146,15 @@ func _props() -> void:
 	for c in stage.get_children():
 		if c is MeshInstance3D and c.mesh is ArrayMesh:
 			c.free()
-	_put("rifle", Vector3(0, 1.35, 0), PI * 0.5, "gun")
-	_put("pistol", Vector3(-0.55, 1.05, 0), PI * 0.5, "gun")
-	_put("machete", Vector3(0.05, 0.7, 0), PI * 0.5, "gun")
-	_put("bat", Vector3(0.45, 0.65, 0), PI * 0.5, "gun")
-	await _shoot("props_guns", Vector3(-0.1, 1.25, -2.0), Vector3(0, 1.1, 0))
+
+
+func _guns() -> void:
+	var sets := [["rifle", "smg", "shotgun", "spas", "lmg"], ["sniper", "crossbow", "pistol", "revolver", "speedloader", "shell", "two_shells"], ["machete", "bat", "axe", "sledge", "crowbar"]]
+	for s in sets.size():
+		for i in sets[s].size():
+			var id: String = sets[s][i]
+			for part: String in ["", "_mag", "_bolt"]:
+				if ResourceLoader.exists("res://assets/models/%s%s.res" % [id, part]):
+					var at := Vector3(0.0, 2.0 - i * 0.24, 0) if s < 2 else Vector3((i - 2) * 0.3, 1.1, 0)
+					_put(id + part, at + Vector3(0, 0, s * 20.0), PI * 0.5 if s < 2 else 1.0, "gun")
+		await _shoot("guns_%d" % s, Vector3(-0.35, 1.75, s * 20.0 - 2.4), Vector3(0.05, 1.45, s * 20.0))

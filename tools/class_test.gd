@@ -99,7 +99,7 @@ func _test_data() -> void:
 func _test_gunner() -> void:
 	await _become("gunner")
 	var w := _player.weapons
-	_check(w.current != null and w.current.id == &"rifle" and _player.inventory.count(&"rifle_ammo") == 150, "gunner starts with a rifle and 150 rounds")
+	_check(w.current != null and w.current.id == &"rifle" and _player.inventory.count(&"rifle_ammo") == 180, "gunner starts with a rifle and 180 rounds")
 	_check(is_equal_approx(w.reload_time(), w.current.reload_time / 1.25), "gunner reloads 25% faster")
 	_check(is_equal_approx(_role.mult(&"spread"), 0.8), "gunner has 20% less spread")
 	await _tap("skill_1")
@@ -144,7 +144,7 @@ func _test_bruiser() -> void:
 	_check(_player.health.max_health == 125.0 and _player.health.health == 125.0, "bruiser has 125 health")
 	_player.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
 	_check(is_equal_approx(_player.health.health, 80.0), "bruiser takes 10% less damage")
-	_check(_player.weapons.current.is_melee(), "bruiser starts with a melee weapon in hand")
+	_check(_player.weapons.current.id == &"shotgun" and _player.inventory.count(&"sledge") == 1, "bruiser starts with a shotgun and a sledgehammer")
 	var ring: Array[Zombie] = []
 	for i in 6:
 		ring.append(_spawn(Vector3(0, 0, -2.4).rotated(Vector3.UP, i * TAU / 6.0)))

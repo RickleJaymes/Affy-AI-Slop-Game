@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
+[ext_resource type="Resource" path="res://assets/models/class_drifter.res" id="body"]
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
 [ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
@@ -110,9 +111,11 @@ order = 3
 passives = Array[ExtResource("perk")]([SubResource("light_feet"), SubResource("quick_fingers")])
 skills = Array[ExtResource("skill")]([SubResource("vanish"), SubResource("decoy")])
 perks = Array[ExtResource("perk")]([SubResource("ambush"), SubResource("long_legs"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("long_gone"), SubResource("party_popper")])
-kit = {&"pistol": 1, &"rifle": 1, &"machete": 1, &"bandage": 2, &"energy_bar": 1, &"soda": 1, &"water": 1, &"canned_food": 1, &"rifle_ammo": 60, &"pistol_ammo": 72}
-skin_color = Color(0.4, 0.26, 0.19, 1)
-jacket_color = Color(0.085, 0.095, 0.1, 1)
-pants_color = Color(0.13, 0.15, 0.1, 1)
-accent_color = Color(0.2, 0.27, 0.16, 1)
+kit = {&"crossbow": 1, &"dual_pistols": 1, &"machete": 1, &"bandage": 2, &"energy_bar": 1, &"soda": 1, &"water": 1, &"canned_food": 1, &"crossbow_bolts": 16, &"pistol_ammo": 120, &"molotov": 1}
+skin_color = Color(0.55, 0.38, 0.28, 1)
+jacket_color = Color(0.15, 0.14, 0.13, 1)
+pants_color = Color(0.11, 0.1, 0.1, 1)
+accent_color = Color(0.13, 0.17, 0.15, 1)
 portrait = ExtResource("portrait")
+body = ExtResource("body")
+hair_shade = 0.0

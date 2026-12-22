@@ -18,7 +18,6 @@ func _init() -> void:
 	_save("dry_fire", _click(0.05, 3200.0, 0.5))
 	_save("mag_out", _mech(0.18, [0.0, 0.06], 1800.0))
 	_save("mag_in", _mech(0.25, [0.0, 0.1, 0.16], 1400.0))
-	_save("weapon_switch", _mech(0.3, [0.05, 0.2], 900.0))
 	_save("melee_swing", _whoosh(0.32))
 	_save("melee_hit", _thud(0.25, 85.0))
 	_save("impact_world", _click(0.09, 1600.0, 0.9))
@@ -57,6 +56,30 @@ func _init() -> void:
 	_save("thunder_2", _thunder(6.0, 0.9))
 	_save("rain", _rain(4.0))
 	_save("crow", _crow())
+	rng.seed = 23
+	_save("shotgun_shot", _gunshot(0.95, 0.22, 48.0, 6.5))
+	_save("spas_shot", _gunshot(0.7, 0.3, 56.0, 9.0))
+	_save("sniper_shot", _gunshot(1.5, 0.5, 40.0, 4.5))
+	_save("revolver_shot", _gunshot(0.85, 0.5, 62.0, 7.5))
+	_save("smg_shot", _gunshot(0.32, 0.7, 120.0, 19.0))
+	_save("lmg_shot", _gunshot(0.6, 0.3, 58.0, 10.0))
+	_save("crossbow_shot", _twang(0.4))
+	_save("mag_slap", _mech(0.12, [0.0, 0.012], 620.0))
+	_save("bolt_slap", _rack(0.16, 2500.0, 500.0))
+	_save("shell_in", _mech(0.14, [0.0, 0.07], 1150.0))
+	_save("pump_back", _rack(0.17, 600.0, 1500.0))
+	_save("pump_home", _rack(0.2, 1300.0, 480.0))
+	_save("cylinder", _mech(0.34, [0.0, 0.05, 0.09, 0.125, 0.155, 0.18, 0.2, 0.3], 2400.0))
+	_save("casings", _mech(0.5, [0.0, 0.07, 0.11, 0.19, 0.24, 0.33, 0.41], 3900.0))
+	_save("string_creak", _creak(0.55))
+	_save("slam_swing", _whoosh(0.5))
+	_save("glass_break", _glass(0.7))
+	_save("acid_spit", _rustle(0.6, [0.0, 0.12, 0.2], 0.75))
+	_save("acid_splash", _rustle(0.7, [0.0, 0.05, 0.16, 0.3], 0.9))
+	_save("gas_burst", _breath(1.1))
+	_save("reward", _chime([329.63, 493.88, 659.25]))
+	_save("radio", _radio(0.7))
+	_save("note", _rustle(0.5, [0.0, 0.18], 0.85))
 	print("generate_sounds: done")
 	quit()
 
@@ -78,6 +101,66 @@ func _gunshot(length: float, brightness: float, thump_hz: float, decay: float) -
 		var attack := minf(t * RATE / 40.0, 1.0)
 		out[i] = (crack * 0.9 + thump * 0.8 + tail * 0.45) * attack
 	return _normalize(out, 0.95)
+
+
+## Bow string: a low pluck and the slap of the limbs.
+func _twang(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		out[i] = sin(TAU * (115.0 + 40.0 * exp(-t * 30.0)) * t) * exp(-t * 16.0) + sin(TAU * 342.0 * t) * 0.35 * exp(-t * 26.0) + rng.randf_range(-1, 1) * 0.8 * exp(-t * 95.0)
+	return _normalize(out, 0.7)
+
+
+## Rope under load: ticks that come faster and higher.
+func _creak(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	var ring := 0.0
+	for i in n:
+		var u := float(i) / n
+		phase += lerpf(28.0, 75.0, u) / RATE
+		if phase >= 1.0:
+			phase -= 1.0
+			ring = 1.0
+		ring *= 0.9965
+		out[i] = ring * sin(TAU * lerpf(420.0, 760.0, u) * i / RATE) * sin(PI * minf(u * 1.1, 1.0))
+	return _normalize(out, 0.4)
+
+
+## A bottle bursting: a crack, then shards ringing at random pitches.
+func _glass(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in int(0.05 * RATE):
+		out[i] = rng.randf_range(-1, 1) * exp(-float(i) / RATE * 70.0)
+	for s in 26:
+		var start := int(pow(rng.randf(), 2.0) * length * 0.6 * RATE)
+		var hz := rng.randf_range(2400.0, 7800.0)
+		for i in range(start, mini(start + int(0.12 * RATE), n)):
+			var t := float(i - start) / RATE
+			out[i] += sin(TAU * hz * t) * 0.16 * exp(-t * 45.0)
+	return _normalize(out, 0.75)
+
+
+## Radio opening up: a squelch and a bit of static.
+func _radio(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1, 1)
+		lp += (noise - lp) * 0.4
+		var beep := sin(TAU * 1250.0 * t) * float(t < 0.07) + sin(TAU * 980.0 * t) * float(t > 0.08 and t < 0.14)
+		out[i] = beep * 0.5 + (noise - lp) * 0.35 * exp(-t * 3.0)
+	return _normalize(out, 0.45)
 
 
 func _click(length: float, hz: float, noise_amt: float) -> PackedFloat32Array:

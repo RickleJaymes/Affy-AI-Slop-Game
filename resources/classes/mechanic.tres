@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
+[ext_resource type="Resource" path="res://assets/models/class_mechanic.res" id="body"]
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
 [ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
@@ -108,9 +109,11 @@ order = 2
 passives = Array[ExtResource("perk")]([SubResource("shop_hands"), SubResource("built_to_last")])
 skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire")])
 perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("spare_battery"), SubResource("overclocked")])
-kit = {&"rifle": 1, &"pistol": 1, &"machete": 1, &"wood_wall": 2, &"spikes": 2, &"bandage": 2, &"water": 1, &"canned_food": 1, &"rifle_ammo": 90, &"pistol_ammo": 36, &"scrap": 14, &"wood": 16}
-skin_color = Color(0.82, 0.62, 0.5, 1)
-jacket_color = Color(0.12, 0.2, 0.34, 1)
-pants_color = Color(0.11, 0.17, 0.28, 1)
-accent_color = Color(0.62, 0.33, 0.08, 1)
+kit = {&"smg": 1, &"crowbar": 1, &"pistol": 1, &"wood_wall": 2, &"spikes": 2, &"bandage": 2, &"water": 1, &"canned_food": 1, &"pistol_ammo": 216, &"scrap": 14, &"wood": 16}
+skin_color = Color(0.66, 0.48, 0.38, 1)
+jacket_color = Color(0.1, 0.17, 0.25, 1)
+pants_color = Color(0.1, 0.17, 0.25, 1)
+accent_color = Color(0.62, 0.3, 0.04, 1)
 portrait = ExtResource("portrait")
+body = ExtResource("body")
+hair_shade = 0.5

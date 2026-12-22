@@ -37,6 +37,10 @@ const SHOTS := {
 	"portrait_drifter": [9.5, Vector3(-92, 0, -46), 10.0, 0.0, ["class:drifter", "portrait:0"]],
 	"reload_rifle": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["reel:reload"]],
 	"reload_pistol": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["slot:1", "reel:reload"]],
+	"gun": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["class:gunner", "gun"]],              # --screenshots=dir:gun:rifle+spas
+	"scope": [12.0, Vector3(4, 0, -6), 0.0, 1.0, ["give:sniper", "aim", "zombies:14:26", "wait:10"]],
+	"ads": [12.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["class:gunner", "aim", "zombies:8:9", "wait:8"]],
+	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["class:bruiser", "give:spas", "zombies:8:9", "wait:8"]],
 	"walk": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:walk"]],
 	"sprint": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:sprint"]],
 	"affy": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy"]],
@@ -77,6 +81,8 @@ func _run() -> void:
 	_player.input_override = true
 	var dir := argument.get_slice(":", 0)
 	var wanted: PackedStringArray = argument.get_slice(":", 1).split(",") if ":" in argument else PackedStringArray(SHOTS.keys())
+	if OS.has_environment("TOUR_MSAA"):             # slow without a graphics card, but shows edge glitches
+		get_viewport().msaa_3d = Viewport.MSAA_4X
 	await _frames(4)
 	for id in wanted:
 		var s: Array = SHOTS[id]
@@ -103,8 +109,16 @@ func _do(what: String) -> void:
 				if c.id == parts[1]:
 					_player.role.choose(c)
 			await _frames(12)
+		"give":
+			_player.inventory.slots[0] = Items.stack(StringName(parts[1]), 1)
+			_player.inventory.slots[0].rounds = 20
+			_player.weapons.unequip()
+			_player.weapons.equip(0)
+			await _frames(14)
 		"reel":
 			await _reel(parts[1])
+		"gun":
+			await _gun_reel(argument.get_slice(":", 2))
 		"classes":
 			_game.get_node("ClassSelect").open(_player)
 			await _frames(12)
@@ -259,6 +273,98 @@ func _reel(kind: String) -> void:
 	sheet.save_png(argument.get_slice(":", 0).path_join("reel_%s_%s.png" % [kind, w.current.id]))
 
 
+## Every pose of the named weapons ("a+b") from the front left: carried, aimed, then the whole reload.
+func _gun_reel(ids: String) -> void:
+	_game.get_node("HUD").visible = false
+	var w := _player.weapons
+	var cam := Camera3D.new()
+	cam.fov = 36.0
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_studio(cam)
+	for id: String in ids.split("+"):
+		w.unequip()
+		_player.inventory.slots[0] = Items.stack(StringName(id), 1)
+		w.equip(0)
+		var data := w.current
+		if data.ammo_type:
+			_player.inventory.add(Items.stack(data.ammo_type, 100))
+		while w.state != WeaponHolder.State.READY:
+			await _frames(1)
+		var frames: Array[Image] = []
+		await _snap(cam, frames, 6)
+		if data.is_melee():
+			for swing in data.swings:
+				w.swing_clip = swing
+				w.state = WeaponHolder.State.SWINGING
+				w.set_physics_process(false)
+				for i in 5:
+					w._state_time = w.swing_time() * (0.12 + i * 0.17)
+					await _snap(cam, frames, 2)
+				w.set_physics_process(true)
+			w.state = WeaponHolder.State.READY
+		else:
+			Input.action_press("aim")
+			await _snap(cam, frames, 12)
+			cam.fov = 30.0
+			await _snap(cam, frames, 2, Vector3(1.7, 1.55, 0.35))
+			cam.fov = 36.0
+			Input.action_release("aim")
+			w._stack.rounds = 0
+			w.start_reload()
+			w.set_physics_process(false)
+			var clips: Array = WeaponData.RELOADS[data.reload]
+			if data.cycle:
+				clips = clips + [data.cycle]
+			for c: StringName in clips:
+				var each := 9 if clips.size() == 1 else (6 if c == clips[clips.size() / 2 if clips.size() == 3 else 1 if clips.size() == 4 else 0] else 2)
+				w._play_clip(c, 1.0)
+				for i in each:
+					w._clip_time = (i + 0.5) / each
+					await _snap(cam, frames, 8 if i == 0 else 3)
+			w.set_physics_process(true)
+			w.interrupt()
+			w.clip = &""
+		var size := frames[0].get_size()
+		var rows := ceili(frames.size() / 6.0)
+		var sheet := Image.create(size.x * 6, size.y * rows, false, Image.FORMAT_RGB8)
+		for i in frames.size():
+			frames[i].convert(Image.FORMAT_RGB8)
+			sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 6 * size.x, i / 6 * size.y))
+		sheet.save_png(argument.get_slice(":", 0).path_join("gun_%s.png" % id))
+
+
+## Plain backdrop and lights instead of the town: quick to draw and easy to judge.
+func _studio(cam: Camera3D) -> void:
+	for n in _game.get_children():
+		if n is Node3D and n != _player:
+			n.visible = false
+	cam.environment = Environment.new()
+	cam.environment.background_mode = Environment.BG_COLOR
+	cam.environment.background_color = Color(0.32, 0.34, 0.36)
+	cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	cam.environment.ambient_light_color = Color(0.8, 0.85, 0.95)
+	cam.environment.ambient_light_energy = 0.7
+	cam.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	_game.add_child(cam)
+	_extra = [cam]
+	for e: Array in [[Vector3(-0.7, -0.75, 0), 1.6], [Vector3(-0.3, 2.4, 0), 0.7]]:
+		var sun := DirectionalLight3D.new()
+		sun.rotation = Vector3(e[0].x, e[0].y + _player.camera_rig.yaw + PI, 0)
+		sun.light_energy = e[1]
+		_game.add_child(sun)
+		_extra.append(sun)
+
+
+func _snap(cam: Camera3D, into: Array[Image], wait: int, from := Vector3(-1.35, 1.6, -1.75)) -> void:
+	await _frames(wait)
+	var at := _player.get_global_transform_interpolated().origin
+	var face := Basis(Vector3.UP, _player.camera_rig.yaw)
+	cam.look_at_from_position(at + face * from, at + face * Vector3(0, 1.28, -0.25))
+	cam.make_current()
+	await RenderingServer.frame_post_draw
+	into.append(_crop(0.5, 0.05, 0.95))
+
+
 func _crop(share: float, top := 0.0, bottom := 1.0) -> Image:
 	var img := get_viewport().get_texture().get_image()
 	var s := img.get_size()
@@ -268,7 +374,7 @@ func _crop(share: float, top := 0.0, bottom := 1.0) -> Image:
 ## Puts a camera in front of the character, with the HUD off.
 func _close_up(n: Npc, side: float) -> void:
 	_game.get_node("HUD").visible = false
-	_player.model.visible = false
+	_player.model_hidden = true
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	_game.add_child(cam)
@@ -321,14 +427,14 @@ func _reset() -> void:
 		n.queue_free()
 	_extra.clear()
 	_game.get_node("HUD").visible = true
-	_player.model.visible = true
+	_player.model_hidden = false
 	_player.camera_rig.camera.make_current()
 	for a in ["aim", "fire"]:
 		Input.action_release(a)
 	_game.get_node("Zombies").despawn_all()
 	_player.flashlight.set_on(false)
-	if _player.weapons._flash:
-		_player.weapons._flash._timer = 0.0
+	for f in _player.weapons._flashes:
+		f._timer = 0.0
 	_player.weapons.equip(0)
 	(_game.get_node("InventoryScreen") as InventoryScreen).close()
 	(_game.get_node("SkillScreen") as SkillScreen).close()

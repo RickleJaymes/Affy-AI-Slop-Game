@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3]
 
+[ext_resource type="Resource" path="res://assets/models/class_gunner.res" id="body"]
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
 [ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
@@ -107,9 +108,11 @@ order = 0
 passives = Array[ExtResource("perk")]([SubResource("drilled_hands"), SubResource("steady_grip")])
 skills = Array[ExtResource("skill")]([SubResource("overdrive"), SubResource("frag")])
 perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("headhunter"), SubResource("clean_kills"), SubResource("walking_fire"), SubResource("packed_tight"), SubResource("cant_stop")])
-kit = {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1, &"canned_food": 1, &"rifle_ammo": 150, &"pistol_ammo": 36}
-skin_color = Color(0.72, 0.52, 0.4, 1)
-jacket_color = Color(0.27, 0.31, 0.22, 1)
-pants_color = Color(0.2, 0.21, 0.24, 1)
-accent_color = Color(0.5, 0.36, 0.14, 1)
+kit = {&"rifle": 1, &"revolver": 1, &"machete": 1, &"bandage": 2, &"water": 1, &"canned_food": 1, &"rifle_ammo": 180, &"heavy_ammo": 18, &"pipe_bomb": 1}
+skin_color = Color(0.62, 0.43, 0.33, 1)
+jacket_color = Color(0.17, 0.2, 0.13, 1)
+pants_color = Color(0.16, 0.16, 0.12, 1)
+accent_color = Color(0.3, 0.1, 0.07, 1)
 portrait = ExtResource("portrait")
+body = ExtResource("body")
+hair_shade = 0.3

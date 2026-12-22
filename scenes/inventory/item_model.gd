@@ -24,7 +24,40 @@ static func _shape(k: MeshKit, item: ItemData) -> void:
 	var c := item.color
 	match item.icon:
 		ItemData.Icon.BULLETS:
-			_ammo(k, c, 1.55 if item.id == &"rifle_ammo" else 0.8)
+			if item.id == &"shells":
+				_shells(k, c)
+			else:
+				_ammo(k, c, {&"rifle_ammo": 1.55, &"heavy_ammo": 2.0}.get(item.id, 0.8))
+		ItemData.Icon.BOLTS:
+			for i in 6:
+				var at := Vector3((i % 3 - 1) * 0.018, 0.012 + (i / 3) * 0.017, 0)
+				k.rod(at + Vector3(0, 0, 0.16), at - Vector3(0, 0, 0.16), 0.0055, Color(0.12, 0.12, 0.13), 0.2, 0.5, 8)
+				k.lathe([Vector2(0.008, 0), Vector2(0.007, 0.02), Vector2(0, 0.045)], MeshKit.place(at - Vector3(0, 0, 0.16), Vector3(-PI * 0.5, 0, 0)), STEEL, 0.9, 0.3, 8)
+				k.block(Vector3(0.022, 0.0015, 0.05), MeshKit.place(at + Vector3(0, 0, 0.13)), Color(0.75, 0.3, 0.08), 0.0, 0.7, 0.0005)
+			for z: float in [-0.05, 0.06]:
+				k.block(Vector3(0.066, 0.044, 0.014), MeshKit.place(Vector3(0, 0.022, z)), Color(0.24, 0.16, 0.1), 0.0, 0.9, 0.003)
+		ItemData.Icon.MOLOTOV:
+			var glass := Color(0.2, 0.11, 0.035)
+			var beer := Color(0.75, 0.62, 0.35)
+			k.lathe([Vector2(0, 0), Vector2(0.033, 0), Vector2(0.036, 0.01), Vector2(0.036, 0.04), Vector2(0.0365, 0.041), Vector2(0.0365, 0.1), Vector2(0.036, 0.101), Vector2(0.035, 0.13), Vector2(0.015, 0.175), Vector2(0.0135, 0.225), Vector2(0.016, 0.227), Vector2(0.015, 0.24)],
+					Transform3D.IDENTITY, glass, 0.0, 0.12, 20, [glass, glass, glass, beer, beer, beer, glass, glass, glass, glass, glass, glass])
+			for i in 3:
+				k.block(Vector3(0.022, 0.05, 0.007), MeshKit.place(Vector3((i - 1) * 0.012, 0.25 - i * 0.008, 0.004 * i), Vector3(0.2, i * 1.1, (i - 1) * 0.7)), Color(0.72, 0.66, 0.54), 0.0, 0.95, 0.003)
+		ItemData.Icon.PIPE_BOMB:
+			var lying := MeshKit.place(Vector3(-0.11, 0.034, 0), Vector3(0, 0, -PI * 0.5))
+			k.lathe([Vector2(0, 0), Vector2(0.032, 0), Vector2(0.032, 0.03), Vector2(0.025, 0.031), Vector2(0.025, 0.189), Vector2(0.032, 0.19), Vector2(0.032, 0.22), Vector2(0, 0.22)], lying, c, 0.9, 0.42, 16)
+			k.block(Vector3(0.075, 0.03, 0.045), MeshKit.place(Vector3(0, 0.07, 0)), Color(0.07, 0.07, 0.07), 0.0, 0.6, 0.005)
+			k.block(Vector3(0.05, 0.004, 0.026), MeshKit.place(Vector3(0, 0.086, 0)), Color(0.9, 0.12, 0.06), 0.0, 0.3, 0.001)
+			for x: float in [-0.055, 0.055]:
+				k.lathe([Vector2(0.026, 0), Vector2(0.0285, 0), Vector2(0.0285, 0.018), Vector2(0.026, 0.018)], MeshKit.place(Vector3(x - 0.009, 0.034, 0), Vector3(0, 0, -PI * 0.5)), Color(0.55, 0.5, 0.42), 0.0, 0.8, 16)
+			k.rod(Vector3(0.03, 0.07, 0.02), Vector3(0.095, 0.045, 0.028), 0.0035, Color(0.7, 0.1, 0.06), 0.0, 0.6, 6)
+			k.rod(Vector3(0.03, 0.075, -0.015), Vector3(0.098, 0.05, -0.022), 0.0035, Color(0.1, 0.25, 0.6), 0.0, 0.6, 6)
+		ItemData.Icon.KEY:
+			k.block(Vector3(0.24, 0.12, 0.17), MeshKit.place(Vector3(0, 0.06, 0)), c, 0.3, 0.5, 0.012)
+			k.block(Vector3(0.1, 0.03, 0.02), MeshKit.place(Vector3(0, 0.135, 0)), Color(0.1, 0.1, 0.1), 0.3, 0.5, 0.004)
+			k.block(Vector3(0.07, 0.05, 0.004), MeshKit.place(Vector3(-0.04, 0.07, 0.086)), Color(0.35, 0.8, 0.4), 0.0, 0.3, 0.001)
+			for i in 3:
+				k.rod(Vector3(0.03 + i * 0.028, 0.07, 0.084), Vector3(0.03 + i * 0.028, 0.07, 0.096), 0.009, STEEL, 0.9, 0.3, 10)
 		ItemData.Icon.BANDAGE:
 			var lying := MeshKit.place(Vector3(-0.05, 0.05, 0), Vector3(0, 0, -PI * 0.5))
 			k.lathe([Vector2(0.012, 0), Vector2(0.05, 0), Vector2(0.05, 0.1), Vector2(0.012, 0.1), Vector2(0.012, 0)], lying, c, 0.0, 0.95, 20)
@@ -85,6 +118,22 @@ static func _ammo(k: MeshKit, c: Color, tall: float) -> void:
 			_round(k, MeshKit.place(Vector3((x - 2) * 0.021, h * 0.45, (z - 1) * 0.021)), tall)
 	_round(k, MeshKit.place(Vector3(-0.03, 0.008, 0.062), Vector3(0, 0.3, -PI * 0.5)), tall)
 	_round(k, MeshKit.place(Vector3(0.025, 0.008, 0.078), Vector3(0, -0.4, -PI * 0.5)), tall)
+
+
+## A box of shotgun shells with a few spilled in front.
+static func _shells(k: MeshKit, c: Color) -> void:
+	k.block(Vector3(0.13, 0.055, 0.085), MeshKit.place(Vector3(0, 0.0275, 0)), Color(0.72, 0.6, 0.38), 0.0, 0.9, 0.003)
+	k.block(Vector3(0.131, 0.022, 0.086), MeshKit.place(Vector3(0, 0.0275, 0)), c.darkened(0.2), 0.0, 0.8, 0.001)
+	for x in 5:
+		for z in 3:
+			_shell(k, MeshKit.place(Vector3((x - 2) * 0.024, 0.03, (z - 1) * 0.025)), c)
+	_shell(k, MeshKit.place(Vector3(-0.05, 0.011, 0.07), Vector3(0, 0.35, -PI * 0.5)), c)
+	_shell(k, MeshKit.place(Vector3(0.03, 0.011, 0.085), Vector3(0, -0.5, -PI * 0.5)), c)
+
+
+static func _shell(k: MeshKit, x: Transform3D, c: Color) -> void:
+	k.lathe([Vector2(0, 0), Vector2(0.0115, 0), Vector2(0.0115, 0.003), Vector2(0.0103, 0.004), Vector2(0.0103, 0.018), Vector2(0.0102, 0.0181), Vector2(0.0102, 0.054), Vector2(0.007, 0.057), Vector2(0, 0.055)], x, BRASS, 0.9, 0.3, 12,
+			[BRASS, BRASS, BRASS, BRASS, BRASS, c, c, c, c])
 
 
 static func _round(k: MeshKit, x: Transform3D, tall: float) -> void:

@@ -51,7 +51,16 @@ func _update_pain(delta: float) -> void:
 ## Converts the weapon's spread cone (degrees) into an on-screen pixel gap.
 func _update_crosshair() -> void:
 	var weapons := _player.weapons
+	var scope := _player.camera_rig.scope
 	crosshair.visible = _player.has_control()
+	crosshair.scoped = scope > 0.6
+	$Scope.visible = scope > 0.6 and _player.has_control()
+	if $Scope.visible:
+		var mat := $Scope.material as ShaderMaterial
+		var view := get_viewport().get_visible_rect().size
+		mat.set_shader_parameter("aspect", view.x / view.y)
+		mat.set_shader_parameter("open", smoothstep(0.6, 1.0, scope))
+		mat.set_shader_parameter("shake", _player.camera_rig.punch())
 	crosshair.dot_only = weapons.current == null or weapons.current.is_melee()
 	crosshair.reload_progress = maxf(weapons.reload_progress(), \
 			maxf(_player.item_use.progress(), _player.interactor.hold_progress()))

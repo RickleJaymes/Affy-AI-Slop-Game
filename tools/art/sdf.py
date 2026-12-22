@@ -10,7 +10,7 @@ def v(*a):
 
 
 def length(a):
-    return np.sqrt((a * a).sum(-1))
+    return np.sqrt(np.einsum("...i,...i->...", a, a))
 
 
 def smin(a, b, k):
@@ -26,9 +26,13 @@ def smax(a, b, k):
 
 # ---------------------------------------------------------------- shapes
 
+def length3(x, y, z):
+    return np.sqrt(x * x + y * y + z * z)
+
+
 def ellipsoid(p, c, r):
-    q = (p - v(*c)) / v(*r)
-    k0, k1 = length(q), length(q / v(*r))
+    x, y, z = ((p[..., i] - f32(c[i])) / f32(r[i]) for i in range(3))
+    k0, k1 = length3(x, y, z), length3(x / f32(r[0]), y / f32(r[1]), z / f32(r[2]))
     return k0 * (k0 - 1) / np.maximum(k1, 1e-6)
 
 
@@ -49,7 +53,7 @@ def box(p, c, half, r=0.0, rot=None):
     if rot is not None:
         q = q @ rot
     q = np.abs(q) - v(*half) + r
-    return length(np.maximum(q, 0)) + np.minimum(q.max(-1), 0) - r
+    return length(np.maximum(q, 0)) + np.minimum(np.maximum(np.maximum(q[..., 0], q[..., 1]), q[..., 2]), 0) - r
 
 
 def cylinder(p, c, axis, radius, half, r=0.0):
@@ -108,8 +112,7 @@ def mesh(f, lo, hi, cell, chunk=400_000):
     lo, hi = v(*lo), v(*hi)
     dims = np.ceil((hi - lo) / cell).astype(int) + 1
     axes = [lo[i] + np.arange(dims[i], dtype=f32) * cell for i in range(3)]
-    grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
-    d = np.concatenate([f(grid[i:i + chunk]) for i in range(0, len(grid), chunk)]).reshape(dims)
+    d = sample(f, axes, dims, cell, chunk)
     inside = d < 0
     nx, ny, nz = dims - 1
     total, count = np.zeros((nx, ny, nz, 3), f32), np.zeros((nx, ny, nz), np.int32)
@@ -160,6 +163,19 @@ def mesh(f, lo, hi, cell, chunk=400_000):
     for _ in range(2):
         verts = verts - normals * np.clip(f(verts), -cell * 0.6, cell * 0.6)[:, None]
     return verts.astype(f32), tris, gradient(f, verts, cell * 0.35)
+
+
+def sample(f, axes, dims, cell, chunk, block=4):
+    """The field on the whole grid. Blocks that lie well clear of the surface keep the value of their middle."""
+    at = lambda grid: np.concatenate([f(grid[i:i + chunk]) for i in range(0, len(grid), chunk)])
+    middles = [np.array([a[i:i + block].mean() for i in range(0, len(a), block)], f32) for a in axes]
+    coarse = at(np.stack(np.meshgrid(*middles, indexing="ij"), -1).reshape(-1, 3)).reshape([len(m) for m in middles])
+    where = [np.arange(n) // block for n in dims]
+    d = coarse[np.ix_(*where)]
+    near = (np.abs(coarse) < cell * block * 0.87 * 1.9 + 0.003)[np.ix_(*where)]
+    i, j, k = np.nonzero(near)
+    d[near] = at(np.stack([axes[0][i], axes[1][j], axes[2][k]], -1))
+    return d
 
 
 def gradient(f, p, e):

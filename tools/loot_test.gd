@@ -36,7 +36,7 @@ func _test_inventory_rules() -> void:
 	_check(a.take(&"scrap", 99) == fits - 30 and a.is_empty(), "take stops at what is there")
 
 	var b := Inventory.new(3)
-	_check(b.add(Items.stack(&"rifle_ammo", 200)) == 180, "slots and stack size cap an unlimited container")
+	_check(b.add(Items.stack(&"rifle_ammo", 1000)) == 900, "slots and stack size cap an unlimited container")
 	b.clear()
 	b.add(Items.stack(&"wood", 30))
 	_check(b.move_to(0, b, 1, 10) and b.slots[0].count == 20 and b.slots[1].count == 10, "splitting a stack")

@@ -42,8 +42,8 @@ func _initialize() -> void:
 	for file in DirAccess.get_files_at("res://resources/items"):
 		var item: ItemData = load("res://resources/items/" + file)
 		if item.is_weapon():
-			await _shoot(item, item.weapon.model.instantiate(), Vector2i(512, 224), "_wide", Vector3(0, 92, 0), 0.0)
-			await _shoot(item, item.weapon.model.instantiate(), Vector2i(192, 192), "", Vector3(-12, 100, 0), -40.0)
+			await _shoot(item, _gun(item.weapon), Vector2i(512, 224), "_wide", Vector3(0, 92, 0), 0.0)
+			await _shoot(item, _gun(item.weapon), Vector2i(192, 192), "", Vector3(-12, 100, 0), -40.0)
 		elif item.is_structure():
 			await _shoot(item, StructureModel.create(item.structure), Vector2i(192, 192), "", Vector3(-14, 28, 0), 0.0)
 		else:
@@ -86,3 +86,17 @@ func _shoot(item: ItemData, model: Node3D, size: Vector2i, suffix: String, look:
 	_view.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + item.id + suffix + ".png"))
 	print("%s%s" % [item.id, suffix])
 	model.free()
+
+
+## Paired guns are photographed together.
+func _gun(data: WeaponData) -> Node3D:
+	var gun := data.model.instantiate() as Node3D
+	if data.hold != WeaponData.Hold.DUAL:
+		return gun
+	var pair := Node3D.new()
+	var second := data.model.instantiate() as Node3D
+	second.position = Vector3(0.05, 0.05, -0.13)
+	second.rotation.x = 0.25
+	pair.add_child(gun)
+	pair.add_child(second)
+	return pair

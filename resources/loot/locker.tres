@@ -4,23 +4,52 @@
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
 [ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
+[ext_resource type="Resource" path="res://resources/items/shells.tres" id="i_shells"]
+[ext_resource type="Resource" path="res://resources/items/heavy_ammo.tres" id="i_heavy_ammo"]
+[ext_resource type="Resource" path="res://resources/items/crossbow_bolts.tres" id="i_crossbow_bolts"]
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
 [ext_resource type="Resource" path="res://resources/items/pistol.tres" id="i_pistol"]
 [ext_resource type="Resource" path="res://resources/items/rifle.tres" id="i_rifle"]
+[ext_resource type="Resource" path="res://resources/items/shotgun.tres" id="i_shotgun"]
+[ext_resource type="Resource" path="res://resources/items/smg.tres" id="i_smg"]
+[ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
+[ext_resource type="Resource" path="res://resources/items/dual_pistols.tres" id="i_dual_pistols"]
+[ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
 
 [sub_resource type="Resource" id="e_rifle_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_rifle_ammo")
-weight = 6.0
-min_count = 30
-max_count = 60
+weight = 5.0
+min_count = 24
+max_count = 48
 
 [sub_resource type="Resource" id="e_pistol_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_pistol_ammo")
 weight = 4.0
-min_count = 15
-max_count = 30
+min_count = 18
+max_count = 36
+
+[sub_resource type="Resource" id="e_shells"]
+script = ExtResource("2")
+item = ExtResource("i_shells")
+weight = 3.0
+min_count = 6
+max_count = 14
+
+[sub_resource type="Resource" id="e_heavy_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_heavy_ammo")
+weight = 1.6
+min_count = 4
+max_count = 10
+
+[sub_resource type="Resource" id="e_crossbow_bolts"]
+script = ExtResource("2")
+item = ExtResource("i_crossbow_bolts")
+weight = 1.0
+min_count = 3
+max_count = 8
 
 [sub_resource type="Resource" id="e_bandage"]
 script = ExtResource("2")
@@ -32,7 +61,7 @@ max_count = 2
 [sub_resource type="Resource" id="e_pistol"]
 script = ExtResource("2")
 item = ExtResource("i_pistol")
-weight = 0.6
+weight = 0.4
 min_count = 1
 max_count = 1
 
@@ -43,9 +72,44 @@ weight = 0.4
 min_count = 1
 max_count = 1
 
+[sub_resource type="Resource" id="e_shotgun"]
+script = ExtResource("2")
+item = ExtResource("i_shotgun")
+weight = 0.5
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_smg"]
+script = ExtResource("2")
+item = ExtResource("i_smg")
+weight = 0.5
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_revolver"]
+script = ExtResource("2")
+item = ExtResource("i_revolver")
+weight = 0.4
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_dual_pistols"]
+script = ExtResource("2")
+item = ExtResource("i_dual_pistols")
+weight = 0.3
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_pipe_bomb"]
+script = ExtResource("2")
+item = ExtResource("i_pipe_bomb")
+weight = 0.8
+min_count = 1
+max_count = 2
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_bandage"), SubResource("e_pistol"), SubResource("e_rifle")])
+entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_crossbow_bolts"), SubResource("e_bandage"), SubResource("e_pistol"), SubResource("e_rifle"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_revolver"), SubResource("e_dual_pistols"), SubResource("e_pipe_bomb")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.0

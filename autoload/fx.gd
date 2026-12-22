@@ -9,6 +9,7 @@ const PARTICLE_POOL := 8
 const SMOKE_POOL := 6
 const TRACER_POOL := 12
 const NUMBER_POOL := 24
+const CASING_POOL := 28
 const BLOOD_SHEET := preload("res://assets/textures/blood.png")     # 2 x 2 splats
 
 ## Per-surface look: chips [color, count, speed, size], cloud [color, count, size, speed] and whether chips glow.
@@ -31,6 +32,11 @@ var _particles := {}          # surface -> Array of [chips, cloud]
 var _particle_next := {}
 var _tracers: Array[MeshInstance3D] = []
 var _numbers: Array[Label3D] = []
+static var _casing_meshes: Array[Mesh] = []
+var _casings: Array[MeshInstance3D] = []
+var _casing_speed: Array[Vector3] = []
+var _casing_left := PackedFloat32Array()
+var _next_casing := 0
 var _next_decal := 0
 var _next_tracer := 0
 var _next_number := 0
@@ -324,6 +330,54 @@ static func _emitter(mat: ParticleProcessMaterial, mesh: Mesh, amount: int, life
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
 	return p
+
+
+## Empty case thrown out of a gun: 0 = small brass, 1 = rifle brass, 2 = shotgun shell.
+func casing(at: Vector3, speed: Vector3, kind: int) -> void:
+	var i := _next_casing
+	_next_casing = (i + 1) % CASING_POOL
+	if _casings.size() <= i:
+		var mi := MeshInstance3D.new()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_casings.append(mi)
+		_casing_speed.append(Vector3.ZERO)
+		_casing_left.append(0.0)
+	_casings[i].mesh = _casing_mesh(kind)
+	_casings[i].global_position = at
+	_casings[i].rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+	_casings[i].visible = true
+	_casing_speed[i] = speed
+	_casing_left[i] = 1.1
+
+
+func _process(delta: float) -> void:
+	for i in _casings.size():
+		if _casing_left[i] <= 0.0:
+			continue
+		_casing_left[i] -= delta
+		_casing_speed[i].y -= 9.8 * delta
+		_casings[i].global_position += _casing_speed[i] * delta
+		_casings[i].rotate_object_local(Vector3.RIGHT, 22.0 * delta)
+		_casings[i].visible = _casing_left[i] > 0.0
+
+
+static func _casing_mesh(kind: int) -> Mesh:
+	if _casing_meshes.is_empty():
+		for e: Array in [[0.0055, 0.022, Color(0.75, 0.55, 0.22), 0.9], [0.006, 0.048, Color(0.75, 0.55, 0.22), 0.9], [0.0105, 0.06, Color(0.5, 0.06, 0.04), 0.0]]:
+			var c := CylinderMesh.new()
+			c.top_radius = e[0]
+			c.bottom_radius = e[0]
+			c.height = e[1]
+			c.radial_segments = 8
+			c.rings = 1
+			var m := StandardMaterial3D.new()
+			m.albedo_color = e[2]
+			m.metallic = e[3]
+			m.roughness = 0.35
+			c.material = m
+			_casing_meshes.append(c)
+	return _casing_meshes[kind]
 
 
 ## Camera-facing quad with a soft round spot, for smoke, fire and dust.

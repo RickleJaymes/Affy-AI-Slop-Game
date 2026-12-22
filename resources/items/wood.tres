@@ -9,6 +9,6 @@ display_name = "Wood Planks"
 description = "Building and repair material."
 category = 5
 weight = 0.25
-max_stack = 40
+max_stack = 250
 icon = 11
 color = Color(0.68, 0.48, 0.28, 1)

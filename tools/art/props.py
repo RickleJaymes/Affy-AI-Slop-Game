@@ -1,4 +1,4 @@
-"""Sculpts guns, vehicles, furniture and street props. Vertex colour = surface colour, alpha = metalness.
+"""Sculpts vehicles, furniture and street props (weapons: guns.py). Vertex colour = surface colour, alpha = metalness.
 Custom data = ambient occlusion, roughness, glow, how much the per-instance tint applies."""
 import numpy as np
 
@@ -38,112 +38,6 @@ def mirror(p):
     m = p.copy()
     m[:, 0] = np.abs(m[:, 0])
     return m
-
-
-# ---------------------------------------------------------------- weapons (muzzle toward -Z)
-
-def rifle(p):
-    return _rifle(p)[0]
-
-
-def rifle_mag(p):
-    return _rifle(p)[1]
-
-
-def rifle_bolt(p):
-    return _rifle(p)[2]
-
-
-def _rifle(p):       # body, magazine and bolt are separate models so reloads can move them
-    m = mirror(p)
-    recv = box(p, (0, 0.012, -0.05), (0.024, 0.036, 0.17), 0.008)
-    lower = box(p, (0, -0.036, -0.03), (0.02, 0.03, 0.1), 0.008)
-    guard = smax(box(p, (0, 0.006, -0.375), (0.028, 0.032, 0.15), 0.013), -box(m, (0.034, 0.008, -0.375), (0.006, 0.008, 0.12), 0.004), 0.004)
-    vents = np.min(np.stack([box(m, (0.03, 0.006, z), (0.008, 0.009, 0.013), 0.005) for z in np.arange(-0.49, -0.25, 0.045)]), 0)
-    guard = smax(guard, -vents, 0.002)
-    barrel = cylinder(p, (0, 0.014, -0.62), 2, 0.0115, 0.2, 0.002)
-    brake = smax(cylinder(p, (0, 0.014, -0.845), 2, 0.0175, 0.034, 0.004), -box(p, (0, 0.014, -0.848), (0.03, 0.006, 0.017), 0.003), 0.002)
-    gas = np.minimum(box(p, (0, 0.034, -0.55), (0.012, 0.022, 0.018), 0.005), cylinder(p, (0, 0.044, -0.47), 2, 0.008, 0.09, 0.002))
-    rail = smax(box(p, (0, 0.058, -0.12), (0.012, 0.008, 0.2), 0.002), -(np.abs((p[:, 2] / 0.016) % 1 - 0.5) * 0.016 - 0.0045), 0.001)
-    sight = smax(box(p, (0, 0.096, -0.07), (0.02, 0.028, 0.045), 0.012), -cylinder(p, (0, 0.099, -0.07), 2, 0.0145, 0.09), 0.003)
-    sight = np.minimum(sight, box(p, (0, 0.068, -0.07), (0.016, 0.01, 0.036), 0.004))
-    front = box(p, (0, 0.066, -0.55), (0.003, 0.02, 0.005), 0.002)
-    q = (p - v(0, -0.05, -0.125)) @ rot("x", 0.0)
-    curve = q.copy()
-    curve[:, 2] = curve[:, 2] + (curve[:, 1] * 1.0) ** 2 * 1.7
-    mag = box(curve, (0, -0.095, 0), (0.0135, 0.1, 0.031), 0.006)
-    mag = smax(mag, -(np.abs((curve[:, 1] / 0.026) % 1 - 0.5) * 0.026 - 0.002 + (np.abs(curve[:, 0]) < 0.0115) * 1), 0.002)
-    grip = box(p, (0, -0.105, 0.075), (0.0155, 0.05, 0.022), 0.012, rot("x", 0.38))
-    trigger = np.minimum(np.maximum(torus(p, (0, -0.07, 0.012), 0, 0.026, 0.0032), p[:, 1] + 0.055), cone(p, (0, -0.06, 0.012), (0, -0.083, 0.004), 0.003, 0.0028))
-    stock_t = extrude(polygon(p[:, 2], p[:, 1], [(.12, .032), (.2, .034), (.41, .03), (.42, -.1), (.385, -.105), (.27, -.035), (.12, -.022)]), p[:, 0], 0.019, 0.009)
-    stock_t = smax(stock_t, -extrude(polygon(p[:, 2], p[:, 1], [(.27, .01), (.37, .01), (.375, -.06), (.29, -.015)]), p[:, 0], 0.1), 0.006)
-    butt = box(p, (0, -0.036, 0.424), (0.021, 0.07, 0.009), 0.007)
-    bolt = np.minimum(cylinder(p, (0.04, 0.026, 0.0), 0, 0.007, 0.018, 0.002), box(p, (0.0235, 0.024, -0.04), (0.0025, 0.009, 0.046)))
-    lower = np.maximum(lower, -box(p, (0, -0.07, -0.125), (0.0145, 0.03, 0.033), 0.004))
-    wrap = np.maximum(guard - 0.003, np.abs(p[:, 2] + 0.44) - 0.028) - np.sin(p[:, 2] * 700) * 0.0008
-    rounds = np.minimum(cylinder(p, (0.002, 0.006, -0.135), 2, 0.006, 0.024, 0.002), cone(p, (0.002, 0.006, -0.155), (0.002, 0.006, -0.172), 0.0045, 0.001))
-    body = [Part(np.min(np.stack([recv, lower]), 0), STEEL, 0.7, 0.42), Part(np.min(np.stack([barrel, brake, gas, front, trigger]), 0), DARK, 0.8, 0.38),
-            Part(guard, WOOD, 0, 0.55), Part(np.minimum(grip, stock_t), WOOD, 0, 0.5), Part(np.minimum(rail, sight), POLY, 0.2, 0.5),
-            Part(butt, RUBBER, 0, 0.9), Part(wrap, (.15, .13, .085), 0, 0.95)]
-    return body, [Part(mag, (.09, .092, .095), 0.6, 0.45), Part(rounds, (.55, .38, .14), 0.9, 0.3)], [Part(bolt, (.3, .305, .31), 0.9, 0.3)]
-
-
-def pistol(p):
-    return _pistol(p)[0]
-
-
-def pistol_mag(p):
-    return _pistol(p)[1]
-
-
-def pistol_slide(p):
-    return _pistol(p)[2]
-
-
-def _pistol(p):
-    m = mirror(p)
-    slide = smax(box(p, (0, 0.024, -0.075), (0.0135, 0.0165, 0.096), 0.005), -box(m, (0.0145, 0.024, 0.0), (0.0025, 0.013, 0.018)) - (np.abs((p[:, 2] / 0.006) % 1 - 0.5) * 0.004), 0.001)
-    slide = smax(slide, -box(p, (0.01, 0.035, -0.07), (0.008, 0.008, 0.021), 0.002), 0.001)
-    frame = box(p, (0, 0.0, -0.075), (0.0115, 0.0095, 0.088), 0.004)
-    muzzle = smax(cylinder(p, (0, 0.024, -0.173), 2, 0.0075, 0.008), -cylinder(p, (0, 0.024, -0.18), 2, 0.0048, 0.02), 0.001)
-    grip = smin(box(p, (0, -0.052, 0.0), (0.0135, 0.048, 0.0215), 0.008, rot("x", 0.22)), box(p, (0, -0.002, 0.018), (0.01, 0.008, 0.02), 0.006), 0.012)
-    panel = np.maximum(grip - 0.0022, np.abs((p[:, 1] + 0.055)) - 0.034) - np.sin(p[:, 1] * 900) * np.sin(p[:, 2] * 900) * 0.0006
-    panel = np.maximum(panel, np.abs(p[:, 2] - 0.0) - 0.017)
-    guard = np.maximum(torus(p, (0, -0.018, -0.045), 0, 0.02, 0.0032), p[:, 1] + 0.004)
-    trig = cone(p, (0, -0.008, -0.04), (0, -0.027, -0.046), 0.003, 0.0025)
-    sights = np.minimum(box(p, (0, 0.043, -0.163), (0.002, 0.004, 0.004), 0.001), box(m, (0.006, 0.043, 0.012), (0.0035, 0.004, 0.004), 0.001))
-    hammer = box(p, (0, 0.018, 0.028), (0.004, 0.01, 0.006), 0.003, rot("x", -0.5))
-    base = box(p, (0, -0.1, 0.012), (0.0135, 0.005, 0.025), 0.004, rot("x", 0.22))
-    barrel = cylinder(p, (0, 0.022, -0.09), 2, 0.0075, 0.085, 0.001)
-    mag = np.minimum(box(p, (0, -0.052, 0.0), (0.009, 0.047, 0.0165), 0.003, rot("x", 0.22)), base)
-    tip = np.minimum(cylinder(p, (0, -0.002, -0.012), 2, 0.0045, 0.009, 0.001), cone(p, (0, -0.002, -0.02), (0, -0.002, -0.029), 0.004, 0.0015))
-    return ([Part(np.min(np.stack([frame, grip, guard, trig]), 0), DARK, 0.5, 0.45), Part(panel, WOOD, 0, 0.5), Part(np.minimum(barrel, hammer), STEEL, 0.9, 0.3)],
-            [Part(mag, (.2, .205, .21), 0.8, 0.35), Part(tip, (.55, .38, .14), 0.9, 0.3)],
-            [Part(slide, (.13, .133, .14), 0.85, 0.34), Part(np.minimum(muzzle, sights), STEEL, 0.9, 0.3)])
-
-
-def machete(p):
-    # Blade up +Y from the hand, edge toward -Z.
-    edge = polygon(p[:, 2], p[:, 1], [(.018, .07), (.02, .3), (.03, .5), (.012, .575), (-.03, .55), (-.05, .48), (-.034, .3), (-.022, .07)])
-    thick = np.clip(0.0022 - np.clip(-0.012 - p[:, 2], 0, 1) * 0.045, 0.0006, 0.0025)
-    blade = np.maximum(edge, np.abs(p[:, 0]) - thick - 0.0008)
-    handle = smin(box(p, (0, 0.0, 0.0), (0.0125, 0.068, 0.0165), 0.01), ellipsoid(p, (0, -0.07, -0.004), (0.014, 0.018, 0.024)), 0.012)
-    handle = handle - np.sin(p[:, 1] * 420) * 0.0009
-    rivets = np.min(np.stack([cylinder(p, (0, y, 0), 0, 0.0038, 0.0145, 0.001) for y in (-.045, 0, .045)]), 0)
-    guard = box(p, (0, 0.069, 0), (0.014, 0.005, 0.023), 0.004)
-    stain = np.where(wobble(p, 46) + wobble(p, 130, 3) * 0.5 > 0.95 - p[:, 1] * 0.9, 1.0, 0.0)
-    clean, dirty = np.where(stain > 0, blade + 0.0015, blade), np.where(stain > 0, blade, blade + 0.0015)
-    return [Part(clean, (.36, .365, .37), 0.85, 0.36), Part(dirty, (.13, .02, .015), 0.1, 0.4), Part(handle, RUBBER, 0, 0.8), Part(np.minimum(rivets, guard), STEEL, 0.9, 0.35)]
-
-
-def bat(p):
-    body = smin(cone(p, (0, -0.08, 0), (0, 0.32, 0), 0.0135, 0.021), cone(p, (0, 0.32, 0), (0, 0.66, 0), 0.022, 0.0335), 0.05)
-    knob = ellipsoid(p, (0, -0.092, 0), (0.024, 0.012, 0.024))
-    tape = np.maximum(np.abs(body) - 0.0025, np.abs(p[:, 1] - 0.03) - 0.105) - np.sin(p[:, 1] * 300 + np.arctan2(p[:, 0], p[:, 2])) * 0.0012
-    nails = np.min(np.stack([cone(p, (0, y, 0), (np.cos(a) * 0.068, y + 0.01, np.sin(a) * 0.068), 0.0025, 0.0014) for y, a in
-                             ((.42, .3), (.46, 2.4), (.5, 4.2), (.54, 1.2), (.57, 3.3), (.61, 5.4), (.62, .4), (.45, 5.2), (.52, 2.9))]), 0)
-    wire = np.min(np.stack([np.abs(cylinder(p, (0, y, 0), 1, 0.034, 0.004)) - 0.0022 for y in (.4, .44, .49, .545, .6)]), 0)
-    return [Part(smin(body, knob, 0.01), (.31, .19, .095), 0, 0.55), Part(tape, (.05, .05, .052), 0, 0.9), Part(np.minimum(nails, wire), (.24, .16, .11), 0.7, 0.55)]
 
 
 # ---------------------------------------------------------------- vehicles (front toward -Z, origin on the ground)
@@ -390,14 +284,6 @@ def helicopter(p):
 
 
 PROPS = [
-    Prop("rifle", rifle, (-0.06, -0.27, -0.9), (0.06, 0.14, 0.45), 0.0031, 7000, {"right": [0, -0.1, 0.08], "left": [0, -0.035, -0.36], "muzzle": [0, 0.014, -0.89]}, 0.03),
-    Prop("pistol", pistol, (-0.03, -0.12, -0.2), (0.03, 0.06, 0.06), 0.0016, 4000, {"right": [0, -0.05, 0.005], "left": [-0.012, -0.07, -0.005], "muzzle": [0, 0.024, -0.185]}, 0.015),
-    Prop("rifle_mag", rifle_mag, (-0.025, -0.27, -0.21), (0.025, 0.025, 0.0), 0.0024, 1400, None, 0.03),
-    Prop("rifle_bolt", rifle_bolt, (0.015, 0.0, -0.1), (0.07, 0.045, 0.02), 0.0016, 500, None, 0.02),
-    Prop("pistol_mag", pistol_mag, (-0.02, -0.115, -0.045), (0.02, 0.012, 0.05), 0.0014, 900, None, 0.015),
-    Prop("pistol_slide", pistol_slide, (-0.022, 0.0, -0.2), (0.022, 0.055, 0.035), 0.0014, 2200, None, 0.015),
-    Prop("machete", machete, (-0.03, -0.1, -0.07), (0.03, 0.59, 0.05), 0.0026, 2600, None, 0.02),
-    Prop("bat", bat, (-0.08, -0.12, -0.08), (0.08, 0.71, 0.08), 0.0034, 3400, None, 0.02),
     Prop("sedan", sedan, (-1.06, 0, -2.36), (1.06, 1.52, 2.36), 0.021, 9000, {"size": [1.8, 1.45, 4.5]}, 0.35),
     Prop("police", police, (-1.06, 0, -2.36), (1.06, 1.66, 2.36), 0.021, 9500, {"size": [1.8, 1.45, 4.5]}, 0.35),
     Prop("pickup", pickup, (-1.12, 0, -2.62), (1.12, 1.82, 2.62), 0.0235, 9000, {"size": [1.9, 1.75, 5.0]}, 0.35),

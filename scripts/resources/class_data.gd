@@ -12,10 +12,12 @@ extends Resource
 @export var perks: Array[PerkData] = []
 @export var kit := {}                     ## item id -> amount at the start; the first weapons go on the quick bar
 @export_group("Looks")
+@export var body: CharacterBody
+@export var hair_shade := 0.2                            ## 0 black, 0.6 fair, 1 grey
 @export var skin_color := Color(0.72, 0.52, 0.4)
 @export var jacket_color := Color(0.27, 0.31, 0.22)
 @export var pants_color := Color(0.2, 0.21, 0.24)
-@export var accent_color := Color(0.44, 0.235, 0.19)   ## hat and bedroll
+@export var accent_color := Color(0.44, 0.235, 0.19)   ## the colourful bits of the outfit
 @export var portrait: Texture2D
 
 

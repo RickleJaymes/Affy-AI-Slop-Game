@@ -43,6 +43,38 @@ static func ring(parent: Node, at: Vector3, radius: float, color: Color, seconds
 	tw.chain().tween_callback(mi.queue_free)
 
 
+## Flames licking up from a round patch, until `emitting` is turned off.
+static func flames(radius: float, amount: int) -> GPUParticles3D:
+	var p := Fx.make_cloud([Color(1.0, 0.42, 0.1, 0.75), amount, 0.62, 1.5], 0.75, 12.0)
+	_steady(p, radius)
+	(p.draw_pass_1 as QuadMesh).material.set("blend_mode", BaseMaterial3D.BLEND_MODE_ADD)
+	(p.draw_pass_1 as QuadMesh).material.set("shading_mode", BaseMaterial3D.SHADING_MODE_UNSHADED)
+	(p.process_material as ParticleProcessMaterial).gravity = Vector3(0, 2.2, 0)
+	(p.process_material as ParticleProcessMaterial).scale_curve = Fx._curve([Vector2(0, 0.5), Vector2(0.25, 1.0), Vector2(1, 0.1)] as Array[Vector2])
+	return p
+
+
+static func fire_smoke(radius: float, amount: int) -> GPUParticles3D:
+	var p := Fx.make_cloud([Color(0.05, 0.05, 0.05, 0.4), amount, 1.6, 1.6], 2.4, 10.0)
+	_steady(p, radius)
+	p.position.y = 0.9
+	(p.process_material as ParticleProcessMaterial).gravity = Vector3(0.3, 0.9, 0)
+	return p
+
+
+static func _steady(p: GPUParticles3D, radius: float) -> void:
+	var mat := p.process_material as ParticleProcessMaterial
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	mat.emission_ring_axis = Vector3.UP
+	mat.emission_ring_radius = radius
+	mat.emission_ring_inner_radius = 0.0
+	mat.emission_ring_height = 0.1
+	p.one_shot = false
+	p.explosiveness = 0.0
+	p.emitting = true
+	p.visibility_aabb = AABB(Vector3(-6, -1, -6), Vector3(12, 8, 12))
+
+
 static func dust(parent: Node, at: Vector3, radius: float) -> void:
 	_burst(parent, at + Vector3.UP * 0.15, Fx.make_cloud([Color(0.5, 0.46, 0.4, 0.4), 16, radius * 0.4, radius * 1.4], 1.1, 82.0))
 

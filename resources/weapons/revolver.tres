@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/revolver.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/revolver_shot.wav" id="3_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/dry_fire.wav" id="5_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+empty_sound = ExtResource("5_snd")
+id = &"revolver"
+display_name = "Old Judge Revolver"
+kind = 0
+hold = 1
+damage = 105.0
+headshot_multiplier = 2.8
+range = 110.0
+impact_force = 6.0
+fire_rate = 2.4
+automatic = false
+noise_radius = 55.0
+ammo_type = &"heavy_ammo"
+mag_size = 6
+reload_time = 2.5
+reload = 6
+spread_hip = 2.2
+spread_aim = 0.1
+spread_move = 1.8
+spread_air = 4.0
+spread_per_shot = 1.2
+spread_max_bloom = 3.0
+spread_recovery = 5.0
+recoil_pitch = 3.4
+recoil_yaw = 0.8
+recoil_recovery = 0.8
+aim_recoil_mult = 0.6
+equip_time = 0.35
+fire_volume_db = -1.0
+pierce = 1

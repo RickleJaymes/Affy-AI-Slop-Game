@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/shotgun.res" id="1"]
+[ext_resource type="Material" path="res://assets/materials/gun.tres" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/shotgun_bolt.res" id="4"]
+
+[node name="Shotgun" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1")
+material_override = ExtResource("2")
+
+[node name="Bolt" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4")
+material_override = ExtResource("2")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.026, -0.8)

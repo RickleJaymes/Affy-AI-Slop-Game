@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/ui/hud.gd" id="hud"]
 [ext_resource type="Shader" path="res://assets/shaders/pain.gdshader" id="pain"]
+[ext_resource type="Shader" path="res://assets/shaders/scope.gdshader" id="scope"]
 [ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="detail"]
 [ext_resource type="Script" path="res://scenes/ui/damage_indicator.gd" id="damage_indicator"]
 [ext_resource type="Script" path="res://scenes/ui/crosshair.gd" id="crosshair"]
@@ -24,6 +25,9 @@
 shader = ExtResource("pain")
 shader_parameter/veins = ExtResource("detail")
 
+[sub_resource type="ShaderMaterial" id="scope_mat"]
+shader = ExtResource("scope")
+
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("hud")
 
@@ -39,6 +43,13 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 0.0
 offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Scope" type="ColorRect" parent="."]
+visible = false
+material = SubResource("scope_mat")
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Waypoints" type="Control" parent="."]

@@ -28,6 +28,8 @@ func setup(data: NpcData) -> void:
 	add_child(_skeleton)
 	for b in CharacterBody.BONES:
 		_bones[b] = _skeleton.find_bone(b)
+	for i in 2:
+		CharacterBody.pose_fingers(_skeleton, i, 0.3, 0.15)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = data.body.mesh
 	mesh.skin = data.body.skin
@@ -104,6 +106,9 @@ func _raise_arm() -> void:
 	_skeleton.set_bone_pose_rotation(i, _skeleton.get_bone_pose_rotation(i).slerp(arm, _point))
 	var wobble := sin(_time * 7.0) * 0.03
 	_pose("forearm_r", Vector3(lerpf(0.3, 0.06 + wobble, _point), 0, 0))
+	# Index finger out, the others closed.
+	for bone: String in ["index_a_r", "index_b_r", "grip_a_r", "grip_b_r"]:
+		_skeleton.set_bone_pose_rotation(_bones[bone], Quaternion(Vector3.FORWARD, lerpf(0.3, 0.05 if bone.begins_with("index") else 1.3, _point)))
 
 
 func _pose(bone: String, euler: Vector3) -> void:

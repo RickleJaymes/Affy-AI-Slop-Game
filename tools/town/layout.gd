@@ -175,11 +175,11 @@ func _car(id: String, pos: Vector3, yaw: float, trunk: bool) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	k.prop(id, pos + Vector3.UP * 0.01, yaw, CAR_COLORS[k.rng.randi() % CAR_COLORS.size()], Vector3.ZERO, "vehicle", 130.0)
 	# Body plus cabin, so bullets pass over the hood.
-	k.collide(Vector3(s.x * 0.94, s.y * 0.6, s.z * 0.97), pos + Vector3.UP * s.y * 0.34, &"metal", basis)
+	k.collide(Vector3(s.x * 0.94, s.y * 0.6, s.z * 0.97), pos + Vector3.UP * s.y * 0.34, &"metal", basis, false, true)
 	if id == "van":
-		k.collide(Vector3(s.x * 0.92, s.y * 0.5, s.z * 0.8), pos + basis * Vector3(0, s.y * 0.72, s.z * 0.08), &"metal", basis)
+		k.collide(Vector3(s.x * 0.92, s.y * 0.5, s.z * 0.8), pos + basis * Vector3(0, s.y * 0.72, s.z * 0.08), &"metal", basis, false, true)
 	else:
-		k.collide(Vector3(s.x * 0.8, s.y * 0.4, s.z * 0.42), pos + basis * Vector3(0, s.y * 0.78, s.z * 0.04), &"metal", basis)
+		k.collide(Vector3(s.x * 0.8, s.y * 0.4, s.z * 0.42), pos + basis * Vector3(0, s.y * 0.78, s.z * 0.04), &"metal", basis, false, true)
 	if trunk:
 		k.container("trunk", pos + basis * Vector3(0, 0, s.z * 0.5), yaw)
 	areas.append({"pos": pos, "yaw": yaw, "size": Vector2(s.x + 0.2, s.z + 0.2), "kind": "clear"})

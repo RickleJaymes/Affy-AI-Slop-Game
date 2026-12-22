@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/sniper.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/sniper_shot.wav" id="3_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/dry_fire.wav" id="5_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+empty_sound = ExtResource("5_snd")
+id = &"sniper"
+display_name = "Ridgeline Sniper"
+kind = 0
+hold = 0
+damage = 280.0
+headshot_multiplier = 3.0
+range = 300.0
+impact_force = 9.0
+fire_rate = 0.85
+automatic = false
+noise_radius = 85.0
+ammo_type = &"heavy_ammo"
+mag_size = 5
+reload_time = 2.9
+reload = 5
+spread_hip = 5.0
+spread_aim = 0.0
+spread_move = 4.0
+spread_air = 8.0
+spread_per_shot = 1.5
+spread_max_bloom = 3.0
+spread_recovery = 4.0
+recoil_pitch = 4.2
+recoil_yaw = 0.6
+recoil_recovery = 0.8
+aim_recoil_mult = 0.8
+equip_time = 0.65
+fire_volume_db = 0.0
+pierce = 4
+cycle = &"bolt_action"
+zoom = 0.24
+scope = true
+aim_move_speed_mult = 0.6

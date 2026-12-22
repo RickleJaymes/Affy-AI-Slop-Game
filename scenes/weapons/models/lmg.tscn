@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/models/lmg.res" id="1"]
+[ext_resource type="Material" path="res://assets/materials/gun.tres" id="2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/lmg_mag.res" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/lmg_bolt.res" id="4"]
+
+[node name="Lmg" type="Node3D"]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1")
+material_override = ExtResource("2")
+
+[node name="Mag" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3")
+material_override = ExtResource("2")
+
+[node name="Bolt" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4")
+material_override = ExtResource("2")
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.022, -0.91)
