@@ -3,6 +3,13 @@
 [ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="1_v0opr"]
 [ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="2_cyqmu"]
 
+[sub_resource type="Gradient" id="Gradient_v0opr"]
+offsets = PackedFloat32Array(0, 0.12, 0.45, 0.8, 1)
+colors = PackedColorArray(0.012, 0.018, 0.024, 1, 0.112, 0.127, 0.138, 1, 0.45, 0.455, 0.45, 1, 0.82, 0.8, 0.765, 1, 1, 0.985, 0.94, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cyqmu"]
+gradient = SubResource("Gradient_v0opr")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xxoat"]
 shader = ExtResource("1_v0opr")
 shader_parameter/zenith = null
@@ -30,7 +37,7 @@ ambient_light_source = 3
 reflected_light_source = 2
 tonemap_mode = 4
 tonemap_exposure = 1.12
-ssao_radius = 1.2
+ssao_intensity = 2.4
 ssao_light_affect = 0.15
 ssil_intensity = 0.8
 glow_intensity = 0.4
@@ -46,4 +53,5 @@ volumetric_fog_ambient_inject = 0.3
 volumetric_fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_contrast = 1.12
-adjustment_saturation = 0.82
+adjustment_saturation = 0.86
+adjustment_color_correction = SubResource("GradientTexture1D_cyqmu")

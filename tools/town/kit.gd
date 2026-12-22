@@ -5,7 +5,7 @@ extends RefCounted
 const CHUNK := 40.0
 ## Texture tile size in metres.
 const TILE := {"brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
-		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0}
+		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0}
 const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
@@ -217,6 +217,7 @@ func commit() -> void:
 	for c: Vector2i in _groups:
 		var mesh := ArrayMesh.new()
 		var glass := ArrayMesh.new()
+		var litter := ArrayMesh.new()
 		for mat: String in _groups[c]:
 			var g: Dictionary = _groups[c][mat]
 			var a := []
@@ -228,18 +229,21 @@ func commit() -> void:
 			a[Mesh.ARRAY_TEX_UV] = g.uvs
 			a[Mesh.ARRAY_INDEX] = g.indices
 			tris += g.indices.size() / 3
-			var target := glass if mat in ["glass", "paint", "water", "neon"] else mesh
+			var target := litter if mat == "litter" else glass if mat in ["glass", "paint", "water", "neon"] else mesh
 			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
-		for m: ArrayMesh in [mesh, glass]:
+		for m: ArrayMesh in [mesh, glass, litter]:
 			if m.get_surface_count() == 0:
 				continue
 			var mi := MeshInstance3D.new()
-			mi.name = ("Chunk" if m == mesh else "Overlay") + "_%d_%d" % [c.x, c.y]
+			mi.name = ("Chunk" if m == mesh else "Overlay" if m == glass else "Litter") + "_%d_%d" % [c.x, c.y]
 			mi.mesh = m
 			if m == glass:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.visibility_range_end = 110.0
+			elif m == litter:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = 62.0
 			else:
 				mi.visibility_range_end = 280.0        # fog has swallowed it by then
 			add(visuals, mi)

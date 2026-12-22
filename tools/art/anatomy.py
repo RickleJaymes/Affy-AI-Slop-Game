@@ -208,6 +208,9 @@ def face(s, h, m):
     d = smin(d, np.maximum(lids, q[:, 2] - .004), .0035)
     if g:
         d = smax(d, -ellipsoid(m, (.063, .078 - drop * .4, -.055), (.011 + g * .006, .022, .026)), .016)                        # hollow cheeks
+    if s.jowls:                         # full cheeks and a second chin
+        d = smin(d, ellipsoid(m, (.046, .076, -.04), (.036, .036, .042)), .022)
+        d = smin(d, ellipsoid(h, (0, .02, -.034), (.062, .026, .046)), .024)
     # nose
     if not s.noseless:
         n = smin(cone(h, (0, .14, -.0895), (0, .106, -.1085), .0062, .0085), ellipsoid(h, (0, .0985, -.1085), (.0088, .0082, .0095)), .006)

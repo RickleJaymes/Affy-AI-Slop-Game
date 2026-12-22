@@ -190,9 +190,9 @@ def plaster(r):
     base, fine = fbm(r, 2, 120), noise(r, 60, 300, 0.7)
     crack = cracks(r, 9, 0.0022, 0.2) * step(fbm(r, 1, 6), 0.45, 0.6)
     stain = step(noise(r, 2, 60, 1.4, (0.3, 3.0)), 0.55, 0.95)
-    damage = step(fbm(r, 2, 60), 0.94, 0.97)
+    damage = step(fbm(r, 2, 60), 0.94, 0.985) * 0.6
     col = ramp(base * 0.8 + fine * 0.2, (.56, .53, .47), (.71, .68, .62), (.8, .78, .72))
-    col = mix(col, np.array((.36, .3, .22)), stain * 0.45)
+    col = mix(col, np.array((.36, .3, .22)), stain * 0.36)
     col = mix(mix(col, np.array((.42, .39, .35)), damage), np.array((.15, .13, .11)), crack * 0.8)
     save("plaster", col, 0.55 + base * 0.12 + fine * 0.1 - crack * 0.25 - damage * 0.2, 0.93, depth=2.4)
 

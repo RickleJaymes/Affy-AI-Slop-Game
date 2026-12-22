@@ -117,6 +117,7 @@ func _make_materials() -> void:
 		m.set_shader_parameter("clouds", load(clouds))
 		m.set_shader_parameter("normal_depth", e[1])
 		m.set_shader_parameter("grime", e[2])
+		m.set_shader_parameter("patchwork", 1.0 if e[0] in ["plaster", "concrete", "asphalt", "metal"] else 0.0)
 		m.set_shader_parameter("wetness", 1.0 if e[0] == "asphalt" else 0.0)
 		ResourceSaver.save(m, "res://assets/materials/town_%s.tres" % e[0])
 	var paint := ShaderMaterial.new()
@@ -136,6 +137,11 @@ func _make_materials() -> void:
 	neon.vertex_color_is_srgb = true
 	neon.albedo_color = Color(1.25, 1.25, 1.25)
 	ResourceSaver.save(neon, "res://assets/materials/town_neon.tres")
+	var litter := StandardMaterial3D.new()
+	litter.vertex_color_use_as_albedo = true
+	litter.cull_mode = BaseMaterial3D.CULL_DISABLED
+	litter.roughness = 0.9
+	ResourceSaver.save(litter, "res://assets/materials/town_litter.tres")
 	var water := StandardMaterial3D.new()
 	water.albedo_color = Color(0.018, 0.026, 0.02)
 	water.roughness = 0.07

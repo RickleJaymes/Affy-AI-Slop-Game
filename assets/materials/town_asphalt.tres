@@ -16,4 +16,5 @@ shader_parameter/clouds = ExtResource("3_hgg5q")
 shader_parameter/normal_depth = 1.0
 shader_parameter/gain = null
 shader_parameter/grime = 0.25
+shader_parameter/patchwork = 1.0
 shader_parameter/wetness = 1.0

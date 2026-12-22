@@ -7,11 +7,19 @@ const LINES: Array[String] = ["Four days ago your sister June stopped answering 
 		"She is the only doctor in town. You drove all night.", "The bridge went down behind you."]
 const LENGTH := 13.0
 
+## The HUD stays out of the way meanwhile.
+static var showing := false
+
 var _time := 0.0
 var _view := Control.new()
 
 
+func _exit_tree() -> void:
+	showing = false
+
+
 func _ready() -> void:
+	showing = true
 	layer = 4
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE

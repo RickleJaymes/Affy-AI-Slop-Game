@@ -18,8 +18,8 @@ func _initialize() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.12
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 2.0
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 2.4
 	env.ssao_light_affect = 0.15
 	env.ssil_intensity = 0.8
 	env.glow_intensity = 0.4
@@ -37,6 +37,14 @@ func _initialize() -> void:
 	env.volumetric_fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
-	env.adjustment_saturation = 0.82
+	env.adjustment_saturation = 0.86
+	# Film grade: cold, slightly lifted shadows and warm lights. A lookup, so it costs next to nothing.
+	var ramp := Gradient.new()
+	ramp.offsets = [0.0, 0.12, 0.45, 0.8, 1.0]
+	ramp.colors = [Color(0.012, 0.018, 0.024), Color(0.112, 0.127, 0.138), Color(0.45, 0.455, 0.45), Color(0.82, 0.8, 0.765), Color(1.0, 0.985, 0.94)]
+	var grade := GradientTexture1D.new()
+	grade.gradient = ramp
+	grade.width = 256
+	env.adjustment_color_correction = grade
 	ResourceSaver.save(env, "res://assets/environment/town_environment.tres")
 	quit()

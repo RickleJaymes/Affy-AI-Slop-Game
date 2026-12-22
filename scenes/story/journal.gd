@@ -171,7 +171,7 @@ func _draw_sheet(c: Control) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, SHEET), _note.paper)
 	# Age: darker towards the edges, a fold across, a few stains
 	for i in 14:
-		c.draw_rect(Rect2(Vector2.ONE * i * 2.0, SHEET - Vector2.ONE * i * 4.0), Color(0.3, 0.2, 0.08, 0.05), false, 3.0)
+		c.draw_rect(Rect2(Vector2.ONE * i * 2.0, SHEET - Vector2.ONE * i * 4.0), Color(0.3, 0.2, 0.08, 0.05 - i * 0.003), false, 2.0)
 	c.draw_line(Vector2(0, SHEET.y * 0.5), Vector2(SHEET.x, SHEET.y * 0.5 + 2), Color(0.2, 0.15, 0.05, 0.16), 2.0)
 	c.draw_line(Vector2(0, SHEET.y * 0.5 + 2), Vector2(SHEET.x, SHEET.y * 0.5 + 4), Color(1, 1, 1, 0.14), 2.0)
 	var rng := RandomNumberGenerator.new()

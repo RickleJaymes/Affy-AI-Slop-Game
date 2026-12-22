@@ -459,7 +459,7 @@ func school(pos: Vector3, yaw: float) -> void:
 
 
 func clinic(pos: Vector3, yaw: float) -> void:
-	b.shell({"id": "Clinic", "pos": pos, "yaw": yaw, "size": Vector2(20, 13), "height": 3.6, "roof": "flat", "wall": "plaster", "wall_tint": Color(0.86, 0.9, 0.9), "parapet": 0.7,
+	b.shell({"id": "Clinic", "loot": "medical", "pos": pos, "yaw": yaw, "size": Vector2(20, 13), "height": 3.6, "roof": "flat", "wall": "plaster", "wall_tint": Color(0.86, 0.9, 0.9), "parapet": 0.7,
 			"floor": "tiles", "inner_tint": Color(0.78, 0.86, 0.86), "trim": Color(0.3, 0.42, 0.46),
 			"openings": {"front": [_shop(-6.0, 4.4), _gap(0.0, 2.4), _w(5.0, 1.6), _w(8.0, 1.6, "boarded")], "back": [_w(-7.0), _d(-1.2, 70.0), _w(4.0), _w(8.0)], "left": [_w(-3.0)]}})
 	b.sign_board("COUNTY CLINIC  +", 0, 3.95, 6.5, 9.0, 0.95, Color(0.8, 0.84, 0.84), Color(0.62, 0.1, 0.1))
@@ -488,7 +488,7 @@ func clinic(pos: Vector3, yaw: float) -> void:
 
 
 func hangar(pos: Vector3, yaw: float) -> void:
-	b.shell({"id": "Hangar", "pos": pos, "yaw": yaw, "size": Vector2(22, 14), "height": 5.6, "rise": 2.4, "wall": "corrugated", "wall_tint": Color(0.82, 0.84, 0.78), "roof_mat": "corrugated", "roof_tint": Color(0.62, 0.64, 0.6),
+	b.shell({"id": "Hangar", "loot": "garage", "pos": pos, "yaw": yaw, "size": Vector2(22, 14), "height": 5.6, "rise": 2.4, "wall": "corrugated", "wall_tint": Color(0.82, 0.84, 0.78), "roof_mat": "corrugated", "roof_tint": Color(0.62, 0.64, 0.6),
 			"floor": "concrete", "inner_tint": Color(0.56, 0.58, 0.55), "trim": Color(0.4, 0.42, 0.38), "openings": {"front": [_gap(0.0, 13.0, 4.6)], "back": [_d(-8.0, 70.0), _w(4.0, 1.6)], "left": [_w(0.0, 1.6)]}})
 	b.sign_board("FIELD 7", 0, 5.15, 7.0, 4.6, 0.8, Color(0.24, 0.27, 0.2), Color(0.9, 0.88, 0.74))
 	for q: Array in [[-9.6, -4.6, 1.5], [-8.0, -5.4, 1.1], [9.6, 3.6, 1.4], [9.4, -5.6, 1.6]]:

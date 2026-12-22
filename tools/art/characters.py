@@ -22,7 +22,7 @@ class Body:
     def __init__(self, name, **o):
         self.name = name
         d = dict(hip=0.95, spine=0.08, neck=0.62, shoulder=(0.185, 0.505), upper=0.3, thigh_at=(0.095, -0.05), thigh=0.44,
-                 fat=1.0, belly=0.0, chest=1.0, limb=1.0, head=1.0, sleeve="long", hair="none", beard=None, stache=False, hump=0.0, gaunt=0.0,
+                 fat=1.0, belly=0.0, chest=1.0, limb=1.0, head=1.0, sleeve="long", hair="none", beard=None, stache=False, hump=0.0, gaunt=0.0, jowls=0.0,
                  hood=False, gash=False, female=False, jaw=0.0, tear=0.0, hands=1.0, barefoot=False, collar=False, skirt=False, open_shirt=False,
                  living=False, eye=1.0, overalls=False, apron=False, outfit=None, hat=None, lipless=False, noseless=False, scars=False, old=False,
                  claws=False, throat=0.0, boils=False, tris=(5200, 2400, 480))
@@ -347,7 +347,7 @@ BODIES = [
     Body("npc_bd", **FOLK, eye=1.55, hair="wild", sleeve="short", fat=0.93, jaw=0.02, gaunt=0.35, limb=0.94),
     Body("npc_affy", **FOLK, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
     Body("npc_old_man", **FOLK, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
-    Body("npc_moist", **FOLK, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.2, fat=1.36, chest=1.06, limb=1.24, head=1.04, hands=1.08, shoulder=(0.225, 0.49), thigh_at=(0.12, -0.05)),
+    Body("npc_moist", **FOLK, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
     Body("zombie_man", **Z, sleeve="torn", hair="patchy", gash=True, collar=True),
     Body("zombie_woman", **{**Z, "shoulder": (0.165, 0.485), "tear": 0.6}, sleeve="short", hair="long", female=True, fat=0.92, limb=0.86, head=0.95, lipless=True),
     Body("zombie_hoodie", **{**Z, "tear": 0.4}, sleeve="long", hood=True, fat=1.08, belly=0.03, limb=1.05, noseless=True),

@@ -42,6 +42,13 @@ const SHOTS := {
 	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "finds"]],
 	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:mechanic", "tree"]],
 	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
+	"moist": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist"]],
+	"moist_face": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist:0.3"]],
+	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "journal"]],
+	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "page"]],
+	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "intro"]],
+	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "ending"]],
+	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:gunner", "radio"]],
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["class:mechanic", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["class:mechanic", "special:retcher:0:-9", "wait:34"]],
 	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["class:gunner", "zombies:9:7", "burn", "wait:14"]],
@@ -91,6 +98,8 @@ func _run() -> void:
 	if OS.has_environment("TOUR_MSAA"):             # slow without a graphics card, but shows edge glitches
 		get_viewport().msaa_3d = Viewport.MSAA_4X
 	await _frames(4)
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
 	for id in wanted:
 		var s: Array = SHOTS[id]
 		_player.health.invulnerable = true
@@ -102,7 +111,7 @@ func _run() -> void:
 			await _do(what)
 		await _frames(5)
 		get_viewport().get_texture().get_image().save_png(dir.path_join(id + ".png"))
-		print("%s: %d draws, %d triangles" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		print("%s: %.0f ms to draw, %d draws, %d triangles" % [id, RenderingServer.viewport_get_measured_render_time_gpu(view), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		_reset()
 	App.quit(get_tree())
 
@@ -132,6 +141,31 @@ func _do(what: String) -> void:
 			boons.hand.assign([BoonData.find(&"sharp_rounds"), BoonData.find(&"storm_cloud"), BoonData.find(&"matchbook")])
 			(_game.get_node("BoonScreen") as BoonScreen).open()
 			await _frames(26)
+		"journal":
+			var tale := get_parent().story as StoryLine
+			tale.step = 4
+			for id: StringName in [&"clinic", &"police", &"pharmacy", &"school", &"bar", &"taco", &"gas", &"guns"]:
+				tale.found[id] = true
+			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[5])
+		"page":
+			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[4], true)
+		"intro":
+			var card := IntroCard.new()
+			card._time = 7.8
+			get_parent().add_child(card)
+		"radio":
+			var tale := get_parent().story as StoryLine
+			tale.step = 2
+			tale._started = true
+			tale._begin(true)
+			Events.spoken.emit(Radio.WHO, tale.chapters[1].done_calls[1], 30.0)
+		"ending":
+			var tale := get_parent().story as StoryLine
+			tale.step = tale.chapters.size()
+			GameState.wave = 10
+			var over := get_parent().find_child("GameOver", true, false)
+			if over:
+				over._show(true)
 		"tree":
 			for id: StringName in [&"sharp_rounds", &"matchbook", &"matchbook", &"storm_cloud", &"thick_coat"]:
 				_player.boons.add(BoonData.find(id))
@@ -216,7 +250,8 @@ func _do(what: String) -> void:
 			await _frames(4)
 		"fire":
 			_player.weapons._fire()
-			_player.weapons._flash._timer = 5.0
+			for f in _player.weapons._flashes:
+				f._timer = 5.0
 		"light":
 			_player.flashlight.set_on(true)
 		"zombies":

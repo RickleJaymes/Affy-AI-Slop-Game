@@ -4,6 +4,7 @@ extends RefCounted
 const Buildings := preload("res://tools/town/buildings.gd")
 const Homes := preload("res://tools/town/homes.gd")
 const Shops := preload("res://tools/town/shops.gd")
+const Litter := preload("res://tools/town/litter.gd")
 const Outskirts := preload("res://tools/town/outskirts.gd")
 const PAINT := Color(0.85, 0.84, 0.8)
 const YELLOW := Color(0.85, 0.64, 0.18)
@@ -34,6 +35,7 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	_landmarks()
 	_wild_loot()
 	_spawns()
+	Litter.new().build(self)
 	for f in b.footprints:
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(0.4, 0.4), "kind": "clear", "wood": f.wood})
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(2.2, 2.2), "kind": "dirt"})

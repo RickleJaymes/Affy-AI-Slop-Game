@@ -27,7 +27,14 @@ void fragment() {
 	vec3 dirt = texture(dirt_albedo, uv * 0.36).rgb * mix(0.75, 1.15, mid.a);
 	float bare = texture(mask, uv / world_size + 0.5).r;
 	bare = smoothstep(0.38, 0.62, bare + (mid.g - 0.5) * 0.7 + (big.a - 0.5) * 0.25);
-	ALBEDO = mix(grass, dirt, bare);
+	// Stones and clods up close, dead leaves where it is dark and damp.
+	float near = 1.0 - smoothstep(4.0, 14.0, -VERTEX.z);
+	vec3 col = mix(grass, dirt, bare);
+	if (near > 0.0) {
+		vec4 fine = texture(clouds, uv * 1.9);
+		col *= mix(1.0, mix(0.6, 1.4, fine.g * 0.6 + fine.a * 0.4), near);
+	}
+	ALBEDO = col * mix(0.8, 1.08, mid.g);
 	NORMAL_MAP = mix(texture(grass_normal, uv * 0.31).rgb, texture(dirt_normal, uv * 0.36).rgb, bare);
 	NORMAL_MAP_DEPTH = 1.1;
 	ROUGHNESS = 0.96;

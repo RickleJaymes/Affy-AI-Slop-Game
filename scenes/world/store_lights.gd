@@ -18,7 +18,7 @@ func _ready() -> void:
 		l.light_energy = info[1]
 		l.omni_range = info[2]
 		l.omni_attenuation = 1.1
-		l.light_specular = 0.4
+		l.light_specular = 0.08          # no bright blobs on tiles
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = FAR
 		l.distance_fade_length = 10.0
