@@ -26,6 +26,11 @@ var _order: Array[Joint] = []
 var _skeleton: Skeleton3D
 var _mesh: MeshInstance3D
 var _far_mesh: MeshInstance3D
+## Physics ticks per walking pose: 1 close up, more when far away or behind the camera.
+var pose_every := 1
+
+var _held := 0.0
+var _skipped := randi() % 3        # so the horde doesn't pose all at once
 var _lod := Lod.FULL
 var _phase := 0.0
 var _seed := 0.0
@@ -122,6 +127,14 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 		_far_mesh.position.y = absf(sin(_phase)) * 0.05
 		_far_mesh.rotation.z = sin(_phase) * 0.05
 		return
+	# Full poses only as often as anyone could tell.
+	_held += delta
+	_skipped += 1
+	if _skipped < pose_every:
+		return
+	delta = _held
+	_held = 0.0
+	_skipped = 0
 	_reach = lerpf(_reach, aggression, 1.0 - exp(-6.0 * delta))
 	var t := Time.get_ticks_msec() * 0.001 + _seed
 	var stride := clampf(speed / 3.0, 0.0, 1.0)

@@ -18,6 +18,7 @@ const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
 const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
+const PATH_TIME := 1200         # microseconds per tick after which path searches wait
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 var player: Player
@@ -30,6 +31,7 @@ var _clock: DayNight
 var _corpses: Array[Zombie] = []
 var _think_timers := {}        # Zombie -> seconds since last think
 var _path_budget := 0
+var _path_time := 0            # microseconds spent on paths this tick
 var _voice_timer := 0.0
 var _frame := 0
 var _grid := {}
@@ -90,11 +92,15 @@ func visibility() -> float:
 	return seen * lerpf(1.0, 1.15 if player.flashlight.on else 0.55, _clock.darkness)
 
 
-func take_path_budget() -> bool:
-	if _path_budget <= 0:
-		return false
+## Looks up a zombie's way unless enough of that was done this tick. A long path takes over a
+## millisecond, so a few at once would be felt as a hitch.
+func find_path(z: Zombie) -> void:
+	if _path_budget <= 0 or _path_time > PATH_TIME:
+		return
 	_path_budget -= 1
-	return true
+	var start := Time.get_ticks_usec()
+	z.nav.compute(nav_map, z.global_position)
+	_path_time += Time.get_ticks_usec() - start
 
 
 func take_voice() -> bool:
@@ -107,6 +113,7 @@ func take_voice() -> bool:
 func _physics_process(delta: float) -> void:
 	_frame += 1
 	_path_budget = paths_per_tick
+	_path_time = 0
 	_voice_timer -= delta
 	if _frame % 3 == 0:
 		_rebuild_grid()
@@ -120,7 +127,9 @@ func _physics_process(delta: float) -> void:
 				var elapsed: float = _think_timers[z]
 				_think_timers[z] = 0.0
 				z.tier = _tier_for(z.global_position)
+				z.max_slides = 4 if z.tier == 0 else 2
 				z.model.set_lod(_lod_for(z.global_position))
+				z.model.pose_every = _pose_rate(z)
 				z.think(elapsed)
 			if z.tier < 2 and (_frame + i) % 3 == 0:
 				z.separation = _separation_for(z)
@@ -130,6 +139,15 @@ func _physics_process(delta: float) -> void:
 func _tier_for(pos: Vector3) -> int:
 	var d := pos.distance_to(player.global_position)
 	return 0 if d < near_distance else (1 if d < far_distance else 2)
+
+
+## Behind the camera only shadows show how a zombie walks.
+func _pose_rate(z: Zombie) -> int:
+	var camera := player.camera_rig.camera
+	var to := z.global_position - camera.global_position
+	if z.distance_to_player() > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
+		return 4
+	return 1 if z.tier == 0 else 2
 
 
 func _lod_for(pos: Vector3) -> ZombieModel.Lod:

@@ -156,8 +156,8 @@ func think(delta: float) -> void:
 	_detour_cooldown -= delta
 	_state.think(self, delta)
 	_handle_blocked()
-	if not _direct_goal.is_finite() and nav.needs_path(global_position) and manager.take_path_budget():
-		nav.compute(manager.nav_map, global_position)
+	if not _direct_goal.is_finite() and nav.needs_path(global_position):
+		manager.find_path(self)
 	_check_stuck(delta)
 	_stagger_buildup = move_toward(_stagger_buildup, 0.0, data.stagger_threshold * 0.4 * delta)
 	_voice_timer -= delta
