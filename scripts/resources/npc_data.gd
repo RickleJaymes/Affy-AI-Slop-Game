@@ -2,7 +2,7 @@
 class_name NpcData
 extends Resource
 
-enum Manner { LOITER, STARE, POINT }
+enum Manner { LOITER, STARE, POINT, HOST }
 
 @export var id: StringName              ## stands at the map marker group "npc_<id>"
 @export var display_name := "Someone"
@@ -24,6 +24,6 @@ enum Manner { LOITER, STARE, POINT }
 
 static func all() -> Array[NpcData]:
 	var list: Array[NpcData] = []
-	for id in ["bd", "affy", "old_man", "moist"]:
+	for id in ["bd", "affy", "old_man", "moist", "bunny"]:
 		list.append(load("res://resources/npcs/%s.tres" % id))
 	return list

@@ -10,6 +10,9 @@ signal focus_changed(focused: bool)
 @export var hold_time := 0.0        ## 0 = instant
 ## Solid body this belongs to, ignored when checking for walls in between.
 var body: CollisionObject3D
+## Set when the box surrounds something solid, like a truck: what lies inside the box then doesn't
+## count as being in the way.
+var around_solid := false
 ## More things to do here, on other keys. Each has action, prompt, hold, run and repeat.
 var extras: Array[Dictionary] = []
 
@@ -32,6 +35,14 @@ func options() -> Array[Dictionary]:
 		all.append({"action": &"interact", "prompt": prompt, "hold": hold_time, "run": interacted.emit, "repeat": false})
 	all.append_array(extras)
 	return all
+
+
+## True for a world position within the box.
+func contains(at: Vector3) -> bool:
+	for c in get_children():
+		if c is CollisionShape3D and c.shape is BoxShape3D:
+			return AABB(c.shape.size * -0.5, c.shape.size).has_point(c.global_transform.affine_inverse() * at)
+	return false
 
 
 ## Convenience for objects built in code.

@@ -31,6 +31,8 @@ func _run() -> void:
 	if argument in ["", "jobs"]:
 		await _test_jobs()
 		await _test_long_jobs()
+	if argument in ["", "cafe"]:
+		await _test_cafe()
 	if argument in ["", "tale"]:
 		await _test_tale()
 	if argument in ["", "escape"]:
@@ -63,6 +65,50 @@ func _talk(n: Npc) -> void:
 		await _aim_at(n.global_position + Vector3.UP * 1.3, 20)
 	await _tap("interact")
 	await _wait(0.3)
+
+
+## The bunny cafe: her line, a coffee with the key, rabbits that stay in, cameras that watch.
+func _test_cafe() -> void:
+	var cafe := get_parent().find_children("*", "BunnyCafe", true, false).front() as BunnyCafe
+	var her := _npc(&"bunny")
+	_check(cafe != null and her != null, "the Big Bunny Bar is open")
+	_said.clear()
+	await _talk(her)
+	_check(_said == ["Bunny Lady: Make sure you get your bunny rabbits and flock cameras installed"] and her.data.voice != null, "she says her line %s" % [_said])
+	_check(cafe.bunnies.size() == BunnyCafe.COUNT, "rabbits all over the floor (%d)" % cafe.bunnies.size())
+	var room := get_tree().get_first_node_in_group("cafe_room") as Node3D
+	var before := cafe.bunnies.map(func(b: Bunny) -> Vector3: return b.global_position)
+	var worst := 0.0
+	for i in 40:                  # walks about among them, which makes them run
+		if i % 5 == 0:
+			await _go((cafe.bunnies[randi() % cafe.bunnies.size()] as Bunny).global_position + Vector3.UP * 0.05)
+		await _wait(0.3)
+		for b in cafe.bunnies:
+			var at := room.to_local(b.global_position)
+			worst = maxf(worst, maxf(maxf(absf(at.x) - b.room.size.x * 0.5, absf(at.z) - b.room.size.y * 0.5), absf(at.y) - 0.14))
+	_check(worst <= 0.01, "none of them leaves the room or the floor (%.2f)" % worst)
+	var moved := range(before.size()).filter(func(i: int) -> bool: return cafe.bunnies[i].global_position.distance_to(before[i]) > 0.3).size()
+	_check(moved >= 7, "and they hop about (%d moved)" % moved)
+	var cams := cafe.get_children().filter(func(n: Node) -> bool: return n is WatchCamera)
+	await _go(room.global_position)
+	await _wait(1.0)
+	var on_player := cams.filter(func(c: WatchCamera) -> bool: return (-c._head.global_basis.z).angle_to(_player.global_position + Vector3.UP * 1.5 - c._head.global_position) < 0.2).size()
+	_check(cams.size() == 16 and on_player >= 10, "%d cameras, %d on the player" % [cams.size(), on_player])
+	_player.needs.water = 40.0
+	_player.stats.stamina = 5.0
+	var items := _player.inventory.slots.map(func(s: ItemStack) -> int: return s.count if s else 0)
+	_check(await _stand_at(cafe.coffee), "the coffee machine can be reached")
+	await _tap("interact")
+	await _wait(1.0)
+	_check(_player.item_use.is_active() and cafe.coffee.prompt == "Coffee is brewing", "a cup is poured")
+	await _wait(1.6)
+	_check(_player.needs.water > 55.0 and _player.stats.stamina > 90.0, "coffee helps (water %.0f, stamina %.0f)" % [_player.needs.water, _player.stats.stamina])
+	_check(items == _player.inventory.slots.map(func(s: ItemStack) -> int: return s.count if s else 0), "and costs nothing from the backpack")
+	await _tap("interact")
+	await _wait(0.3)
+	_check(not _player.item_use.is_active(), "the next cup takes a moment")
+	await _wait(BunnyCafe.BREW)
+	_check(cafe.coffee.prompt == "Drink a coffee", "and then it's ready")
 
 
 func _test_people() -> void:
@@ -200,6 +246,31 @@ func _kill(z: Zombie, head := false) -> void:
 	z.health.take_damage(info)
 
 
+## Stands beside it, looking at it. True if the prompt shows. Without an angle, tries all around.
+func _stand_at(it: Interactable, angle := INF, away := 1.4) -> bool:
+	for i in (8 if is_inf(angle) else 1):
+		var a := i * PI / 4.0 if is_inf(angle) else angle
+		for far: float in ([away] if not is_inf(angle) else [1.4, 2.2, 3.0]):
+			var at := NavigationServer3D.map_get_closest_point(_manager.nav_map, it.global_position + Vector3(sin(a), 0, cos(a)) * far)
+			if absf(at.y - it.global_position.y) > 2.0:
+				continue
+			await _go(at + Vector3.UP * 0.05)
+			await _aim_at(it.global_position, 20)
+			await _wait(0.15)
+			await _aim_at(it.global_position, 8)
+			if _player.interactor.focused == it:
+				return true
+	return false
+
+
+func _hold_key(it: Interactable) -> void:
+	var seconds := it.hold_time
+	_send("interact", true)
+	await _wait(seconds + 0.4)
+	_send("interact", false)
+	await _wait(0.1)
+
+
 func _test_jobs() -> void:
 	_player.role.choose(ClassData.all()[0])
 	await _go(Vector3(0, 0.1, 30))
@@ -222,17 +293,40 @@ func _test_jobs() -> void:
 			&"fuel":
 				await _talk(_npc(&"affy"))
 				_check(job.step == 1 and job._cans.size() == 3, "Affy sends the player for three cans")
+				for spot: Node3D in get_tree().get_nodes_in_group("gas_can"):
+					var probe := Interactable.create(Vector3(0.7, 0.8, 0.7), spot.global_position + Vector3.UP * 0.3, "Probe")
+					job.add_child(probe)
+					var near: Interactable = null
+					for c: Interactable in job._cans.keys():
+						if c.global_position.distance_to(probe.global_position) < 0.1:
+							near = c
+					if near:
+						probe.free()
+						probe = near
+					_check(await _stand_at(probe), "a gas can at %s can be reached" % spot.global_position)
+					if not near:
+						probe.free()
 				for it: Interactable in job._cans.keys():
-					it.interacted.emit(_player)
-				job.run_truck(get_tree())
-				job.finish()
+					await _stand_at(it)
+					await _hold_key(it)
+				_check(job.found == 3 and job.step == 2, "three cans are picked up with the key (%d)" % job.found)
+				var pour: Interactable = job.get_children().filter(func(n: Node) -> bool: return n is Interactable and not n.is_queued_for_deletion())[0]
+				var sides := 0
+				for i in 8:
+					sides += int(await _stand_at(pour, i * PI / 4.0, 2.9))
+				_check(sides >= 6, "the truck offers 'Fill the tank' all around (%d of 8 sides)" % sides)
+				await _stand_at(pour)
+				await _hold_key(pour)
+				_check(not is_instance_valid(job) or job.is_done, "and holding the key fills it")
 			&"radio":
 				continue
 			&"hunt":
 				_kill(job._target)
 			&"power":
 				_player.inventory.add(Items.stack(&"scrap", 20))
-				job._repair(_player)
+				var board: Interactable = job.get_children().filter(func(n: Node) -> bool: return n is Interactable)[0]
+				_check(await _stand_at(board), "the switchboard can be reached")
+				await _hold_key(board)
 			&"headshots":
 				for i in 15:
 					Events.zombie_killed.emit(WALKER, true, Vector3.ZERO)
@@ -245,7 +339,9 @@ func _test_long_jobs() -> void:
 	var radio := _board.find(&"radio")
 	var at := (get_tree().get_first_node_in_group("job_radio") as Node3D).global_position
 	await _go(at + Vector3(0, 0.1, 1.0))
-	radio.find_children("*", "Interactable", true, false)[0].interacted.emit(_player)
+	var switch: Interactable = radio.find_children("*", "Interactable", true, false)[0]
+	_check(await _stand_at(switch), "the transmitter can be reached")
+	await _hold_key(switch)
 	await _wait(20.0)
 	_check(_manager.alive_count >= 6 and radio.fraction() > 0.3, "the transmitter draws them in (%d, %d%%)" % [_manager.alive_count, radio.fraction() * 100])
 	await _wait(32.0)

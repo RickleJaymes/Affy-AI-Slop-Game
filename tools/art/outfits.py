@@ -308,12 +308,12 @@ def dungarees(s, p, m, y0, out):
 def cook(s, p, m, y0, out):
     """Stained apron that lost to the belly, and a towel over the shoulder."""
     body = np.min(np.stack([out[TOP], out[BOTTOM], out[SKIN]]), 0)
-    cut = np.maximum(np.maximum(np.abs(p[:, 0]) - .15 + np.clip(p[:, 1] - 1.22 - y0, 0, 1) * .42, p[:, 2] + .0), np.maximum(p[:, 1] - 1.42 - y0, .66 + y0 + np.sin(p[:, 0] * 30) * .008 - p[:, 1]))
+    cut = np.maximum(np.maximum(np.abs(p[:, 0]) - .15 + np.clip(p[:, 1] - 1.22 - y0, 0, 1) * .42, p[:, 2] + .0), np.maximum(p[:, 1] - 1.42 - y0, .66 + .2 * s.female + y0 + np.sin(p[:, 0] * 30) * .008 - p[:, 1]))
     apron = smax(shell(body, .002, .015), cut, .004) + crease(p[:, 0] * 34 + p[:, 1] * 9 + wobble(p, 12) * 1.6, 5) * -.0035
-    string = smax(shell(body, -.002, .009), band(p, 1.13 + y0, .009), .002)
+    string = smax(shell(body, -.002, .009), np.maximum(band(p, 1.13 + y0, .009), np.abs(p[:, 0]) - .3 + (.09 if s.female else 0)), .002)
     neck = torus((p - v(0, 1.5 + y0, .015)) @ rot("x", .55), (0, 0, 0), 1, .1, .007)
     towel = smax(shell(out[TOP], .003, .018), np.maximum(np.abs(p[:, 0] + .115) - .045, 1.24 + y0 - p[:, 1]), .004) + crease(p[:, 0] * 110, 3) * -.004
-    return [(apron, ACCENT), (string, ACCENT), (neck, ACCENT), (towel, CANVAS)]
+    return [(apron, ACCENT), (string, ACCENT), (neck, ACCENT)] + ([(towel, CANVAS)] if not s.female else [])
 
 
 def riot(s, p, m, g, a, out, y0):
@@ -392,6 +392,18 @@ def bandana(s, h, m):
     return [(wrap, ACCENT), (knot, ACCENT)]
 
 
+def bunny_ears(s, h, m):
+    """A headband with two tall ears, one of them bent, and hoops in her own."""
+    skull = ellipsoid(h, (0, .178, .018), (.0925, .1125, .1085))
+    band_ = smax(np.abs(skull) - .0045, np.maximum(np.abs(h[:, 2] - .002) - .008, .15 - h[:, 1]), .002)
+    right = np.minimum(cone(h, (.038, .283, .002), (.05, .37, .006), .021, .025, (v(0, 0, 1), .38)), cone(h, (.05, .37, .006), (.056, .44, .012), .025, .009, (v(0, 0, 1), .38)))
+    left = np.minimum(cone(h, (-.038, .283, .002), (-.05, .365, .004), .021, .025, (v(0, 0, 1), .38)), cone(h, (-.05, .365, .004), (-.098, .392, -.018), .024, .01, (v(0, 0, 1), .45)))
+    ears = smin(right, left, .003)
+    hollow = np.minimum(cone(h, (.04, .3, -.012), (.052, .405, -.006), .009, .01), cone(h, (-.04, .3, -.012), (-.05, .36, -.009), .009, .011))
+    hoop = torus(m, (.088, .073, .006), 0, .02, .0022)
+    return [(band_, NYLON), (smax(ears, -hollow, .003), ACCENT), (hoop, STEEL)]
+
+
 BODY = {"gunner": gunner, "bruiser": bruiser, "mechanic": mechanic, "drifter": drifter, "riot": riot, "foreman": foreman}
 HEAD = {"gunner": gunner_head, "bruiser": bruiser_head, "mechanic": mechanic_head, "drifter": drifter_head, "riot": riot_head, "foreman": hard_hat,
-        "straw": straw_hat, "glasses": spectacles, "bandana": bandana}
+        "straw": straw_hat, "glasses": spectacles, "bandana": bandana, "bunny_ears": bunny_ears}

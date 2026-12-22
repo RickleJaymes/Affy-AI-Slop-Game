@@ -177,6 +177,35 @@ def trash_bags(p):
     return [Part(d, (.022, .023, .025), 0, 0.32)]
 
 
+def bunny(p, lop=False):
+    """Sitting rabbit, nose toward -Z. The fur takes the tint."""
+    m = mirror(p)
+    fur = wobble(p, 95) * .0022 + wobble(p, 38, 2) * .002
+    d = smin(ellipsoid(p, (0, .098, .045), (.074, .088, .112)), ellipsoid(p, (0, .095, -.055), (.052, .07, .06)), .04)
+    d = smin(d, ellipsoid(m, (.052, .064, .072), (.034, .056, .068)), .014)
+    head = smin(ellipsoid(p, (0, .188, -.105), (.041, .044, .054)), ellipsoid(m, (.013, .171, -.148), (.02, .019, .021)), .018)
+    d = smin(d, head, .025) - fur
+    d = np.minimum(d, cone(m, (.026, .07, -.085), (.026, .012, -.108), .016, .0145))
+    d = np.minimum(d, cone(m, (.058, .013, .06), (.058, .013, -.03), .0165, .0145))
+    if lop:
+        ear = np.minimum(cone(m, (.028, .224, -.092), (.058, .2, -.09), .013, .019), cone(m, (.058, .2, -.09), (.064, .112, -.1), .021, .017, (v(1, 0, 0), .4)))
+        inner = np.full(len(p), 9.0)
+    else:
+        ear = np.minimum(cone(m, (.017, .222, -.088), (.027, .29, -.068), .012, .021, (v(0, 0, 1), .55)), cone(m, (.027, .29, -.068), (.034, .352, -.05), .021, .009, (v(0, 0, 1), .55)))
+        inner = np.maximum(ear - .0012, cone(m, (.02, .245, -.098), (.031, .325, -.074), .0095, .0105))
+    d = smin(d, ear, .006)
+    d = np.maximum(d, -p[:, 1])
+    tail = ellipsoid(p, (0, .085, .165), (.03, .031, .027)) - fur * 1.4
+    belly = np.maximum(d - .0012, np.maximum(p[:, 1] - .125, p[:, 2] + .035))
+    eye = length(m - v(.0355, .197, -.124)) - .0092
+    nose = ellipsoid(p, (0, .182, -.167), (.0075, .0055, .0055))
+    return [Part(d, (.78, .76, .73), 0, .95, 1.0), Part(np.minimum(tail, belly), (.8, .78, .75), 0, .95), Part(eye, (.012, .008, .007), 0, .12), Part(np.minimum(nose, inner), (.62, .3, .3), 0, .7)]
+
+
+def bunny_lop(p):
+    return bunny(p, True)
+
+
 def rock(p, seed=0):
     d = ellipsoid(p, (0, 0.28, 0), (0.75, 0.52, 0.58)) - wobble(p, 3.2, seed) * 0.12 - wobble(p, 9, seed + 1) * 0.035
     for i in range(6):
@@ -293,6 +322,8 @@ PROPS = [
     Prop("bed", bed, (-0.9, 0, -1.12), (0.9, 1.0, 1.12), 0.021, 3600),
     Prop("chair", chair, (-0.26, 0, -0.26), (0.26, 0.98, 0.26), 0.0085, 1500, None, 0.08),
     Prop("trash_bags", trash_bags, (-0.75, 0, -0.72), (0.78, 0.76, 0.56), 0.017, 2200),
+    Prop("bunny", bunny, (-.11, 0, -.19), (.11, .37, .21), .0052, 2200, None, .05, (.35, .1)),
+    Prop("bunny_lop", bunny_lop, (-.11, 0, -.19), (.11, .25, .21), .0052, 2200, None, .05, (.35, .1)),
     Prop("rock_a", rock, (-1, -0.12, -0.9), (1, 0.95, 0.9), 0.035, 1100, None, 0.3),
     Prop("rock_b", rock_b, (-1, -0.12, -0.9), (1, 0.95, 0.9), 0.035, 1100, None, 0.3),
     Prop("tyres", tyres, (-0.42, 0, -0.42), (1.02, 0.72, 0.52), 0.014, 3000),

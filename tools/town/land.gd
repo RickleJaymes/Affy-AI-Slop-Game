@@ -13,6 +13,7 @@ var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var mask: Image
 var crowns: Array[Vector3] = []   ## tree positions for the map picture
+var _reserved := {}          # 1 m cells around markers
 var keep_out: Image          ## where no tree may stand (low resolution)
 
 
@@ -139,11 +140,23 @@ func _ground() -> void:
 # ---------------------------------------------------------------- forest
 
 func _blocked(x: float, z: float) -> bool:
+	if _reserved.has(Vector2i(floori(x), floori(z))):
+		return true
 	var h := WORLD * 0.5
 	return absf(x) < h - 1 and absf(z) < h - 1 and keep_out.get_pixel(int(x + h), int(z + h)).r > 0.5
 
 
-func _forest(_layout: RefCounted) -> void:
+## Nothing grows on or right next to a marked spot: jobs, pages, loot and people need to be reached.
+func _reserve(markers: Node3D) -> void:
+	for m: Node3D in markers.get_children():
+		for x in range(-3, 4):
+			for z in range(-3, 4):
+				if x * x + z * z <= 9:
+					_reserved[Vector2i(floori(m.position.x) + x, floori(m.position.z) + z)] = true
+
+
+func _forest(layout: RefCounted) -> void:
+	_reserve(layout.markers)
 	var groups := {}          # [species, chunk] -> transforms
 	var solid := []
 	var cells := {}

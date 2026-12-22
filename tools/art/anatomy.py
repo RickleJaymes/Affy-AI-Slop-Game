@@ -196,7 +196,10 @@ def face(s, h, m):
                                                (.126, .064 - g * .003, .072, 0, -.017), (.158, .068, .077, 0, -.01), (.19, .066, .076, 0, -.002), (.22, .052, .06, 0, .004)], 2.7)
     d = smin(d, jaw, .018)
     d = smin(d, ellipsoid(m, (.051, .107, -.057), (.019, .0115, .021)), .014)                                                  # cheek bones
-    d = smin(d, cone(m, (.009, .1495, -.0885), (.051, .1505, -.0655), .0075, .0062), .013)                                      # brow
+    if s.soft:                          # rounder cheeks, small chin
+        d = smin(d, ellipsoid(m, (.036, .087, -.056), (.027, .031, .026)), .026)
+        d = smin(d, ellipsoid(h, (0, .036, -.062), (.024, .02, .02)), .02)
+    d = smin(d, cone(m, (.009, .1495, -.0885 + s.soft * .0045), (.051, .1505, -.0655 + s.soft * .003), .0075 - s.soft * .001, .0062), .013)                                      # brow
     d = smax(d, -ellipsoid(m, (.071, .165, -.05), (.012, .028, .024)), .02)                                                    # temples
     eye_c = v(.0312, .1285, -.0745 - (e - 1) * .005)
     d = smax(d, -(length((m - eye_c - v(0, 0, -.017)) * v(.78, 1.2 / e, .8)) - (.0165 * e + g * .0025)), .009)                   # sockets
@@ -214,7 +217,7 @@ def face(s, h, m):
     # nose
     if not s.noseless:
         n = smin(cone(h, (0, .14, -.0895), (0, .106, -.1085), .0062, .0085), ellipsoid(h, (0, .0985, -.1085), (.0088, .0082, .0095)), .006)
-        n = smin(n, ellipsoid(m, (.0118, .0955, -.1), (.0066, .0066, .0098)), .005)
+        n = smin(n, ellipsoid(m, (.0118 * s.nose, .0955, -.1), (.0066 * s.nose, .0066, .0098)), .005)
         d = smin(d, n, .009)
         d = smax(d, -ellipsoid(m, (.0062, .0885, -.1065), (.0034, .0045, .005)), .002)
     else:
@@ -223,8 +226,8 @@ def face(s, h, m):
     # mouth
     my = .0645 - drop * .45
     if not s.lipless:
-        d = smin(d, ellipsoid(h, (0, my + .0048 + drop * .4, -.0868), (.0235, .0045, .0085)), .006)
-        d = smin(d, ellipsoid(h, (0, my - .0052 - drop * .55, -.0852), (.0205, .0055, .0085)), .006)
+        d = smin(d, ellipsoid(h, (0, my + .0048 + drop * .4, -.0868), (.0235, .0045 * s.lips, .0085 + .0022 * (s.lips - 1))), .006)
+        d = smin(d, ellipsoid(h, (0, my - .0052 - drop * .55, -.0852), (.0205, .0055 * s.lips, .0085 + .0022 * (s.lips - 1))), .006)
         d = smin(d, ellipsoid(h, (0, .03 - drop, -.0765), (.015, .011, .012)), .012)
     gape = .0011 + drop * .52
     wide = .0215 + (.006 if s.lipless else 0)
@@ -250,6 +253,37 @@ def face(s, h, m):
     return d, ball, teeth
 
 
+def dreadlocks(h):
+    """Long rope-like locks: from a parting on the crown over the edge of the skull, some down the front, most down the back."""
+    d = np.full(len(h), 9.0, f32)
+    for layer, count, length_ in ((0, 12, .36), (1, 10, .43)):
+        for i in range(count):
+            for side in (-1, 1):
+                u = (i + .5 * layer + .3) / count
+                az = .95 + u * 2.15                         # 0 = over the nose, pi = back of the head
+                jig = np.sin(i * 7.3 + layer * 2.1 + side)
+                sx, cz = np.sin(az) * side, -np.cos(az)
+                front = az < 1.38
+                r = .094 + layer * .009
+                root = v(.006 * side + sx * .03, .276 - layer * .006, .012 + cz * .05)
+                edge = v(sx * r * .93, .19 + jig * .006, .018 + cz * r * 1.08)
+                ear = v(sx * (r + .006), .07 + jig * .01, .02 + cz * (r + .012))
+                end = -length_ + .05 * jig + (.09 if front else 0)
+                if front:                                   # over the collarbone, onto the chest
+                    fall = v((.088 + layer * .014 + jig * .006) * side, -.07, -.075 - .02 * layer)
+                    tip = v((.084 + .014 * layer + jig * .012) * side, end, -.158 - .012 * layer)
+                else:
+                    fall = v(sx * (.085 + layer * .012), -.075, max(.02 + cz * .115, .035) + .035 + layer * .016)
+                    tip = v(sx * .125 + jig * .008, end, .125 + layer * .02 + abs(jig) * .006)
+                pts = [root, edge, ear, fall, tip]
+                pts[3][2] += .012 * np.cos(i * 2.6 + layer) * (not front)
+                pts[4][2] += .016 * np.cos(i * 2.6 + layer) * (not front)
+                w = .0112 + .0016 * jig
+                for k in range(4):
+                    d = np.minimum(d, cone(h, tuple(pts[k]), tuple(pts[k + 1]), w * (.8 if k == 0 else 1), w * (.72 if k == 3 else 1)))
+    return d + np.sin(h[:, 1] * 420 + h[:, 0] * 160 + h[:, 2] * 160) * .0009
+
+
 def hair(s, h, m):
     style = s.hair
     if style == "none":
@@ -263,6 +297,9 @@ def hair(s, h, m):
         d = smax(d, -(wobble(h, 26, 6) * .03 + .006), .004)
     if style == "crew":
         d = smax(ellipsoid(h, (0, .173, .018), (.0795, .102, .0985)) + wobble(h, 210, 2) * .0008, -line, .004)
+    if style == "dreads":
+        rows = np.abs(np.mod(around / .42, 1) - .5) * .42 * length(h[:, [0, 2]])               # parted scalp; the locks are a mesh of their own
+        d = smax(ellipsoid(h, (0, .174, .019), (.0815, .1035, .1)) + np.exp(-(rows / .003) ** 2) * .003, -(line + .024), .005)
     if style == "mohawk":
         crest = np.maximum(np.abs(h[:, 0]) - .013 - np.clip(.3 - h[:, 1], 0, .1) * .06, ellipsoid(h, (0, .19, .02), (.2, .125, .115)))
         crest = smax(crest, -(length((h - v(0, .165, .02)) * v(1, 1, 1)) - .085), .004) + crease(h[:, 2] * 75 + h[:, 1] * 60, 3) * -.006

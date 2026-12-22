@@ -16,4 +16,8 @@ sox "$T/o.wav" -r 44100 "$OUT/old_man.wav" pitch -170 tremolo 6.5 32 equalizer 9
 flite -voice kal16 --setf duration_stretch=1.22 --setf int_f0_target_mean=82 --setf int_f0_target_stddev=20 \
 	-t "Games over. I quit! I am, A F K." -o "$T/m.wav"
 sox "$T/m.wav" -r 44100 "$OUT/moist.wav" pitch -260 bass 7 equalizer 500 1q 4 overdrive 6 12 treble -3 norm -2 pad 0 0.1
+# Bunny Lady: warm, quick and dead serious.
+flite -voice slt --setf duration_stretch=1.06 --setf int_f0_target_mean=168 --setf int_f0_target_stddev=38 \
+	-t "Make sure, you get your bunny rabbits! and flock cameras, installed." -o "$T/b.wav"
+sox "$T/b.wav" -r 44100 "$OUT/bunny.wav" pitch -150 bass 4 equalizer 2600 1q 3 norm -2 pad 0 0.1
 rm -r "$T"

@@ -145,6 +145,7 @@ func _buildings() -> void:
 	homes.cabin("Cabin2", Vector3(-56, 0, -96), -35)
 	shops.turret_store(Vector3(-52, 0, 13.8), 180)
 	shops.taco_shop(Vector3(-12.6, 0, 14.6), 180)
+	shops.bunny_cafe(Vector3(-14.2, 0, 37), 90)
 	shops.bar(Vector3(13.2, 0, 14.8), 180)
 	shops.gun_store(Vector3(-65.4, 0, -13.0), 0)
 	shops.sports_store(Vector3(67.4, 0, 14.6), 180)

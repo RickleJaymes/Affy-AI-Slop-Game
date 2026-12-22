@@ -33,7 +33,7 @@ affy-ai-slop-game/
 │  ├─ skills/                # class skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
-│  ├─ npcs/                  # npc (talk, stare, point), npc_model; data in resources/npcs/
+│  ├─ npcs/                  # npc (talk, stare, point, host), npc_model; data in resources/npcs/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
 │  ├─ story/                 # story_line (chapters, pages, endings), radio, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
@@ -42,7 +42,7 @@ affy-ai-slop-game/
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
-├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/, shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
 └─ build/windows/            # export output (M8, git-ignored)

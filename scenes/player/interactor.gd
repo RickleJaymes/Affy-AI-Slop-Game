@@ -100,4 +100,5 @@ func _is_blocked(space: PhysicsDirectSpaceState3D, eye: Vector3, it: Interactabl
 	var ray := PhysicsRayQueryParameters3D.create(eye, it.global_position, Layers.WORLD | Layers.STRUCTURE)
 	if it.body:
 		ray.exclude = [it.body.get_rid()]
-	return not space.intersect_ray(ray).is_empty()
+	var hit := space.intersect_ray(ray)
+	return not hit.is_empty() and not (it.around_solid and it.contains(hit.position))

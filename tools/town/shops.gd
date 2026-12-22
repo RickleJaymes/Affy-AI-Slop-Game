@@ -633,6 +633,108 @@ func bar(pos: Vector3, yaw: float) -> void:
 		b.lurker(q[0], q[1])
 
 
+## Bunny cafe: rabbits have the floor, coffee on the counter, and nothing goes unrecorded.
+func bunny_cafe(pos: Vector3, yaw: float) -> void:
+	var rose := Color(0.5, 0.2, 0.27)
+	var cream := Color(0.82, 0.76, 0.66)
+	b.shell({"id": "BunnyCafe", "loot": "kitchen", "goods": [Color(0.4, 0.24, 0.14), Color(0.8, 0.74, 0.62), Color(0.5, 0.2, 0.27), Color(0.16, 0.3, 0.2)], "pos": pos, "yaw": yaw, "size": Vector2(11, 10), "height": 3.4,
+			"roof": "flat", "wall": "plaster", "wall_tint": Color(0.66, 0.46, 0.46), "parapet": 0.7, "floor": "planks", "floor_tint": Color(0.62, 0.46, 0.34), "inner_tint": cream, "trim": rose,
+			"openings": {"front": [_shop(-3.4, 3.4, "clean"), _d(0.0, 80.0, 1.4, rose), _shop(3.4, 3.4, "clean")], "left": [_w(1.0, 1.6)]}})
+	b.sign_board("BIG BUNNY BAR", 0, 3.75, 5.06, 7.0, 0.95, Color(0.16, 0.07, 0.1), Color(0.95, 0.78, 0.72), true)
+	f.frame(0, 3.75, 5.14, 7.2, 1.1, f.PINK)
+	b.k.prop("bunny", b.p(0, 3.2, 3.5), b.yaw(180.0), Color(0.86, 0.84, 0.8), Vector3.ZERO, "prop", 160.0, 11.0)
+	_awning(-3.4, 5.0, 3.8, rose)
+	_awning(3.4, 5.0, 3.8, rose)
+	# Counter, coffee and the wall of screens
+	b.counter(-0.3, -2.2, 6.6, false, Color(0.42, 0.26, 0.17), 1.06, 0.7)
+	f.till(-2.4, -2.2, 1.09)
+	_coffee_machine(1.7, -2.3, 1.07)
+	b.counter(-1.8, -4.45, 5.6, false, Color(0.42, 0.26, 0.17), 0.92, 0.55)
+	for i in 8:
+		var x := -4.2 + (i % 4) * 0.98
+		var y := 2.62 - (i / 4) * 0.68
+		_screen(x, -4.72, y, i)
+	f.board(["COFFEE  FREE", "BUNNIES  NOT FOR SALE", "YOU ARE ON CAMERA"], 2.35, 2.5, -4.7, 3.4, 1.1, Color(0.07, 0.06, 0.06), Color(0.92, 0.82, 0.7))
+	b.chest("fridge", 1.7, -4.4)
+	b.chest("cabinet", 4.9, -3.6, -90)
+	b.k.marker("npc_bunny", b.p(-0.4, -3.15, 0.03), b.spots).rotation.y = b.k.at.basis.get_euler().y + PI
+	b.k.marker("cafe_coffee", b.p(1.7, -2.2, 1.1), b.spots)
+	# Tables, and what the rabbits need
+	for q: Array in [[-3.6, 2.6], [3.5, 2.4], [3.6, -0.2]]:
+		b.table(q[0], q[1], 0.8, 0.8, 0.76, Color(0.7, 0.5, 0.36))
+		b.thing("chair", q[0] - 0.85, q[1] + 0.1, 80)
+		b.thing("chair", q[0] + 0.85, q[1] - 0.05, -95)
+		_cup(q[0] + 0.15, q[1] - 0.1, 0.77)
+	b.rug(0.0, 1.6, 2.6, 3.0, Color(0.36, 0.13, 0.17))
+	_hutch(-4.75, -0.6)
+	for q: Array in [[-1.6, 3.6], [1.7, 0.4]]:
+		b.k.pipe(b.p(q[0], q[1], 0.03), b.p(q[0], q[1], 0.08), 0.15, "plaster", rose, 12, 0.17)
+		b.k.pipe(b.p(q[0], q[1], 0.08), b.p(q[0], q[1], 0.085), 0.14, "plaster", Color(0.12, 0.2, 0.05), 12)
+	for q: Array in [[-0.7, 2.7, 20], [0.9, 1.5, 130], [-1.5, 0.2, 250], [2.0, 3.4, 70]]:      # carrots
+		var dir := Basis(Vector3.UP, deg_to_rad(q[2])) * Vector3(0.16, 0, 0)
+		var c: Vector3 = b.p(q[0], q[1], 0.05)
+		b.k.pipe(c, c + dir, 0.022, "plaster", Color(0.8, 0.3, 0.05), 7, 0.004)
+		b.k.pipe(c, c - dir * 0.6, 0.012, "plaster", Color(0.15, 0.35, 0.08), 5, 0.02)
+	var room: Marker3D = b.k.marker("cafe_room", b.p(0, 1.35, 0.04), b.spots)
+	room.rotation.y = b.k.at.basis.get_euler().y
+	room.set_meta("size", Vector2(9.6, 5.7))
+	# Every corner is covered. So is every other bit of wall.
+	for q: Array in [[-5.0, -4.74, 180], [0.55, -4.74, 180], [5.0, -4.74, 180], [-5.0, 4.74, 0], [-1.2, 4.74, 0], [1.2, 4.74, 0], [5.0, 4.74, 0],
+			[-5.24, -2.6, -90], [-5.24, 2.6, -90], [5.24, -1.6, 90], [5.24, 1.0, 90], [5.24, 3.4, 90], [-5.2, 5.08, 180], [-1.35, 5.08, 180], [1.35, 5.08, 180], [5.2, 5.08, 180]]:
+		b.k.marker("cctv", b.p(q[0], q[1], 3.05), b.spots).rotation.y = b.k.at.basis.get_euler().y + b.yaw(q[2])
+	f.label("SMILE", 0.0, 2.55, 4.72, 0.3, rose, 180.0)
+	f.lamp(0.0, 2.0, 2.9, Color(1.0, 0.72, 0.48), 1.1, 8.5)
+	f.lamp(-0.6, -3.4, 2.7, Color(1.0, 0.68, 0.5), 0.6, 5.5)
+	for q: Array in [[-2.6, 0.9], [4.4, 3.9]]:
+		b.loot(q[0], q[1])
+
+
+func _coffee_machine(x: float, z: float, y: float) -> void:
+	b.k.box(Vector3(0.62, 0.1, 0.46), b.p(x, z, y + 0.05), "metal", f.STEEL * 0.6)
+	b.k.box(Vector3(0.62, 0.34, 0.2), b.p(x, z - 0.13, y + 0.27), "metal", f.STEEL)
+	b.k.box(Vector3(0.66, 0.16, 0.46), b.p(x, z, y + 0.5), "metal", Color(0.5, 0.2, 0.27))
+	for s: float in [-0.15, 0.15]:
+		b.k.pipe(b.p(x + s, z + 0.1, y + 0.42), b.p(x + s, z + 0.1, y + 0.34), 0.035, "metal", f.STEEL * 0.5, 10)
+		b.k.pipe(b.p(x + s, z + 0.1, y + 0.36), b.p(x + s, z + 0.27, y + 0.35), 0.013, "metal", Color(0.05, 0.04, 0.04), 7)
+		_cup(x + s, z + 0.1, y + 0.1)
+	for i in 6:
+		_cup(x - 0.22 + (i % 3) * 0.2, z - 0.1 + (i / 3) * 0.16, y + 0.58)
+
+
+func _cup(x: float, z: float, y: float) -> void:
+	b.k.pipe(b.p(x, z, y), b.p(x, z, y + 0.085), 0.032, "plaster", Color(0.85, 0.82, 0.76), 10, 0.042)
+	b.k.pipe(b.p(x, z, y + 0.07), b.p(x, z, y + 0.087), 0.036, "plaster", Color(0.06, 0.03, 0.015), 10)
+
+
+## One of the monitors: somebody's rabbit, live.
+func _screen(x: float, z: float, y: float, i: int) -> void:
+	var glow := [Color(0.1, 0.17, 0.16), Color(0.11, 0.15, 0.2)][i % 2] as Color
+	b.k.box(Vector3(0.9, 0.6, 0.06), b.p(x, z, y), "metal", Color(0.05, 0.05, 0.055))
+	b.k.box(Vector3(0.82, 0.52, 0.01), b.p(x, z + 0.034, y), "neon", glow)
+	b.k.box(Vector3(0.82, 0.16, 0.004), b.p(x, z + 0.041, y - 0.18), "neon", glow * 1.7)
+	var bx := x - 0.24 + fmod(i * 0.37, 0.48)
+	var fur := glow * 4.2
+	b.k.box(Vector3(0.13, 0.08, 0.004), b.p(bx, z + 0.045, y - 0.09), "neon", fur)
+	b.k.box(Vector3(0.06, 0.06, 0.004), b.p(bx + 0.07, z + 0.045, y - 0.035), "neon", fur)
+	for e: float in [0.055, 0.085]:
+		b.k.box(Vector3(0.014, 0.075, 0.004), b.p(bx + e, z + 0.045, y + 0.03), "neon", fur)
+	b.k.box(Vector3(0.022, 0.022, 0.004), b.p(x - 0.36, z + 0.045, y + 0.21), "neon", Color(0.8, 0.05, 0.03))
+	f.label("CAM %d" % (i + 1), x - 0.18, y + 0.21, z + 0.045, 0.05, Color(0.6, 0.7, 0.66))
+
+
+## Wooden rabbit house with straw, along the side wall.
+func _hutch(x: float, z: float) -> void:
+	var wood := Color(0.62, 0.44, 0.3)
+	for y: float in [0.06, 0.62, 1.18]:
+		b.k.box(Vector3(0.7, 0.05, 1.6), b.p(x, z, y), "planks", wood)
+	for s: float in [-0.78, 0.0, 0.78]:
+		b.k.box(Vector3(0.7, 1.2, 0.05), b.p(x, z + s, 0.6), "planks", wood * 0.85)
+	b.k.box(Vector3(0.04, 1.2, 1.6), b.p(x - 0.33, z, 0.6), "planks", wood * 0.7)
+	for y: float in [0.11, 0.67]:
+		b.k.box(Vector3(0.6, 0.07, 1.46), b.p(x, z, y), "plaster", Color(0.55, 0.43, 0.2))
+	b.k.collide(Vector3(0.7, 1.2, 1.6), b.p(x, z, 0.6), &"wood")
+
+
 func sports_store(pos: Vector3, yaw: float) -> void:
 	b.shell({"id": "SportsStore", "loot": "sports", "goods": [Color(0.75, 0.3, 0.08), Color(0.12, 0.25, 0.5), Color(0.85, 0.85, 0.8), Color(0.2, 0.42, 0.2)], "pos": pos, "yaw": yaw, "size": Vector2(12, 10), "height": 3.8,
 			"roof": "flat", "wall": "corrugated", "wall_tint": Color(0.5, 0.62, 0.85), "parapet": 0.7, "floor": "planks", "floor_tint": Color(1.1, 0.92, 0.7), "inner_mat": "corrugated", "inner_tint": Color(0.9, 0.95, 1.05), "trim": Color(0.75, 0.3, 0.1),

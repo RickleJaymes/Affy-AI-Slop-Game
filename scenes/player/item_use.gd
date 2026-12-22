@@ -5,6 +5,7 @@ extends Node
 var _stack: ItemStack
 var _time := 0.0
 var _next_throw := 0
+var _served := false             # not from the backpack
 
 @onready var _player := get_parent() as Player
 
@@ -78,6 +79,16 @@ func cancel() -> void:
 	_stack = null
 
 
+## Something handed over a counter, used on the spot.
+func serve(item: ItemData) -> void:
+	_player.weapons.interrupt()
+	_player.builder.cancel()
+	_stack = ItemStack.create(item)
+	_served = true
+	_time = 0.0
+	AudioManager.play_2d(item.use_sound, -4.0, 0.05)
+
+
 func _start(stack: ItemStack) -> void:
 	if _stack == stack:
 		return
@@ -87,6 +98,7 @@ func _start(stack: ItemStack) -> void:
 	_player.weapons.interrupt()
 	_player.builder.cancel()
 	_stack = stack
+	_served = false
 	_time = 0.0
 	AudioManager.play_2d(stack.item.use_sound, -4.0, 0.05)
 
@@ -95,9 +107,10 @@ func _finish() -> void:
 	var item := _stack.item
 	var index := _player.inventory.slots.find(_stack)
 	_stack = null
-	if index < 0:
-		return   # it was dropped or stored meanwhile
-	_player.inventory.remove_at(index, 1)
+	if not _served:
+		if index < 0:
+			return   # it was dropped or stored meanwhile
+		_player.inventory.remove_at(index, 1)
 	var good := _player.role.mult(&"nourish")
 	_player.health.heal(item.heal * good)
 	_player.needs.add_food(item.food * good)

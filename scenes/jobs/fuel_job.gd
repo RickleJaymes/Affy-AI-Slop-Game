@@ -60,10 +60,11 @@ func _take(_by: Player, it: Interactable) -> void:
 	if found < CANS:
 		return
 	step = Step.POUR
-	hint = "Fill up Affy's truck"
+	hint = "Take the gas to Affy's truck and fill it up"
 	var truck := get_tree().get_first_node_in_group("affy_truck") as Node3D
 	var pour := Interactable.create(Vector3(2.6, 1.8, 5.6), truck.global_position + Vector3.UP * 0.9, "Fill the tank")
 	pour.rotation.y = truck.global_rotation.y
+	pour.around_solid = true
 	pour.hold_time = 3.0
 	pour.interacted.connect(func(_p: Player) -> void:
 		run_truck(get_tree())

@@ -25,7 +25,7 @@ class Body:
                  fat=1.0, belly=0.0, chest=1.0, limb=1.0, head=1.0, sleeve="long", hair="none", beard=None, stache=False, hump=0.0, gaunt=0.0, jowls=0.0,
                  hood=False, gash=False, female=False, jaw=0.0, tear=0.0, hands=1.0, barefoot=False, collar=False, skirt=False, open_shirt=False,
                  living=False, eye=1.0, overalls=False, apron=False, outfit=None, hat=None, lipless=False, noseless=False, scars=False, old=False,
-                 claws=False, throat=0.0, boils=False, tris=(5200, 2400, 480))
+                 claws=False, throat=0.0, boils=False, lips=1.0, nose=1.0, soft=0.0, tris=(5200, 2400, 480))
         d.update(o)
         self.__dict__.update(d)
         self.sh = v(self.shoulder[0], self.hip + self.spine + self.shoulder[1], 0)
@@ -240,6 +240,9 @@ class Body:
         w[(region == GEAR) & (p[:, 1] > 1.1 + y0) & (np.abs(p[:, 0]) < 0.21) & ((p[:, 1] < self.head_y + 0.05) | (p[:, 2] > 0.155))] = spine
         up = p[:, 1] >= self.head_y + 0.05
         w[(region == HAIR) | (region == EYE) | (np.isin(region, (GEAR, TOP)) & up & (np.abs(p[:, 0]) < (0.26 if self.hat or self.outfit == "foreman" else 0.17)) & (p[:, 2] < 0.17 if not self.hat else True))] = head
+        if self.hair == "dreads":          # below the jaw the locks rest on the shoulders
+            t = np.clip((self.head_y + .05 - p[:, 1:2]) / .13, 0, 1)
+            w = np.where((region == HAIR)[:, None], head * (1 - t) + spine * t, w)
         order = np.argsort(-w, 1)[:, :4]
         top = np.take_along_axis(w, order, 1)
         return order.astype(np.int32), (top / top.sum(1, keepdims=True)).astype(f32)
@@ -249,7 +252,8 @@ class Body:
         c = (rot("z", ARM_OUT) @ v(0, self.wrist - 0.1 * self.hands, 0)) + self.sh
         r = 0.125 * self.hands
         big = 0.21 if self.hat or self.outfit == "foreman" else 0.16
-        return (v(-big, self.head_y + 0.0, -0.24), v(big, self.head_y + 0.31 * self.head, 0.235 if self.hat else 0.175)), (c - v(r, r, r * 0.8), c + v(r, r, r * 0.8))
+        top = 0.47 if self.hat == "bunny_ears" else 0.31
+        return (v(-big, self.head_y + 0.0, -0.24), v(big, self.head_y + top * self.head, 0.235 if self.hat else 0.175)), (c - v(r, r, r * 0.8), c + v(r, r, r * 0.8))
 
     def build(self):
         s = self
@@ -259,10 +263,13 @@ class Body:
         mirror = lambda p: np.concatenate([np.abs(p[:, :1]), p[:, 1:]], 1)
         rest = lambda p: np.maximum(s.field(p), -np.minimum(inside(p, head), inside(mirror(p), palm)) - cut)
         reach = s.sh[0] + np.sin(ARM_OUT) * (s.upper + 0.47) * 1.02 + 0.03
-        tall = s.head_y + 0.31 * s.head
+        tall = head[1][1]
         parts = [("body", mesh(rest, (-reach, -0.02, -0.3 - s.belly * 1.7), (reach, tall, 0.4), 0.0074), s.tris[0], 0.07),
                  ("head", mesh(lambda p: np.maximum(s.field(p), inside(p, head)), head[0] - 0.01, head[1] + 0.01, 0.0042), s.tris[1], 0.07),
                  ("hand", mesh(lambda p: np.maximum(s.field(p), inside(p, palm)), palm[0] - 0.006, palm[1] + 0.006, 0.0024 * s.hands), s.tris[2], 0.011)]
+        if s.hair == "dreads":
+            reach = v(.2, 0, .2) * s.head
+            parts.append(("locks", mesh(lambda p: dreadlocks(s.head_local(p)) * s.head, v(0, s.head_y - .47, 0) - reach, v(0, s.head_y + .31, .02) + reach, 0.0046), 9500, 0.07))
         surfaces, full = [], []
         for id_, (verts, tris, normals), target, falloff in parts:
             for flip in ((1, -1) if id_ == "hand" else (1,)):
@@ -272,6 +279,10 @@ class Body:
                 kit = s.kit
                 d = np.stack([r[i] for i in range(6)], 1)
                 region = d.argmin(1)
+                if id_ == "locks":
+                    region[:] = HAIR
+                    d[:] = 9.0
+                    d[:, HAIR] = 0.0
                 soft = np.exp(-(d - d.min(1, keepdims=True)) / 0.0018)
                 soft /= soft.sum(1, keepdims=True)
                 custom = np.stack([occlusion(s.field, q, n, 0.12), s.shade(q), (region == EYE).astype(f32), s.iris(q, region, kit)], 1)
@@ -348,6 +359,8 @@ BODIES = [
     Body("npc_affy", **FOLK, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
     Body("npc_old_man", **FOLK, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
     Body("npc_moist", **FOLK, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
+    Body("npc_bunny", **{**FOLK, "tris": (9500, 5600, 900)}, hair="dreads", hat="bunny_ears", apron=True, sleeve="rolled", female=True, fat=0.97, limb=0.9, head=0.96, hands=0.92,
+         shoulder=(0.168, 0.5), neck=0.61, lips=1.7, nose=1.2, soft=1.0),
     Body("zombie_man", **Z, sleeve="torn", hair="patchy", gash=True, collar=True),
     Body("zombie_woman", **{**Z, "shoulder": (0.165, 0.485), "tear": 0.6}, sleeve="short", hair="long", female=True, fat=0.92, limb=0.86, head=0.95, lipless=True),
     Body("zombie_hoodie", **{**Z, "tear": 0.4}, sleeve="long", hood=True, fat=1.08, belly=0.03, limb=1.05, noseless=True),
