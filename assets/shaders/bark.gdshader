@@ -12,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = texture(albedo_map, UV).rgb * COLOR.b;
+	ALBEDO = texture(albedo_map, UV).rgb * clamp(COLOR.b, 0.0, 1.0);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;

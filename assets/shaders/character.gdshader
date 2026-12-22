@@ -16,11 +16,11 @@ instance uniform vec4 look = vec4(0.0, 0.5, 0.0, 0.0);                // seed, b
 instance uniform float craze = 0.0;                                      // wide bloodshot eyes with pinprick pupils
 
 varying vec3 bind_pos;
-varying vec4 bake;   // ambient occlusion, gore (kit shade on the living), eyes, iris
+varying vec4 bake_raw;   // ambient occlusion, gore (kit shade on the living), eyes, iris
 
 void vertex() {
 	bind_pos = vec3(UV, UV2.x);
-	bake = CUSTOM0;
+	bake_raw = CUSTOM0;
 }
 
 vec4 tri(vec3 p, vec3 w) {
@@ -28,6 +28,9 @@ vec4 tri(vec3 p, vec3 w) {
 }
 
 void fragment() {
+	// With MSAA, edge pixels are evaluated just outside the triangle, where values overshoot.
+	vec4 region = clamp(COLOR, 0.0, 1.0);
+	vec4 bake = clamp(bake_raw, 0.0, 1.0);
 	// Edge-on pixels have no slope: normalize() would give NaN there, which glow smears into blobs.
 	vec3 slope = cross(dFdx(bind_pos), dFdy(bind_pos));
 	vec3 bn = abs(slope) / max(length(slope), 1e-12) + 1e-3;
@@ -38,8 +41,8 @@ void fragment() {
 	vec4 broad = tri(bind_pos * 0.9 + seed * 3.7, bn);
 
 	// Region weights, sharpened so borders stay crisp between vertices.
-	float gear = clamp(1.0 - dot(COLOR, vec4(1.0)), 0.0, 1.0);
-	vec4 r = smoothstep(vec4(0.38), vec4(0.62), COLOR);
+	float gear = clamp(1.0 - dot(region, vec4(1.0)), 0.0, 1.0);
+	vec4 r = smoothstep(vec4(0.38), vec4(0.62), region);
 	gear = smoothstep(0.38, 0.62, gear);
 	float total = max(r.x + r.y + r.z + r.w + gear, 0.001);
 	r /= total;
