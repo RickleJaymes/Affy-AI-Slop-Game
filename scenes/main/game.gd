@@ -7,6 +7,7 @@ const TOOLS := {
 	"--smoke-test": "res://tools/smoke_test.gd",
 	"--zombie-test": "res://tools/zombie_test.gd",
 	"--loot-test": "res://tools/loot_test.gd",
+	"--build-test": "res://tools/build_test.gd",
 	"--screenshots": "res://tools/screenshot_tour.gd",
 	"--zombie-bench": "res://tools/zombie_bench.gd",
 }
@@ -32,7 +33,12 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var flag := arg.get_slice("=", 0)
 		if TOOLS.has(flag):
-			var tool_node: Node = load(TOOLS[flag]).new()
+			var script := load(TOOLS[flag]) as GDScript
+			if script == null or not script.can_instantiate():
+				push_error("Could not load " + TOOLS[flag])
+				get_tree().quit(2)   # instead of idling until someone kills it
+				return
+			var tool_node: Node = script.new()
 			if "=" in arg:
 				tool_node.argument = arg.get_slice("=", 1)
 			add_child(tool_node)

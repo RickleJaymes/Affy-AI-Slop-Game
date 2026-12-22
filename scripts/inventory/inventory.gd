@@ -175,4 +175,4 @@ func _empty_slots_for(item: ItemData) -> Array[int]:
 	for i in slots.size():
 		if slots[i] == null:
 			(bar if i < hotbar_size else bag).append(i)
-	return bar + bag if item.is_weapon() or item.is_consumable() else bag + bar
+	return bar + bag if item.is_usable() else bag + bar

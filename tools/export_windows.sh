@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Exports the game as one portable .exe and checks that it really is self-contained.
+# Usage: tools/export_windows.sh     (needs `godot` and its export templates installed)
+set -eu
+GODOT="${GODOT:-godot}"
+cd "$(dirname "$0")/.."
+OUT="build/windows"
+EXE="$OUT/AFFY AI SLOP.exe"
+mkdir -p "$OUT"
+rm -f "$EXE"
+"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+"$GODOT" --headless --path . --export-release Windows "$EXE" >"$OUT/../export.log" 2>&1 \
+  || { cat "$OUT/../export.log"; exit 1; }
+python3 -I tools/check_portable.py "$EXE"
+
+# Play-test the data inside the .exe with the matching Linux engine, which finds a .pck of its own name.
+# (The Windows program itself can only be tried on Windows.)
+LINUX="$HOME/.local/share/godot/export_templates/$("$GODOT" --version | cut -d. -f1-2).stable/linux_release.x86_64"
+if [ ! -f "$LINUX" ]; then
+  echo "no Linux template installed: skipped the play tests on the packed data"
+  exit 0
+fi
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+cp "$LINUX" "$TMP/game" && chmod +x "$TMP/game"
+ln -s "$PWD/$EXE" "$TMP/game.pck"
+for t in smoke zombie loot build; do
+  ( cd "$TMP" && timeout 60 ./game --headless --fixed-fps 60 -- "--$t-test" >"$t.log" 2>&1; echo "$?" >"$t.code" ) &
+done
+wait
+failed=0
+for t in smoke zombie loot build; do
+  code="$(cat "$TMP/$t.code")"
+  echo "packed $t test: exit $code, $(grep -c '^  ok' "$TMP/$t.log") checks ok"
+  if [ "$code" != 0 ] || grep -qE "SCRIPT ERROR|^  FAIL" "$TMP/$t.log"; then
+    failed=1; grep -E "SCRIPT ERROR|^ERROR|^  FAIL" "$TMP/$t.log" | head -10
+  fi
+done
+exit $failed

@@ -1,4 +1,4 @@
-# DUSKHOLD
+# AFFY AI SLOP
 
 A third-person zombie survival game made with Godot 4.8 (GDScript).
 Scavenge by day, fortify and hold out against the horde at dusk.
@@ -11,7 +11,10 @@ Scavenge by day, fortify and hold out against the horde at dusk.
 
 ## Controls
 WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
-1/2/3 weapons · Q swap shoulder · Esc pause · F1 help
+1-8 quick use · E interact/search · Tab inventory and crafting · Q swap shoulder · Esc pause · F1 help
+
+Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.
+At a structure: hold F repair, hold X dismantle, E open/close a door.
 
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~15 s).
@@ -20,4 +23,7 @@ WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RM
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
 - `godot --headless --path . --script tools/generate_sounds.gd` — regenerate placeholder sound effects.
 
-Windows build/export instructions will be added in Milestone 8.
+## Windows build
+`tools/export_windows.sh` writes `build/windows/AFFY AI SLOP.exe`. It is portable: one file, no installer, no
+extra DLLs. The script checks that and play-tests the packed data. Settings are kept in
+`%APPDATA%\Godot\app_userdata\AFFY AI SLOP`.

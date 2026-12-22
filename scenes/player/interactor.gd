@@ -7,7 +7,8 @@ extends Node
 
 var focused: Interactable
 var _hold := 0.0
-var _pressing := false
+var _hold_needed := 0.0
+var _pressed: StringName = &""      # action being held
 var _wait_release := false    # a key press that closed a menu must not also interact
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -24,33 +25,52 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var target := _find_target() if _player.has_control() and not _player.item_use.is_active() else null
+	var target := _find_target() if _player.has_control() and not _player.item_use.is_active() \
+			and not _player.builder.is_active() else null
 	if target != focused:
 		if is_instance_valid(focused):
 			focused.focus_changed.emit(false)
 		focused = target
-		_pressing = false
+		_pressed = &""
 		if focused:
 			focused.focus_changed.emit(true)
 	if not _player.has_control():
 		_wait_release = true
 	elif not Input.is_action_pressed("interact"):
 		_wait_release = false
-	if focused == null or _wait_release or not Input.is_action_pressed("interact"):
-		_pressing = false
-	elif Input.is_action_just_pressed("interact"):
-		_pressing = true
-		_hold = 0.0
-	if _pressing:
-		_hold += delta
-		if _hold >= focused.hold_time:
-			_pressing = false   # one press, one use
-			focused.interacted.emit(_player)
+	_update_press(delta)
 
 
-## 0..1 while holding, -1 otherwise.
+## 0..1 while holding a key, -1 otherwise.
 func hold_progress() -> float:
-	return clampf(_hold / focused.hold_time, 0.0, 1.0) if _pressing and focused.hold_time > 0.0 else -1.0
+	return clampf(_hold / _hold_needed, 0.0, 1.0) if _pressed != &"" and _hold_needed > 0.0 else -1.0
+
+
+## Options are looked up by key every frame because prompts change while a key is held.
+func _update_press(delta: float) -> void:
+	if focused == null:
+		_pressed = &""
+		return
+	var options := focused.options()
+	if _pressed != &"" and not Input.is_action_pressed(_pressed):
+		_pressed = &""
+	if _pressed == &"":
+		for o in options:
+			if Input.is_action_just_pressed(o.action) and not (o.action == &"interact" and _wait_release):
+				_pressed = o.action
+				_hold = 0.0
+	for o in options:
+		if o.action != _pressed:
+			continue
+		_hold += delta
+		_hold_needed = o.hold
+		if _hold >= o.hold:
+			_hold = 0.0
+			if not o.repeat:
+				_pressed = &""   # one press, one use
+			o.run.call(_player)
+		return
+	_pressed = &""   # the option went away
 
 
 func _find_target() -> Interactable:

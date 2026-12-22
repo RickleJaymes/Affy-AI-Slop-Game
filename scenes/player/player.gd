@@ -38,7 +38,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 
 @export_group("Inventory")
 @export var backpack_slots := 24
-@export var hotbar_slots := 6
+@export var hotbar_slots := 8
 @export var carry_weight := 35.0     ## kg
 ## Item id -> amount given at the start of a run.
 @export var starting_kit := {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1,
@@ -50,6 +50,8 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var needs: PlayerNeeds = $Needs
 @onready var health: HealthComponent = $Health
 @onready var item_use: ItemUse = $ItemUse
+@onready var builder: Builder = $Builder
+@onready var crafter: Crafter = $Crafter
 @onready var interactor: Interactor = $Interactor
 @onready var weapons: WeaponHolder = $WeaponHolder
 @onready var collision: CollisionShape3D = $CollisionShape3D
@@ -148,7 +150,7 @@ func get_horizontal_speed() -> float:
 func _read_input() -> void:
 	var captured := has_control()
 	input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back") if captured else Vector2.ZERO
-	is_aiming = captured and Input.is_action_pressed("aim")
+	is_aiming = captured and not builder.is_active() and Input.is_action_pressed("aim")
 
 	if captured and Input.is_action_just_pressed("crouch"):
 		if crouching:
@@ -235,7 +237,7 @@ func _check_landing() -> void:
 ## Body faces the camera while aiming or attacking, otherwise the direction of travel.
 func _update_facing(delta: float) -> void:
 	var target_yaw := model.rotation.y
-	if is_aiming or weapons.combat_timer > 0.0:
+	if is_aiming or builder.is_active() or weapons.combat_timer > 0.0:
 		target_yaw = camera_rig.yaw
 	elif get_horizontal_speed() > 0.4:
 		target_yaw = atan2(-velocity.x, -velocity.z)

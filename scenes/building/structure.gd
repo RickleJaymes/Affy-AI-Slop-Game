@@ -1,0 +1,126 @@
+## Something the player built: takes damage from zombies, can be repaired and dismantled.
+## Doors and spike traps extend this. The origin sits on the ground, centered.
+class_name Structure
+extends StaticBody3D
+
+const HIT_SOUNDS := {
+	&"wood": preload("res://assets/audio/generated/structure_hit_wood.wav"),
+	&"metal": preload("res://assets/audio/generated/structure_hit_metal.wav"),
+}
+const BREAK_SOUND := preload("res://assets/audio/generated/structure_break.wav")
+const PLACE_SOUND := preload("res://assets/audio/generated/build_place.wav")
+
+var data: StructureData
+var health := HealthComponent.new()
+var model: StructureModel
+
+var _interactable: Interactable
+var _shape := CollisionShape3D.new()
+
+
+## Makes the right kind of structure for `data` and adds it to the world.
+static func spawn(parent: Node, p_data: StructureData, xform: Transform3D) -> Structure:
+	var s: Structure
+	match p_data.kind:
+		StructureData.Kind.DOOR:
+			s = DoorStructure.new()
+		StructureData.Kind.SPIKES:
+			s = SpikeStructure.new()
+		_:
+			s = Structure.new()
+	s.data = p_data
+	s.transform = xform
+	parent.add_child(s)
+	return s
+
+
+func _ready() -> void:
+	collision_layer = Layers.STRUCTURE
+	collision_mask = 0
+	set_meta(&"surface", data.surface)
+	add_to_group("structure")
+	health.max_health = data.max_health
+	add_child(health)
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	health.health_changed.connect(func(_c: float, _m: float) -> void: _on_health_changed())
+	var box := BoxShape3D.new()
+	box.size = data.size
+	_shape.shape = box
+	_shape.position.y = data.size.y * 0.5
+	add_child(_shape)
+	model = StructureModel.create(data)
+	add_child(model)
+	_interactable = Interactable.create(data.size + Vector3.ONE * 0.2, Vector3.UP * minf(data.size.y * 0.5, 1.2), "", self)
+	add_child(_interactable)
+	_update_options()
+
+
+func health_ratio() -> float:
+	return health.health / health.max_health
+
+
+## Restores part of the health for some material. Returns false if that isn't possible.
+func repair(player: Player) -> bool:
+	if health_ratio() >= 1.0:
+		return false
+	if player.inventory.count(data.repair_item) < data.repair_amount:
+		Events.notice.emit("Repairing needs %d %s" % [data.repair_amount, Items.get_item(data.repair_item).display_name],
+				Events.NOTICE_WARN)
+		return false
+	player.inventory.take(data.repair_item, data.repair_amount)
+	health.heal(data.max_health * data.repair_fraction)
+	AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0)
+	return true
+
+
+## Gives the kit back if it's nearly intact, otherwise part of the materials.
+func dismantle(player: Player) -> void:
+	var stacks: Array[ItemStack] = []
+	if health_ratio() >= 0.9:
+		stacks.append(Items.stack(data.id))
+	else:
+		for id: StringName in data.salvage:
+			var amount := floori(data.salvage[id] * health_ratio())
+			if amount > 0:
+				stacks.append(Items.stack(id, amount))
+	for stack in stacks:
+		player.pick_up(stack)
+		if stack.count > 0:
+			Pickup.spawn(get_parent() as Node3D, stack, player.global_position)
+	AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0, 0.8)
+	_remove()
+
+
+func _update_options() -> void:
+	_interactable.extras.clear()
+	if health_ratio() < 1.0:
+		var material := Items.get_item(data.repair_item).display_name
+		_interactable.add_option(&"repair", "Repair %s (%d%%)  ·  %d %s" % [data.display_name,
+				ceili(health_ratio() * 100.0), data.repair_amount, material], 0.7, repair, true)
+	_interactable.add_option(&"dismantle", "Dismantle " + data.display_name, 1.0, dismantle)
+
+
+func _on_health_changed() -> void:
+	model.show_damage(health_ratio())
+	_update_options()
+
+
+func _on_damaged(info: DamageInfo) -> void:
+	model.shake()
+	AudioManager.play_3d(HIT_SOUNDS[data.surface], info.position, -3.0, 0.12, 6.0, 50.0)
+	Fx.impact(info.position, -info.direction, data.surface, false)
+
+
+func _on_died(_info: DamageInfo) -> void:
+	AudioManager.play_3d(BREAK_SOUND, global_position, 0.0, 0.08, 9.0, 70.0)
+	for i in 3:
+		Fx.impact(global_position + Vector3.UP * data.size.y * (0.25 + i * 0.25), Vector3.UP, data.surface, false)
+	Events.notice.emit(data.display_name + " destroyed", Events.NOTICE_WARN)
+	_remove()
+
+
+func _remove() -> void:
+	remove_from_group("structure")
+	collision_layer = 0
+	queue_free()

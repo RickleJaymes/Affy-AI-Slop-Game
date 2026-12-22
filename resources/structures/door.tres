@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StructureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"door"
+display_name = "Wooden Door"
+kind = 1
+look = 3
+size = Vector3(1.3, 2.3, 0.2)
+max_health = 450.0
+snaps = true
+surface = &"wood"
+color = Color(0.5, 0.34, 0.2, 1)
+repair_item = &"wood"
+repair_amount = 2
+salvage = {&"wood": 3, &"scrap": 1}

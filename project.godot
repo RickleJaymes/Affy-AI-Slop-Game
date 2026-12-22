@@ -6,7 +6,7 @@ config_version=5
 
 [application]
 
-config/name="Duskhold"
+config/name="AFFY AI SLOP"
 config/description="Third-person zombie survival."
 run/main_scene="res://scenes/main/game.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
@@ -39,6 +39,7 @@ window/stretch/aspect="expand"
 3d_physics/layer_6="Interactable"
 3d_physics/layer_7="Ragdoll"
 3d_physics/layer_8="Ghost"
+3d_physics/layer_9="Trap"
 
 [navigation]
 

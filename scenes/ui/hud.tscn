@@ -88,8 +88,8 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.7)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_font_sizes/font_size = 15
 text = "WASD move · Shift sprint · C/Ctrl crouch · Space jump
-LMB fire/swing · RMB aim · R reload · 1-6 quick use · Wheel switch weapon
-E interact · Tab inventory · Q swap shoulder · Esc pause · F1 hide help"
+LMB fire/swing · RMB aim · R reload · 1-8 quick use · Wheel switch weapon
+E interact · Tab inventory and crafting · Q swap shoulder · Esc pause · F1 hide help"
 
 [node name="AmmoPanel" type="VBoxContainer" parent="."]
 anchors_preset = 3
@@ -217,9 +217,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -200.0
+offset_left = -230.0
 offset_top = -76.0
-offset_right = 200.0
+offset_right = 230.0
 offset_bottom = -24.0
 mouse_filter = 2
 theme_override_constants/separation = 5

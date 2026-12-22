@@ -36,6 +36,12 @@ func _init() -> void:
 	_save("use_bandage", _rustle(1.2, [0.0, 0.4, 0.8], 0.35))
 	_save("use_eat", _rustle(1.0, [0.0, 0.25, 0.5, 0.75], 0.6))
 	_save("use_drink", _gulps(1.2, 3))
+	_save("build_place", _mech(0.35, [0.0, 0.11, 0.22], 420.0))
+	_save("craft_done", _mech(0.3, [0.0, 0.09, 0.2], 1100.0))
+	_save("structure_hit_wood", _thud(0.22, 170.0))
+	_save("structure_hit_metal", _clang(0.5, 310.0))
+	_save("structure_break", _crash(0.9))
+	_save("door", _mech(0.4, [0.0, 0.25], 260.0))
 	print("generate_sounds: done")
 	quit()
 
@@ -135,6 +141,29 @@ func _gulps(length: float, amount: int) -> PackedFloat32Array:
 			phase += TAU * lerpf(160.0, 380.0, u * u) / RATE
 			out[i] += sin(phase) * sin(PI * u)
 	return _normalize(out, 0.5)
+
+
+## Struck sheet metal: a few unrelated tones ringing out.
+func _clang(length: float, hz: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var ring := sin(TAU * hz * t) + 0.6 * sin(TAU * hz * 2.76 * t) + 0.4 * sin(TAU * hz * 4.1 * t)
+		out[i] = ring * exp(-t * 11.0) + rng.randf_range(-1, 1) * exp(-t * 90.0)
+	return _normalize(out, 0.7)
+
+
+## Splintering: a thud followed by a scatter of small cracks.
+func _crash(length: float) -> PackedFloat32Array:
+	var out := _thud(length, 80.0)
+	for c in 14:
+		var start := int(rng.randf_range(0.0, length * 0.6) * RATE)
+		var strength := rng.randf_range(0.2, 0.7)
+		for i in range(start, mini(start + int(0.05 * RATE), out.size())):
+			out[i] += rng.randf_range(-1, 1) * strength * exp(-float(i - start) / RATE * 80.0)
+	return _normalize(out, 0.85)
 
 
 func _whoosh(length: float) -> PackedFloat32Array:

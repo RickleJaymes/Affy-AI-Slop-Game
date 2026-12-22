@@ -22,6 +22,7 @@ static var STATES := {
 	&"investigate": ZombieInvestigateState.new(),
 	&"chase": ZombieChaseState.new(),
 	&"attack": ZombieAttackState.new(),
+	&"break": ZombieBreakState.new(),
 	&"stagger": ZombieStaggerState.new(),
 	&"dead": ZombieDeadState.new(),
 }
@@ -48,6 +49,8 @@ var lost_time := 0.0
 var attack_landed := false
 var hit_dir_local := Vector3.BACK
 var can_see_player := false
+var target_structure: Structure          # what the break state is tearing at
+var target_point := Vector3.ZERO         # where it touched it
 
 var separation := Vector3.ZERO
 var speed_factor := 1.0
@@ -60,6 +63,11 @@ var _stagger_buildup := 0.0
 var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
+var _slow_time := 0.0
+var _blocked_by: Structure                # bumped into since the last think
+var _move_dir := Vector3.ZERO
+var _detour := PackedVector3Array()       # way around an obstacle, walked before the path
+var _detour_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -95,6 +103,11 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_voice_timer = randf_range(1.0, 8.0)
 	can_see_player = false
 	lost_time = 0.0
+	_slow_time = 0.0
+	_blocked_by = null
+	target_structure = null
+	_detour.clear()
+	_detour_cooldown = 0.0
 	nav.clear()
 	global_position = pos
 	rotation.y = randf() * TAU
@@ -130,7 +143,9 @@ func think(delta: float) -> void:
 	if state_id == &"dead":
 		return
 	can_see_player = _check_sight()
+	_detour_cooldown -= delta
 	_state.think(self, delta)
+	_handle_blocked()
 	if not _direct_goal.is_finite() and nav.needs_path(global_position) and manager.take_path_budget():
 		nav.compute(manager.nav_map, global_position)
 	_check_stuck(delta)
@@ -193,6 +208,11 @@ func face(point: Vector3, delta: float) -> void:
 		rotation.y = rotate_toward(rotation.y, atan2(-to.x, -to.z), data.turn_speed * delta)
 
 
+## Caught on spikes: crawls for `seconds`.
+func slow(seconds: float) -> void:
+	_slow_time = maxf(_slow_time, seconds)
+
+
 func add_knockback(v: Vector3) -> void:
 	_knock += Vector3(v.x, 0, v.z)
 
@@ -214,7 +234,7 @@ func has_clear_line() -> bool:
 
 func in_attack_range(extra := 0.0) -> bool:
 	var to := player().global_position - global_position
-	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.5
+	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.9   # reaches up onto crates and cars
 
 
 func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
@@ -249,17 +269,24 @@ func _check_sight() -> bool:
 
 func _move(delta: float) -> void:
 	var dir := Vector3.ZERO
+	var speed := _move_speed
+	if _slow_time > 0.0:
+		_slow_time -= delta
+		speed *= 0.4
 	if _move_speed > 0.0:
-		if _direct_goal.is_finite():
+		if not _detour.is_empty():
+			dir = _follow_detour()
+		elif _direct_goal.is_finite():
 			dir = _direct_goal - global_position
 			dir.y = 0.0
 			dir = dir.normalized()
 		else:
 			dir = nav.direction(global_position, delta)
+	_move_dir = dir
 	if dir != Vector3.ZERO:
 		face(global_position + dir, delta)
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	flat = flat.lerp(dir * _move_speed, 1.0 - exp(-data.acceleration * delta))
+	flat = flat.lerp(dir * speed, 1.0 - exp(-data.acceleration * delta))
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if tier == 2:
@@ -273,9 +300,68 @@ func _move(delta: float) -> void:
 	var push := _knock + separation
 	velocity += Vector3(push.x, 0, push.z)
 	move_and_slide()
+	if is_on_wall():
+		_note_obstacle()
 	velocity.x = flat.x   # pushes must not leak into its own momentum
 	velocity.z = flat.z
 	_knock *= exp(-7.0 * delta)
+
+
+func _note_obstacle() -> void:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var s := hit.get_collider() as Structure
+		# Only what is ahead counts, not a wall it is brushing along.
+		if s and hit.get_normal().dot(_move_dir) < -0.35:
+			_blocked_by = s
+			target_point = Vector3(hit.get_position().x, global_position.y, hit.get_position().z)
+
+
+## Bumped into something the player built: step around it if there is a gap, else break it.
+func _handle_blocked() -> void:
+	var s := _blocked_by
+	_blocked_by = null
+	if not is_instance_valid(s) or s.collision_layer != Layers.STRUCTURE \
+			or not state_id in [&"chase", &"investigate"]:
+		return
+	if _detour_cooldown <= 0.0 and data.structure_damage < 50.0 and _find_detour():
+		_detour_cooldown = 5.0
+		return
+	_detour.clear()
+	target_structure = s
+	change_state(&"break")
+
+
+## Looks for an opening up to 2.6 m to either side of the obstacle.
+func _find_detour() -> bool:
+	var space := get_world_3d().direct_space_state
+	var ahead := _move_dir
+	var side := ahead.cross(Vector3.UP)
+	var knee := global_position + Vector3.UP * 0.5 - ahead * 0.15
+	var first := 1.0 if randf() < 0.5 else -1.0   # a crowd splits both ways
+	for offset: float in [1.0, 1.8, 2.6]:
+		for s: float in [first, -first]:
+			var beside := knee + side * offset * s
+			var beyond := beside + ahead * 1.7
+			if _is_free(space, knee, beside) and _is_free(space, beside, beyond) \
+					and _is_free(space, beside + side * 0.35 * s, beyond + side * 0.35 * s) \
+					and _is_free(space, beside - side * 0.35 * s, beyond - side * 0.35 * s):
+				_detour = PackedVector3Array([beside, beyond])
+				return true
+	return false
+
+
+func _is_free(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.STRUCTURE)).is_empty()
+
+
+func _follow_detour() -> Vector3:
+	var to := _detour[0] - global_position
+	to.y = 0.0
+	if to.length() < 0.3 or _detour_cooldown <= 1.5:   # reached it, or it's taking too long
+		_detour.remove_at(0)
+		nav.clear()                                   # the old path leads back into the wall
+	return to.normalized()
 
 
 ## Snaps a wedged zombie back onto the navmesh after a few seconds without progress.
@@ -304,7 +390,7 @@ func _on_damaged(info: DamageInfo) -> void:
 	if _stagger_buildup >= data.stagger_threshold and state_id != &"stagger":
 		_stagger_buildup = 0.0
 		change_state(&"stagger")
-	elif state_id in [&"idle", &"wander", &"investigate"]:
+	elif info.source is Player and state_id in [&"idle", &"wander", &"investigate"]:
 		change_state(&"chase")
 
 

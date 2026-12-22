@@ -21,5 +21,5 @@ func _collect(dir: String, out: Array[String]) -> void:
 		if not sub.begins_with("."):
 			_collect(dir.path_join(sub), out)
 	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".gd") and not dir.begins_with("res://tools") or f == "smoke_test.gd":
+		if f.ends_with(".gd") and f != "script_check.gd":   # it can't reload itself while running
 			out.append(dir.path_join(f))

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/spikes.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"spikes"
+display_name = "Spike Trap"
+description = "Slows and shreds anything dead that walks over it."
+category = 6
+weight = 1.1
+max_stack = 10
+icon = 16
+color = Color(0.66, 0.5, 0.32, 1)
+structure = ExtResource("2")

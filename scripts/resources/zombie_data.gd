@@ -20,7 +20,7 @@ extends Resource
 
 @export_group("Attack")
 @export var damage := 12.0
-@export var structure_damage := 20.0    ## used from M5 (barricades)
+@export var structure_damage := 14.0    ## per blow against walls, doors and barricades
 @export var attack_range := 1.35
 @export var attack_windup := 0.45       ## seconds before the blow lands (time to dodge)
 @export var attack_duration := 1.1      ## full attack including recovery

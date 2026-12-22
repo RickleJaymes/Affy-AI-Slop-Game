@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StructureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"metal_wall"
+display_name = "Metal Wall"
+kind = 0
+look = 1
+size = Vector3(2, 2.4, 0.2)
+max_health = 1400.0
+snaps = true
+surface = &"metal"
+color = Color(0.5, 0.54, 0.57, 1)
+repair_item = &"scrap"
+repair_amount = 3
+salvage = {&"scrap": 5, &"wood": 1}

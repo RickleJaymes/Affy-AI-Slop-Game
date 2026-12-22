@@ -27,12 +27,13 @@ func _run() -> void:
 
 func _test_inventory_rules() -> void:
 	var a := Inventory.new(8, 10.0, 2)
-	_check(a.add(Items.stack(&"scrap", 60)) == 50, "weight limit caps how much can be added")
-	_check(absf(a.total_weight() - 10.0) < 0.01 and a.count(&"scrap") == 50, "weight is summed")
+	var fits := floori(10.0 / Items.get_item(&"scrap").weight)
+	_check(a.add(Items.stack(&"scrap", 90)) == fits, "weight limit caps how much can be added")
+	_check(absf(a.total_weight() - 10.0) < 0.15 and a.count(&"scrap") == fits, "weight is summed")
 	_check(a.slots[0] == null and a.slots[2] != null, "materials skip the quick bar")
-	_check(a.add(Items.stack(&"bandage")) == 0, "a full load refuses more")
-	_check(a.take(&"scrap", 30) == 30 and a.count(&"scrap") == 20, "take removes items")
-	_check(a.take(&"scrap", 99) == 20 and a.is_empty(), "take stops at what is there")
+	_check(a.add(Items.stack(&"medkit")) == 0, "a full load refuses more")
+	_check(a.take(&"scrap", 30) == 30 and a.count(&"scrap") == fits - 30, "take removes items")
+	_check(a.take(&"scrap", 99) == fits - 30 and a.is_empty(), "take stops at what is there")
 
 	var b := Inventory.new(3)
 	_check(b.add(Items.stack(&"rifle_ammo", 200)) == 180, "slots and stack size cap an unlimited container")

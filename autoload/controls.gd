@@ -15,6 +15,9 @@ const DEFAULT_BINDINGS := {
 	"fire": ["mouse:1"],
 	"reload": ["key:R"],
 	"interact": ["key:E"],
+	"repair": ["key:F"],
+	"dismantle": ["key:X"],
+	"rotate_build": ["key:R"],
 	"shoulder_swap": ["key:Q"],
 	"hotbar_1": ["key:1"],
 	"hotbar_2": ["key:2"],
@@ -22,6 +25,8 @@ const DEFAULT_BINDINGS := {
 	"hotbar_4": ["key:4"],
 	"hotbar_5": ["key:5"],
 	"hotbar_6": ["key:6"],
+	"hotbar_7": ["key:7"],
+	"hotbar_8": ["key:8"],
 	"weapon_next": ["mouse:5"],
 	"weapon_prev": ["mouse:4"],
 	"inventory": ["key:Tab", "key:I"],
@@ -43,6 +48,16 @@ func _register(action: String, bindings: Array) -> void:
 		var ev := make_event(spec)
 		if ev:
 			InputMap.action_add_event(action, ev)
+
+
+## Short name of the first key or button bound to an action, for on-screen prompts.
+func key_name(action: StringName) -> String:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return OS.get_keycode_string(ev.physical_keycode)
+		if ev is InputEventMouseButton:
+			return {1: "LMB", 2: "RMB", 3: "MMB"}.get(ev.button_index, "Mouse %d" % ev.button_index)
+	return "?"
 
 
 ## Turns a binding string into an InputEvent. Returns null for unknown specs.

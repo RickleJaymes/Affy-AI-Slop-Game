@@ -21,6 +21,14 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if argument.ends_with(":build"):
+		out_dir = argument.trim_suffix(":build")
+		var who := get_tree().get_first_node_in_group("player") as Player
+		who.input_override = true
+		await _frames(5)
+		await _build_shots(who)
+		App.quit(get_tree())
+		return
 	if argument.ends_with(":loot"):
 		out_dir = argument.trim_suffix(":loot")
 		var pl := get_tree().get_first_node_in_group("player") as Player
@@ -117,6 +125,45 @@ func _combat_shots(player: Player) -> void:
 		print("swing progress %.2f" % player.weapons.swing_progress())
 		_save("combat_melee_%d" % i)
 	Input.action_release("fire")
+
+
+func _build_shots(player: Player) -> void:
+	var screen := get_parent().get_node("InventoryScreen") as InventoryScreen
+	for id: StringName in [&"wood", &"scrap", &"wood_wall", &"door", &"metal_wall", &"spikes"]:
+		player.pick_up(Items.stack(id, {&"wood": 22, &"scrap": 9}.get(id, 3)))
+	# A small base on the grass, one piece of each kind, walls at different damage.
+	var root := get_tree().get_first_node_in_group("structure_root")
+	var pieces := [["wood_wall", -3.65, 1.0], ["door", -2.0, 1.0], ["wood_wall", -0.35, 0.45], ["metal_wall", 1.65, 1.0],
+			["metal_wall", 3.65, 0.3], ["barricade", 5.3, 1.0]]
+	for p in pieces:
+		var s := Structure.spawn(root, Items.get_item(p[0]).structure, Transform3D(Basis.IDENTITY, Vector3(40 + p[1], 0, 14)))
+		s.health.health = s.data.max_health * p[2]
+		s._on_health_changed()
+	Structure.spawn(root, Items.get_item(&"spikes").structure, Transform3D(Basis.IDENTITY, Vector3(41.5, 0, 16.2)))
+	_place(player, Vector3(39.6, 0, 19.5), 0.0, -9.0)
+	await _frames(12)
+	_save("build_pieces")
+	screen.open()
+	player.crafter.enqueue(Items.recipes[0], 2)
+	await _frames(6)
+	_save("build_crafting")
+	screen.close()
+	await get_tree().create_timer(2.5).timeout   # let the pickup messages fade
+	# Ghost snapping onto the end of the row.
+	_place(player, Vector3(46.4, 0, 17.6), 0.0, -14.0)
+	player.item_use.activate_slot(player.inventory.slots.find_custom(func(s: ItemStack) -> bool:
+		return s and s.item.id == &"wood_wall"))
+	await _frames(12)
+	_save("build_ghost")
+	player.builder.cancel()
+	# Damaged wall prompt, zombies at the wall.
+	var manager := get_parent().get_node("Zombies") as ZombieManager
+	player.health.invulnerable = true
+	for i in 9:
+		manager.spawn(load("res://resources/zombies/walker.tres"), Vector3(37 + i * 0.8, 0, 11.5), true)
+	_place(player, Vector3(39.8, 0, 16.0), -8.0, -10.0)
+	await _frames(30)
+	_save("build_siege")
 
 
 func _loot_shots(player: Player) -> void:

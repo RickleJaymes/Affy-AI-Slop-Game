@@ -29,4 +29,6 @@ weight_per_wave = 0.2
 
 [resource]
 script = ExtResource("cfg")
+first_wave_delay = 60.0
+rest_time = 45.0
 entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_runner"), SubResource("e_tank")])

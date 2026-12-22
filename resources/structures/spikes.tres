@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StructureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spikes"
+display_name = "Spike Trap"
+kind = 2
+look = 4
+size = Vector3(1.6, 0.55, 1.2)
+max_health = 220.0
+snaps = false
+surface = &"wood"
+color = Color(0.66, 0.5, 0.32, 1)
+repair_item = &"wood"
+repair_amount = 1
+salvage = {&"wood": 2}

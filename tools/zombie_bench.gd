@@ -1,5 +1,6 @@
 ## CPU benchmark: a hunting horde around the player, timed in real microseconds per frame.
 ## Run: godot --headless --fixed-fps 60 --path . -- --zombie-bench=60
+## `--zombie-bench=60:base` puts the player inside a ring of walls the horde has to break.
 ## With --fixed-fps nothing waits for vsync, so frame wall time = total CPU cost of a frame
 ## (scripts + physics + navigation, without rendering).
 extends Node
@@ -20,6 +21,8 @@ func _ready() -> void:
 	for i in int(argument):
 		var p := player.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(10, 60)
 		manager.spawn(config.pick(6), p, true)
+	if argument.ends_with(":base"):
+		_build_base(player)
 	for i in WARMUP_FRAMES:
 		await get_tree().physics_frame
 	var samples: Array[float] = []
@@ -38,6 +41,14 @@ func _ready() -> void:
 	print("zombie bench: %d alive, CPU per frame avg %.2f ms, p95 %.2f, p99 %.2f, max %.2f (budget at 60 fps: 16.67)" % [
 			manager.alive_count, total / FRAMES, samples[int(FRAMES * 0.95)], samples[int(FRAMES * 0.99)], samples[-1]])
 	App.quit(get_tree())
+
+
+func _build_base(player: Player) -> void:
+	var wall := Items.get_item(&"metal_wall").structure
+	for i in 16:
+		var yaw := i * TAU / 16.0
+		var at := player.global_position * Vector3(1, 0, 1) + Vector3(0, 0, -5.0).rotated(Vector3.UP, yaw)
+		Structure.spawn(get_tree().get_first_node_in_group("structure_root"), wall, Transform3D(Basis(Vector3.UP, yaw), at))
 
 
 func _avg(values: Array[float]) -> float:

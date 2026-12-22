@@ -48,7 +48,10 @@ func activate_slot(index: int) -> void:
 		return
 	if stack.item.is_weapon():
 		cancel()
+		_player.builder.cancel()
 		_player.weapons.equip(index)
+	elif stack.item.is_structure():
+		_player.builder.start(stack)
 	elif stack.item.is_consumable():
 		_start(stack)
 
@@ -64,6 +67,7 @@ func _start(stack: ItemStack) -> void:
 		Events.notice.emit("You don't need that right now", Events.NOTICE_WARN)
 		return
 	_player.weapons.interrupt()
+	_player.builder.cancel()
 	_stack = stack
 	_time = 0.0
 	AudioManager.play_2d(stack.item.use_sound, -4.0, 0.05)

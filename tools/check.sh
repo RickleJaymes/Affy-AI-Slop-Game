@@ -11,16 +11,17 @@ fail=0
 
 run() { # name, args...
   local name=$1; shift
-  timeout 150 "$GODOT" --headless --fixed-fps 60 --path . "$@" >"$LOGS/$name" 2>&1
+  timeout 60 "$GODOT" --headless --fixed-fps 60 --path . "$@" >"$LOGS/$name" 2>&1
   echo $? >"$LOGS/$name.code"
 }
 run scripts res://tools/script_check.tscn &
 run movement_combat -- --smoke-test &
 run zombies -- --zombie-test &
 run survival -- --loot-test &
+run building -- --build-test &
 wait
 
-for name in scripts movement_combat zombies survival; do
+for name in scripts movement_combat zombies survival building; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

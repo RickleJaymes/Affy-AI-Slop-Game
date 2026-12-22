@@ -1,4 +1,4 @@
-# DUSKHOLD — Architecture Plan
+# AFFY AI SLOP — Architecture Plan
 
 Original third-person zombie survival game. Godot 4.8, GDScript, Forward+.
 
@@ -13,7 +13,7 @@ Original third-person zombie survival game. Godot 4.8, GDScript, Forward+.
 
 ## Folder structure
 ```
-duskhold/
+affy-ai-slop-game/
 ├─ project.godot
 ├─ autoload/                 # global singletons (kept tiny)
 │  ├─ events.gd              # Events: global signal bus
@@ -29,7 +29,7 @@ duskhold/
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ world/                 # test_map.tscn, town map (M6), props, day_night.gd
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
-│  ├─ building/              # structure.gd, build_placer.gd, structure scenes         (M5)
+│  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
 │  └─ ui/                    # hud, pause_menu, settings_panel, inventory, crafting, menus
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
@@ -58,7 +58,7 @@ Game (Node3D, game.gd)                 – wires systems together for one play s
 │  │  └─ Pitch → SpringArm3D (shoulder offset) → Camera3D
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
 │  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
-│  └─ BuildPlacer                      – (M5) ghost preview placement
+│  └─ Builder / Crafter                – ghost placement, crafting queue             (M5)
 ├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner
 ├─ Structures (Node3D)                 – (M5) player-built structures
 ├─ HUD (CanvasLayer)                   – crosshair, stamina, health, ammo, compass …
@@ -82,18 +82,18 @@ Game (Node3D, game.gd)                 – wires systems together for one play s
 | `ZombieData` | id, max_health, walk/run speed, damage, attack_range/rate, stagger_threshold, scale, color, score, structure_damage |
 | `ItemData` | id, name, icon, category, weight, max_stack, use effects (heal/food/water/stamina), weapon |
 | `LootTable` / `ContainerData` | weighted entries and rolls / container look, slots, search time, restock chance |
-| `RecipeData` | inputs: Array[ItemAmount], output item or StructureData, amount, craft_time |
-| `StructureData` | name, scene, max_health, cost, repair cost, snap size, placement rules |
+| `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
+| `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |
 
 ## Physics layers
-1 World · 2 Player · 3 Zombie · 4 Structure · 5 Hitbox (zombie damage areas) · 6 Interactable · 7 Ragdoll · 8 Ghost (build preview)
+1 World · 2 Player · 3 Zombie · 4 Structure · 5 Hitbox (zombie damage areas) · 6 Interactable · 7 Ragdoll · 8 Ghost (unused) · 9 Trap (spikes, open doors)
 
 ## Performance strategy (M3+)
 - Zombie pool: pre-instance N zombies, recycle on death instead of free/instance.
 - AI tick budget: near zombies think every physics frame, mid every 3rd, far every 8th; far zombies skip
   nav path refresh and use straight-line steering. Visibility/LOD: lower-poly mesh + no shadows when far.
-- Navmesh baked once (static geometry); structures carve via `NavigationObstacle3D` avoidance.
+- Navmesh baked once (static geometry); structures are not in it: zombies go around or break them on contact.
 - Physics interpolation on: simulation at 60 Hz, smooth rendering at any refresh rate.
 
 ## Testing

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/inventory_screen.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/ui/crafting_panel.gd" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="bg"]
 bg_color = Color(0, 0, 0, 0.45)
@@ -85,7 +86,7 @@ columns = 6
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
 theme_override_font_sizes/font_size = 14
-text = "QUICK USE  (keys 1-6)"
+text = "QUICK USE  (keys 1-8)"
 
 [node name="HotbarGrid" type="GridContainer" parent="Root/Center/Row/BagPanel/Box"]
 unique_name_in_owner = true
@@ -174,3 +175,36 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 16
 text = "Take all  [E]"
+
+[node name="CraftingPanel" type="PanelContainer" parent="Root/Center/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="Box" type="VBoxContainer" parent="Root/Center/Row/CraftingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Root/Center/Row/CraftingPanel/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
+theme_override_font_sizes/font_size = 22
+text = "CRAFTING"
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Center/Row/CraftingPanel/Box"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RecipeList" type="VBoxContainer" parent="Root/Center/Row/CraftingPanel/Box/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Help" type="Label" parent="Root/Center/Row/CraftingPanel/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.4)
+theme_override_font_sizes/font_size = 12
+text = "Shift+click makes five. Crafting goes on after you close this."

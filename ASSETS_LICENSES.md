@@ -20,6 +20,7 @@ Every third-party asset used by the game is listed here with its source and lice
 | Zombie models | `scenes/zombies/zombie_model.gd` | Built from engine primitive meshes at runtime |
 | Item icons | `scenes/ui/item_icon.gd` | Vector shapes drawn in code |
 | Containers and pickups | `scenes/inventory/*.gd` | Built from engine primitive meshes at runtime |
+| Structures | `scenes/building/structure_model.gd` | Built from engine primitive meshes at runtime |
 | Target dummy | `scenes/world/props/target_dummy.tscn` | Built from engine primitive meshes |
 | FX textures (bullet hole, flash) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at runtime |
 

@@ -4,7 +4,7 @@ class_name InventoryScreen
 extends CanvasLayer
 
 const SLOT := 62.0
-const COLUMNS := 6
+const COLUMNS := 8
 
 @onready var root_control: Control = $Root
 @onready var weight_label: Label = %WeightLabel
@@ -15,6 +15,7 @@ const COLUMNS := 6
 @onready var item_text: Label = %ItemText
 @onready var use_button: Button = %UseButton
 @onready var drop_button: Button = %DropButton
+@onready var crafting_panel: CraftingPanel = %CraftingPanel
 @onready var container_panel: PanelContainer = %ContainerPanel
 @onready var container_title: Label = %ContainerTitle
 @onready var container_grid: GridContainer = %ContainerGrid
@@ -52,6 +53,7 @@ func open(p_container: LootContainer = null) -> void:
 		_connect_player()
 	container = p_container
 	container_panel.visible = container != null
+	crafting_panel.visible = container == null
 	if container:
 		container_title.text = container.data.display_name.to_upper()
 		_fill(container_grid, container.inventory, 0, container.inventory.slots.size())
@@ -60,6 +62,7 @@ func open(p_container: LootContainer = null) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_select(null)
 	_refresh()
+	crafting_panel.refresh()
 
 
 func close() -> void:
@@ -111,10 +114,13 @@ func _connect_player() -> void:
 	_fill(hotbar_grid, inv, 0, inv.hotbar_size)
 	_fill(bag_grid, inv, inv.hotbar_size, inv.slots.size())
 	inv.changed.connect(_refresh)
+	crafting_panel.setup(_player)
 
 
 func _fill(grid: GridContainer, inv: Inventory, from: int, to: int) -> void:
-	grid.columns = COLUMNS if to - from > 6 or grid != container_grid else 3
+	grid.columns = COLUMNS
+	if grid == container_grid:
+		grid.columns = 6 if to - from > 6 else 3
 	for old in grid.get_children():
 		grid.remove_child(old)
 		old.queue_free()
@@ -180,7 +186,10 @@ func _activate(slot: ItemSlot) -> void:
 		inv.move_to(slot.index, inv, target)
 		_player.item_use.activate_slot(target)
 	else:
+		var is_kit := slot.stack().item.is_structure()
 		_player.item_use.activate_slot(slot.index)
+		if is_kit:
+			close()   # straight into build mode
 
 
 func _drop(slot: ItemSlot, amount: int) -> void:
@@ -204,8 +213,12 @@ func _select(slot: ItemSlot) -> void:
 func _show_details() -> void:
 	var s := _selected.stack() if is_instance_valid(_selected) else null
 	var mine := s != null and _selected.inventory == _player.inventory
-	use_button.disabled = not mine or not (s.item.is_weapon() or s.item.is_consumable())
-	use_button.text = "Equip" if s and s.item.is_weapon() else "Use"
+	use_button.disabled = not mine or not s.item.is_usable()
+	use_button.text = "Use"
+	if s and s.item.is_weapon():
+		use_button.text = "Equip"
+	elif s and s.item.is_structure():
+		use_button.text = "Build"
 	drop_button.disabled = not mine
 	if s == null:
 		item_name.text = "Nothing selected"

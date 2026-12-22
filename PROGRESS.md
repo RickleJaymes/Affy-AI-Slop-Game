@@ -1,4 +1,4 @@
-# DUSKHOLD — Progress
+# AFFY AI SLOP — Progress
 
 Engine: **Godot 4.8 stable** (GDScript, Forward+, Jolt physics, physics interpolation on).
 See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resources).
@@ -10,8 +10,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 2 – Combat | ✅ done |
 | 3 – Zombies | ✅ done |
 | 4 – Survival loop | ✅ done |
-| 5 – Base building & crafting | ⏭ next |
-| 6 – World & atmosphere | planned |
+| 5 – Base building & crafting | ✅ done |
+| 6 – World & atmosphere | ⏭ next |
 | 7 – Meta & polish | planned |
 | 8 – Ship it | planned |
 
@@ -103,6 +103,29 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   prompt, message feed.
 - Fixed: the house front door was blocked by an inside wall; car collision was taller than the car.
 
+## Milestone 5 – Base building & crafting (done)
+- **Crafting** (Tab, right-hand panel): `RecipeData` files in `resources/recipes/`, picked up automatically.
+  Timed queue that keeps running with the menu closed; Shift+click makes five. Ammo, medkits and melee
+  weapons can be crafted too.
+- **Structures** are `StructureData` files in `resources/structures/`: wooden wall, metal wall, barricade
+  (shoot over it, fits doorways), door, spike trap. They are crafted as kits you carry and place.
+- **Build mode**: use a kit from the quick bar to get a green/red ghost with grid and end-to-end snapping,
+  R turns it 45°. Refuses overlaps, steep ground and spots with someone in them.
+- **Damage and upkeep**: structures lose boards as they take damage. Hold F to repair for materials, hold X to
+  dismantle (a nearly intact one comes back as a kit, otherwise as part of its materials).
+- **Zombies** that bump into a structure go around if there is a gap within about 2.6 m, otherwise they tear it
+  down. Tanks never go around. Open doors let them in. Spikes slow and hurt them and wear out.
+- **Balance**: more wood in the loot, lighter materials, first wave after 60 s and 45 s between waves.
+- The quick bar grew from 6 to 8 slots so kits fit next to weapons.
+- `tools/export_windows.sh` builds the .exe, checks that it is self-contained and play-tests its packed data.
+- Zombies can now reach a player standing on a crate or car.
+
+## Known issues
+- The Windows build has never been started on a real Windows PC, and GPU frame rate is unmeasured.
+- Zombie hands poke through a wall while they hit it.
+- Structures aren't part of the navmesh, so zombies only react to them on contact.
+- Balance has only been tested by scripts, not by hand.
+
 ## Controls
 | Action | Key |
 |---|---|
@@ -115,13 +138,16 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Pause / back | Esc |
 | Fire / melee swing | Left mouse |
 | Reload | R |
-| Quick-use slots | 1-6 (draws a weapon or uses an item) · mouse wheel cycles weapons |
+| Quick-use slots | 1-8 (draws a weapon, uses an item or starts building) · mouse wheel cycles weapons |
 | Toggle help | F1 |
 | Interact / search (hold) / take all | E |
-| Inventory | Tab or I |
+| Inventory and crafting | Tab or I |
+| Build mode | Left mouse place · R rotate · right mouse cancel |
+| Repair / dismantle a structure | hold F / hold X |
+| Open or close a door | E |
 
 ## Decisions made (ambiguities resolved)
-- **Game name: DUSKHOLD.** Original name; days are for scavenging, at dusk you hold your base.
+- **Game name: AFFY AI SLOP**, chosen by the owner (the working title was Duskhold until Milestone 5).
 - **Godot 4.8** (latest stable at time of writing) downloaded from the official GitHub releases.
 - **Input actions are registered in code** (`autoload/controls.gd`) instead of `project.godot`, so the
   default bindings and the M7 rebinding menu share one source of truth. Side effect: actions don't
@@ -151,3 +177,6 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 ## Next (Milestone 5 – Base building & crafting)
 Recipe resources and crafting menu; placeable walls, barricades, spikes and doors with ghost preview,
 snapping and rotation; structures with health that zombies attack; repairs that cost materials.
+- **Structures are carried as kits**, crafted first and then placed, so building uses the normal inventory.
+- **Portable build**: one .exe with everything inside. Settings, logs and (from M7) saves go to
+  `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.

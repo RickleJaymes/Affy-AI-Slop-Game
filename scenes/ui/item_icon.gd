@@ -63,6 +63,30 @@ static func paint(ci: CanvasItem, item: ItemData, rect: Rect2, alpha := 1.0) -> 
 			for i in 3:
 				var y := 0.24 + i * 0.2
 				_poly(ci, rect, [0.1, y + 0.05, 0.86, y - 0.03, 0.9, y + 0.1, 0.14, y + 0.18], [dark, c, light][i])
+		ItemData.Icon.WALL:
+			for i in 5:
+				_box(ci, rect, 0.12, 0.14 + i * 0.15, 0.76, 0.13, [c, light, dark][i % 3])
+		ItemData.Icon.METAL_WALL:
+			for i in 7:
+				_box(ci, rect, 0.12 + i * 0.109, 0.14, 0.109, 0.74, light if i % 2 else c)
+			_box(ci, rect, 0.12, 0.24, 0.76, 0.06, dark)
+			_box(ci, rect, 0.12, 0.72, 0.76, 0.06, dark)
+		ItemData.Icon.BARRICADE:
+			_box(ci, rect, 0.2, 0.3, 0.08, 0.55, dark)
+			_box(ci, rect, 0.72, 0.3, 0.08, 0.55, dark)
+			_poly(ci, rect, [0.08, 0.36, 0.92, 0.3, 0.92, 0.43, 0.08, 0.49], c)
+			_poly(ci, rect, [0.08, 0.56, 0.92, 0.62, 0.92, 0.75, 0.08, 0.69], light)
+		ItemData.Icon.DOOR:
+			_box(ci, rect, 0.24, 0.1, 0.52, 0.8, dark)
+			_box(ci, rect, 0.3, 0.16, 0.4, 0.74, c)
+			_box(ci, rect, 0.3, 0.3, 0.4, 0.06, dark)
+			_box(ci, rect, 0.3, 0.68, 0.4, 0.06, dark)
+			_ellipse(ci, rect, 0.63, 0.53, 0.035, 0.035, light)
+		ItemData.Icon.SPIKES:
+			_box(ci, rect, 0.08, 0.74, 0.84, 0.09, dark)
+			for i in 4:
+				var x := 0.1 + i * 0.21
+				_poly(ci, rect, [x, 0.74, x + 0.13, 0.22, x + 0.17, 0.74], light if i % 2 else c)
 
 
 static func _at(rect: Rect2, x: float, y: float) -> Vector2:

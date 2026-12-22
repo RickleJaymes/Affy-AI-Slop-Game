@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/door.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"door"
+display_name = "Wooden Door"
+description = "Lets you out and keeps them in the rain. Fits a doorway."
+category = 6
+weight = 1.5
+max_stack = 5
+icon = 15
+color = Color(0.5, 0.34, 0.2, 1)
+structure = ExtResource("2")

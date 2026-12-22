@@ -43,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle(1)
 	elif event.is_action_pressed("weapon_prev"):
 		_cycle(-1)
-	elif event.is_action_pressed("reload"):
+	elif event.is_action_pressed("reload") and not _player.builder.is_active():
 		start_reload()
 
 
@@ -74,6 +74,7 @@ func equip(slot: int) -> void:
 	if stack == null or stack == _stack or not stack.item.is_weapon() or state == State.SWINGING:
 		return
 	_player.item_use.cancel()
+	_player.builder.cancel()
 	_stack = stack
 	active_slot = slot
 	current = stack.item.weapon
@@ -160,7 +161,7 @@ func equip_progress() -> float:
 
 func _handle_trigger() -> void:
 	if not _player.has_control() or not Input.is_action_pressed("fire") \
-			or _player.item_use.is_active():
+			or _player.item_use.is_active() or _player.builder.blocks_fire():
 		return
 	var just := Input.is_action_just_pressed("fire")
 	if state != State.READY or _cooldown > 0.0:
@@ -229,7 +230,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 		return
 	if _surface_of(collider) == &"none":
 		return
-	Fx.impact(hit.position, hit.normal, _surface_of(collider), collider is StaticBody3D)
+	Fx.impact(hit.position, hit.normal, _surface_of(collider), collider is StaticBody3D and not collider is Structure)
 	if collider is RigidBody3D:
 		var body := collider as RigidBody3D
 		body.apply_impulse(dir * current.impact_force, hit.position - body.global_position)
@@ -286,7 +287,7 @@ func _melee_hit() -> void:
 		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
 		_player.camera_rig.add_recoil(deg_to_rad(-0.6), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
 	elif aimed and not aimed.get("miss", false):
-		Fx.impact(aimed.position, aimed.normal, _surface_of(aimed.collider), aimed.collider is StaticBody3D)
+		Fx.impact(aimed.position, aimed.normal, _surface_of(aimed.collider), aimed.collider is StaticBody3D and not aimed.collider is Structure)
 	Events.noise_emitted.emit(_player.global_position, current.noise_radius, _player)
 
 
