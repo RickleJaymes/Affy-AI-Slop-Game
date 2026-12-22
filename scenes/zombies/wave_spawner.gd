@@ -29,6 +29,7 @@ var _day_timer := 0.0
 var _pack_timer := 0.0
 var _skip := 0.0
 var _siege_alive := 40
+var _quiet_night := false      # continued in a night whose horde was already dead
 var _looked_in := {}         # lurk marker -> true, since dawn
 var _members := {}                    # living zombies of the current wave
 var _entry_points: Array[Vector3] = []
@@ -51,7 +52,10 @@ func _begin() -> void:
 	spawn_ambient(config.day_wanderers)
 	_fill_buildings()
 	_pack_timer = config.pack_interval
-	if clock.is_night:
+	if clock.is_night and _quiet_night:
+		phase = Phase.STOPPED
+		clock.speed = 9.0
+	elif clock.is_night:
 		_on_night(clock.day)
 	else:
 		_rest(clock.seconds_until_dusk())
@@ -287,3 +291,15 @@ func _choose_entry_points(count: int) -> Array[Vector3]:
 	points = points.slice(0, maxi(count * 2, 4))
 	points.shuffle()
 	return points.slice(0, count)
+
+
+## A night that isn't over yet starts again from its first zombie when the run is continued.
+func save_state() -> Dictionary:
+	var fighting := phase == Phase.SPAWNING or phase == Phase.CLEARING
+	return {"wave": wave - 1 if fighting else wave, "quiet": not fighting}
+
+
+func load_state(s: Dictionary) -> void:
+	wave = s.wave
+	GameState.wave = wave
+	_quiet_night = s.quiet

@@ -37,7 +37,9 @@ func _ready() -> void:
 	_player = get_parent() as Player
 	_player.inventory.changed.connect(_on_inventory_changed)
 	(_player.get_node("Model") as SurvivorModel).magazine_dropped.connect(_throw_magazine)
-	equip.call_deferred(0)
+	(func() -> void:                      # unless a continued run already drew something
+		if active_slot < 0:
+			equip(0)).call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:

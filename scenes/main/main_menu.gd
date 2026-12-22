@@ -1,0 +1,205 @@
+## Title screen. Command-line tools skip it and go straight to the game.
+extends Node3D
+
+const THEME := preload("res://assets/ui/theme.tres")
+const WIND := preload("res://assets/audio/loops/wind.ogg")
+const MUSIC := preload("res://assets/audio/loops/music_calm.ogg")
+const LEFT := 110.0
+const WIDTH := 400.0
+
+var _root := Control.new()
+var _pages := {}            # name -> Control
+var _page := ""
+var _saved := {}
+
+
+func _enter_tree() -> void:
+	if Game.is_requested():
+		get_tree().change_scene_to_file.call_deferred(App.GAME)
+		return
+	add_child(MenuBackdrop.new())
+
+
+func _ready() -> void:
+	if Game.is_requested():
+		return
+	SaveSystem.enabled = true
+	Records.enabled = true
+	GameState.running = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_saved = SaveSystem.latest()
+	_loop(MUSIC, AudioManager.MUSIC, -8.0)
+	_loop(WIND, AudioManager.AMBIENCE, -14.0)
+	_build()
+	show_page("main")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--menu-test") and not get_tree().root.has_node("MenuTest"):
+			var test: Node = (load("res://tools/menu_test.gd") as GDScript).new()
+			test.name = "MenuTest"
+			test.argument = arg.get_slice("=", 1) if "=" in arg else ""
+			get_tree().root.add_child.call_deferred(test)      # outlives the menu
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and _page != "main":
+		show_page("main")
+		get_viewport().set_input_as_handled()
+
+
+func show_page(id: String) -> void:
+	_page = id
+	for other: String in _pages:
+		_pages[other].visible = other == id
+	var first := (_pages[id] as Control).find_next_valid_focus()
+	if first:
+		first.grab_focus()
+
+
+func _continue() -> void:
+	App.continue_run(get_tree(), _saved)
+
+
+func _new_game() -> void:
+	if _saved.is_empty():
+		_start_over()
+	else:
+		show_page("confirm")
+
+
+func _start_over() -> void:
+	SaveSystem.clear()
+	App.new_run(get_tree())
+
+
+# ---------------------------------------------------------------- looks
+
+func _build() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_root.theme = THEME
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_root)
+	var shade := TextureRect.new()      # darkness on the left, for the text to stand on
+	var fade := GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.offsets = [0.0, 0.32, 0.75]
+	fade.gradient.colors = [Color(0.01, 0.012, 0.015, 0.94), Color(0.01, 0.012, 0.015, 0.8), Color(0.01, 0.012, 0.015, 0.0)]
+	shade.texture = fade
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(shade)
+	var version := _label("v" + str(ProjectSettings.get_setting("application/config/version")), 14, HudDraw.MUTED)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	_root.add_child(version)
+	_build_main()
+	_build_confirm()
+	_build_records()
+	_build_settings()
+
+
+func _build_main() -> void:
+	var box := _add_page("main", "")
+	if not _saved.is_empty():
+		_entry(box, "CONTINUE", _continue)
+		var about := _label(RunState.describe(_saved), 16, HudDraw.MUTED)
+		box.add_child(about)
+		_gap(box, 10)
+	_entry(box, "NEW GAME", _new_game)
+	_entry(box, "RECORDS", show_page.bind("records"))
+	_entry(box, "SETTINGS", show_page.bind("settings"))
+	_entry(box, "QUIT", func() -> void: App.quit(get_tree()))
+
+
+func _build_confirm() -> void:
+	var box := _add_page("confirm", "START OVER?")
+	box.add_child(_label("Your current run will be gone:", 18))
+	if not _saved.is_empty():
+		box.add_child(_label(RunState.describe(_saved), 18, HudDraw.AMBER))
+	_gap(box, 14)
+	_entry(box, "KEEP IT", show_page.bind("main"))
+	_entry(box, "START OVER", _start_over)
+
+
+func _build_records() -> void:
+	var box := _add_page("records", "RECORDS")
+	var v := Records.values
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 40)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	var best := "%d%s" % [v.best_night, "  (%s)" % v.best_class if v.best_class != "" else ""] if v.best_night > 0 else "-"
+	for row: Array in [["Most nights survived", best], ["Made it out", "%d of %d runs" % [v.escapes, v.runs]],
+			["Quickest way out", Records.duration(v.fastest_escape) if v.fastest_escape > 0.0 else "-"],
+			["Zombies killed", str(v.kills)], ["Headshots", "%d%s" % [v.headshots, "  (%d%%)" % (100 * v.headshots / v.kills) if v.kills > 0 else ""]],
+			["Side jobs done", str(v.jobs)], ["Things built", str(v.built)], ["Deaths", str(v.deaths)], ["Time in town", Records.duration(v.seconds)]]:
+		var name_label := _label(row[0], 18, HudDraw.MUTED)
+		name_label.custom_minimum_size.x = 230
+		grid.add_child(name_label)
+		grid.add_child(_label(row[1], 18))
+	_gap(box, 14)
+	_entry(box, "BACK", show_page.bind("main"))
+
+
+func _build_settings() -> void:
+	var box := _add_page("settings", "")
+	var panel := SettingsPanel.new()
+	panel.custom_minimum_size.x = 740
+	panel.back_pressed.connect(show_page.bind("main"))
+	box.add_child(panel)
+
+
+## A column on the left. Without a title of its own it carries the name of the game.
+func _add_page(id: String, title: String) -> VBoxContainer:
+	var center := VBoxContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	center.offset_left = LEFT
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_theme_constant_override("separation", 8)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+	_pages[id] = center
+	if id == "main":
+		var name_label := _label("AFFY AI SLOP", 104, HudDraw.BONE)
+		name_label.theme_type_variation = &"Title"
+		center.add_child(name_label)
+		center.add_child(_label("Ten nights. One way out.", 20, HudDraw.MUTED))
+		_gap(center, 34)
+	elif title != "":
+		var head := _label(title, 44, HudDraw.AMBER)
+		head.theme_type_variation = &"Title"
+		center.add_child(head)
+		_gap(center, 12)
+	return center
+
+
+func _entry(box: Control, text: String, action: Callable) -> void:
+	var e := MenuEntry.new(text)
+	e.custom_minimum_size.x = WIDTH
+	e.pressed.connect(action)
+	box.add_child(e)
+
+
+func _label(text: String, size: int, color := HudDraw.BONE) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+func _gap(box: Control, height: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size.y = height
+	box.add_child(c)
+
+
+func _loop(stream: AudioStream, bus: StringName, volume: float) -> void:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.bus = bus
+	p.volume_db = -50.0
+	p.add_to_group(&"long_sound")
+	add_child(p)
+	p.play()
+	create_tween().tween_property(p, "volume_db", volume, 2.5)

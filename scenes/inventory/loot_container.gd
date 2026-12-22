@@ -87,6 +87,26 @@ func _swing(angle: float) -> void:
 	create_tween().tween_property(_hinge, axis, angle, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+# ---------------------------------------------------------------- saving
+
+## Where it stands, which is how a save finds it again.
+func place() -> Vector3i:
+	return Vector3i((global_position * 10.0).round())
+
+
+func save_state(world: Node) -> Dictionary:
+	var s := {"place": place(), "items": inventory.save_state()}
+	if not world.is_ancestor_of(self):         # came down by parachute
+		s.dropped = data.resource_path
+		s.at = global_transform
+	return s
+
+
+func load_state(s: Dictionary) -> void:
+	searched = true
+	inventory.load_state(s.items)
+
+
 # ---------------------------------------------------------------- looks
 
 func _build() -> void:

@@ -81,3 +81,20 @@ func _listen_to_affy() -> void:
 					var job := start(&"fuel")
 					if job:
 						job.search())
+
+
+## Jobs in progress aren't saved; they come up again later.
+func save_state() -> Dictionary:
+	var spent := _spent.keys().filter(func(kind: StringName) -> bool: return find(kind) == null)
+	return {"finished": finished, "spent": spent, "deck": _deck.duplicate()}
+
+
+func load_state(s: Dictionary) -> void:
+	finished = s.finished
+	_deck.assign(s.deck)
+	for kind: StringName in s.spent:
+		_spent[kind] = true
+	if _spent.has(&"power"):
+		get_tree().call_group("street_lights", "restore_power")
+	if _spent.has(&"fuel"):
+		KINDS[&"fuel"].run_truck(get_tree())

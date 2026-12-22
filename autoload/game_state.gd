@@ -30,3 +30,13 @@ func _on_zombie_killed(_data: ZombieData, headshot: bool, _position: Vector3) ->
 	kills += 1
 	if headshot:
 		headshots += 1
+
+
+func save_state() -> Dictionary:
+	return {"kills": kills, "headshots": headshots, "time": time_survived}
+
+
+func load_state(s: Dictionary) -> void:
+	kills = s.kills
+	headshots = s.headshots
+	time_survived = s.time

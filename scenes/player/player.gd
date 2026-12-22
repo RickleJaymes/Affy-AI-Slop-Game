@@ -256,3 +256,29 @@ func _emit_footstep_noise(delta: float) -> void:
 	var radius := (sprint_noise if is_sprinting else walk_noise) * role.mult(&"noise")
 	if radius > 0.0:
 		Events.noise_emitted.emit(global_position, radius, self)
+
+
+# ---------------------------------------------------------------- saving
+
+func save_state() -> Dictionary:
+	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "items": inventory.save_state(),
+			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
+			"food": needs.food, "water": needs.water, "light": flashlight.on}
+
+
+func load_state(s: Dictionary) -> void:
+	global_position = s.at
+	reset_physics_interpolation()
+	camera_rig.yaw = s.yaw
+	model.rotation.y = s.yaw
+	role.load_state(s.role)            # resets gear and health, so it goes first
+	weapons.unequip()
+	inventory.load_state(s.items)
+	if s.slot >= 0:
+		weapons.equip(s.slot)
+	health.health = clampf(s.health, 1.0, health.max_health)
+	health.health_changed.emit(health.health, health.max_health)
+	stats.stamina = s.stamina
+	needs.food = s.food
+	needs.water = s.water
+	flashlight.set_on(s.light)

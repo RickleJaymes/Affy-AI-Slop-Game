@@ -52,3 +52,12 @@ func _update_options() -> void:
 	_interactable.hold_time = 0.5
 	if not _interactable.interacted.is_connected(reload):
 		_interactable.interacted.connect(reload)
+
+
+func save_state() -> Dictionary:
+	return super().merged({"rounds": gun.rounds})
+
+
+func load_state(s: Dictionary, role: PlayerClass) -> void:
+	gun.rounds = s.rounds
+	super(s, role)

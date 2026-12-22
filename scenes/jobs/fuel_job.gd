@@ -65,14 +65,19 @@ func _take(_by: Player, it: Interactable) -> void:
 	var pour := Interactable.create(Vector3(2.6, 1.8, 5.6), truck.global_position + Vector3.UP * 0.9, "Fill the tank")
 	pour.rotation.y = truck.global_rotation.y
 	pour.hold_time = 3.0
-	pour.interacted.connect(func(_p: Player) -> void: _start_truck(truck))
+	pour.interacted.connect(func(_p: Player) -> void:
+		run_truck(get_tree())
+		finish())
 	add_child(pour)
 	way.active = true
 	_point("AFFY'S TRUCK", truck.global_position + Vector3.UP * 2.2)
 
 
 ## It runs! Head lamps on for the rest of the game.
-func _start_truck(truck: Node3D) -> void:
+static func run_truck(tree: SceneTree) -> void:
+	var truck := tree.get_first_node_in_group("affy_truck") as Node3D
+	if truck == null:
+		return
 	for x: float in [-0.65, 0.65]:
 		var lamp := SpotLight3D.new()
 		lamp.position = Vector3(x, 0.8, -2.55)
@@ -91,7 +96,6 @@ func _start_truck(truck: Node3D) -> void:
 	engine.max_distance = 45.0
 	truck.add_child(engine)
 	engine.play()
-	finish()
 
 
 func progress() -> String:

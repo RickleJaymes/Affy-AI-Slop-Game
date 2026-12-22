@@ -116,6 +116,7 @@ func place() -> Structure:
 	var root := get_tree().get_first_node_in_group("structure_root")
 	var built := Structure.spawn(root, item.structure, _ghost.global_transform)
 	built.strengthen(_player.role)
+	Events.structure_built.emit(built)
 	AudioManager.play_3d(Structure.PLACE_SOUND, built.global_position, -2.0, 0.08, 6.0, 40.0)
 	Events.noise_emitted.emit(built.global_position, 12.0, _player)
 	_player.inventory.remove_at(_player.inventory.slots.find(_stack), 1)

@@ -10,6 +10,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	%ResumeButton.pressed.connect(set_paused.bind(false))
 	%SettingsButton.pressed.connect(_show_settings.bind(true))
+	%MenuButton.pressed.connect(_leave)
 	%QuitButton.pressed.connect(func(): App.quit(get_tree()))
 	settings_panel.back_pressed.connect(_show_settings.bind(false))
 	set_paused(false)
@@ -51,6 +52,11 @@ func set_paused(paused: bool) -> void:
 func _show_settings(show: bool) -> void:
 	settings_panel.visible = show
 	main_box.visible = not show
+
+
+func _leave() -> void:
+	SaveSystem.save_run()
+	App.to_menu(get_tree())
 
 
 func _status() -> String:

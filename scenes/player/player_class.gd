@@ -265,3 +265,23 @@ func _refuse_death() -> float:
 	Events.notice.emit("Too stubborn to die", data.color)
 	AudioManager.play_2d(LEVEL_SOUND, -2.0)
 	return 30.0
+
+
+# ---------------------------------------------------------------- saving
+
+func save_state() -> Dictionary:
+	return {"id": data.id, "level": level, "xp": xp, "points": points, "owned": owned.duplicate(),
+			"cooldown": _cooldown.duplicate(), "cheated": _cheated}
+
+
+func load_state(s: Dictionary) -> void:
+	for c in ClassData.all():
+		if c.id == s.id:
+			choose(c)
+	level = s.level
+	xp = s.xp
+	points = s.points
+	owned.assign(s.owned)
+	_cooldown.assign(s.cooldown)
+	_cheated = s.cheated
+	_recompute()

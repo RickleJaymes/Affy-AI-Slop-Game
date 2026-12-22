@@ -197,3 +197,13 @@ func refresh() -> void:
 	RenderingServer.global_shader_parameter_set("night", darkness)
 	for p: ReflectionProbe in get_tree().get_nodes_in_group("interior_probe"):
 		p.ambient_color_energy = lerpf(1.9, 0.08, darkness)
+
+
+func save_state() -> Dictionary:
+	return {"day": day, "hour": hour, "cover": _cover, "rain": rain}
+
+
+func load_state(s: Dictionary) -> void:
+	_cover = s.cover
+	rain = s.rain
+	set_time(s.day, s.hour)

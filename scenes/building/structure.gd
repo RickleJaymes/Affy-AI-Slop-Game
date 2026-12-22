@@ -135,3 +135,13 @@ func _remove() -> void:
 	remove_from_group("structure")
 	collision_layer = 0
 	queue_free()
+
+
+func save_state() -> Dictionary:
+	return {"id": data.id, "at": transform, "health": health_ratio()}
+
+
+func load_state(s: Dictionary, role: PlayerClass) -> void:
+	strengthen(role)
+	health.health = health.max_health * s.health
+	_on_health_changed()

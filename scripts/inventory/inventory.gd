@@ -176,3 +176,20 @@ func _empty_slots_for(item: ItemData) -> Array[int]:
 		if slots[i] == null:
 			(bar if i < hotbar_size else bag).append(i)
 	return bar + bag if item.is_usable() else bag + bar
+
+
+func save_state() -> Array:
+	var list := []
+	for i in slots.size():
+		if slots[i]:
+			list.append([i, slots[i].save_state()])
+	return list
+
+
+func load_state(list: Array) -> void:
+	slots.fill(null)
+	for entry: Array in list:
+		var s := ItemStack.from_state(entry[1])
+		if s and entry[0] < slots.size():
+			slots[entry[0]] = s
+	changed.emit()

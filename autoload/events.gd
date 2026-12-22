@@ -13,6 +13,9 @@ signal player_landed(fall_speed: float)
 ## Something made a sound zombies can hear (gunshot, melee, footsteps when sprinting).
 signal noise_emitted(position: Vector3, radius: float, source: Node)
 
+## A new run begins (not one that is continued).
+signal run_started
+signal structure_built(structure: Structure)
 signal night_started(day: int)
 signal day_started(day: int)
 

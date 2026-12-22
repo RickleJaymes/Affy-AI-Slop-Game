@@ -29,7 +29,7 @@ var _settle := SETTLE
 
 func _ready() -> void:
 	Settings.changed.connect(func(key: String, _value: Variant) -> void:
-		if key in ["quality", "render_scale"]:
+		if key in ["quality", "render_scale", "resolution", "fullscreen"]:
 			apply())
 	apply()
 
@@ -76,7 +76,7 @@ func apply() -> void:
 	view.msaa_3d = preset.msaa
 	view.screen_space_aa = preset.aa
 	view.mesh_lod_threshold = preset.lod
-	view.scaling_3d_scale = Settings.get_value("render_scale")
+	view.scaling_3d_scale = Settings.get_value("render_scale") * Display.render_share()
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if view.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 	RenderingServer.directional_shadow_atlas_set_size(preset.shadow_size, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(preset.shadow_filter)

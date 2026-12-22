@@ -6,12 +6,18 @@ extends VBoxContainer
 signal back_pressed
 
 const TABS := {
+	"DISPLAY": [
+		{"key": "fullscreen", "label": "Full screen", "type": "toggle"},
+		{"key": "resolution", "label": "Resolution", "type": "choice", "choices": {0.0: "Automatic", 720.0: "1280 x 720", 900.0: "1600 x 900", 1080.0: "1920 x 1080", 1440.0: "2560 x 1440", 2160.0: "3840 x 2160"}},
+		{"key": "vsync", "label": "Vertical sync", "type": "toggle"},
+		{"key": "fps_limit", "label": "Frame rate limit", "type": "choice", "choices": {0.0: "None", 30.0: "30", 60.0: "60", 90.0: "90", 120.0: "120", 144.0: "144"}},
+		{"key": "show_fps", "label": "Show frame rate", "type": "toggle"},
+	],
 	"GRAPHICS": [
 		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},
 		{"key": "render_scale", "label": "Render scale", "type": "slider", "min": 0.5, "max": 1.0, "step": 0.05},
 		{"key": "fov", "label": "Field of view", "type": "slider", "min": 55.0, "max": 100.0, "step": 1.0},
 		{"key": "head_bob", "label": "Camera bob & sway", "type": "toggle"},
-		{"key": "show_fps", "label": "Show frame rate", "type": "toggle"},
 	],
 	"GAME": [
 		{"key": "mouse_sensitivity", "label": "Mouse sensitivity", "type": "slider", "min": 0.05, "max": 1.0, "step": 0.01},
@@ -28,8 +34,13 @@ const TABS := {
 	],
 }
 
+const KEYS := "CONTROLS"
+
 var _controls := {}
 var _pages := {}
+var _page := ""
+var _keys := KeyList.new()
+var _note: Label
 
 
 func _ready() -> void:
@@ -44,9 +55,9 @@ func _ready() -> void:
 	add_child(tabs)
 	var group := ButtonGroup.new()
 	var body := Control.new()
-	body.custom_minimum_size = Vector2(0, 250)
+	body.custom_minimum_size = Vector2(0, 300)
 	add_child(body)
-	for id: String in TABS:
+	for id: String in TABS.keys() + [KEYS]:
 		var tab := Button.new()
 		tab.text = id
 		tab.theme_type_variation = &"Tab"
@@ -55,6 +66,11 @@ func _ready() -> void:
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.pressed.connect(_show_page.bind(id))
 		tabs.add_child(tab)
+		if id == KEYS:
+			_keys.set_anchors_preset(Control.PRESET_FULL_RECT)
+			body.add_child(_keys)
+			_pages[id] = _keys
+			continue
 		var grid := GridContainer.new()
 		grid.columns = 3
 		grid.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -66,12 +82,18 @@ func _ready() -> void:
 			_add_row(grid, row)
 	(tabs.get_child(0) as Button).button_pressed = true
 	_show_page(TABS.keys()[0])
+	_note = Label.new()
+	_note.add_theme_font_size_override("font_size", 16)
+	_note.add_theme_color_override("font_color", HudDraw.MUTED)
+	add_child(_note)
+	_keys.told.connect(func(text: String) -> void: _note.text = text)
+	Settings.changed.connect(func(_key: String, _value: Variant) -> void: _refresh())
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
 	add_child(buttons)
 	var reset := Button.new()
-	reset.text = "RESET DEFAULTS"
+	reset.text = "RESET THIS PAGE"
 	reset.pressed.connect(_on_reset)
 	buttons.add_child(reset)
 	var back := Button.new()
@@ -82,6 +104,7 @@ func _ready() -> void:
 
 
 func _show_page(id: String) -> void:
+	_page = id
 	for page: String in _pages:
 		_pages[page].visible = page == id
 
@@ -111,8 +134,11 @@ func _add_row(grid: GridContainer, row: Dictionary) -> void:
 			_controls[key] = slider
 		"toggle":
 			var check := CheckButton.new()
+			check.toggled.connect(func(on: bool):
+				value_label.text = "On" if on else "Off"
+				Settings.set_value(key, on))
+			value_label.text = "Off"
 			check.button_pressed = Settings.get_value(key)
-			check.toggled.connect(func(on: bool): Settings.set_value(key, on))
 			grid.add_child(check)
 			_controls[key] = check
 		"choice":
@@ -133,8 +159,18 @@ static func _select_choice(pick: OptionButton, value: float) -> void:
 			pick.select(i)
 
 
+## Resets the page that is open.
 func _on_reset() -> void:
-	Settings.reset_to_defaults()
+	if _page == KEYS:
+		Controls.reset()
+		return
+	for row: Dictionary in TABS[_page]:
+		Settings.set_value(row.key, Settings.DEFAULTS[row.key])
+	_refresh()
+
+
+## Settings can also change elsewhere (F11, F1).
+func _refresh() -> void:
 	for key in _controls:
 		var c: Control = _controls[key]
 		if c is HSlider:

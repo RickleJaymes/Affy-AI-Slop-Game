@@ -158,7 +158,8 @@ func _test_jobs() -> void:
 				_check(job.step == 1 and job._cans.size() == 3, "Affy sends the player for three cans")
 				for it: Interactable in job._cans.keys():
 					it.interacted.emit(_player)
-				job._start_truck(get_tree().get_first_node_in_group("affy_truck"))
+				job.run_truck(get_tree())
+				job.finish()
 			&"radio":
 				continue
 			&"hunt":

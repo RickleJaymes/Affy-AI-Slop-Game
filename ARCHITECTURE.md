@@ -23,9 +23,11 @@ affy-ai-slop-game/
 │  ├─ audio_manager.gd       # AudioManager: mixer buses, pooled 2D/3D one-shots
 │  ├─ graphics.gd            # Graphics: quality presets, automatic quality
 │  ├─ fx.gd / items.gd       # Fx: pooled effects and decals; Items: item registry
-│  └─ save_system.gd         # SaveSystem: save/load to user://                 (M7)
+│  ├─ display.gd             # Display: full screen, resolution, vsync, frame limit
+│  ├─ records.gd             # Records: statistics over all runs
+│  └─ save_system.gd         # SaveSystem: writes and reads the run, user://saves/
 ├─ scenes/
-│  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (M7)
+│  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (start), menu_backdrop
 │  ├─ player/                # player.tscn, player.gd, camera_rig.gd, survivor_model.gd, player_stats.gd
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # class skill effects, sentry gun, throwables, blasts
@@ -80,11 +82,13 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 |---|---|
 | `Events` | Signal bus: `noise_emitted(pos, radius, source)`, `player_damaged`, `zombie_killed(data, headshot)`, `hit_confirmed(pos, dmg, headshot, killed)`, `wave_started(n)`, `day_changed(n)`, `structure_destroyed`, … |
 | `Settings` | Sensitivity, FOV, invert-Y, damage numbers, volumes, graphics preset; emits `changed`; saves `user://settings.cfg` |
-| `Controls` | Single source of default key bindings, applies saved overrides, rebinding API (M7) |
+| `Controls` | Single source of default key bindings, applies saved overrides, rebinding API |
 | `GameState` | Run stats (kills, days, wave), pause state helper |
 | `AudioManager` | Mixer buses with volume settings, pooled one-shot players |
 | `Graphics` | Quality presets, automatic quality |
-| `SaveSystem` | Serializes player, inventory, structures, world time to `user://save_0.json` |
+| `Display` | Full screen, resolution, vsync, frame limit |
+| `Records` | Lifetime statistics in `user://records.cfg` |
+| `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
 
 ## Resources (data)
 | Class | Key fields |

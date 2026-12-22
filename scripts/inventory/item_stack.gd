@@ -30,3 +30,16 @@ func split(amount: int) -> ItemStack:
 	s.rounds = rounds
 	count -= s.count
 	return s
+
+
+func save_state() -> Array:
+	return [item.id, count, rounds]
+
+
+## Null if the item no longer exists.
+static func from_state(s: Array) -> ItemStack:
+	if not Items.has(s[0]):
+		return null
+	var stack := ItemStack.create(Items.get_item(s[0]), s[1])
+	stack.rounds = s[2]
+	return stack

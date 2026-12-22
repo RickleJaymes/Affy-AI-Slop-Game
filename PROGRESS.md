@@ -14,8 +14,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 6 – World & atmosphere (plus graphics and HUD overhaul) | ✅ done |
 | Classes, skills and perks (extra, asked for after Milestone 6) | ✅ done |
 | "Darker, bigger, harder" (asked for after the classes) | ✅ done |
-| 7 – Meta & polish | ⏭ next |
-| 8 – Ship it | planned |
+| 7 – Meta & polish | ✅ done |
+| 8 – Ship it | ⏭ next |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -202,7 +202,24 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   Higher glow threshold with a cap, softer highlights from sun and lamps, no mirror-smooth puddles and windows,
   no divisions by zero in the prop and character shaders, and a flashlight that dims on what is close.
 
+## Milestone 7 – Meta & polish (done)
+- **Main menu** over the town at dusk: Continue (shows day, class, level, kills), New game (asks before
+  deleting a run), Records, Settings, Quit. Loading screen between menu and game.
+- **Saving** (`autoload/save_system.gd`, `scripts/core/run_state.gd`): player, class, level and perks, backpack, loaded
+  rounds, structures with damage, doors, turret ammo, searched containers, things on the ground, finished jobs, day and
+  night. Files carry a checksum and are swapped in whole, so a damaged one is ignored instead of loaded.
+- **Records** across all runs: best night, escapes, deaths, kills, headshots, jobs, time played, fastest escape.
+- **Settings** in five tabs: display (full screen, resolution, vsync, frame limit), graphics, game, sound, controls.
+  Every key can be changed, each page can be reset.
+- **Game over** offers going back to the morning, a new run or the menu.
+- **Performance**: zombies behind the camera or far away are posed less often and slide with fewer collision steps; path
+  searches stop after 1.2 ms per tick instead of piling up. 110 zombies, five alternating runs
+  each, script and physics time per frame: average 9.95 -> 8.83 ms, slowest 1% 19.7 -> 15.7 ms. Runs vary by about 1 ms.
+- **Checked**: `tools/check.sh` (18 groups), four long unattended runs (one per class), the packed release data
+  (7 test groups), window sizes and full screen on a virtual Linux display.
+
 ## Known issues
+- Resolution and full screen haven't been tried on a real Windows monitor.
 - GPU frame rate of the new graphics is unmeasured; lower the preset in Settings if it stutters.
 - Zombie hands poke through a wall while they hit it.
 - Structures aren't part of the navmesh, so zombies only react to them on contact.
@@ -229,6 +246,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Flashlight | T |
 | Map | M |
 | Show or hide the controls card | F1 |
+| Full screen on / off | F11 |
 | Interact / search (hold) / take all | E |
 | Inventory and crafting | Tab or I |
 | Build mode | Left mouse place · R rotate · right mouse cancel |
@@ -250,7 +268,12 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Four classes made for playing alone**: guns, melee, building and stealth. A pure healer would have little to do
   without a team, so healing is part of the Bruiser.
 - **Grenades and explosions never hurt the player or their buildings.** Zombies ignore the sentry gun.
-- **Experience and perks last for one run**, like everything else. Saving them comes with Milestone 7.
+- **Experience and perks last for one run** and are saved with it. Only the records outlive a run.
+- **One run at a time, saved automatically**: every morning, and when leaving through the menu or closing the window.
+- **Death goes back to the last morning** at most; the save made on leaving can't be used to undo a death.
+- **A night saved halfway starts again with its whole horde**, so quitting is no way to thin it out.
+- **Side jobs in progress aren't saved**; finished ones and what they changed (power, truck) are.
+- **Binding a key that is taken swaps the two**, so no action ends up without a key. Esc always pauses.
 - **Night n is wave n.** The horde comes from the edges of the map, spread over most of the night.
 - **X also dismantles structures**; while aiming it only swaps shoulders.
 - **Voices are synthetic** (Flite), so the townspeople have no recorded actors.
@@ -268,6 +291,5 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Portable build**: one .exe with everything inside. Settings, logs and (from M7) saves go to
   `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.
 
-## Next (Milestone 7 – Meta & polish)
-Main menu with new game and continue; saving and loading (player, class and perks, inventory, structures, day); resolution,
-fullscreen and key rebinding; performance pass and bug sweep.
+## Next (Milestone 8 – Ship it)
+Game icon, final export settings, README for players, last round of checks. Needs a go from the user.

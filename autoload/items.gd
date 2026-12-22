@@ -21,6 +21,10 @@ func _init() -> void:
 	recipes.sort_custom(func(a: RecipeData, b: RecipeData) -> bool: return a.order < b.order)
 
 
+func has(id: StringName) -> bool:
+	return _by_id.has(id)
+
+
 func get_item(id: StringName) -> ItemData:
 	if not _by_id.has(id):
 		push_error("Unknown item id: %s" % id)

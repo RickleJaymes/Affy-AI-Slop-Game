@@ -1,5 +1,6 @@
 ## Gameplay root: loads the map, places the player, starts the run and hosts the optional
 ## command-line test tools.
+class_name Game
 extends Node3D
 
 const TOWN := "res://scenes/world/town.scn"
@@ -24,6 +25,8 @@ const TOOLS := {
 
 var world: Node3D
 var clock: DayNight          ## null on the test range, which has fixed light
+var jobs: JobBoard
+var extraction: Extraction
 
 @onready var player: Player = $Player
 @onready var spawner: WaveSpawner = $WaveSpawner
@@ -31,6 +34,12 @@ var clock: DayNight          ## null on the test range, which has fixed light
 var _tool := ""
 var _class := ""             # --class=<id> skips the class screen
 var _tool_argument := ""
+
+
+## True if the command line asks for the game itself: a tool, or a class to play.
+static func is_requested() -> bool:
+	return Array(OS.get_cmdline_user_args()).any(func(arg: String) -> bool:
+		return TOOLS.has(arg.get_slice("=", 0)) or arg.begins_with("--class="))
 
 
 func _enter_tree() -> void:
@@ -76,11 +85,17 @@ func _ready() -> void:
 	for data in ClassData.all():
 		if data.id == _class:
 			player.role.choose(data)
-	var jobs := JobBoard.new()
+	jobs = JobBoard.new()
 	jobs.name = "Jobs"
 	jobs.automatic = _tool == "" and clock != null
 	add_child(jobs)
-	Extraction.create(self, spawner)
+	extraction = Extraction.create(self, spawner)
+	SaveSystem.enabled = _tool == "" and _class == ""
+	Records.enabled = _tool == "" and _class == ""
+	var saved := SaveSystem.pending
+	SaveSystem.pending = {}
+	if not saved.is_empty() and clock:
+		RunState.apply(self, saved)
 	if _tool == "":
 		if player.role.data == null:
 			$ClassSelect.open(player)

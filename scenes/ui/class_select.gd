@@ -36,6 +36,7 @@ func start() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	GameState.start_run()
+	Events.run_started.emit()
 	queue_free()
 
 
@@ -77,7 +78,17 @@ func _build() -> void:
 	_start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_start.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_start.pressed.connect(start)
-	box.add_child(_start)
+	var back := Button.new()
+	back.text = "BACK"
+	back.custom_minimum_size = Vector2(150, 52)
+	back.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back.pressed.connect(App.to_menu.bind(get_tree()))
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 12)
+	buttons.add_child(back)
+	buttons.add_child(_start)
+	box.add_child(buttons)
 
 
 func _select(card: ClassCard) -> void:

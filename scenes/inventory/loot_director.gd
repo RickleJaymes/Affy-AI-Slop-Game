@@ -10,6 +10,7 @@ extends Node3D
 
 var _spots := {}                  # Marker3D -> Pickup (or null once taken)
 var _drops: Array = []
+var _saved := {}                  # what lay around when the run was saved
 
 
 func _ready() -> void:
@@ -33,7 +34,10 @@ func _place_initial() -> void:
 	await get_tree().physics_frame   # the ground must exist in the physics world
 	for m in get_tree().get_nodes_in_group("loot_spawn"):
 		_spots[m] = null
-	_fill_spots(ground_chance)
+	if _saved.is_empty():
+		_fill_spots(ground_chance)
+	else:
+		_put_back()
 
 
 func _fill_spots(chance: float) -> void:
@@ -53,3 +57,31 @@ func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
 	_drops = _drops.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	while _drops.size() > max_drops:
 		_drops.pop_front().queue_free()
+
+
+# ---------------------------------------------------------------- saving
+
+func save_state() -> Dictionary:
+	var spots := _spots.keys()
+	var list := []
+	for p: Pickup in get_tree().get_nodes_in_group("pickup"):
+		if not p.is_queued_for_deletion():
+			list.append([p.stack.save_state(), p.global_position, spots.find_custom(func(m: Node3D) -> bool: return _spots[m] == p), p.lifetime > 0.0])
+	return {"pickups": list}
+
+
+func load_state(s: Dictionary) -> void:
+	_saved = s
+
+
+func _put_back() -> void:
+	var spots := _spots.keys()
+	for entry: Array in _saved.pickups:
+		var stack := ItemStack.from_state(entry[0])
+		if stack == null:
+			continue
+		var p := Pickup.spawn(self, stack, entry[1], drop_lifetime if entry[3] else 0.0)
+		if entry[2] >= 0 and entry[2] < spots.size():
+			_spots[spots[entry[2]]] = p
+		elif entry[3]:
+			_drops.append(p)

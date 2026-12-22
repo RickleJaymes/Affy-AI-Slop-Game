@@ -14,6 +14,10 @@ const DEFAULTS := {
 	"fov": 75.0,
 	"head_bob": true,
 	"damage_numbers": true,
+	"fullscreen": false,
+	"resolution": 0.0,           # picture height, 0 = automatic
+	"vsync": true,
+	"fps_limit": 0.0,            # 0 = none
 	"quality": -1.0,             # Graphics preset 0..3, -1 = pick one for this graphics card
 	"render_scale": 1.0,
 	"show_fps": false,

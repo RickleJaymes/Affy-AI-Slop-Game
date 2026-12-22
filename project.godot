@@ -8,7 +8,8 @@ config_version=5
 
 config/name="AFFY AI SLOP"
 config/description="Third-person zombie survival."
-run/main_scene="res://scenes/main/game.tscn"
+config/version="0.8.0"
+run/main_scene="res://scenes/main/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -16,12 +17,15 @@ config/icon="res://icon.svg"
 
 Events="*res://autoload/events.gd"
 Settings="*res://autoload/settings.gd"
-Graphics="*res://autoload/graphics.gd"
 Controls="*res://autoload/controls.gd"
+Display="*res://autoload/display.gd"
+Graphics="*res://autoload/graphics.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Fx="*res://autoload/fx.gd"
 GameState="*res://autoload/game_state.gd"
 Items="*res://autoload/items.gd"
+Records="*res://autoload/records.gd"
+SaveSystem="*res://autoload/save_system.gd"
 
 [display]
 
