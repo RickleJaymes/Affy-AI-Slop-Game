@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ammo_crate"
+display_name = "Ammo Crate"
+description = "Handed over now: 90 rifle rounds, 90 pistol rounds, 20 shells and 15 heavy rounds."
+icon = &"crate"
+modifiers = {}
+when = 0
+rarity = 0
+stacks = 9
+gifts = {&"rifle_ammo": 90, &"pistol_ammo": 90, &"shells": 20, &"heavy_ammo": 15}

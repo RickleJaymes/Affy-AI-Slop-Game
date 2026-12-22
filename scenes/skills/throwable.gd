@@ -92,6 +92,19 @@ static func grenade_mesh() -> Mesh:
 	return _meshes["grenade"]
 
 
+static func mine_mesh() -> Mesh:
+	if not _meshes.has("mine"):
+		var kit := MeshKit.new()
+		var body: Array[Vector2] = [Vector2(0, -0.05), Vector2(0.13, -0.05), Vector2(0.14, -0.02), Vector2(0.1, 0.02), Vector2(0, 0.03)]
+		kit.lathe(body, Transform3D.IDENTITY, Color(0.62, 0.42, 0.05), 0.3, 0.6, 14)
+		kit.rod(Vector3(0, 0.02, 0), Vector3(0, 0.06, 0), 0.035, Color(0.6, 0.05, 0.03), 0.1, 0.4, 12)
+		for i in 3:
+			var out := Vector3(0.1, 0, 0).rotated(Vector3.UP, TAU * i / 3.0)
+			kit.rod(out + Vector3(0, -0.02, 0), out * 1.7 + Vector3(0, -0.05, 0), 0.01, Color(0.3, 0.3, 0.3), 0.8, 0.4, 6)
+		_meshes["mine"] = kit.commit()
+	return _meshes["mine"]
+
+
 static func decoy_mesh() -> Mesh:
 	if not _meshes.has("decoy"):
 		var kit := MeshKit.new()

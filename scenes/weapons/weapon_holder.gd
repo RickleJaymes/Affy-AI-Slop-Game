@@ -344,12 +344,12 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 	if collider is Hitbox:
 		var hb := collider as Hitbox
 		var role := _player.role
-		var info := DamageInfo.create(damage * role.ambush_mult(hb.health.get_parent()), type, hit.position, dir, _player)
+		var info := DamageInfo.create(damage * CombatProcs.strength(_player, hb.health.get_parent() as Zombie), type, hit.position, dir, _player)
 		info.impulse = current.impact_force
 		var dealt := hb.receive_hit(info, current.headshot_multiplier * role.mult(&"headshot"))
 		if dealt > 0.0:
 			Events.hit_confirmed.emit(hit.position, dealt, info.is_headshot, hb.health.is_dead())
-			role.on_hit(type, info.is_headshot, hb.health.is_dead())
+			role.on_hit(type, info.is_headshot, hb.health.is_dead(), hb.health.get_parent() as Zombie, hit.position)
 		Fx.impact(hit.position, hit.normal, hb.surface, false)
 		return
 	if collider.get_meta(&"surface", &"") == &"none":

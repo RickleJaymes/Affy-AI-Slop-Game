@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scenes/player/flashlight.gd" id="16_light"]
 [ext_resource type="Script" path="res://scenes/player/footsteps.gd" id="17_steps"]
 [ext_resource type="Script" path="res://scenes/player/player_class.gd" id="18_class"]
+[ext_resource type="Script" path="res://scenes/player/run_boons.gd" id="19_boons"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.32
@@ -54,6 +55,9 @@ script = ExtResource("9_health")
 
 [node name="Class" type="Node" parent="."]
 script = ExtResource("18_class")
+
+[node name="Boons" type="Node" parent="."]
+script = ExtResource("19_boons")
 
 [node name="Vitals" type="Node" parent="."]
 script = ExtResource("10_vitals")

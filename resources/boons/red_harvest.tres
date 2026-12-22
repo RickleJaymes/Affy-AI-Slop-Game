@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"red_harvest"
+display_name = "Red Harvest"
+description = "Kills heal: 2 health with a gun, 4 in melee."
+icon = &"drop"
+modifiers = {&"gun_kill_heal": 2.0, &"melee_kill_heal": 4.0}
+when = 0
+rarity = 1
+stacks = 3
+gifts = {}

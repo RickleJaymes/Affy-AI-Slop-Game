@@ -19,7 +19,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_shown_xp = lerpf(_shown_xp, _xp_ratio(role), 1.0 - exp(-6.0 * delta))
-	for i in role.data.skills.size():
+	for i in PlayerClass.SLOTS:
 		var is_ready := role.cooldown_left(i) <= 0.0
 		if is_ready and not _was_ready[i]:
 			_ready_glow[i] = 1.0
@@ -37,7 +37,7 @@ func _draw() -> void:
 		return
 	var role := _player.role
 	_draw_level(role)
-	for i in role.data.skills.size():
+	for i in PlayerClass.SLOTS:
 		_draw_skill(role, i, Rect2(500.0 + i * (SLOT + 12.0), 20, SLOT, SLOT))
 
 
@@ -58,7 +58,7 @@ func _draw_level(role: PlayerClass) -> void:
 
 
 func _draw_skill(role: PlayerClass, i: int, r: Rect2) -> void:
-	var skill := role.data.skills[i]
+	var skill := role.skill_in(i)
 	var color := role.data.color
 	var left := role.cooldown_left(i)
 	var active := role.active_ratio(i)
@@ -66,7 +66,7 @@ func _draw_skill(role: PlayerClass, i: int, r: Rect2) -> void:
 	HudDraw.plate(self, r, Color(color, 0.22) if usable or active > 0.0 else HudDraw.PLATE, 9)
 	if not usable and active <= 0.0:
 		# Fills up from below while recovering
-		var done := 1.0 - left / skill.cooldown
+		var done := 1.0 - left / role.rest(skill)
 		draw_rect(Rect2(r.position.x + 1, r.end.y - r.size.y * done, r.size.x - 2, r.size.y * done - 1), Color(color, 0.1))
 	HudDraw.glyph(self, r.grow(-13), skill.icon, color if usable or active > 0.0 else Color(HudDraw.BONE, 0.3))
 	if active > 0.0:

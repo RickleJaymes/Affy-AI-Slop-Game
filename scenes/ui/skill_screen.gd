@@ -1,17 +1,19 @@
-## Class screen (K): perks to pick as a row of tiles, one line about the selected one, and the
-## abilities every class has below.
+## Class screen (K): perks to pick as tiles, one line about the selected one, and below it the
+## skills to put on the two keys, the passives, and what was found on this run.
 ## Like the backpack, the game keeps running behind it.
 class_name SkillScreen
 extends CanvasLayer
 
 const FROST := preload("res://assets/shaders/frost.gdshader")
 const THEME := preload("res://assets/ui/theme.tres")
-const WIDTH := 900.0
+const WIDTH := 1012.0
+const PER_ROW := 7
 
 var _player: Player
 var _root: Control
 var _head: Control
 var _detail: Control
+var _found: Control
 var _current: PerkCard
 
 
@@ -49,6 +51,10 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if is_open():
+		for slot in PlayerClass.SLOTS:
+			if event.is_action_pressed("skill_%d" % (slot + 1)) and _current.is_skill():
+				_player.role.equip(_current.item, slot)
+				get_viewport().set_input_as_handled()
 		if event.is_action_pressed("skills") or event.is_action_pressed("pause") or event.is_action_pressed("inventory"):
 			close()
 			get_viewport().set_input_as_handled()
@@ -65,6 +71,7 @@ func _refresh() -> void:
 		return
 	_head.queue_redraw()
 	_detail.queue_redraw()
+	_found.queue_redraw()
 
 
 func _build() -> void:
@@ -85,23 +92,35 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 22)
+	column.add_theme_constant_override("separation", 16)
 	center.add_child(column)
 
 	_head = _canvas(Vector2(WIDTH, 84), _draw_head)
 	column.add_child(_head)
-	var perks := _row(column, 12)
-	for perk in role.data.perks:
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	column.add_child(rows)
+	var first: PerkCard = null
+	var perks: HBoxContainer = null
+	for i in role.data.perks.size():
+		if i % PER_ROW == 0:
+			perks = _row(rows, 10)
+		var perk := role.data.perks[i]
 		var card := _card(perks, PerkCard.new(perk, role))
 		card.pressed.connect(func() -> void: role.take_perk(perk))
+		if first == null:
+			first = card
 	_detail = _canvas(Vector2(WIDTH, 104), _draw_detail)
 	column.add_child(_detail)
 	var have := _row(column, 14)
+	for skill in role.data.skills:
+		var card := _card(have, PerkCard.new(skill, role))
+		card.pressed.connect(func() -> void: _put_on_key(skill))
 	for passive in role.data.passives:
 		_card(have, PerkCard.new(passive, role, true))
-	for i in role.data.skills.size():
-		_card(have, PerkCard.new(role.data.skills[i], role, true, Controls.key_name("skill_%d" % (i + 1))))
-	_select(perks.get_child(0))
+	_found = _canvas(Vector2(WIDTH, 58), _draw_found)
+	column.add_child(_found)
+	_select(first)
 	role.changed.connect(_refresh)
 
 
@@ -134,6 +153,29 @@ func _select(card: PerkCard) -> void:
 	_detail.queue_redraw()
 
 
+## A click brings a skill onto the first key; what was there moves to the second.
+func _put_on_key(skill: SkillData) -> void:
+	var role := _player.role
+	var before := role.skill_in(0)
+	if role.is_unlocked(skill) and before != skill:
+		if role.skill_in(1) != skill:
+			role.equip(before, 1)            # trades places first, so the old second one leaves
+		role.equip(skill, 0)
+
+
+## Finds of this run as small symbols with a count.
+func _draw_found() -> void:
+	var boons := _player.boons.list().filter(func(b: BoonData) -> bool: return b.gifts.is_empty())
+	var step := 46.0
+	HudDraw.text(_found, Vector2(WIDTH * 0.5, 12), "FOUND ON THIS RUN" if boons else "Survive a night to pick a find for this run", 13, HudDraw.MUTED, 0)
+	var x := WIDTH * 0.5 - boons.size() * step * 0.5
+	for b: BoonData in boons:
+		HudDraw.glyph(_found, Rect2(x + 8, 22, 30, 30), b.icon, b.color())
+		if _player.boons.owned[b.id] > 1:
+			HudDraw.text(_found, Vector2(x + 42, 54), str(_player.boons.owned[b.id]), 14, HudDraw.BONE, 1)
+		x += step
+
+
 ## Class, level and a thin experience bar.
 func _draw_head() -> void:
 	var role := _player.role
@@ -160,8 +202,16 @@ func _draw_detail() -> void:
 	HudDraw.text(_detail, Vector2(mid, 56), what, 18 if width < WIDTH else 16, Color(HudDraw.BONE, 0.8), 0, HudDraw.BODY)
 	var note := ""
 	var tone := HudDraw.MUTED
-	if _current.fixed:
-		note = "Skill  ·  ready again after %d seconds" % int(item.cooldown) if item is SkillData else "Always on"
+	if _current.is_skill():
+		var role := _player.role
+		note = "Ready again after %d seconds  ·  " % roundi(role.rest(item))
+		if not role.is_unlocked(item):
+			note += "comes with level %d" % item.level
+		else:
+			note += "press %s or %s to put it on that key" % [Controls.key_name(&"skill_1"), Controls.key_name(&"skill_2")]
+			tone = role.data.color
+	elif _current.fixed:
+		note = "Always on"
 	elif _current.is_open():
 		note = "Click to pick"
 		tone = _player.role.data.color

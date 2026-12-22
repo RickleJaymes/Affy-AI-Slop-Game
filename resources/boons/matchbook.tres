@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"matchbook"
+display_name = "Matchbook"
+description = "15% of your hits set zombies on fire."
+icon = &"flame"
+modifiers = {&"burn_chance": 0.15}
+when = 0
+rarity = 1
+stacks = 3
+gifts = {}

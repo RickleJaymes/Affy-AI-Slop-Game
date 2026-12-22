@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_screen.tscn" id="13_inv"]
 [ext_resource type="Script" path="res://scenes/ui/class_select.gd" id="14_select"]
 [ext_resource type="Script" path="res://scenes/ui/skill_screen.gd" id="15_skills"]
+[ext_resource type="Script" path="res://scenes/ui/boon_screen.gd" id="16_boons"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -28,6 +29,10 @@ script = ExtResource("1_game")
 [node name="SkillScreen" type="CanvasLayer" parent="."]
 layer = 2
 script = ExtResource("15_skills")
+
+[node name="BoonScreen" type="CanvasLayer" parent="."]
+layer = 3
+script = ExtResource("16_boons")
 
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 

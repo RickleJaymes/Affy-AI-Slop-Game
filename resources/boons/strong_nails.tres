@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"strong_nails"
+display_name = "Strong Nails"
+description = "What you build has 30% more health."
+icon = &"wall"
+modifiers = {&"structure_health": 0.3}
+when = 0
+rarity = 0
+stacks = 3
+gifts = {}

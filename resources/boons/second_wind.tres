@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"second_wind"
+display_name = "Second Wind"
+description = "Once, a blow that would kill you leaves you with 30 health."
+icon = &"star5"
+modifiers = {&"spare_life": 1.0}
+when = 0
+rarity = 2
+stacks = 1
+gifts = {}

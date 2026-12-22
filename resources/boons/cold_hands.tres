@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cold_hands"
+display_name = "Cold Hands"
+description = "15% less recoil and spread."
+icon = &"target"
+modifiers = {&"recoil": -0.15, &"spread": -0.15}
+when = 0
+rarity = 0
+stacks = 3
+gifts = {}

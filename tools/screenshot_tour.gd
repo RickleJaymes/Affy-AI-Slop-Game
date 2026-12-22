@@ -39,6 +39,8 @@ const SHOTS := {
 	"reload_pistol": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["slot:1", "reel:reload"]],
 	"gun": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["class:gunner", "gun"]],              # --screenshots=dir:gun:rifle+spas
 	"deaths": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["deaths"]],
+	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "finds"]],
+	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:mechanic", "tree"]],
 	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["class:mechanic", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["class:mechanic", "special:retcher:0:-9", "wait:34"]],
@@ -122,6 +124,21 @@ func _do(what: String) -> void:
 			await _frames(14)
 		"reel":
 			await _reel(parts[1])
+		"finds":
+			var boons := _player.boons
+			for id: StringName in [&"sharp_rounds", &"matchbook", &"matchbook"]:
+				boons.add(BoonData.find(id))
+			boons.reward_night(4)
+			boons.hand.assign([BoonData.find(&"sharp_rounds"), BoonData.find(&"storm_cloud"), BoonData.find(&"matchbook")])
+			(_game.get_node("BoonScreen") as BoonScreen).open()
+			await _frames(26)
+		"tree":
+			for id: StringName in [&"sharp_rounds", &"matchbook", &"matchbook", &"storm_cloud", &"thick_coat"]:
+				_player.boons.add(BoonData.find(id))
+			_player.role.add_xp(1900)
+			for i in 4:
+				_player.role.take_perk(_player.role.data.perks[i])
+			(_game.get_node("SkillScreen") as SkillScreen).open()
 		"special":
 			var face := Basis(Vector3.UP, _player.camera_rig.yaw)
 			var z := (_game.get_node("Zombies") as ZombieManager).spawn(load("res://resources/zombies/%s.tres" % parts[1]), _player.global_position + face * Vector3(float(parts[2]), 0, float(parts[3])), true)

@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://scenes/skills/decoy_effect.gd" id="decoy"]
 [ext_resource type="Texture2D" path="res://assets/ui/classes/drifter.jpg" id="portrait"]
 
+[ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="dash"]
+
+[ext_resource type="Script" path="res://scenes/skills/knives_effect.gd" id="knives"]
+
 [sub_resource type="Resource" id="light_feet"]
 script = ExtResource("perk")
 id = &"light_feet"
@@ -101,6 +105,106 @@ duration = 9.0
 power = 150.0
 reach = 32.0
 
+[sub_resource type="Resource" id="step"]
+script = ExtResource("skill")
+id = &"step"
+display_name = "Shadow Step"
+description = "Dash 9 metres through the crowd. They lose track of you for 2 seconds."
+icon = &"rush"
+level = 3
+effect = ExtResource("dash")
+cooldown = 18.0
+duration = 2.0
+modifiers = {&"noise": -1.0}
+power = 0.0
+reach = 9.0
+
+[sub_resource type="Resource" id="knives"]
+script = ExtResource("skill")
+id = &"knives"
+display_name = "Knife Fan"
+description = "Throw 7 knives at once, through everyone in the way. Counts as an ambush."
+icon = &"knives"
+level = 6
+effect = ExtResource("knives")
+cooldown = 20.0
+duration = 0.0
+modifiers = {}
+power = 75.0
+reach = 16.0
+
+[sub_resource type="Resource" id="sharp_eye"]
+script = ExtResource("perk")
+id = &"sharp_eye"
+display_name = "Sharp Eye"
+description = "Headshots do 25% more damage."
+icon = &"target"
+modifiers = {&"headshot": 0.25}
+needs = 0
+
+[sub_resource type="Resource" id="light_pack"]
+script = ExtResource("perk")
+id = &"light_pack"
+display_name = "Light Pack"
+description = "Carry 8 kg more and move 4% faster."
+icon = &"backpack"
+modifiers = {&"carry": 8.0, &"move_speed": 0.04}
+needs = 0
+
+[sub_resource type="Resource" id="hit_and_run"]
+script = ExtResource("perk")
+id = &"hit_and_run"
+display_name = "Hit and Run"
+description = "Every kill gives back 10 stamina."
+icon = &"boot"
+modifiers = {&"kill_stamina": 10.0}
+needs = 1
+
+[sub_resource type="Resource" id="slippery"]
+script = ExtResource("perk")
+id = &"slippery"
+display_name = "Slippery"
+description = "One attack in seven misses you."
+icon = &"arc"
+modifiers = {&"dodge": 0.14}
+needs = 3
+
+[sub_resource type="Resource" id="full_sleeve"]
+script = ExtResource("perk")
+id = &"full_sleeve"
+display_name = "Full Sleeve"
+description = "Knife Fan throws 4 more knives that hit 30% harder."
+icon = &"knives"
+modifiers = {&"knives_count": 4.0, &"knives_power": 0.3}
+needs = 4
+
+[sub_resource type="Resource" id="blink"]
+script = ExtResource("perk")
+id = &"blink"
+display_name = "Blink"
+description = "Shadow Step is ready 45% sooner."
+icon = &"rush"
+modifiers = {&"step_rest": -0.45}
+needs = 5
+
+[sub_resource type="Resource" id="assassin"]
+script = ExtResource("perk")
+id = &"assassin"
+display_name = "Assassin"
+description = "Another 100% damage to zombies that haven't noticed you."
+icon = &"dagger"
+modifiers = {&"ambush": 1.0}
+needs = 7
+
+[sub_resource type="Resource" id="ghost_story"]
+script = ExtResource("perk")
+id = &"ghost_story"
+display_name = "Ghost Story"
+description = "Every kill brings all your skills half a second closer."
+icon = &"clock"
+modifiers = {&"kill_cooldown": 0.5}
+needs = 9
+
 [resource]
 script = ExtResource("class")
 id = &"drifter"
@@ -109,8 +213,8 @@ tagline = "In, out, and nobody saw a thing."
 color = Color(0.58, 0.8, 0.48, 1)
 order = 3
 passives = Array[ExtResource("perk")]([SubResource("light_feet"), SubResource("quick_fingers")])
-skills = Array[ExtResource("skill")]([SubResource("vanish"), SubResource("decoy")])
-perks = Array[ExtResource("perk")]([SubResource("ambush"), SubResource("long_legs"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("long_gone"), SubResource("party_popper")])
+skills = Array[ExtResource("skill")]([SubResource("vanish"), SubResource("decoy"), SubResource("step"), SubResource("knives")])
+perks = Array[ExtResource("perk")]([SubResource("ambush"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("light_pack"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("hit_and_run"), SubResource("long_gone"), SubResource("party_popper"), SubResource("slippery"), SubResource("full_sleeve"), SubResource("blink"), SubResource("assassin"), SubResource("ghost_story")])
 kit = {&"crossbow": 1, &"dual_pistols": 1, &"machete": 1, &"bandage": 2, &"energy_bar": 1, &"soda": 1, &"water": 1, &"canned_food": 1, &"crossbow_bolts": 16, &"pistol_ammo": 120, &"molotov": 1}
 skin_color = Color(0.55, 0.38, 0.28, 1)
 jacket_color = Color(0.15, 0.14, 0.13, 1)

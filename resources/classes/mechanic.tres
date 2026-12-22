@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://scenes/skills/live_wire_effect.gd" id="live_wire"]
 [ext_resource type="Texture2D" path="res://assets/ui/classes/mechanic.jpg" id="portrait"]
 
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
+
+[ext_resource type="Script" path="res://scenes/skills/mines_effect.gd" id="mines"]
+
 [sub_resource type="Resource" id="shop_hands"]
 script = ExtResource("perk")
 id = &"shop_hands"
@@ -99,6 +103,106 @@ cooldown = 40.0
 power = 35.0
 reach = 14.0
 
+[sub_resource type="Resource" id="mines"]
+script = ExtResource("skill")
+id = &"mines"
+display_name = "Mine Field"
+description = "Throw 3 mines ahead. They go off when a zombie steps close."
+icon = &"mine"
+level = 3
+effect = ExtResource("mines")
+cooldown = 38.0
+duration = 0.0
+modifiers = {}
+power = 140.0
+reach = 4.2
+
+[sub_resource type="Resource" id="plating"]
+script = ExtResource("skill")
+id = &"plating"
+display_name = "Scrap Plating"
+description = "For 12 seconds you take 50% less damage, and attackers are shocked for 60."
+icon = &"shield"
+level = 6
+effect = ExtResource("surge")
+cooldown = 55.0
+duration = 12.0
+modifiers = {&"damage_taken": -0.5, &"thorns": 60.0}
+power = 0.0
+reach = 0.0
+
+[sub_resource type="Resource" id="quick_fix"]
+script = ExtResource("perk")
+id = &"quick_fix"
+display_name = "Quick Fix"
+description = "Search and repair 50% faster, and repairs cost 30% less."
+icon = &"wrench"
+modifiers = {&"interact_speed": 0.5, &"repair_cost": -0.3}
+needs = 0
+
+[sub_resource type="Resource" id="tuned_barrels"]
+script = ExtResource("perk")
+id = &"tuned_barrels"
+display_name = "Tuned Barrels"
+description = "Guns do 12% more damage."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.12}
+needs = 0
+
+[sub_resource type="Resource" id="double_studs"]
+script = ExtResource("perk")
+id = &"double_studs"
+display_name = "Double Studs"
+description = "Everything you build has another 40% more health."
+icon = &"wall"
+modifiers = {&"structure_health": 0.4}
+needs = 2
+
+[sub_resource type="Resource" id="cluster"]
+script = ExtResource("perk")
+id = &"cluster"
+display_name = "Cluster"
+description = "Mine Field throws 2 more mines."
+icon = &"mine"
+modifiers = {&"mines_count": 2.0}
+needs = 3
+
+[sub_resource type="Resource" id="high_voltage"]
+script = ExtResource("perk")
+id = &"high_voltage"
+display_name = "High Voltage"
+description = "Live Wire hits twice as hard and reaches 30% further."
+icon = &"bolt"
+modifiers = {&"live_wire_power": 1.0, &"live_wire_reach": 0.3}
+needs = 4
+
+[sub_resource type="Resource" id="hand_crank"]
+script = ExtResource("perk")
+id = &"hand_crank"
+display_name = "Hand Crank"
+description = "The sentry gun is ready 35% sooner."
+icon = &"sentry"
+modifiers = {&"sentry_rest": -0.35}
+needs = 5
+
+[sub_resource type="Resource" id="tesla"]
+script = ExtResource("perk")
+id = &"tesla"
+display_name = "Loose Wiring"
+description = "One shot in eight jumps to 3 more zombies."
+icon = &"bolt"
+modifiers = {&"chain": 0.125}
+needs = 7
+
+[sub_resource type="Resource" id="perpetual"]
+script = ExtResource("perk")
+id = &"perpetual"
+display_name = "Perpetual Motion"
+description = "All skills are ready 25% sooner."
+icon = &"clock"
+modifiers = {&"skill_rest": -0.25}
+needs = 9
+
 [resource]
 script = ExtResource("class")
 id = &"mechanic"
@@ -107,8 +211,8 @@ tagline = "Lets the machines do the killing."
 color = Color(0.38, 0.72, 0.88, 1)
 order = 2
 passives = Array[ExtResource("perk")]([SubResource("shop_hands"), SubResource("built_to_last")])
-skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire")])
-perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("spare_battery"), SubResource("overclocked")])
+skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire"), SubResource("mines"), SubResource("plating")])
+perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("quick_fix"), SubResource("tuned_barrels"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("double_studs"), SubResource("spare_battery"), SubResource("overclocked"), SubResource("cluster"), SubResource("high_voltage"), SubResource("hand_crank"), SubResource("tesla"), SubResource("perpetual")])
 kit = {&"smg": 1, &"crowbar": 1, &"pistol": 1, &"wood_wall": 2, &"spikes": 2, &"bandage": 2, &"water": 1, &"canned_food": 1, &"pistol_ammo": 216, &"scrap": 14, &"wood": 16}
 skin_color = Color(0.66, 0.48, 0.38, 1)
 jacket_color = Color(0.1, 0.17, 0.25, 1)

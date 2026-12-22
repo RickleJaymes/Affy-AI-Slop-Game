@@ -106,17 +106,44 @@ def moon(q):
     q.disc(46, 52, 38); q.disc(62, 42, 33, 0); star(q, 74, 32, 4.5, 12, 4)
 
 
+def crosshead(q):
+    skull(q); q.arc(50, 45, 42, 0, 360, 5)
+    for a, b in (((50, 0), (50, 14)), ((0, 45), (14, 45)), ((86, 45), (100, 45))): q.line(a, b, w=5)
+def horn(q):
+    q.poly((10, 42), (30, 40), (70, 16), (76, 78), (30, 60), (10, 58)); q.box(26, 58, 38, 86, 3); q.arc(72, 47, 18, -50, 50, 6)
+def rush(q):
+    q.disc(66, 18, 10); q.line((60, 34), (44, 58), w=14); q.line((44, 58), (62, 74), (56, 94), w=9); q.line((44, 58), (28, 74), (10, 72), w=9); q.line((58, 36), (78, 52), (92, 42), w=8); q.line((8, 30), (38, 30), w=5); q.line((4, 46), (28, 46), w=5)
+def mine(q):
+    q.poly((10, 70), (90, 70), (76, 46), (24, 46)); q.box(6, 72, 94, 82, 3); q.box(40, 32, 60, 46, 3); star(q, 50, 18, 5, 13, 5)
+def knives(q):
+    for a in (-32, 0, 32):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        f = lambda x, y: (50 + x * c - y * s, 96 + x * s + y * c)
+        q.poly(f(-6, -38), f(6, -38), f(6, -72), f(0, -88), f(-6, -72)); q.line(f(0, -30), f(0, -16), w=8); q.line(f(-9, -36), f(9, -36), w=5)
+def plus(q): q.box(38, 12, 62, 88, 4); q.box(12, 38, 88, 62, 4)
+def crate(q):
+    q.box(12, 26, 88, 86, 4); q.line((14, 46), (86, 46), w=4, v=0); q.box(42, 38, 58, 56, 2, 0); q.box(46, 41, 54, 52, 1); q.line((30, 26), (30, 16), (70, 16), (70, 26), w=6)
+def drop(q): q.poly((50, 6), (76, 48), (24, 48)); q.disc(50, 60, 29); q.arc(50, 60, 18, 20, 80, 5, 0)
+def star5(q): star(q, 50, 53, 19, 46, 5, turn=-math.pi / 2 + math.pi / 5)
+def book(q):
+    q.poly((8, 20), (46, 28), (46, 86), (8, 76)); q.poly((92, 20), (54, 28), (54, 86), (92, 76))
+    for y in (40, 54): q.line((16, y - 4), (38, y + 1), w=3, v=0); q.line((84, y - 4), (62, y + 1), w=3, v=0)
+def dice(q):
+    q.box(14, 14, 86, 86, 12)
+    for x, y in ((32, 32), (68, 32), (50, 50), (32, 68), (68, 68)): q.disc(x, y, 7, 0)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = []
-    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon):
+    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon, crosshead, horn, rush, mine, knives, plus, crate, drop, star5, book, dice):
         q = Pen(); f(q)
         a = q.im.resize((N, N), Image.LANCZOS)
         im = Image.new("RGBA", (N, N), (255, 255, 255, 0)); im.putalpha(a)
         im.save(os.path.join(OUT, f.__name__ + ".png")); tiles.append(a)
     if os.environ.get("SHEET"):
-        s = Image.new("L", (9 * 104, 3 * 104), 30)
-        for i, t in enumerate(tiles): s.paste(255, (i % 9 * 104 + 4, i // 9 * 104 + 4), t)
+        s = Image.new("L", (10 * 104, 4 * 104), 30)
+        for i, t in enumerate(tiles): s.paste(255, (i % 10 * 104 + 4, i // 10 * 104 + 4), t)
         s.save(os.environ["SHEET"])
 
 

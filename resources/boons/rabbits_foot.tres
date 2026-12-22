@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rabbits_foot"
+display_name = "Rabbit's Foot"
+description = "One more container in three holds something extra."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.33}
+when = 0
+rarity = 1
+stacks = 2
+gifts = {}

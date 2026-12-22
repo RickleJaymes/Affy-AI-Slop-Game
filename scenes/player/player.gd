@@ -49,6 +49,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var stats: PlayerStats = $Stats
 @onready var needs: PlayerNeeds = $Needs
 @onready var role: PlayerClass = $Class
+@onready var boons: RunBoons = $Boons
 @onready var health: HealthComponent = $Health
 @onready var item_use: ItemUse = $ItemUse
 @onready var builder: Builder = $Builder
@@ -75,6 +76,8 @@ var on_vehicle := false
 var crouch_amount := 0.0
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _dash := Vector3.ZERO
+var _dash_left := 0.0
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _was_on_floor := true
@@ -150,6 +153,13 @@ func shove(speed: Vector3) -> void:
 	velocity += speed
 
 
+## Rushes in one direction, through the crowd instead of around it.
+func dash(speed: Vector3, seconds: float) -> void:
+	_dash = speed
+	_dash_left = seconds
+	collision_mask &= ~Layers.ZOMBIE
+
+
 func get_shoulder_position() -> Vector3:
 	return global_position + Vector3.UP * lerpf(1.45, 0.95, crouch_amount)
 
@@ -218,6 +228,14 @@ func _handle_jump(delta: float) -> void:
 
 
 func _apply_movement(delta: float) -> void:
+	if _dash_left > 0.0:
+		_dash_left -= delta
+		velocity.x = _dash.x
+		velocity.z = _dash.z
+		if _dash_left <= 0.0:
+			velocity *= Vector3(0.35, 1.0, 0.35)
+			collision_mask |= Layers.ZOMBIE
+		return
 	var speed := walk_speed
 	if crouch_amount > 0.5:
 		speed = crouch_speed
@@ -283,7 +301,7 @@ func _emit_footstep_noise(delta: float) -> void:
 # ---------------------------------------------------------------- saving
 
 func save_state() -> Dictionary:
-	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "items": inventory.save_state(),
+	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
 			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
 			"food": needs.food, "water": needs.water, "light": flashlight.on}
 
@@ -294,6 +312,7 @@ func load_state(s: Dictionary) -> void:
 	camera_rig.yaw = s.yaw
 	model.rotation.y = s.yaw
 	role.load_state(s.role)            # resets gear and health, so it goes first
+	boons.load_state(s.get("boons", {}))
 	weapons.unequip()
 	inventory.load_state(s.items)
 	if s.slot >= 0:

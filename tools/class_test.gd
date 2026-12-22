@@ -1,5 +1,5 @@
 ## Automated test of the classes: data, passives, every skill, levels, perks and the screens.
-## Run: godot --headless --fixed-fps 60 --path . -- --class-test[=guns|build|sneak]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --class-test[=guns|build|sneak|extra]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -31,6 +31,9 @@ func _run() -> void:
 	if argument in ["", "sneak"]:
 		await _test_drifter()
 		await _test_screens()
+	if argument in ["", "extra"]:
+		await _test_new_skills()
+		await _test_boons()
 
 
 func _become(id: String) -> void:
@@ -41,8 +44,7 @@ func _become(id: String) -> void:
 	_role.level = 1
 	_role.xp = 0
 	_role.points = 0
-	_role._cooldown = [0.0, 0.0] as Array[float]
-	_role._active = [0.0, 0.0] as Array[float]
+	_player.boons.load_state({})
 	_player.health.max_health = 100.0
 	_player.stats.max_stamina = 100.0
 	_role.choose(_classes[_classes.find_custom(func(c: ClassData) -> bool: return c.id == id)])
@@ -66,12 +68,12 @@ func _test_data() -> void:
 	var problems: Array[String] = []
 	var ids := {}
 	for c in _classes:
-		if c.passives.size() < 2 or c.skills.size() != 2 or c.perks.size() != PlayerClass.MAX_LEVEL - 1 or c.portrait == null or c.tagline == "":
+		if c.passives.size() < 2 or c.skills.size() != 4 or c.perks.size() != PlayerClass.MAX_LEVEL - 1 or c.portrait == null or c.tagline == "":
 			problems.append("%s is incomplete" % c.id)
 		var stats := PlayerClass.STATS.duplicate()
 		var all_modifiers: Array[Dictionary] = []
 		for s in c.skills:
-			for end: String in ["_time", "_power", "_reach"]:
+			for end: String in ["_time", "_power", "_reach", "_rest"]:
 				stats.append(StringName(s.id + end))
 			if s.effect == null or s.cooldown <= s.duration or not ids.get_or_add(s.id, true):
 				problems.append("%s skill" % s.id)
@@ -258,11 +260,11 @@ func _test_levels() -> void:
 	_check(_role.perk_problem(perks[0]) != "" and not _role.take_perk(perks[0]), "no perk without a level")
 	_role.add_xp(_role.xp_needed())
 	_check(_role.level == 2 and _role.points == 1 and _role.xp == 0, "enough experience is level 2")
-	_check(not _role.take_perk(perks[2]), "later perks need earlier ones")
+	_check(not _role.take_perk(perks[-1]), "later perks need earlier ones")
 	_check(_role.take_perk(perks[0]) and is_equal_approx(_role.mult(&"gun_damage"), 1.15) and _role.points == 0, "picking a perk works at once")
 	_check(not _role.take_perk(perks[0]), "a perk can't be bought twice")
 	_role.add_xp(100000)
-	_check(_role.level == PlayerClass.MAX_LEVEL and _role.points == 5, "the last level gives the last perk")
+	_check(_role.level == PlayerClass.MAX_LEVEL and _role.points == PlayerClass.MAX_LEVEL - 2, "the last level gives the last perk")
 	for p in perks:
 		_role.take_perk(p)
 	_check(_role.owned.size() == perks.size() and _role.points == 0, "every perk can be owned in the end")
@@ -281,7 +283,7 @@ func _test_screens() -> void:
 	_role.add_xp(_role.xp_needed())
 	var cards := screen.find_children("*", "PerkCard", true, false).filter(func(c: PerkCard) -> bool: return not c.fixed)
 	(cards[1] as PerkCard).pressed.emit()
-	_check(cards.size() == 6 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
+	_check(cards.size() == 18 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
 	await _tap("skills")
 	_check(not screen.is_open() and _player.has_control(), "K closes it")
 
@@ -292,3 +294,165 @@ func _test_screens() -> void:
 	select.start()
 	await _wait(0.1)
 	_check(_role.data.id == &"drifter" and not get_tree().paused and GameState.running, "choosing a class starts the run")
+
+
+# ---------------------------------------------------------------- skills three and four
+
+func _learn(id: String, slot := 0) -> void:
+	_role.level = 10
+	_role.equip(_role.data.skills[_role.data.skills.find_custom(func(s: SkillData) -> bool: return s.id == id)], slot)
+
+
+func _crowd(count: int, distance: float, spread := 0.9) -> Array[Zombie]:
+	_manager.despawn_all()
+	var list: Array[Zombie] = []
+	for i in count:
+		list.append(_spawn(Vector3((i - (count - 1) * 0.5) * spread, 0, -distance)))
+	return list
+
+
+func _dead(list: Array[Zombie]) -> int:
+	return list.filter(func(z: Zombie) -> bool: return not z.is_alive()).size()
+
+
+func _test_new_skills() -> void:
+	await _become("gunner")
+	_check(not _role.equip(_role.data.skills[2], 0), "the third skill is locked at first")
+	_learn("dead_eye")
+	_check(_role.skill_in(0).id == &"dead_eye" and _role.skill_in(1).id == &"frag", "a skill can be put on a key")
+	_role.equip(_role.skill_in(0), 1)
+	_check(_role.skill_in(0).id == &"frag" and _role.skill_in(1).id == &"dead_eye", "and trade places")
+	var crowd := _crowd(5, 9.0)
+	await _wait(0.2)
+	_check(_role.use(1), "Dead Eye finds targets")
+	await _wait(1.0)
+	_check(_dead(crowd) == 5, "Dead Eye drops all five (%d)" % _dead(crowd))
+	_learn("hot_rounds")
+	_role.use(0)
+	var z := _crowd(1, 5.0)[0]
+	z.health.max_health = 500.0
+	z.health.reset()
+	_role.on_hit(DamageInfo.Type.BULLET, false, false, z, z.eye_position())
+	await _wait(1.2)
+	_check(z.health.health < 500.0, "Hot Rounds set zombies on fire")
+
+	await _become("bruiser")
+	_learn("rush")
+	crowd = _crowd(3, 4.0, 0.7)
+	await _wait(0.2)
+	_role.use(0)
+	await _wait(0.9)
+	_check(_player.global_position.distance_to(_spot) > 7.0 and _player.collision_mask & Layers.ZOMBIE, "Bull Rush goes through the crowd (%.1f m)" % _player.global_position.distance_to(_spot))
+	_check(crowd.all(func(c: Zombie) -> bool: return not c.is_alive() or c.health.health < c.health.max_health), "and runs them over")
+	_player.global_position = _spot
+	_learn("war_cry", 1)
+	crowd = _crowd(3, 6.0)
+	_player.health.health = 50.0
+	_role.use(1)
+	_check(is_equal_approx(_player.health.health, 95.0) and crowd.all(func(c: Zombie) -> bool: return c.state_id == &"stagger"), "War Cry heals and stops them")
+
+	await _become("mechanic")
+	_learn("mines")
+	_manager.despawn_all()
+	_role.use(0)
+	await _wait(2.5)
+	_check(get_tree().get_nodes_in_group("mine").size() == 3, "three mines lie there")
+	var bait := _manager.spawn(WALKER, (get_tree().get_first_node_in_group("mine") as Node3D).global_position + Vector3(0.5, 0, 0))
+	await _wait(0.6)
+	_check(not bait.is_alive() and get_tree().get_nodes_in_group("mine").size() < 3, "a mine goes off under a zombie")
+	_learn("plating", 1)
+	_role.use(1)
+	z = _crowd(1, 1.2)[0]
+	var before := z.health.health
+	_player.health.reset()
+	_player.health.take_damage(DamageInfo.create(20.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, z))
+	await _wait(0.1)
+	_check(_player.health.health == 90.0 and z.health.health <= before - 60.0, "Scrap Plating halves damage and hits back")
+
+	for mine in get_tree().get_nodes_in_group("mine"):
+		mine.queue_free()
+	await _become("drifter")
+	_learn("step")
+	crowd = _crowd(3, 4.0, 0.7)
+	await _wait(0.2)
+	_role.use(0)
+	_check(_role.hidden, "Shadow Step hides the player")
+	await _wait(0.8)
+	_check(_player.global_position.distance_to(_spot) > 6.0 and _dead(crowd) == 0, "and passes through the crowd (%.1f m, %d dead)" % [_player.global_position.distance_to(_spot), _dead(crowd)])
+	await _wait(1.6)
+	_check(not _role.hidden, "for a moment")
+	_player.global_position = _spot
+	_learn("knives", 1)
+	crowd = _crowd(5, 5.0, 0.6)
+	await _wait(0.2)
+	_role.use(1)
+	_check(crowd.filter(func(c: Zombie) -> bool: return c.health.health < c.health.max_health).size() >= 4, "Knife Fan hits the whole row")
+
+
+# ---------------------------------------------------------------- finds after each night
+
+func _test_boons() -> void:
+	await _become("gunner")
+	_manager.despawn_all()
+	var problems: Array[String] = []
+	for b in BoonData.all():
+		for stat: StringName in b.modifiers:
+			if not PlayerClass.STATS.has(stat):
+				problems.append("%s: %s" % [b.id, stat])
+		for id: StringName in b.gifts:
+			if not Items.has(id):
+				problems.append("%s: %s" % [b.id, id])
+		if b.description == "" or (b.modifiers.is_empty() and b.gifts.is_empty()) or not ResourceLoader.exists("res://assets/ui/glyphs/%s.png" % b.icon):
+			problems.append(b.id)
+	_check(BoonData.all().size() >= 35 and problems.is_empty(), "%d finds with complete data %s" % [BoonData.all().size(), problems])
+	var boons := _player.boons
+	var screen := get_parent().get_node("BoonScreen") as BoonScreen
+	screen.automatic = false
+	Events.wave_cleared.emit(1)
+	Events.day_started.emit(2)
+	_check(boons.hand.size() == 3 and boons.pending == [1], "a night survived offers three, once")
+	await _wait(3.0)
+	_check(screen.is_open() and get_tree().paused and screen.find_children("*", "BoonCard", true, false).size() == 3, "the choice opens and the game waits")
+	var first := boons.hand.duplicate()
+	_check(boons.reroll() and boons.hand != first and not boons.reroll(), "one swap per night")
+	boons.hand[1] = BoonData.find(&"sharp_rounds")
+	screen.pick(1)
+	_check(not screen.is_open() and not get_tree().paused and is_equal_approx(_role.mult(&"gun_damage"), 1.12), "the pick works at once")
+	boons.add(BoonData.find(&"sharp_rounds"))
+	_check(is_equal_approx(_role.mult(&"gun_damage"), 1.24), "and stacks")
+	var state := _player.save_state()
+	boons.load_state({})
+	_check(_role.mult(&"gun_damage") == 1.0, "a new run starts without")
+	_player.load_state(state)
+	_check(is_equal_approx(_role.mult(&"gun_damage"), 1.24), "a saved run keeps them")
+	var common := 0
+	for i in 60:
+		common += boons.draw(true).filter(func(b: BoonData) -> bool: return b.rarity == BoonData.Rarity.COMMON).size()
+	_check(common <= 2, "bosses leave something better")
+
+	boons.load_state({"owned": {&"second_wind": 1}})
+	_player.health.reset()
+	_player.health.take_damage(DamageInfo.create(900.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
+	_check(_player.health.health == 30.0 and boons.owned.is_empty(), "Second Wind saves a life and is used up")
+	boons.load_state({"owned": {&"mercy": 1, &"red_harvest": 1}})
+	var z := _crowd(1, 5.0)[0]
+	z.health.health = z.health.max_health * 0.19
+	_role.on_hit(DamageInfo.Type.BULLET, false, false, z, z.eye_position())
+	_check(not z.is_alive(), "No Mercy finishes the weak")
+	_role._recompute()
+	boons.load_state({"owned": {&"storm_cloud": 2, &"chain_letter": 2}})
+	var crowd := _crowd(5, 6.0)
+	for i in 40:
+		_role.on_hit(DamageInfo.Type.BULLET, false, false, crowd[2], crowd[2].eye_position())
+	_check(crowd[1].health.health < crowd[1].health.max_health, "Storm Cloud arcs to others")
+	boons.load_state({"owned": {&"loose_jacket": 3}})
+	_player.health.reset()
+	var missed := 0
+	for i in 300:
+		_player.health.health = 100.0
+		_player.health.take_damage(DamageInfo.create(5.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
+		missed += int(_player.health.health == 100.0)
+	_check(missed > 55 and missed < 130, "Loose Jacket: %d of 300 attacks miss" % missed)
+	boons.add(BoonData.find(&"long_gun"))
+	_check(_player.inventory.count(&"sniper") == 1, "gifts go into the backpack")
+	screen.automatic = true

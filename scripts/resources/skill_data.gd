@@ -6,6 +6,7 @@ extends Resource
 @export var display_name := ""
 @export_multiline var description := ""
 @export var icon := &"bolt"
+@export var level := 1                     ## class level that unlocks it
 @export var effect: GDScript              ## extends SkillEffect; empty = only the modifiers below
 @export var cooldown := 40.0
 @export var duration := 0.0               ## 0 = happens at once

@@ -59,9 +59,10 @@ func _draw() -> void:
 	for p in data.passives:
 		y += HudDraw.ability(self, Vector2(20, y), size.x - 38, p.icon, p.display_name, p.description, color) + 9
 	y = _section(y + 4, "SKILLS")
-	for i in data.skills.size():
+	for i in PlayerClass.SLOTS:
 		var s := data.skills[i]
 		y += HudDraw.ability(self, Vector2(20, y), size.x - 38, s.icon, s.display_name, s.description, color, Controls.key_name("skill_%d" % (i + 1))) + 9
+	HudDraw.text(self, Vector2(20, y + 12), "+ %s" % "  and  ".join(data.skills.slice(PlayerClass.SLOTS).map(func(s: SkillData) -> String: return "%s (level %d)" % [s.display_name, s.level])), 13, Color(color, 0.75), -1, HudDraw.BODY)
 	_draw_kit()
 	if _hover > 0.0:
 		draw_rect(Rect2(0, size.y - 4, size.x * _hover, 4), color)

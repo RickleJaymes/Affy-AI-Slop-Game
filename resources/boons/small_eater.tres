@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"small_eater"
+display_name = "Small Eater"
+description = "Hunger and thirst come 25% slower."
+icon = &"leaf"
+modifiers = {&"hunger": -0.25}
+when = 0
+rarity = 0
+stacks = 2
+gifts = {}

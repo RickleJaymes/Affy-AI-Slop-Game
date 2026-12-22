@@ -86,6 +86,7 @@ func _ready() -> void:
 	for data in ClassData.all():
 		if data.id == _class:
 			player.role.choose(data)
+	$BoonScreen.automatic = _tool != "" or _class != ""
 	jobs = JobBoard.new()
 	jobs.name = "Jobs"
 	jobs.automatic = _tool == "" and clock != null
