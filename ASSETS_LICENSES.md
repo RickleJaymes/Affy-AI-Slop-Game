@@ -20,10 +20,12 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Sky and environment | `assets/environment/*`, `assets/shaders/sky.gdshader` | `tools/make_environment.gd`, hand-written |
 | Item models, containers, structures | `scenes/inventory/`, `scenes/building/` | Built in code (`scripts/core/mesh_kit.gd`) |
 | Item pictures | `assets/ui/icons/*.png` | `tools/make_icons.gd`, photographed from the models |
+| Skill and perk symbols | `assets/ui/glyphs/*.png` | `tools/art/glyphs.py` |
+| Class portraits | `assets/ui/classes/*.jpg` | Photographed in the game (`tools/screenshot_tour.gd`, shots `portrait_*`) |
 | UI theme and HUD | `assets/ui/`, `scenes/ui/` | Hand-written; font variations of the engine's default font |
 | Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
-| Weapon, item and building sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
+| Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
 | Effect textures (bullet hole, flash, smoke) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at run time |
 
 Godot Engine is MIT licensed (https://godotengine.org/license). Its default font, Open Sans, is under the SIL Open Font License 1.1.

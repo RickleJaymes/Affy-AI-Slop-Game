@@ -5,13 +5,18 @@ Scavenge a dead town by day, fortify, and hold out against a bigger horde every 
 
 > Work in progress — see `PROGRESS.md` for the current milestone, controls and known issues.
 
+## Classes
+Pick one before each run: **Gunner** (guns and grenades), **Bruiser** (melee and staying alive), **Mechanic** (sentry gun and
+buildings) or **Drifter** (stealth and decoys). Kills, searches and survived nights give levels, levels give perks.
+
 ## Run from source
 1. Install Godot **4.8 stable** (standard build, not .NET).
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
 WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
-1-8 quick use · E interact/search · Tab inventory and crafting · T flashlight · M map · Q swap shoulder ·
+1-8 quick use · E interact/search · Tab inventory and crafting · G / V class skills · K class and perks ·
+T flashlight · M map · Q swap shoulder ·
 Esc pause · F1 show controls
 
 Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.

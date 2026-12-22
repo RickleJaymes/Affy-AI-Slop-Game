@@ -17,6 +17,9 @@ func _show() -> void:
 	var secs := int(GameState.time_survived)
 	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
 	var reached := "You lasted until day %d, %s" % [clock.day, clock.clock_text()] if clock else "Wave reached: %d" % GameState.wave
+	var role := (get_tree().get_first_node_in_group("player") as Player).role
+	if role.data:
+		reached = "%s, level %d\n" % [role.data.display_name, role.level] + reached
 	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
 			GameState.kills, GameState.headshots, secs / 60, secs % 60]
 	root_control.visible = true

@@ -4,11 +4,15 @@ extends Structure
 
 var _area := Area3D.new()
 var _timer := 0.0
+var _damage := 0.0
+var _wear := 0.0
 
 
 func _ready() -> void:
 	super()
 	collision_layer = Layers.TRAP
+	_damage = data.spike_damage
+	_wear = data.spike_wear
 	_area.collision_layer = 0
 	_area.collision_mask = Layers.ZOMBIE
 	_area.monitorable = false
@@ -20,6 +24,12 @@ func _ready() -> void:
 	_area.body_entered.connect(func(body: Node3D) -> void:
 		if body is Zombie:
 			body.slow(data.spike_interval * 1.5))
+
+
+func strengthen(role: PlayerClass) -> void:
+	super(role)
+	_damage = data.spike_damage * role.mult(&"trap_damage")
+	_wear = data.spike_wear * role.mult(&"trap_wear")
 
 
 func _physics_process(delta: float) -> void:
@@ -36,10 +46,10 @@ func _physics_process(delta: float) -> void:
 		hurt += 1
 		z.slow(data.spike_interval * 1.5)
 		var at := z.global_position + Vector3.UP * 0.4
-		z.health.take_damage(DamageInfo.create(data.spike_damage, DamageInfo.Type.ENVIRONMENT, at, Vector3.DOWN, null))
+		z.health.take_damage(DamageInfo.create(_damage, DamageInfo.Type.ENVIRONMENT, at, Vector3.DOWN, null))
 		Fx.impact(at, Vector3.UP, &"flesh", false)
 	if hurt > 0:
-		health.take_damage(DamageInfo.create(data.spike_wear * hurt, DamageInfo.Type.ENVIRONMENT,
+		health.take_damage(DamageInfo.create(_wear * hurt, DamageInfo.Type.ENVIRONMENT,
 				global_position, Vector3.DOWN, null))
 
 

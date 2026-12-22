@@ -15,6 +15,7 @@ var health := HealthComponent.new()
 var model: StructureModel
 
 var _interactable: Interactable
+var _repair_cost := 0        # what one repair takes, less for some classes
 var _shape := CollisionShape3D.new()
 
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	set_meta(&"surface", data.surface)
 	add_to_group("structure")
 	health.max_health = data.max_health
+	_repair_cost = data.repair_amount
 	add_child(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
@@ -56,6 +58,13 @@ func _ready() -> void:
 	_update_options()
 
 
+## Applies what the builder's class does for buildings.
+func strengthen(role: PlayerClass) -> void:
+	health.max_health = data.max_health * role.mult(&"structure_health")
+	_repair_cost = maxi(1, roundi(data.repair_amount * role.mult(&"repair_cost")))
+	health.reset()
+
+
 func health_ratio() -> float:
 	return health.health / health.max_health
 
@@ -64,12 +73,12 @@ func health_ratio() -> float:
 func repair(player: Player) -> bool:
 	if health_ratio() >= 1.0:
 		return false
-	if player.inventory.count(data.repair_item) < data.repair_amount:
-		Events.notice.emit("Repairing needs %d %s" % [data.repair_amount, Items.get_item(data.repair_item).display_name],
+	if player.inventory.count(data.repair_item) < _repair_cost:
+		Events.notice.emit("Repairing needs %d %s" % [_repair_cost, Items.get_item(data.repair_item).display_name],
 				Events.NOTICE_WARN)
 		return false
-	player.inventory.take(data.repair_item, data.repair_amount)
-	health.heal(data.max_health * data.repair_fraction)
+	player.inventory.take(data.repair_item, _repair_cost)
+	health.heal(health.max_health * data.repair_fraction)
 	AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0)
 	return true
 
@@ -97,7 +106,7 @@ func _update_options() -> void:
 	if health_ratio() < 1.0:
 		var material := Items.get_item(data.repair_item).display_name
 		_interactable.add_option(&"repair", "Repair %s (%d%%)  ·  %d %s" % [data.display_name,
-				ceili(health_ratio() * 100.0), data.repair_amount, material], 0.7, repair, true)
+				ceili(health_ratio() * 100.0), _repair_cost, material], 0.7, repair, true)
 	_interactable.add_option(&"dismantle", "Dismantle " + data.display_name, 1.0, dismantle)
 
 

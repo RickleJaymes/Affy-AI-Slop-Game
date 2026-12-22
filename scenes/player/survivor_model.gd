@@ -20,6 +20,7 @@ const POSES := {
 
 const BODY := preload("res://assets/models/survivor.res")
 const MATERIAL := preload("res://assets/materials/character_alive.tres")
+const FADED := preload("res://assets/materials/character_faded.tres")
 
 ## Attachment points for weapon models.
 var gun_mount: Node3D
@@ -67,6 +68,19 @@ func clear_weapon() -> void:
 
 
 ## Recoil impulse for the held gun.
+func dress(skin: Color, jacket: Color, pants: Color, accent: Color) -> void:
+	_mesh.set_instance_shader_parameter("skin_color", skin)
+	_mesh.set_instance_shader_parameter("top_color", jacket)
+	_mesh.set_instance_shader_parameter("bottom_color", pants)
+	_mesh.set_instance_shader_parameter("accent_color", accent)
+
+
+## Ghostly look while hidden from zombies.
+func set_faded(faded: bool) -> void:
+	_mesh.material_override = FADED if faded else MATERIAL
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if faded else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 func kick(amount: float) -> void:
 	_kick_vel += amount * 9.0
 

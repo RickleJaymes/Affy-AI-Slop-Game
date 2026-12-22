@@ -84,9 +84,10 @@ func despawn_all() -> void:
 
 ## How far zombies see, 1 = full range. Darkness hides the player, a flashlight gives them away.
 func visibility() -> float:
+	var seen := player.role.mult(&"visibility")
 	if _clock == null:
-		return 1.0
-	return lerpf(1.0, 1.15 if player.flashlight.on else 0.55, _clock.darkness)
+		return seen
+	return seen * lerpf(1.0, 1.15 if player.flashlight.on else 0.55, _clock.darkness)
 
 
 func take_path_budget() -> bool:

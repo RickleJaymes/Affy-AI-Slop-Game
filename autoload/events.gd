@@ -23,6 +23,8 @@ signal notice(text: String, color: Color)
 ## Something went into the backpack (shown with its picture in the HUD feed).
 signal item_gained(item: ItemData, count: int)
 signal container_opened(container: LootContainer)
+## A container was opened for the first time.
+signal container_searched
 
 # --- Combat ---
 ## `weapon` is null when the hands are empty.

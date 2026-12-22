@@ -55,13 +55,13 @@ func _ready() -> void:
 		var look: Dictionary = SURFACES[surface]
 		_particles[surface] = []
 		_particle_next[surface] = 0
-		var chips := _make_chips(look.chips, look.get("glow", false))
-		var cloud := _make_cloud(look.cloud)
+		var chips := make_chips(look.chips, look.get("glow", false))
+		var cloud := make_cloud(look.cloud)
 		for i in PARTICLE_POOL:
 			_particles[surface].append([_copy(chips), _copy(cloud)])
 		chips.free()
 		cloud.free()
-	var smoke := _make_cloud([Color(0.75, 0.75, 0.75, 0.22), 5, 0.3, 0.9])
+	var smoke := make_cloud([Color(0.75, 0.75, 0.75, 0.22), 5, 0.3, 0.9])
 	for i in SMOKE_POOL:
 		_smoke.append(_copy(smoke))
 	smoke.free()
@@ -144,6 +144,24 @@ func tracer(from: Vector3, to: Vector3) -> void:
 	var tw := create_tween()
 	tw.tween_property(t, "scale", Vector3(0.1, 0.1, seg), 0.06)
 	tw.tween_callback(t.hide)
+
+
+## Short glowing line that fades: electric sparks.
+func streak(from: Vector3, to: Vector3, color: Color, seconds: float) -> void:
+	var line := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.022, 0.022, from.distance_to(to))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color * 3.0
+	box.material = mat
+	line.mesh = box
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
+	line.look_at_from_position((from + to) * 0.5, to + Vector3(0.0001, 0, 0))
+	var tw := create_tween()
+	tw.tween_property(line, "scale", Vector3(0.05, 0.05, 1.0), seconds)
+	tw.tween_callback(line.queue_free)
 
 
 func damage_number(position: Vector3, amount: float, headshot: bool, killed: bool) -> void:
@@ -236,7 +254,7 @@ func _copy(p: GPUParticles3D) -> GPUParticles3D:
 
 
 ## Solid bits that fly off and fall.
-func _make_chips(cfg: Array, glow: bool) -> GPUParticles3D:
+func make_chips(cfg: Array, glow: bool) -> GPUParticles3D:
 	var mat := _process_material(cfg[2], 38.0)
 	mat.gravity = Vector3(0, -9.8, 0)
 	mat.angle_min = -180.0
@@ -258,8 +276,8 @@ func _make_chips(cfg: Array, glow: bool) -> GPUParticles3D:
 
 
 ## Dust, mist or smoke that swells and thins out.
-func _make_cloud(cfg: Array) -> GPUParticles3D:
-	var mat := _process_material(cfg[3], 26.0)
+func make_cloud(cfg: Array, lifetime := 0.75, spread := 26.0) -> GPUParticles3D:
+	var mat := _process_material(cfg[3], spread)
 	mat.gravity = Vector3(0, 0.15, 0)
 	mat.damping_min = 1.5
 	mat.damping_max = 2.5
@@ -270,7 +288,7 @@ func _make_cloud(cfg: Array) -> GPUParticles3D:
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	mat.color_ramp = ramp
-	return _emitter(mat, soft_quad(cfg[2], BaseMaterial3D.BLEND_MODE_MIX, true), cfg[1], 0.75)
+	return _emitter(mat, soft_quad(cfg[2], BaseMaterial3D.BLEND_MODE_MIX, true), cfg[1], lifetime)
 
 
 static func _process_material(speed: float, spread: float) -> ParticleProcessMaterial:

@@ -57,6 +57,8 @@ var target_point := Vector3.ZERO         # where it touched it
 var separation := Vector3.ZERO
 var speed_factor := 1.0
 
+const NOTICE_ANYWAY := 3.5     ## a lured zombie still goes for a player this close
+
 var _state: ZombieState
 var _move_speed := 0.0
 var _direct_goal := Vector3.INF   # when set, walk straight at it instead of along the path
@@ -66,6 +68,7 @@ var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
 var _slow_time := 0.0
+var _lured := 0.0                         # seconds left of chasing a decoy instead of the player
 var _blocked_by: Structure                # bumped into since the last think
 var _move_dir := Vector3.ZERO
 var _detour := PackedVector3Array()       # way around an obstacle, walked before the path
@@ -106,6 +109,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	can_see_player = false
 	lost_time = 0.0
 	_slow_time = 0.0
+	_lured = 0.0
 	_blocked_by = null
 	target_structure = null
 	_detour.clear()
@@ -144,6 +148,7 @@ func is_alive() -> bool:
 func think(delta: float) -> void:
 	if state_id == &"dead":
 		return
+	_lured -= delta
 	can_see_player = _check_sight()
 	_detour_cooldown -= delta
 	_state.think(self, delta)
@@ -215,6 +220,34 @@ func slow(seconds: float) -> void:
 	_slow_time = maxf(_slow_time, seconds)
 
 
+## Goes for a noisy decoy, even when it was hunting the player, unless the player is right there.
+func lure(pos: Vector3, seconds: float) -> void:
+	if not is_alive() or distance_to_player() < NOTICE_ANYWAY:
+		return
+	_lured = seconds
+	last_known = pos + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
+	if state_id in [&"idle", &"wander", &"chase"]:
+		change_state(&"investigate")
+	elif state_id == &"investigate" and nav.arrived:
+		face(pos, 0.5)
+
+
+## True while it can't know where the player is: they vanished, or a decoy has its attention.
+func is_fooled() -> bool:
+	return player().role.hidden or (_lured > 0.0 and distance_to_player() >= NOTICE_ANYWAY)
+
+
+func is_unaware() -> bool:
+	return is_alive() and state_id in [&"idle", &"wander", &"investigate"]
+
+
+## Interrupts whatever it is doing.
+func stagger() -> void:
+	_stagger_buildup = 0.0
+	if is_alive():
+		change_state(&"stagger")
+
+
 func add_knockback(v: Vector3) -> void:
 	_knock += Vector3(v.x, 0, v.z)
 
@@ -255,7 +288,7 @@ func hear(pos: Vector3) -> void:
 
 func _check_sight() -> bool:
 	var p := player()
-	if p == null or p.health.is_dead():
+	if p == null or p.health.is_dead() or is_fooled():
 		return false
 	var dist := distance_to_player()
 	var reach := data.sight_range * (0.5 if p.crouching else 1.0) * manager.visibility()

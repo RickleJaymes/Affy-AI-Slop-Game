@@ -11,6 +11,10 @@ signal health_changed(current: float, maximum: float)
 @export var invulnerable := false
 
 var health := 0.0
+## Share of incoming damage that gets through.
+var damage_scale := 1.0
+## Optional: called when a blow would kill, returns the health to go on with (0 = die).
+var refuse_death := Callable()
 
 
 func _ready() -> void:
@@ -25,8 +29,10 @@ func is_dead() -> bool:
 func take_damage(info: DamageInfo) -> float:
 	if invulnerable or is_dead():
 		return 0.0
-	var dealt := minf(info.amount, health)
+	var dealt := minf(info.amount * damage_scale, health)
 	health -= dealt
+	if health <= 0.0 and refuse_death.is_valid():
+		health = refuse_death.call()
 	damaged.emit(info)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:

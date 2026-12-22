@@ -14,7 +14,7 @@ func exit(z: Zombie) -> void:
 
 func think(z: Zombie, _delta: float) -> void:
 	# The player is a better target when within reach (for example over a barricade).
-	if not z.player().health.is_dead() and z.in_attack_range() and z.has_clear_line():
+	if not z.player().health.is_dead() and not z.is_fooled() and z.in_attack_range() and z.has_clear_line():
 		z.change_state(&"chase")
 
 

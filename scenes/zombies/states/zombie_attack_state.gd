@@ -24,7 +24,7 @@ func tick(z: Zombie, delta: float) -> void:
 
 
 func _strike(z: Zombie) -> void:
-	if not z.in_attack_range(0.35) or not z.has_clear_line():
+	if z.is_fooled() or not z.in_attack_range(0.35) or not z.has_clear_line():
 		return
 	var player := z.player()
 	var dir := (player.global_position - z.global_position).normalized()

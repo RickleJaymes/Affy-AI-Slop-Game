@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scenes/inventory/loot_director.gd" id="11_loot"]
 [ext_resource type="Resource" path="res://resources/loot/ground.tres" id="12_ground"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_screen.tscn" id="13_inv"]
+[ext_resource type="Script" path="res://scenes/ui/class_select.gd" id="14_select"]
+[ext_resource type="Script" path="res://scenes/ui/skill_screen.gd" id="15_skills"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -23,9 +25,17 @@ script = ExtResource("1_game")
 
 [node name="InventoryScreen" parent="." instance=ExtResource("13_inv")]
 
+[node name="SkillScreen" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("15_skills")
+
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 
 [node name="GameOver" parent="." instance=ExtResource("7_over")]
+
+[node name="ClassSelect" type="CanvasLayer" parent="."]
+layer = 6
+script = ExtResource("14_select")
 
 [node name="Zombies" type="Node3D" parent="." groups=["zombie_manager"]]
 script = ExtResource("8_manager")

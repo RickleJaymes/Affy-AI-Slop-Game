@@ -28,6 +28,7 @@ affy-ai-slop-game/
 │  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (M7)
 │  ├─ player/                # player.tscn, player.gd, camera_rig.gd, survivor_model.gd, player_stats.gd
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
+│  ├─ skills/                # class skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ world/                 # town.scn, day_night, street_lights, grass_field, soundscape, test range
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
@@ -61,6 +62,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 │  │  └─ Pitch → SpringArm3D (shoulder offset) → Camera3D
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
 │  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
+│  ├─ Class (player_class.gd)          – class, levels, perks, skills; everyone asks it for mult(stat)
 │  └─ Builder / Crafter                – ghost placement, crafting queue             (M5)
 ├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner
 ├─ Structures (Node3D)                 – (M5) player-built structures
@@ -86,6 +88,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `ZombieData` | id, max_health, walk/run speed, damage, attack_range/rate, stagger_threshold, scale, color, score, structure_damage |
 | `ItemData` | id, name, icon, category, weight, max_stack, use effects (heal/food/water/stamina), weapon |
 | `LootTable` / `ContainerData` | weighted entries and rolls / container look, slots, search time, restock chance |
+| `ClassData` / `PerkData` / `SkillData` | class: passives, skills, perks, starting kit, looks / stat changes, condition / effect script, cooldown, duration, power, reach |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |

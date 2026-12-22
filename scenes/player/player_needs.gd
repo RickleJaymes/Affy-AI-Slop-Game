@@ -28,6 +28,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_timer -= TICK
 	var effort := sprint_multiplier if _player.is_sprinting else 1.0
+	effort *= _player.role.mult(&"hunger")
 	var food_before := food
 	var water_before := water
 	food = maxf(food - 100.0 / (food_minutes * 60.0) * TICK * effort, 0.0)

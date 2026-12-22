@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
+[ext_resource type="Script" path="res://scenes/skills/frag_effect.gd" id="frag"]
+[ext_resource type="Texture2D" path="res://assets/ui/classes/gunner.jpg" id="portrait"]
+
+[sub_resource type="Resource" id="drilled_hands"]
+script = ExtResource("perk")
+id = &"drilled_hands"
+display_name = "Drilled Hands"
+description = "Reload and draw weapons 25% faster."
+icon = &"reload"
+modifiers = {&"reload_speed": 0.25, &"draw_speed": 0.25}
+
+[sub_resource type="Resource" id="steady_grip"]
+script = ExtResource("perk")
+id = &"steady_grip"
+display_name = "Steady Grip"
+description = "20% less recoil and spread."
+icon = &"target"
+modifiers = {&"recoil": -0.2, &"spread": -0.2}
+
+[sub_resource type="Resource" id="hollow_points"]
+script = ExtResource("perk")
+id = &"hollow_points"
+display_name = "Hollow Points"
+description = "Guns do 15% more damage."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.15}
+
+[sub_resource type="Resource" id="headhunter"]
+script = ExtResource("perk")
+id = &"headhunter"
+display_name = "Headhunter"
+description = "Headshots do 30% more damage."
+icon = &"skull"
+modifiers = {&"headshot": 0.3}
+
+[sub_resource type="Resource" id="clean_kills"]
+script = ExtResource("perk")
+id = &"clean_kills"
+display_name = "Clean Kills"
+description = "A headshot kill puts 2 rounds back in the magazine."
+icon = &"reload"
+modifiers = {&"refund_rounds": 2.0}
+needs = 1
+
+[sub_resource type="Resource" id="walking_fire"]
+script = ExtResource("perk")
+id = &"walking_fire"
+display_name = "Walking Fire"
+description = "Move 60% faster while aiming, with 10% less spread."
+icon = &"boot"
+modifiers = {&"aim_move": 0.6, &"spread": -0.1}
+needs = 1
+
+[sub_resource type="Resource" id="packed_tight"]
+script = ExtResource("perk")
+id = &"packed_tight"
+display_name = "Packed Tight"
+description = "Grenades do 40% more damage over a wider area."
+icon = &"grenade"
+modifiers = {&"frag_power": 0.4, &"frag_reach": 0.25}
+needs = 3
+
+[sub_resource type="Resource" id="cant_stop"]
+script = ExtResource("perk")
+id = &"cant_stop"
+display_name = "Can't Stop"
+description = "Overdrive lasts half as long again."
+icon = &"clock"
+modifiers = {&"overdrive_time": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="overdrive"]
+script = ExtResource("skill")
+id = &"overdrive"
+display_name = "Overdrive"
+description = "For 8 seconds you fire 35% faster and shots use no ammo."
+icon = &"bolt"
+effect = ExtResource("surge")
+cooldown = 60.0
+duration = 8.0
+modifiers = {&"fire_rate": 0.35, &"free_shots": 1.0, &"recoil": -0.4}
+
+[sub_resource type="Resource" id="frag"]
+script = ExtResource("skill")
+id = &"frag"
+display_name = "Frag Out"
+description = "Throw a grenade. It hurts zombies, not you."
+icon = &"grenade"
+effect = ExtResource("frag")
+cooldown = 35.0
+power = 170.0
+reach = 6.5
+
+[resource]
+script = ExtResource("class")
+id = &"gunner"
+display_name = "Gunner"
+tagline = "Keeps the trigger down and the horde back."
+color = Color(0.96, 0.67, 0.27, 1)
+order = 0
+passives = Array[ExtResource("perk")]([SubResource("drilled_hands"), SubResource("steady_grip")])
+skills = Array[ExtResource("skill")]([SubResource("overdrive"), SubResource("frag")])
+perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("headhunter"), SubResource("clean_kills"), SubResource("walking_fire"), SubResource("packed_tight"), SubResource("cant_stop")])
+kit = {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1, &"canned_food": 1, &"rifle_ammo": 150, &"pistol_ammo": 36}
+skin_color = Color(0.72, 0.52, 0.4, 1)
+jacket_color = Color(0.27, 0.31, 0.22, 1)
+pants_color = Color(0.2, 0.21, 0.24, 1)
+accent_color = Color(0.5, 0.36, 0.14, 1)
+portrait = ExtResource("portrait")

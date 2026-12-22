@@ -35,6 +35,9 @@ extends Resource
 @export var loot: LootTable
 @export_range(0, 1) var loot_chance := 0.15
 
+@export_group("Reward")
+@export var xp := 10
+
 @export_group("Looks")
 @export var height_scale := 1.0
 @export var width_scale := 1.0

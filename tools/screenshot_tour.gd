@@ -25,6 +25,16 @@ const SHOTS := {
 	"pause": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["pause"]],
 	"settings": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["settings"]],
 	"hurt": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "hurt"]],
+	"classes": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["classes"]],
+	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["class:mechanic", "perks"]],
+	"sentry": [18.8, Vector3(4, 0, -6), 0.0, -7.0, ["class:mechanic", "skill:0", "zombies:10:7", "wait:16"]],
+	"frag": [10.0, Vector3(-12, 0, 2.6), 75.0, -5.0, ["class:gunner", "zombies:9:8", "boom:9"]],
+	"slam": [17.0, Vector3(-30, 0, 4), 60.0, -12.0, ["class:bruiser", "zombies:5:2.4", "skill:0", "wait:3"]],
+	"vanish": [15.0, Vector3(20, 0, -50), -80.0, -6.0, ["class:drifter", "skill:0", "zombies:4:6", "wait:4"]],
+	"portrait_gunner": [17.0, Vector3(3.6, 0.1, 12.5), 200.0, -2.0, ["class:gunner", "portrait:0"]],
+	"portrait_bruiser": [18.6, Vector3(-30, 0, 4), 60.0, -2.0, ["class:bruiser", "portrait:0"]],
+	"portrait_mechanic": [15.5, Vector3(-9, 0, 47), 170.0, -2.0, ["class:mechanic", "base", "portrait:0"]],
+	"portrait_drifter": [9.5, Vector3(-92, 0, -46), 10.0, 0.0, ["class:drifter", "portrait:0"]],
 	"death": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "die"]],
 }
 
@@ -32,6 +42,7 @@ var argument := ""
 
 var _player: Player
 var _game: Node
+var _extra: Array = []      # camera and light of a portrait
 
 
 func _ready() -> void:
@@ -65,6 +76,27 @@ func _do(what: String) -> void:
 	var parts := what.split(":")
 	var screen := _game.get_node("InventoryScreen") as InventoryScreen
 	match parts[0]:
+		"class":
+			for c in ClassData.all():
+				if c.id == parts[1]:
+					_player.role.choose(c)
+			await _frames(12)
+		"classes":
+			_game.get_node("ClassSelect").open(_player)
+			await _frames(12)
+		"perks":
+			_player.role.add_xp(280)
+			_player.role.take_perk(_player.role.data.perks[0])
+			_game.get_node("SkillScreen").open()
+		"skill":
+			_player.role.use(int(parts[1]))
+		"wait":
+			await _frames(int(parts[1]))
+		"boom":
+			Blast.explode(_player, _player.global_position + Basis(Vector3.UP, _player.camera_rig.yaw) * Vector3(0, 0, -float(parts[1])), 6.5, 170.0)
+			await _frames(2)
+		"portrait":
+			await _portrait(parts[1] == "1")
 		"slot":
 			_player.weapons.equip(int(parts[1]))
 			await _frames(8)
@@ -128,6 +160,28 @@ func _do(what: String) -> void:
 			await _frames(3 if parts[0] == "hurt" else 45)
 
 
+## Puts a camera in front of the character, with the HUD off.
+func _portrait(light: bool) -> void:
+	_game.get_node("HUD").visible = false
+	var yaw := _player.camera_rig.yaw
+	var cam := Camera3D.new()
+	cam.fov = 21.0
+	_game.add_child(cam)
+	var turn := Basis(Vector3.UP, yaw)
+	cam.look_at_from_position(_player.global_position + turn * Vector3(-0.75, 1.5, -2.7), _player.global_position + turn * Vector3(0.0, 1.5, 0))
+	cam.make_current()
+	var fill := OmniLight3D.new()
+	fill.light_energy = 6.0 if light else 1.3
+	fill.light_color = Color(1.0, 0.86, 0.7) if not light else Color(0.65, 0.8, 1.0)
+	fill.omni_range = 6.0
+	fill.position = _player.global_position + turn * Vector3(-1.9, 2.1, -1.7)
+	_game.add_child(fill)
+	_extra = [cam, fill]
+	for i in 14:
+		_player.model.rotation.y = yaw + 0.25
+		await _frames(1)
+
+
 func _spawn(count: int, closest: float) -> void:
 	seed(5)
 	var ahead := Basis(Vector3.UP, _player.camera_rig.yaw)
@@ -146,13 +200,20 @@ func _give_loot() -> void:
 
 
 func _reset() -> void:
+	for n: Node in _extra:
+		n.queue_free()
+	_extra.clear()
+	_game.get_node("HUD").visible = true
+	_player.camera_rig.camera.make_current()
 	for a in ["aim", "fire"]:
 		Input.action_release(a)
 	_game.get_node("Zombies").despawn_all()
 	_player.flashlight.set_on(false)
-	_player.weapons._flash._timer = 0.0
+	if _player.weapons._flash:
+		_player.weapons._flash._timer = 0.0
 	_player.weapons.equip(0)
 	(_game.get_node("InventoryScreen") as InventoryScreen).close()
+	(_game.get_node("SkillScreen") as SkillScreen).close()
 	if get_tree().paused:
 		_game.get_node("PauseMenu").set_paused(false)
 

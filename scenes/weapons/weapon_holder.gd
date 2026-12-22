@@ -56,10 +56,10 @@ func _physics_process(delta: float) -> void:
 	_bloom = move_toward(_bloom, 0.0, current.spread_recovery * delta)
 	match state:
 		State.EQUIPPING:
-			if _state_time >= current.equip_time:
+			if _state_time >= draw_time():
 				state = State.READY
 		State.RELOADING:
-			if _state_time >= current.reload_time:
+			if _state_time >= reload_time():
 				_finish_reload()
 		State.SWINGING:
 			_update_swing()
@@ -112,7 +112,7 @@ func start_reload() -> void:
 	state = State.RELOADING
 	_state_time = 0.0
 	AudioManager.play_2d(MAG_OUT_SOUND, -4.0)
-	Events.reload_started.emit(current.reload_time)
+	Events.reload_started.emit(reload_time())
 
 
 ## The item in the hands, or null.
@@ -144,22 +144,42 @@ func get_spread_degrees() -> float:
 	s += _bloom
 	if _player.crouching:
 		s *= 0.8
-	return s
+	return s * _player.role.mult(&"spread")
+
+
+## How long things take for this player's class.
+func reload_time() -> float:
+	return current.reload_time / _player.role.mult(&"reload_speed")
+
+
+func draw_time() -> float:
+	return current.equip_time / _player.role.mult(&"draw_speed")
+
+
+func swing_time() -> float:
+	return current.swing_time / _player.role.mult(&"melee_speed")
+
+
+## Puts rounds back into the loaded gun, up to a full magazine.
+func refund(rounds: int) -> void:
+	if rounds > 0 and current and not current.is_melee():
+		_stack.rounds = mini(_stack.rounds + rounds, current.mag_size)
+		_emit_ammo()
 
 
 ## 0..1 while reloading, -1 otherwise.
 func reload_progress() -> float:
-	return clampf(_state_time / current.reload_time, 0.0, 1.0) if state == State.RELOADING else -1.0
+	return clampf(_state_time / reload_time(), 0.0, 1.0) if state == State.RELOADING else -1.0
 
 
 ## 0..1 through a melee swing, -1 otherwise.
 func swing_progress() -> float:
-	return clampf(_state_time / current.swing_time, 0.0, 1.0) if state == State.SWINGING else -1.0
+	return clampf(_state_time / swing_time(), 0.0, 1.0) if state == State.SWINGING else -1.0
 
 
 ## 0..1 while drawing a weapon, 1 when ready.
 func equip_progress() -> float:
-	return clampf(_state_time / current.equip_time, 0.0, 1.0) if state == State.EQUIPPING else 1.0
+	return clampf(_state_time / draw_time(), 0.0, 1.0) if state == State.EQUIPPING else 1.0
 
 
 # ---------------------------------------------------------------- firing
@@ -185,8 +205,10 @@ func _handle_trigger() -> void:
 
 func _fire() -> void:
 	var data := current
-	_stack.rounds -= 1
-	_cooldown = data.fire_interval()
+	var role := _player.role
+	if role.bonus(&"free_shots") <= 0.0:
+		_stack.rounds -= 1
+	_cooldown = data.fire_interval() / role.mult(&"fire_rate")
 	combat_timer = combat_pose_time
 	var space := _player.get_world_3d().direct_space_state
 	var aim := _player.camera_rig.get_aim_ray()
@@ -199,9 +221,9 @@ func _fire() -> void:
 		var hit := WeaponTrace.hitscan(space, aim.origin, dir, shoulder, data.range, exclude)
 		Fx.tracer(muzzle_pos, hit.position)
 		if hit and not hit.get("miss", false):
-			_apply_hit(hit, dir, data.damage, DamageInfo.Type.BULLET)
+			_apply_hit(hit, dir, data.damage * role.mult(&"gun_damage"), DamageInfo.Type.BULLET)
 	_bloom = minf(_bloom + data.spread_per_shot, data.spread_max_bloom)
-	var mult := data.aim_recoil_mult if _player.is_aiming else 1.0
+	var mult := (data.aim_recoil_mult if _player.is_aiming else 1.0) * role.mult(&"recoil")
 	_player.camera_rig.add_recoil(deg_to_rad(data.recoil_pitch) * mult,
 			deg_to_rad(randf_range(-data.recoil_yaw, data.recoil_yaw)) * mult, data.recoil_recovery)
 	_player.model.kick(1.0)
@@ -209,6 +231,7 @@ func _fire() -> void:
 		_flash.flash()
 	AudioManager.play_2d(data.fire_sound, data.fire_volume_db, 0.04)
 	Events.noise_emitted.emit(_player.global_position, data.noise_radius, _player)
+	role.on_attack()
 	_emit_ammo()
 
 
@@ -226,11 +249,13 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 	var collider: Object = hit.collider
 	if collider is Hitbox:
 		var hb := collider as Hitbox
-		var info := DamageInfo.create(damage, type, hit.position, dir, _player)
+		var role := _player.role
+		var info := DamageInfo.create(damage * role.ambush_mult(hb.health.get_parent()), type, hit.position, dir, _player)
 		info.impulse = current.impact_force
-		var dealt := hb.receive_hit(info, current.headshot_multiplier)
+		var dealt := hb.receive_hit(info, current.headshot_multiplier * role.mult(&"headshot"))
 		if dealt > 0.0:
 			Events.hit_confirmed.emit(hit.position, dealt, info.is_headshot, hb.health.is_dead())
+			role.on_hit(type, info.is_headshot, hb.health.is_dead())
 		Fx.impact(hit.position, hit.normal, hb.surface, false)
 		return
 	if collider.get_meta(&"surface", &"") == &"none":
@@ -244,7 +269,7 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 # ---------------------------------------------------------------- melee
 
 func _start_swing() -> void:
-	if not _player.stats.try_spend(current.stamina_cost):
+	if not _player.stats.try_spend(current.stamina_cost * _player.role.mult(&"melee_stamina")):
 		_cooldown = 0.2
 		return
 	state = State.SWINGING
@@ -255,32 +280,34 @@ func _start_swing() -> void:
 
 
 func _update_swing() -> void:
-	if not _melee_hit_done and _state_time >= current.hit_time:
+	if not _melee_hit_done and _state_time >= current.hit_time / _player.role.mult(&"melee_speed"):
 		_melee_hit_done = true
 		_melee_hit()
-	if _state_time >= current.swing_time:
+	if _state_time >= swing_time():
 		state = State.READY
 
 
 func _melee_hit() -> void:
+	var role := _player.role
+	var reach := current.melee_reach + role.bonus(&"melee_reach")
 	var space := _player.get_world_3d().direct_space_state
 	var aim := _player.camera_rig.get_aim_ray()
 	var shoulder := _player.get_shoulder_position()
 	var exclude: Array[RID] = [_player.get_rid()]
 	var chest := shoulder - Vector3(0, 0.3, 0)
-	var targets := WeaponTrace.melee_targets(space, chest, aim.direction, current.melee_reach, current.melee_arc)
+	var targets := WeaponTrace.melee_targets(space, chest, aim.direction, reach, current.melee_arc)
 	# An aimed trace upgrades the hit to whatever region the crosshair is on (e.g. the head).
-	var aimed := WeaponTrace.hitscan(space, aim.origin, aim.direction, shoulder, current.melee_reach + 0.4, exclude)
+	var aimed := WeaponTrace.hitscan(space, aim.origin, aim.direction, shoulder, reach + 0.4, exclude)
 	var aimed_hb: Hitbox = null
 	if aimed and not aimed.get("miss", false):
 		aimed_hb = aimed.collider as Hitbox
 	var hits := 0
 	for hb in targets:
-		if hits >= max_cleave:
+		if hits >= max_cleave + int(role.bonus(&"cleave")):
 			break
 		var use := aimed_hb if aimed_hb and aimed_hb.health == hb.health else hb
 		_apply_hit({"position": use.global_position, "normal": -aim.direction, "collider": use},
-				aim.direction, current.damage, DamageInfo.Type.MELEE)
+				aim.direction, current.damage * role.mult(&"melee_damage"), DamageInfo.Type.MELEE)
 		hits += 1
 	if hits > 0:
 		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
@@ -288,6 +315,7 @@ func _melee_hit() -> void:
 	elif aimed and not aimed.get("miss", false):
 		Fx.impact(aimed.position, aimed.normal, Town.surface_of(aimed.collider, aimed.position), aimed.collider is StaticBody3D and not aimed.collider is Structure)
 	Events.noise_emitted.emit(_player.global_position, current.noise_radius, _player)
+	role.on_attack()
 
 
 # ---------------------------------------------------------------- helpers

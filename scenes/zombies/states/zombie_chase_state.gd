@@ -16,6 +16,9 @@ func think(z: Zombie, delta: float) -> void:
 		z.hunting = false
 		z.change_state(&"wander")
 		return
+	if z.is_fooled():
+		z.change_state(&"investigate")   # to where it last saw them
+		return
 	z.lost_time = 0.0 if z.can_see_player else z.lost_time + delta
 	# It keeps track of the player for a moment after losing sight, then heads for the last spot.
 	if z.hunting or z.lost_time < 1.5:

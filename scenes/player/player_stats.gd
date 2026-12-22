@@ -16,6 +16,8 @@ var exhausted := false
 var regen_multiplier := 1.0
 var _regen_timer := 0.0
 
+@onready var _role := $"../Class" as PlayerClass
+
 
 func _ready() -> void:
 	stamina = max_stamina
@@ -25,7 +27,7 @@ func _physics_process(delta: float) -> void:
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		_set_stamina(stamina + stamina_regen * regen_multiplier * delta)
+		_set_stamina(stamina + stamina_regen * regen_multiplier * _role.mult(&"stamina_regen") * delta)
 	if exhausted and stamina >= exhausted_recover:
 		exhausted = false
 

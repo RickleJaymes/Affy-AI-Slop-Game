@@ -80,9 +80,10 @@ func _finish() -> void:
 	if index < 0:
 		return   # it was dropped or stored meanwhile
 	_player.inventory.remove_at(index, 1)
-	_player.health.heal(item.heal)
-	_player.needs.add_food(item.food)
-	_player.needs.add_water(item.water)
+	var good := _player.role.mult(&"nourish")
+	_player.health.heal(item.heal * good)
+	_player.needs.add_food(item.food * good)
+	_player.needs.add_water(item.water * good)
 	_player.stats.restore(item.stamina)
 
 

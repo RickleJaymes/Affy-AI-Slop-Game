@@ -1,0 +1,94 @@
+## One-off effects of the class skills. They are rare, so nodes are made when needed and free
+## themselves; materials and meshes are shared.
+class_name SkillFx
+
+static var _ring_mesh: QuadMesh
+static var _glow_mesh: QuadMesh
+
+
+static func explosion(parent: Node, at: Vector3, radius: float) -> void:
+	var glow := MeshInstance3D.new()
+	if _glow_mesh == null:
+		_glow_mesh = Fx.soft_quad(1.0, BaseMaterial3D.BLEND_MODE_ADD, false)
+		(_glow_mesh.material as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		(_glow_mesh.material as StandardMaterial3D).vertex_color_use_as_albedo = false
+		(_glow_mesh.material as StandardMaterial3D).albedo_color = Color(5.0, 2.4, 0.8)
+	_place(parent, glow, at + Vector3.UP * 0.5, _glow_mesh)
+	glow.scale = Vector3.ONE * radius * 0.4
+	var tw := glow.create_tween().set_parallel()
+	tw.tween_property(glow, "scale", Vector3.ONE * radius * 1.5, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(glow, "transparency", 1.0, 0.26).set_delay(0.05)
+	tw.chain().tween_callback(glow.queue_free)
+	flash(parent, at + Vector3.UP * 0.8, Color(1.0, 0.7, 0.35), 14.0, radius * 3.0, 0.45)
+	_burst(parent, at, Fx.make_cloud([Color(0.09, 0.085, 0.08, 0.75), 18, radius * 0.5, radius * 0.9], 1.9))
+	_burst(parent, at, Fx.make_cloud([Color(1.0, 0.45, 0.12, 0.8), 10, radius * 0.35, radius * 0.8], 0.4))
+	_burst(parent, at, Fx.make_chips([Color(1.0, 0.65, 0.25), 34, 15.0, 0.035], true))
+	_burst(parent, at, Fx.make_chips([Color(0.16, 0.13, 0.1), 26, 9.0, 0.07], false))
+	ring(parent, at + Vector3.UP * 0.1, radius, Color(1.0, 0.75, 0.45), 0.35)
+
+
+## Flat ring that races outwards over the ground.
+static func ring(parent: Node, at: Vector3, radius: float, color: Color, seconds: float) -> void:
+	if _ring_mesh == null:
+		_ring_mesh = _make_ring()
+	var mi := MeshInstance3D.new()
+	_place(parent, mi, at, _ring_mesh)
+	mi.rotation.x = -PI * 0.5
+	mi.scale = Vector3.ONE * radius * 0.3
+	mi.set_instance_shader_parameter("tint", color)
+	mi.set_instance_shader_parameter("fade", 1.0)
+	var tw := mi.create_tween().set_parallel()
+	tw.tween_property(mi, "scale", Vector3.ONE * radius * 2.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_method(func(f: float) -> void: mi.set_instance_shader_parameter("fade", f), 1.0, 0.0, seconds)
+	tw.chain().tween_callback(mi.queue_free)
+
+
+static func dust(parent: Node, at: Vector3, radius: float) -> void:
+	_burst(parent, at + Vector3.UP * 0.15, Fx.make_cloud([Color(0.5, 0.46, 0.4, 0.4), 16, radius * 0.4, radius * 1.4], 1.1, 82.0))
+
+
+## Jagged bolt between two points.
+static func spark(parent: Node, from: Vector3, to: Vector3) -> void:
+	var points: Array[Vector3] = [from]
+	for i in 4:
+		points.append(from.lerp(to, (i + 1) / 5.0) + Vector3(randf_range(-0.2, 0.2), randf_range(-0.2, 0.2), randf_range(-0.2, 0.2)))
+	points.append(to)
+	for i in 5:
+		Fx.streak(points[i], points[i + 1], Color(0.5, 0.8, 1.0), 0.16)
+	flash(parent, to, Color(0.5, 0.75, 1.0), 4.0, 5.0, 0.2)
+
+
+static func flash(parent: Node, at: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.position = at
+	parent.add_child(light)
+	var tw := light.create_tween()
+	tw.tween_property(light, "light_energy", 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(light.queue_free)
+
+
+static func _burst(parent: Node, at: Vector3, p: GPUParticles3D) -> void:
+	p.position = at
+	p.visibility_aabb = AABB(Vector3.ONE * -14.0, Vector3.ONE * 28.0)
+	parent.add_child(p)
+	p.emitting = true
+	p.get_tree().create_timer(p.lifetime * 1.3, false).timeout.connect(p.queue_free)
+
+
+static func _place(parent: Node, mi: MeshInstance3D, at: Vector3, mesh: Mesh) -> void:
+	mi.mesh = mesh
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+static func _make_ring() -> QuadMesh:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/shock_ring.gdshader")
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	q.material = mat
+	return q

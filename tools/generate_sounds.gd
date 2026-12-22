@@ -38,6 +38,17 @@ func _init() -> void:
 	_save("structure_hit_metal", _clang(0.5, 310.0))
 	_save("structure_break", _crash(0.9))
 	_save("door", _mech(0.4, [0.0, 0.25], 260.0))
+	rng.seed = 11
+	_save("explosion", _explosion(1.8))
+	_save("slam", _thud(0.5, 48.0))
+	_save("zap", _zap(0.7))
+	_save("sentry_shot", _gunshot(0.22, 0.75, 130.0, 24.0))
+	_save("sentry_off", _sweep(0.6, 900.0, 180.0, 0.35, 4.0))
+	_save("skill_surge", _sweep(0.55, 140.0, 620.0, 0.55, 3.0))
+	_save("skill_ready", _sweep(0.16, 900.0, 1350.0, 0.3, 14.0))
+	_save("vanish", _breath(0.9))
+	_save("decoy_beep", _beep(0.32))
+	_save("level_up", _chime([392.0, 523.25, 659.25, 783.99]))
 	print("generate_sounds: done")
 	quit()
 
@@ -169,6 +180,78 @@ func _tone(length: float, hz: float, vol: float) -> PackedFloat32Array:
 		var t := float(i) / RATE
 		out[i] = sin(TAU * hz * t) * minf(t * 2000.0, 1.0) * exp(-t * 40.0)
 	return _normalize(out, vol)
+
+
+func _explosion(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1, 1)
+		low += (noise - low) * lerpf(0.35, 0.02, minf(t * 1.6, 1.0))
+		phase += TAU * lerpf(75.0, 28.0, minf(t * 2.0, 1.0)) / RATE
+		out[i] = noise * exp(-t * 45.0) * 0.8 + low * exp(-t * 3.2) * 1.9 + sin(phase) * exp(-t * 4.5) * 1.1
+	return _normalize(out, 0.97)
+
+
+## Crackling electricity: buzz broken up at random.
+func _zap(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var gate := 1.0
+	for i in n:
+		var t := float(i) / RATE
+		if i % 220 == 0:
+			gate = rng.randf_range(0.1, 1.0)
+		var buzz := signf(sin(TAU * 118.0 * t)) * 0.4 + sin(TAU * 2360.0 * t + sin(TAU * 118.0 * t) * 5.0) * 0.4
+		out[i] = (buzz + rng.randf_range(-1, 1) * 0.5) * gate * exp(-t * 5.0)
+	return _normalize(out, 0.7)
+
+
+func _sweep(length: float, from_hz: float, to_hz: float, peak: float, decay: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var u := float(i) / n
+		phase += TAU * lerpf(from_hz, to_hz, u) / RATE
+		out[i] = (sin(phase) + 0.35 * sin(phase * 2.01)) * minf(u * 20.0, 1.0) * exp(-u * length * decay) * (1.0 - u)
+	return _normalize(out, peak)
+
+
+func _breath(length: float) -> PackedFloat32Array:
+	var out := _whoosh(length)
+	for i in out.size():
+		out[i] += sin(TAU * 210.0 * float(i) / RATE) * 0.1 * sin(PI * float(i) / out.size())
+	return _normalize(out, 0.55)
+
+
+func _beep(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var hz := 1480.0 if fmod(t, 0.16) < 0.08 else 1110.0
+		out[i] = (signf(sin(TAU * hz * t)) * 0.4 + sin(TAU * hz * t)) * minf((length - t) * 40.0, 1.0)
+	return _normalize(out, 0.6)
+
+
+func _chime(notes: Array) -> PackedFloat32Array:
+	var n := int(1.3 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for k in notes.size():
+		var start := int(k * 0.085 * RATE)
+		for i in range(start, n):
+			var t := float(i - start) / RATE
+			out[i] += (sin(TAU * notes[k] * t) + 0.3 * sin(TAU * notes[k] * 2.0 * t)) * minf(t * 200.0, 1.0) * exp(-t * 4.5)
+	return _normalize(out, 0.6)
 
 
 func _normalize(data: PackedFloat32Array, peak: float) -> PackedFloat32Array:

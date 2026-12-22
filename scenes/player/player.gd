@@ -48,6 +48,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var model: SurvivorModel = $Model
 @onready var stats: PlayerStats = $Stats
 @onready var needs: PlayerNeeds = $Needs
+@onready var role: PlayerClass = $Class
 @onready var health: HealthComponent = $Health
 @onready var item_use: ItemUse = $ItemUse
 @onready var builder: Builder = $Builder
@@ -213,10 +214,11 @@ func _apply_movement(delta: float) -> void:
 	if crouch_amount > 0.5:
 		speed = crouch_speed
 	elif is_aiming:
-		speed = aim_speed * (weapons.current.aim_move_speed_mult if weapons.current else 1.0)
+		speed = aim_speed * role.mult(&"aim_move") * (weapons.current.aim_move_speed_mult if weapons.current else 1.0)
 	elif is_sprinting:
 		speed = sprint_speed
 
+	speed *= role.mult(&"move_speed")
 	# Movement is relative to where the camera looks (yaw only).
 	var dir := (Basis(Vector3.UP, camera_rig.yaw) * Vector3(input_dir.x, 0.0, input_dir.y))
 	var target := dir * speed
@@ -251,4 +253,6 @@ func _emit_footstep_noise(delta: float) -> void:
 	if _noise_timer > 0.0 or not is_on_floor() or crouching or get_horizontal_speed() < 1.0:
 		return
 	_noise_timer = 0.4
-	Events.noise_emitted.emit(global_position, sprint_noise if is_sprinting else walk_noise, self)
+	var radius := (sprint_noise if is_sprinting else walk_noise) * role.mult(&"noise")
+	if radius > 0.0:
+		Events.noise_emitted.emit(global_position, radius, self)

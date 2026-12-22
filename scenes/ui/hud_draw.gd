@@ -87,3 +87,29 @@ static func _cap_box() -> StyleBoxFlat:
 static func clock(seconds: float) -> String:
 	var s := maxi(ceili(seconds), 0)
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## Symbol of a skill or perk from assets/ui/glyphs/.
+static func glyph(ci: CanvasItem, r: Rect2, id: StringName, color: Color) -> void:
+	if not _glyphs.has(id):
+		_glyphs[id] = load("res://assets/ui/glyphs/%s.png" % id)
+	ci.draw_texture_rect(_glyphs[id], r, false, color)
+
+
+static var _glyphs := {}     # drawing doesn't keep a texture alive, this does
+
+
+## Wrapped text; `pos` is the top left corner. Returns its height.
+static func paragraph(ci: CanvasItem, pos: Vector2, what: String, width: float, size: int, color := BONE) -> float:
+	ci.draw_multiline_string(BODY, pos + Vector2(0, BODY.get_ascent(size)), what, HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, color)
+	return BODY.get_multiline_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, width, size).y
+
+
+## Symbol on a small plate with a title and a description next to it. Returns the height used.
+static func ability(ci: CanvasItem, pos: Vector2, width: float, icon: StringName, title: String, what: String, color: Color, key := "") -> float:
+	plate(ci, Rect2(pos, Vector2(44, 44)), Color(color, 0.16), 7)
+	glyph(ci, Rect2(pos + Vector2(8, 8), Vector2(28, 28)), icon, color)
+	var w := text(ci, pos + Vector2(56, 16), title, 18, BONE)
+	if key != "":
+		key_cap(ci, pos + Vector2(66 + w, 0), key, 20, color)
+	return maxf(20.0 + paragraph(ci, pos + Vector2(56, 21), what, width - 56, 14, MUTED.lerp(BONE, 0.35)), 44.0)

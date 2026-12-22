@@ -14,6 +14,7 @@ const TOOLS := {
 	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
+	"--class-test": ["res://tools/class_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
@@ -26,6 +27,7 @@ var clock: DayNight          ## null on the test range, which has fixed light
 @onready var spawner: WaveSpawner = $WaveSpawner
 
 var _tool := ""
+var _class := ""             # --class=<id> skips the class screen
 var _tool_argument := ""
 
 
@@ -34,6 +36,8 @@ func _enter_tree() -> void:
 	var map := TOWN
 	for arg in OS.get_cmdline_user_args():
 		var flag := arg.get_slice("=", 0)
+		if flag == "--class":
+			_class = arg.get_slice("=", 1)
 		if TOOLS.has(flag):
 			_tool = TOOLS[flag][0]
 			_tool_argument = arg.get_slice("=", 1) if "=" in arg else ""
@@ -62,7 +66,12 @@ func _ready() -> void:
 	if spawn:
 		player.global_position = spawn.global_position
 		player.reset_physics_interpolation()
+	for data in ClassData.all():
+		if data.id == _class:
+			player.role.choose(data)
 	if _tool == "":
+		if player.role.data == null:
+			$ClassSelect.open(player)
 		return
 	var script := load(_tool) as GDScript
 	if script == null or not script.can_instantiate():

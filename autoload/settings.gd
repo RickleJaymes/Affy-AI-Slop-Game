@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"render_scale": 1.0,
 	"show_fps": false,
 	"show_hints": true,
+	"last_class": "",            # preselected on the class screen
 	"volume_master": 0.9,
 	"volume_effects": 1.0,
 	"volume_ambience": 0.8,

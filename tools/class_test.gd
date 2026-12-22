@@ -1,0 +1,294 @@
+## Automated test of the classes: data, passives, every skill, levels, perks and the screens.
+## Run: godot --headless --fixed-fps 60 --path . -- --class-test[=guns|build|sneak]   (exit code 0 = pass)
+extends "res://tools/test_base.gd"
+
+const WALKER := preload("res://resources/zombies/walker.tres")
+const TANK := preload("res://resources/zombies/tank.tres")
+
+var _manager: ZombieManager
+var _role: PlayerClass
+var _classes: Array[ClassData]
+var _spot: Vector3            # open ground
+
+
+func _run() -> void:
+	seed(99)
+	_manager = get_parent().get_node("Zombies")
+	_role = _player.role
+	_classes = ClassData.all()
+	while not _manager.is_ready_to_spawn():
+		await get_tree().physics_frame
+	await _wait(0.4)
+	_spot = _player.global_position
+	_test_data()
+	_check(_role.data == null and _role.mult(&"gun_damage") == 1.0 and not $"../HUD/SkillBar".visible, "without a class nothing changes")
+	if argument in ["", "guns"]:
+		await _test_gunner()
+		await _test_levels()
+	if argument in ["", "build"]:
+		await _test_bruiser()
+		await _test_mechanic()
+	if argument in ["", "sneak"]:
+		await _test_drifter()
+		await _test_screens()
+
+
+func _become(id: String) -> void:
+	_manager.despawn_all()
+	_player.global_position = _spot
+	_player.velocity = Vector3.ZERO
+	_role.owned.clear()
+	_role.level = 1
+	_role.xp = 0
+	_role.points = 0
+	_role._cooldown = [0.0, 0.0] as Array[float]
+	_role._active = [0.0, 0.0] as Array[float]
+	_player.health.max_health = 100.0
+	_player.stats.max_stamina = 100.0
+	_role.choose(_classes[_classes.find_custom(func(c: ClassData) -> bool: return c.id == id)])
+	_player.camera_rig.yaw = 0.0
+	_player.camera_rig.pitch = 0.0
+	await _wait(0.7)
+
+
+func _grant(ids: Array) -> void:
+	_role.owned.assign(ids)
+	_role._recompute()
+
+
+func _spawn(offset: Vector3, hunting := false, data := WALKER) -> Zombie:
+	var z := _manager.spawn(data, _spot + offset, hunting)
+	z.change_state(&"chase" if hunting else &"idle")
+	return z
+
+
+func _test_data() -> void:
+	var problems: Array[String] = []
+	var ids := {}
+	for c in _classes:
+		if c.passives.size() < 2 or c.skills.size() != 2 or c.perks.size() != PlayerClass.MAX_LEVEL - 1 or c.portrait == null or c.tagline == "":
+			problems.append("%s is incomplete" % c.id)
+		var stats := PlayerClass.STATS.duplicate()
+		var all_modifiers: Array[Dictionary] = []
+		for s in c.skills:
+			for end: String in ["_time", "_power", "_reach"]:
+				stats.append(StringName(s.id + end))
+			if s.effect == null or s.cooldown <= s.duration or not ids.get_or_add(s.id, true):
+				problems.append("%s skill" % s.id)
+			all_modifiers.append(s.modifiers)
+		for p: PerkData in c.passives + c.perks:
+			if ids.has(p.id) or p.description == "" or p.modifiers.is_empty():
+				problems.append("%s perk" % p.id)
+			ids[p.id] = true
+			all_modifiers.append(p.modifiers)
+		for m in all_modifiers:
+			for stat: StringName in m:
+				if not stats.has(stat):
+					problems.append("unknown stat %s" % stat)
+		for x: Resource in c.passives + c.perks + c.skills:
+			if not ResourceLoader.exists("res://assets/ui/glyphs/%s.png" % x.icon):
+				problems.append("no picture %s" % x.icon)
+		for id: StringName in c.kit:
+			if Items.get_item(id) == null:
+				problems.append("%s kit" % id)
+	_check(_classes.size() == 4 and problems.is_empty(), "4 classes with complete data %s" % [problems])
+
+
+# ---------------------------------------------------------------- one class at a time
+
+func _test_gunner() -> void:
+	await _become("gunner")
+	var w := _player.weapons
+	_check(w.current != null and w.current.id == &"rifle" and _player.inventory.count(&"rifle_ammo") == 150, "gunner starts with a rifle and 150 rounds")
+	_check(is_equal_approx(w.reload_time(), w.current.reload_time / 1.25), "gunner reloads 25% faster")
+	_check(is_equal_approx(_role.mult(&"spread"), 0.8), "gunner has 20% less spread")
+	await _tap("skill_1")
+	_check(_role.active_ratio(0) > 0.9 and _role.cooldown_left(0) > 59.0, "G starts Overdrive")
+	var before := w.get_mag()
+	w._fire()
+	_check(w.get_mag() == before and is_equal_approx(w._cooldown, w.current.fire_interval() / 1.35), "Overdrive: free, faster shots")
+	_check(not _role.use(0), "a skill on cooldown can't be used")
+	await _wait(8.2)
+	_check(_role.active_ratio(0) == 0.0 and _role.mult(&"fire_rate") == 1.0, "Overdrive ends after 8 seconds")
+	w._fire()
+	_check(w.get_mag() == before - 1, "shots use ammo again")
+
+	var crowd: Array[Zombie] = []
+	for i in 5:
+		crowd.append(_spawn(Vector3(-1.6 + i * 0.8, 0, -9.5)))
+	var health := _player.health.health
+	_player.camera_rig.pitch = deg_to_rad(-6.0)
+	await _tap("skill_2")
+	await _wait(2.2)
+	var dead := crowd.filter(func(z: Zombie) -> bool: return not z.is_alive()).size()
+	_check(dead >= 3, "a grenade into a group kills most of it (%d of 5)" % dead)
+	_check(_player.health.health == health and get_tree().get_nodes_in_group("player").size() == 1, "the grenade doesn't hurt the player")
+	_check(_role.xp >= dead * 10, "kills with skills give experience (%d)" % _role.xp)
+
+	_grant([&"clean_kills", &"headhunter", &"hollow_points", &"packed_tight", &"cant_stop"])
+	w._stack.rounds = 10
+	_role.on_hit(DamageInfo.Type.BULLET, true, true)
+	_check(w.get_mag() == 12, "Clean Kills refunds 2 rounds")
+	_check(is_equal_approx(_role.duration(_role.data.skills[0]), 12.0) and is_equal_approx(_role.power(_role.data.skills[1]), 238.0), "perks make skills stronger")
+	var z := _spawn(Vector3(0, 0, -5))
+	await _wait(0.2)
+	var hitbox: Hitbox = z.find_children("*", "Hitbox", true, false).filter(func(h: Hitbox) -> bool: return h.is_head)[0]
+	z.health.max_health = 1000.0
+	z.health.reset()
+	w._apply_hit({"position": hitbox.global_position, "normal": Vector3.BACK, "collider": hitbox}, Vector3.FORWARD, 10.0, DamageInfo.Type.BULLET)
+	_check(is_equal_approx(1000.0 - z.health.health, 10.0 * w.current.headshot_multiplier * 1.3), "Headhunter: headshots do 30% more")
+
+
+func _test_bruiser() -> void:
+	await _become("bruiser")
+	_check(_player.health.max_health == 125.0 and _player.health.health == 125.0, "bruiser has 125 health")
+	_player.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
+	_check(is_equal_approx(_player.health.health, 80.0), "bruiser takes 10% less damage")
+	_check(_player.weapons.current.is_melee(), "bruiser starts with a melee weapon in hand")
+	var ring: Array[Zombie] = []
+	for i in 6:
+		ring.append(_spawn(Vector3(0, 0, -2.4).rotated(Vector3.UP, i * TAU / 6.0)))
+	var far := _spawn(Vector3(0, 0, -9))
+	var start := ring[0].health.health
+	_check(_role.use(0), "Ground Slam works")
+	_check(ring.all(func(z: Zombie) -> bool: return z.health.health < start and (z.state_id == &"stagger" or not z.is_alive())), "the slam hurts and staggers everyone around")
+	_check(far.health.health == start, "the slam doesn't reach 9 m")
+	await _wait(0.4)
+	_check(ring[0].global_position.distance_to(_spot) > 2.8, "the slam throws zombies back (%.1f m)" % ring[0].global_position.distance_to(_spot))
+	_manager.despawn_all()
+	_role.use(1)
+	var before := _player.health.health
+	_role.on_hit(DamageInfo.Type.MELEE, false, false)
+	_check(is_equal_approx(_player.health.health, before + 4.0) and is_equal_approx(_role.mult(&"melee_damage"), 1.8), "Blood Rage: stronger hits that heal")
+	_check(is_equal_approx(_player.health.damage_scale, 0.5), "Blood Rage halves damage taken")
+	_grant([&"too_stubborn", &"wide_arc", &"iron_gut"])
+	_player.health.take_damage(DamageInfo.create(900.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
+	_check(_player.health.health == 30.0 and not _player.health.is_dead(), "Too Stubborn to Die refuses one death")
+	_check(_role._refuse_death() == 0.0, "but only once a day")
+	Events.day_started.emit(2)
+	_check(_role._refuse_death() == 30.0, "and works again after dawn")
+
+
+func _test_mechanic() -> void:
+	await _become("mechanic")
+	var recipe: RecipeData = Items.recipes[0]
+	_player.crafter.queue.append(recipe)
+	_check(is_equal_approx(_player.crafter._craft_time(), recipe.craft_time / 1.6), "mechanic crafts 60% faster")
+	_player.crafter.cancel_all()
+	var root := get_tree().get_first_node_in_group("structure_root")
+	var wall := Structure.spawn(root, Items.get_item(&"wood_wall").structure, Transform3D(Basis.IDENTITY, _spot + Vector3(0, 0, -4)))
+	wall.strengthen(_role)
+	_check(is_equal_approx(wall.health.max_health, wall.data.max_health * 1.4) and wall._repair_cost == maxi(1, roundi(wall.data.repair_amount * 0.5)), "buildings are tougher and cheaper to repair")
+
+	_player.camera_rig.yaw = PI
+	await _wait(0.1)
+	_check(_role.use(0), "the sentry gun can be set up")
+	var gun := get_tree().get_first_node_in_group("sentry") as SentryGun
+	var victims: Array[Zombie] = [_spawn(Vector3(0.6, 0, 9)), _spawn(Vector3(-0.8, 0, 10))]
+	await _wait(5.0)
+	_check(gun != null and victims.all(func(z: Zombie) -> bool: return not z.is_alive()), "the sentry gun kills zombies by itself")
+	gun.time_left = 0.0
+	await _wait(1.6)
+	_check(not is_instance_valid(gun), "the sentry gun packs up when its battery is empty")
+
+	wall.health.take_damage(DamageInfo.create(wall.health.max_health * 0.7, DamageInfo.Type.ZOMBIE, wall.global_position, Vector3.BACK, null))
+	var z := _spawn(Vector3(0, 0, -5.2))
+	var before := z.health.health
+	_check(_role.use(1) and is_equal_approx(wall.health_ratio(), 0.7), "Live Wire repairs nearby buildings")
+	_check(z.health.health < before and z.state_id == &"stagger", "Live Wire shocks zombies at the wall")
+	wall._remove()
+	_role._cooldown[1] = 0.0
+	await _wait(0.1)
+	_check(not _role.use(1) and _role.cooldown_left(1) == 0.0, "Live Wire isn't wasted when nothing is built")
+
+	_grant([&"pack_frame", &"strip_it_down", &"nasty_spikes", &"waste_nothing"])
+	_check(_player.inventory.max_weight == _player.carry_weight + 12.0, "Pack Frame: 12 kg more")
+	var box := get_tree().get_first_node_in_group("loot_container") as LootContainer
+	var extra := box._class_finds(_role)
+	_check(extra.size() == 2 and extra[0].item.id == &"scrap", "Strip It Down adds scrap and wood")
+	var spikes := Structure.spawn(root, Items.get_item(&"spikes").structure, Transform3D(Basis.IDENTITY, _spot + Vector3(4, 0, 0))) as SpikeStructure
+	spikes.strengthen(_role)
+	_check(is_equal_approx(spikes._damage, spikes.data.spike_damage * 1.6), "Nasty Spikes do 60% more")
+	spikes._remove()
+
+
+func _test_drifter() -> void:
+	await _become("drifter")
+	_check(is_equal_approx(_manager.visibility(), 0.8) and is_equal_approx(_role.mult(&"noise"), 0.5), "drifter is harder to see and hear")
+	var hunters: Array[Zombie] = [_spawn(Vector3(1, 0, -9), true), _spawn(Vector3(-1, 0, -10), true)]
+	await _wait(0.5)
+	_check(hunters.all(func(z: Zombie) -> bool: return z.state_id == &"chase"), "zombies hunt the player")
+	_check(_role.use(0) and _role.hidden, "Vanish works")
+	await _wait(0.3)
+	_player.global_position = _spot + Vector3(9, 0, 9)
+	_player.reset_physics_interpolation()
+	await _wait(3.0)
+	_check(hunters.all(func(z: Zombie) -> bool: return z.is_unaware() and not z.can_see_player), "every zombie loses a vanished player (%s)" % [hunters.map(func(z: Zombie) -> StringName: return z.state_id)])
+	_check(_role.ambush_mult(hunters[0]) == 1.0, "no ambush bonus without the perk")
+	_grant([&"ambush", &"night_owl", &"party_popper"])
+	_check(is_equal_approx(_role.ambush_mult(hunters[0]), 1.75) and _role.mult(&"gun_damage") == 1.0, "Ambush adds 75%, Night Owl waits for the night")
+	_player.weapons._fire()
+	_check(not _role.hidden and _role.active_ratio(0) == 0.0, "shooting ends Vanish")
+	await _wait(0.8)
+	_check(hunters.all(func(z: Zombie) -> bool: return z.state_id == &"chase"), "the horde picks up the trail again")
+
+	_manager.despawn_all()
+	_player.global_position = _spot
+	await _wait(0.2)
+	hunters = [_spawn(Vector3(1, 0, 11), true), _spawn(Vector3(-1, 0, 12), true)]
+	_player.camera_rig.pitch = 0.0
+	_player.camera_rig.yaw = 0.0
+	await _wait(0.3)
+	await _tap("skill_2")
+	await _wait(2.6)
+	_check(hunters.all(func(z: Zombie) -> bool: return z.state_id == &"investigate" and z.last_known.distance_to(_spot) > 5.0), "the noisemaker draws hunters away (%s)" % [hunters.map(func(z: Zombie) -> StringName: return z.state_id)])
+	var gadget: Throwable = null
+	for n in _player.get_parent().get_children():
+		if n is Throwable:
+			gadget = n
+	var bait := _manager.spawn(WALKER, gadget.global_position + Vector3(0.8, 0, 0))
+	gadget.time_left = 0.05
+	await _wait(0.3)
+	_check(not bait.is_alive(), "Party Popper explodes at the end")
+
+
+func _test_levels() -> void:
+	await _become("gunner")
+	var perks := _role.data.perks
+	_check(_role.perk_problem(perks[0]) != "" and not _role.take_perk(perks[0]), "no perk without a level")
+	_role.add_xp(100)
+	_check(_role.level == 2 and _role.points == 1 and _role.xp == 0, "100 experience is level 2")
+	_check(not _role.take_perk(perks[2]), "later perks need earlier ones")
+	_check(_role.take_perk(perks[0]) and is_equal_approx(_role.mult(&"gun_damage"), 1.15) and _role.points == 0, "picking a perk works at once")
+	_check(not _role.take_perk(perks[0]), "a perk can't be bought twice")
+	_role.add_xp(100000)
+	_check(_role.level == PlayerClass.MAX_LEVEL and _role.points == 5, "the last level gives the last perk")
+	for p in perks:
+		_role.take_perk(p)
+	_check(_role.owned.size() == perks.size() and _role.points == 0, "every perk can be owned in the end")
+	var z := _spawn(Vector3(0, 0, -6), false, TANK)
+	z.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
+	_check(_role.level == PlayerClass.MAX_LEVEL and _role.xp == 0, "nothing breaks past the last level")
+
+
+func _test_screens() -> void:
+	await _become("mechanic")
+	var screen := get_parent().get_node("SkillScreen") as SkillScreen
+	await _tap("skills")
+	_check(screen.is_open() and _player.menu_open and not _player.has_control(), "K opens the class screen")
+	get_parent().get_node("InventoryScreen").open()
+	_check(not get_parent().get_node("InventoryScreen").is_open(), "the backpack can't open on top of it")
+	_role.add_xp(100)
+	var cards := screen.find_children("*", "PerkCard", true, false)
+	(cards[1] as PerkCard).pressed.emit()
+	_check(cards.size() == 6 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
+	await _tap("skills")
+	_check(not screen.is_open() and _player.has_control(), "K closes it")
+
+	var select := get_parent().get_node("ClassSelect")
+	select.open(_player)
+	_check(get_tree().paused and not GameState.running and select.find_children("*", "ClassCard", true, false).size() == 4, "the class choice shows 4 classes and holds the game")
+	select._cards[3].grab_focus()
+	select.start()
+	await _wait(0.1)
+	_check(_role.data.id == &"drifter" and not get_tree().paused and GameState.running, "choosing a class starts the run")

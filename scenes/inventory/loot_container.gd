@@ -48,16 +48,28 @@ func try_restock() -> bool:
 	return true
 
 
-func _on_interacted(_player: Player) -> void:
+func _on_interacted(player: Player) -> void:
 	_is_open = true
 	if not searched:
 		searched = true
-		for stack in data.loot.roll():
+		for stack in data.loot.roll() + _class_finds(player.role):
 			inventory.add(stack)
+		Events.container_searched.emit()
 	_update_prompt()
 	_swing(-1.25 if data.top_lid else -1.9)
 	AudioManager.play_3d(OPEN_SOUND, global_position, -4.0, 0.08, 5.0, 30.0)
 	Events.container_opened.emit(self)
+
+
+## What some classes find on top of the usual loot.
+func _class_finds(role: PlayerClass) -> Array[ItemStack]:
+	var extra: Array[ItemStack] = []
+	if randf() < role.bonus(&"loot_chance"):
+		extra = data.loot.roll()
+	if role.bonus(&"salvage") > 0.0:
+		extra.append(Items.stack(&"scrap", randi_range(2, 4)))
+		extra.append(Items.stack(&"wood", randi_range(2, 4)))
+	return extra
 
 
 func _update_prompt() -> void:

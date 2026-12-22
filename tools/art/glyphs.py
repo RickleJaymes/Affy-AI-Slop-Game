@@ -1,0 +1,123 @@
+"""Draws the white symbols for class skills and perks into assets/ui/glyphs/.
+Run: python3 tools/art/glyphs.py   (needs pillow)"""
+import math, os
+from PIL import Image, ImageDraw
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "ui", "glyphs")
+N, S = 96, 8            # final size, supersampling
+W = 255
+
+
+class Pen:
+    """Coordinates run 0..100 in both directions."""
+    def __init__(self):
+        self.im = Image.new("L", (N * S, N * S), 0)
+        self.d = ImageDraw.Draw(self.im)
+        self.k = N * S / 100
+
+    def p(self, pts): return [(x * self.k, y * self.k) for x, y in pts]
+    def poly(self, *pts, v=W): self.d.polygon(self.p(pts), fill=v)
+    def disc(self, x, y, r, v=W): self.d.ellipse(self.p([(x - r, y - r), (x + r, y + r)]), fill=v)
+    def oval(self, x0, y0, x1, y1, v=W): self.d.ellipse(self.p([(x0, y0), (x1, y1)]), fill=v)
+    def box(self, x0, y0, x1, y1, r=0, v=W): self.d.rounded_rectangle(self.p([(x0, y0), (x1, y1)])[0] + self.p([(x0, y0), (x1, y1)])[1], r * self.k, fill=v)
+    def line(self, *pts, w=8, v=W):
+        self.d.line(self.p(pts), fill=v, width=int(w * self.k), joint="curve")
+        for x, y in (pts[0], pts[-1]): self.disc(x, y, w / 2, v)
+    def arc(self, x, y, r, a0, a1, w=8, v=W):
+        n = 40
+        self.line(*[(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)], w=w, v=v)
+
+
+def star(q, x, y, r0, r1, n, v=W, turn=0.0):
+    q.poly(*[(x + (r0 if i % 2 else r1) * math.cos(math.pi * i / n + turn), y + (r0 if i % 2 else r1) * math.sin(math.pi * i / n + turn)) for i in range(2 * n)], v=v)
+
+
+def bullet(q):
+    for x in (24, 50, 76):
+        q.box(x - 9, 48, x + 9, 82, 2); q.poly((x - 9, 45), (x + 9, 45), (x + 7, 30), (x, 17), (x - 7, 30))
+def target(q):
+    q.arc(50, 50, 28, 0, 360, 7); q.disc(50, 50, 6)
+    for a, b in (((50, 10), (50, 32)), ((50, 68), (50, 90)), ((10, 50), (32, 50)), ((68, 50), (90, 50))): q.line(a, b, w=7)
+def reload(q):
+    q.arc(50, 50, 31, -60, 215, 9); q.poly((50, 5), (50, 37), (75, 21))
+def bolt(q): q.poly((58, 6), (20, 56), (45, 56), (38, 94), (80, 40), (54, 40))
+def grenade(q):
+    q.oval(25, 36, 73, 90); q.box(38, 20, 60, 34, 3); q.line((58, 20), (78, 28), (80, 52), w=6); q.arc(27, 22, 9, 0, 360, 5)
+    for y in (52, 68): q.line((30, y), (68, y), w=3, v=0)
+    q.line((49, 42), (49, 86), w=3, v=0)
+def skull(q):
+    q.oval(18, 12, 82, 72); q.box(33, 58, 67, 86, 5); q.disc(37, 45, 9.5, 0); q.disc(63, 45, 9.5, 0); q.poly((50, 54), (44, 66), (56, 66), v=0)
+    for x in (43, 50, 57): q.line((x, 75), (x, 86), w=3, v=0)
+def boot(q):
+    q.poly((30, 12), (58, 12), (58, 50), (84, 62), (88, 76), (30, 76)); q.box(27, 80, 89, 88, 2)
+    for y in (26, 38): q.line((46, y), (57, y), w=3, v=0)
+def shield(q):
+    q.poly((50, 8), (84, 20), (82, 52), (70, 76), (50, 92), (30, 76), (18, 52), (16, 20)); q.poly((50, 20), (72, 28), (71, 50), (62, 68), (50, 78), v=0)
+def fist(q):
+    for i, x in enumerate((24, 39, 54, 69)): q.box(x, 24 + (i == 0) * 4 + (i == 3) * 3, x + 13, 54, 5)
+    q.box(24, 48, 82, 72, 8); q.box(18, 50, 56, 62, 6); q.box(33, 72, 74, 90, 3); q.line((26, 63, ), (56, 63), w=3, v=0)
+def slam(q):
+    q.poly((50, 56), (30, 34), (43, 34), (43, 8), (57, 8), (57, 34), (70, 34)); q.line((14, 84), (32, 70), w=7); q.line((86, 84), (68, 70), w=7); q.line((30, 90), (42, 74), w=7); q.line((70, 90), (58, 74), w=7); q.line((8, 66), (24, 60), w=7); q.line((92, 66), (76, 60), w=7)
+def flame(q):
+    q.poly((52, 5), (72, 34), (80, 58), (72, 80), (50, 94), (28, 80), (20, 58), (28, 40), (36, 50), (42, 28)); q.poly((52, 52), (62, 68), (60, 80), (50, 87), (40, 80), (39, 68), v=0)
+def heart(q):
+    q.disc(32, 36, 19); q.disc(68, 36, 19); q.poly((14.5, 43), (85.5, 43), (50, 86)); q.box(32, 30, 68, 44)
+def arc(q):
+    q.arc(28, 78, 58, -88, 2, 9); q.arc(28, 78, 40, -80, -8, 6); q.line((28, 78), (52, 54), w=9)
+def leaf(q):
+    q.poly((84, 14), (86, 46), (72, 70), (46, 78), (28, 66), (26, 44), (42, 24)); q.line((14, 90), (66, 34), w=5, v=0); q.line((14, 90), (30, 72), w=6)
+def wrench(q):
+    q.line((30, 72), (62, 38), w=15); q.disc(68, 32, 20); q.disc(27, 75, 14); q.poly((66, 32), (80, 4), (98, 22), v=0); q.disc(68, 31, 7, 0); q.disc(27, 75, 5, 0)
+def wall(q):
+    for r, y in enumerate((18, 40, 62)):
+        for x in ((10, 38, 66) if r % 2 == 0 else (10, 24, 52, 80)):
+            w = 24 if r % 2 == 0 else (10 if x in (10, 80) else 24)
+            q.box(x, y, x + w, y + 18, 1.5)
+def sentry(q):
+    q.box(26, 26, 62, 50, 4); q.box(60, 30, 94, 36, 1); q.box(60, 40, 94, 46, 1); q.box(12, 28, 24, 48, 2); q.box(40, 50, 50, 62)
+    for x in (18, 45, 72): q.line((45, 60), (x, 90), w=6)
+def recycle(q):
+    for t in range(3):
+        a = 120 * t - 80
+        q.arc(50, 52, 30, a, a + 72, 9)
+        e = math.radians(a + 86); c, s = math.cos(e), math.sin(e); x, y = 50 + 30 * c, 52 + 30 * s
+        f = math.radians(a + 74); bx, by = 50 + 30 * math.cos(f), 52 + 30 * math.sin(f)
+        ox, oy = math.cos(f) * 13, math.sin(f) * 13
+        q.poly((bx + ox, by + oy), (bx - ox, by - oy), (x + (x - bx) * .8, y + (y - by) * .8))
+def backpack(q):
+    q.box(22, 28, 78, 90, 12); q.arc(50, 26, 14, 180, 360, 7); q.box(32, 56, 68, 80, 4, 0); q.box(36, 60, 64, 76, 2); q.line((26, 45), (74, 45), w=4, v=0)
+def spikes(q):
+    q.box(8, 76, 92, 88, 2)
+    for x in (20, 40, 60, 80): q.poly((x - 9, 74), (x + 9, 74), (x, 18 if x in (40, 60) else 32))
+def clock(q):
+    q.disc(50, 50, 40); q.disc(50, 50, 31, 0); q.line((50, 50), (50, 28), w=7); q.line((50, 50), (66, 58), w=7)
+def hand(q):
+    for x, y in ((28, 26), (41, 16), (54, 18), (67, 28)): q.box(x, y, x + 10.5, 62, 5)
+    q.box(28, 50, 77.5, 88, 14); q.line((22, 54), (36, 74), w=11)
+def hood(q):
+    q.poly((50, 6), (74, 22), (84, 54), (92, 92), (8, 92), (16, 54), (26, 22)); q.oval(29, 28, 71, 80, 0); q.disc(41, 52, 4.5); q.disc(59, 52, 4.5)
+def speaker(q):
+    q.poly((10, 38), (26, 38), (48, 18), (48, 82), (26, 62), (10, 62)); q.arc(48, 50, 18, -48, 48, 7); q.arc(48, 50, 34, -48, 48, 7)
+def dagger(q):
+    q.poly((84, 10), (80, 34), (44, 68), (32, 56), (66, 20)); q.line((24, 52), (48, 76), w=8); q.line((34, 66), (15, 85), w=11)
+def clover(q):
+    for x, y in ((36, 30), (64, 30), (36, 56), (64, 56)): q.disc(x, y, 17)
+    q.line((50, 46), (58, 78), (70, 92), w=6)
+def moon(q):
+    q.disc(46, 52, 38); q.disc(62, 42, 33, 0); star(q, 74, 32, 4.5, 12, 4)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    tiles = []
+    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon):
+        q = Pen(); f(q)
+        a = q.im.resize((N, N), Image.LANCZOS)
+        im = Image.new("RGBA", (N, N), (255, 255, 255, 0)); im.putalpha(a)
+        im.save(os.path.join(OUT, f.__name__ + ".png")); tiles.append(a)
+    if os.environ.get("SHEET"):
+        s = Image.new("L", (9 * 104, 3 * 104), 30)
+        for i, t in enumerate(tiles): s.paste(255, (i % 9 * 104 + 4, i // 9 * 104 + 4), t)
+        s.save(os.environ["SHEET"])
+
+
+main()

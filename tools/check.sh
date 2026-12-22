@@ -20,12 +20,16 @@ run zombies -- --zombie-test &
 run survival -- --loot-test &
 run building -- --build-test &
 wait
+run classes_guns -- --class-test=guns &
+run classes_build -- --class-test=build &
+run classes_sneak -- --class-test=sneak &
+wait
 run town_map -- --town-test=map &
 run town_walk -- --town-test=walk &
 run town_night -- --town-test=night &
 wait
 
-for name in scripts movement_combat zombies survival building town_map town_walk town_night; do
+for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak town_map town_walk town_night; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

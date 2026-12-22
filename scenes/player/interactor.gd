@@ -63,8 +63,8 @@ func _update_press(delta: float) -> void:
 		if o.action != _pressed:
 			continue
 		_hold += delta
-		_hold_needed = o.hold
-		if _hold >= o.hold:
+		_hold_needed = o.hold / _player.role.mult(&"interact_speed")
+		if _hold >= _hold_needed:
 			_hold = 0.0
 			if not o.repeat:
 				_pressed = &""   # one press, one use

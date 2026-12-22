@@ -51,6 +51,8 @@ func open(p_container: LootContainer = null) -> void:
 		return
 	if _player == null:
 		_connect_player()
+	if _player.menu_open:
+		return   # another screen is up
 	container = p_container
 	container_panel.visible = container != null
 	crafting_panel.visible = container == null

@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Script" path="res://scenes/skills/sentry_effect.gd" id="sentry"]
+[ext_resource type="Script" path="res://scenes/skills/live_wire_effect.gd" id="live_wire"]
+[ext_resource type="Texture2D" path="res://assets/ui/classes/mechanic.jpg" id="portrait"]
+
+[sub_resource type="Resource" id="shop_hands"]
+script = ExtResource("perk")
+id = &"shop_hands"
+display_name = "Shop Hands"
+description = "Craft 60% faster. Repairs cost half."
+icon = &"wrench"
+modifiers = {&"craft_speed": 0.6, &"repair_cost": -0.5}
+
+[sub_resource type="Resource" id="built_to_last"]
+script = ExtResource("perk")
+id = &"built_to_last"
+display_name = "Built to Last"
+description = "Everything you build has 40% more health."
+icon = &"wall"
+modifiers = {&"structure_health": 0.4}
+
+[sub_resource type="Resource" id="waste_nothing"]
+script = ExtResource("perk")
+id = &"waste_nothing"
+display_name = "Waste Nothing"
+description = "One craft in four uses no materials."
+icon = &"recycle"
+modifiers = {&"free_craft": 0.25}
+
+[sub_resource type="Resource" id="strip_it_down"]
+script = ExtResource("perk")
+id = &"strip_it_down"
+display_name = "Strip It Down"
+description = "Every container you search also has scrap and wood."
+icon = &"wrench"
+modifiers = {&"salvage": 1.0}
+
+[sub_resource type="Resource" id="pack_frame"]
+script = ExtResource("perk")
+id = &"pack_frame"
+display_name = "Pack Frame"
+description = "Carry 12 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 12.0}
+needs = 1
+
+[sub_resource type="Resource" id="nasty_spikes"]
+script = ExtResource("perk")
+id = &"nasty_spikes"
+display_name = "Nasty Spikes"
+description = "Spike traps do 60% more damage and wear out 40% slower."
+icon = &"spikes"
+modifiers = {&"trap_damage": 0.6, &"trap_wear": -0.4}
+needs = 1
+
+[sub_resource type="Resource" id="spare_battery"]
+script = ExtResource("perk")
+id = &"spare_battery"
+display_name = "Spare Battery"
+description = "The sentry gun runs half as long again."
+icon = &"clock"
+modifiers = {&"sentry_time": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="overclocked"]
+script = ExtResource("perk")
+id = &"overclocked"
+display_name = "Overclocked"
+description = "The sentry gun does 50% more damage and sees further."
+icon = &"sentry"
+modifiers = {&"sentry_power": 0.5, &"sentry_reach": 0.25}
+needs = 3
+
+[sub_resource type="Resource" id="sentry"]
+script = ExtResource("skill")
+id = &"sentry"
+display_name = "Sentry Gun"
+description = "Set down a gun that shoots zombies by itself for 25 seconds."
+icon = &"sentry"
+effect = ExtResource("sentry")
+cooldown = 75.0
+duration = 25.0
+power = 16.0
+reach = 17.0
+
+[sub_resource type="Resource" id="live_wire"]
+script = ExtResource("skill")
+id = &"live_wire"
+display_name = "Live Wire"
+description = "Everything you built close by is repaired, and shocks the zombies next to it."
+icon = &"bolt"
+effect = ExtResource("live_wire")
+cooldown = 40.0
+power = 35.0
+reach = 14.0
+
+[resource]
+script = ExtResource("class")
+id = &"mechanic"
+display_name = "Mechanic"
+tagline = "Lets the machines do the killing."
+color = Color(0.38, 0.72, 0.88, 1)
+order = 2
+passives = Array[ExtResource("perk")]([SubResource("shop_hands"), SubResource("built_to_last")])
+skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire")])
+perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("spare_battery"), SubResource("overclocked")])
+kit = {&"rifle": 1, &"pistol": 1, &"machete": 1, &"wood_wall": 2, &"spikes": 2, &"bandage": 2, &"water": 1, &"canned_food": 1, &"rifle_ammo": 90, &"pistol_ammo": 36, &"scrap": 14, &"wood": 16}
+skin_color = Color(0.82, 0.62, 0.5, 1)
+jacket_color = Color(0.12, 0.2, 0.34, 1)
+pants_color = Color(0.11, 0.17, 0.28, 1)
+accent_color = Color(0.62, 0.33, 0.08, 1)
+portrait = ExtResource("portrait")

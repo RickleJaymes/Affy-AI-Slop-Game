@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Script" path="res://scenes/skills/slam_effect.gd" id="slam"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
+[ext_resource type="Texture2D" path="res://assets/ui/classes/bruiser.jpg" id="portrait"]
+
+[sub_resource type="Resource" id="thick_skin"]
+script = ExtResource("perk")
+id = &"thick_skin"
+display_name = "Thick Skin"
+description = "25 more health and 10% less damage taken."
+icon = &"shield"
+modifiers = {&"max_health": 25.0, &"damage_taken": -0.1}
+
+[sub_resource type="Resource" id="heavy_swing"]
+script = ExtResource("perk")
+id = &"heavy_swing"
+display_name = "Heavy Swing"
+description = "Melee does 30% more damage for 25% less stamina."
+icon = &"fist"
+modifiers = {&"melee_damage": 0.3, &"melee_stamina": -0.25}
+
+[sub_resource type="Resource" id="bloodsport"]
+script = ExtResource("perk")
+id = &"bloodsport"
+display_name = "Bloodsport"
+description = "Melee kills heal 5 health."
+icon = &"heart"
+modifiers = {&"melee_kill_heal": 5.0}
+
+[sub_resource type="Resource" id="wide_arc"]
+script = ExtResource("perk")
+id = &"wide_arc"
+display_name = "Wide Arc"
+description = "Swings reach further and hit 2 more zombies."
+icon = &"arc"
+modifiers = {&"cleave": 2.0, &"melee_reach": 0.4}
+
+[sub_resource type="Resource" id="iron_gut"]
+script = ExtResource("perk")
+id = &"iron_gut"
+display_name = "Iron Gut"
+description = "Food, drink and medicine work 30% better. You get hungry 30% slower."
+icon = &"leaf"
+modifiers = {&"nourish": 0.3, &"hunger": -0.3}
+needs = 1
+
+[sub_resource type="Resource" id="quick_wrists"]
+script = ExtResource("perk")
+id = &"quick_wrists"
+display_name = "Quick Wrists"
+description = "Swing 20% faster."
+icon = &"fist"
+modifiers = {&"melee_speed": 0.2}
+needs = 1
+
+[sub_resource type="Resource" id="aftershock"]
+script = ExtResource("perk")
+id = &"aftershock"
+display_name = "Aftershock"
+description = "Ground Slam does 50% more damage over a wider area."
+icon = &"slam"
+modifiers = {&"slam_power": 0.5, &"slam_reach": 0.35}
+needs = 3
+
+[sub_resource type="Resource" id="too_stubborn"]
+script = ExtResource("perk")
+id = &"too_stubborn"
+display_name = "Too Stubborn to Die"
+description = "Once a day, a blow that would kill you leaves you with 30 health."
+icon = &"skull"
+modifiers = {&"cheat_death": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="slam"]
+script = ExtResource("skill")
+id = &"slam"
+display_name = "Ground Slam"
+description = "Hammer the ground: every zombie close by is hurt and thrown back."
+icon = &"slam"
+effect = ExtResource("slam")
+cooldown = 25.0
+power = 65.0
+reach = 4.5
+
+[sub_resource type="Resource" id="rage"]
+script = ExtResource("skill")
+id = &"rage"
+display_name = "Blood Rage"
+description = "For 10 seconds melee hits 50% harder and 20% faster, heals you, and you take 40% less damage."
+icon = &"flame"
+effect = ExtResource("surge")
+cooldown = 60.0
+duration = 10.0
+modifiers = {&"melee_damage": 0.5, &"melee_speed": 0.2, &"damage_taken": -0.4, &"melee_leech": 4.0}
+
+[resource]
+script = ExtResource("class")
+id = &"bruiser"
+display_name = "Bruiser"
+tagline = "Wades in, swings hard, walks out."
+color = Color(0.9, 0.33, 0.25, 1)
+order = 1
+passives = Array[ExtResource("perk")]([SubResource("thick_skin"), SubResource("heavy_swing")])
+skills = Array[ExtResource("skill")]([SubResource("slam"), SubResource("rage")])
+perks = Array[ExtResource("perk")]([SubResource("bloodsport"), SubResource("wide_arc"), SubResource("iron_gut"), SubResource("quick_wrists"), SubResource("aftershock"), SubResource("too_stubborn")])
+kit = {&"bat": 1, &"machete": 1, &"rifle": 1, &"pistol": 1, &"medkit": 1, &"bandage": 1, &"water": 1, &"canned_food": 2, &"rifle_ammo": 60, &"pistol_ammo": 36}
+skin_color = Color(0.55, 0.37, 0.27, 1)
+jacket_color = Color(0.34, 0.09, 0.08, 1)
+pants_color = Color(0.13, 0.13, 0.15, 1)
+accent_color = Color(0.16, 0.16, 0.17, 1)
+portrait = ExtResource("portrait")

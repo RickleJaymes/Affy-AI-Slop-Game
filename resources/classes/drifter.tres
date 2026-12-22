@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="class"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Script" path="res://scenes/skills/vanish_effect.gd" id="vanish"]
+[ext_resource type="Script" path="res://scenes/skills/decoy_effect.gd" id="decoy"]
+[ext_resource type="Texture2D" path="res://assets/ui/classes/drifter.jpg" id="portrait"]
+
+[sub_resource type="Resource" id="light_feet"]
+script = ExtResource("perk")
+id = &"light_feet"
+display_name = "Light Feet"
+description = "Your steps are half as loud, and zombies see you from 20% less far."
+icon = &"boot"
+modifiers = {&"noise": -0.5, &"visibility": -0.2}
+
+[sub_resource type="Resource" id="quick_fingers"]
+script = ExtResource("perk")
+id = &"quick_fingers"
+display_name = "Quick Fingers"
+description = "Search 60% faster and move 6% faster."
+icon = &"hand"
+modifiers = {&"interact_speed": 0.6, &"move_speed": 0.06}
+
+[sub_resource type="Resource" id="ambush"]
+script = ExtResource("perk")
+id = &"ambush"
+display_name = "Ambush"
+description = "75% more damage to zombies that haven't noticed you."
+icon = &"dagger"
+modifiers = {&"ambush": 0.75}
+
+[sub_resource type="Resource" id="long_legs"]
+script = ExtResource("perk")
+id = &"long_legs"
+display_name = "Long Legs"
+description = "30 more stamina, and it comes back 25% faster."
+icon = &"boot"
+modifiers = {&"max_stamina": 30.0, &"stamina_regen": 0.25}
+
+[sub_resource type="Resource" id="lucky_find"]
+script = ExtResource("perk")
+id = &"lucky_find"
+display_name = "Lucky Find"
+description = "One container in three holds something extra."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.34}
+needs = 1
+
+[sub_resource type="Resource" id="night_owl"]
+script = ExtResource("perk")
+id = &"night_owl"
+display_name = "Night Owl"
+description = "At night you do 20% more damage and move 10% faster."
+icon = &"moon"
+modifiers = {&"gun_damage": 0.2, &"melee_damage": 0.2, &"move_speed": 0.1}
+when = 1
+needs = 1
+
+[sub_resource type="Resource" id="long_gone"]
+script = ExtResource("perk")
+id = &"long_gone"
+display_name = "Long Gone"
+description = "Vanish lasts 60% longer."
+icon = &"hood"
+modifiers = {&"vanish_time": 0.6}
+needs = 3
+
+[sub_resource type="Resource" id="party_popper"]
+script = ExtResource("perk")
+id = &"party_popper"
+display_name = "Party Popper"
+description = "The noisemaker explodes when it runs out."
+icon = &"grenade"
+modifiers = {&"decoy_blast": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="vanish"]
+script = ExtResource("skill")
+id = &"vanish"
+display_name = "Vanish"
+description = "For 7 seconds zombies lose you completely. Attacking ends it."
+icon = &"hood"
+effect = ExtResource("vanish")
+cooldown = 50.0
+duration = 7.0
+modifiers = {&"move_speed": 0.15, &"noise": -1.0}
+ends_on_attack = true
+
+[sub_resource type="Resource" id="decoy"]
+script = ExtResource("skill")
+id = &"decoy"
+display_name = "Noisemaker"
+description = "Throw a screaming gadget. For 9 seconds zombies go for it instead of you."
+icon = &"speaker"
+effect = ExtResource("decoy")
+cooldown = 40.0
+duration = 9.0
+power = 150.0
+reach = 32.0
+
+[resource]
+script = ExtResource("class")
+id = &"drifter"
+display_name = "Drifter"
+tagline = "In, out, and nobody saw a thing."
+color = Color(0.58, 0.8, 0.48, 1)
+order = 3
+passives = Array[ExtResource("perk")]([SubResource("light_feet"), SubResource("quick_fingers")])
+skills = Array[ExtResource("skill")]([SubResource("vanish"), SubResource("decoy")])
+perks = Array[ExtResource("perk")]([SubResource("ambush"), SubResource("long_legs"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("long_gone"), SubResource("party_popper")])
+kit = {&"pistol": 1, &"rifle": 1, &"machete": 1, &"bandage": 2, &"energy_bar": 1, &"soda": 1, &"water": 1, &"canned_food": 1, &"rifle_ammo": 60, &"pistol_ammo": 72}
+skin_color = Color(0.4, 0.26, 0.19, 1)
+jacket_color = Color(0.085, 0.095, 0.1, 1)
+pants_color = Color(0.13, 0.15, 0.1, 1)
+accent_color = Color(0.2, 0.27, 0.16, 1)
+portrait = ExtResource("portrait")

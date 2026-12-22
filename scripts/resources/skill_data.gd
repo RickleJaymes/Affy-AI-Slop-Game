@@ -1,0 +1,15 @@
+## An active skill: what it does is an effect script, how strong it is lives here.
+class_name SkillData
+extends Resource
+
+@export var id: StringName
+@export var display_name := ""
+@export_multiline var description := ""
+@export var icon := &"bolt"
+@export var effect: GDScript              ## extends SkillEffect; empty = only the modifiers below
+@export var cooldown := 40.0
+@export var duration := 0.0               ## 0 = happens at once
+@export var modifiers := {}               ## like PerkData, while the skill is active
+@export var power := 0.0                  ## damage
+@export var reach := 0.0                  ## metres
+@export var ends_on_attack := false

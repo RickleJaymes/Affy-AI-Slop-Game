@@ -27,6 +27,7 @@ width_scale = 1.45
 limp = 0.3
 voice_pitch = 0.65
 loot = ExtResource("loot")
+xp = 60
 loot_chance = 1.0
 bodies = Array[ExtResource("cb")]([ExtResource("b_zombie_tank")])
 skins = Array[Color]([Color(0.42, 0.44, 0.4, 1), Color(0.46, 0.41, 0.38, 1)])

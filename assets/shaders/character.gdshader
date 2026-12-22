@@ -10,6 +10,7 @@ uniform float undead = 1.0;
 instance uniform vec4 skin_color : source_color = vec4(0.45, 0.5, 0.38, 1.0);
 instance uniform vec4 top_color : source_color = vec4(0.35, 0.3, 0.28, 1.0);
 instance uniform vec4 bottom_color : source_color = vec4(0.18, 0.19, 0.24, 1.0);
+instance uniform vec4 accent_color : source_color = vec4(0.44, 0.235, 0.19, 1.0);   // hat and bedroll of the living
 instance uniform vec4 look = vec4(0.0, 0.5, 0.0, 0.0);                // seed, blood, hair shade, hit flash
 
 varying vec3 bind_pos;
@@ -50,7 +51,7 @@ void fragment() {
 	float shade = bake.y * (1.0 - undead) * 3.0;
 	vec3 kit = mix(vec3(0.085, 0.055, 0.035), vec3(0.028, 0.029, 0.032), clamp(shade, 0.0, 1.0));
 	kit = mix(kit, vec3(0.125, 0.105, 0.06), clamp(shade - 1.0, 0.0, 1.0));
-	kit = mix(kit, vec3(0.16, 0.045, 0.03), clamp(shade - 2.0, 0.0, 1.0));
+	kit = mix(kit, accent_color.rgb, clamp(shade - 2.0, 0.0, 1.0));
 	kit *= mix(0.65, 1.3, fine.r);
 	vec3 col = skin * r.x + top * r.y + bottom * r.z + hair * r.w + kit * gear;
 
@@ -65,10 +66,10 @@ void fragment() {
 	col = mix(col, mix(vec3(0.115, 0.007, 0.006), vec3(0.035, 0.005, 0.005), fine.a), gore * 0.94);
 
 	float eye = smoothstep(0.35, 0.65, bake.z);
-	vec3 white = mix(vec3(0.62, 0.58, 0.52), vec3(0.42, 0.36, 0.17), undead);
+	vec3 white = mix(vec3(0.4, 0.36, 0.32), vec3(0.42, 0.36, 0.17), undead);
 	vec3 iris_col = mix(vec3(0.06, 0.1, 0.12), vec3(0.62, 0.6, 0.42), undead);
-	vec3 eye_col = mix(iris_col, white, smoothstep(0.42, 0.55, bake.w));
-	eye_col = mix(vec3(0.004), eye_col, smoothstep(0.12, 0.24, bake.w));
+	vec3 eye_col = mix(iris_col, white, smoothstep(mix(0.66, 0.42, undead), mix(0.8, 0.55, undead), bake.w));
+	eye_col = mix(vec3(0.004), eye_col, smoothstep(mix(0.26, 0.12, undead), mix(0.4, 0.24, undead), bake.w));
 	col = mix(col, eye_col, eye);
 
 	ALBEDO = mix(col, vec3(1.0, 0.85, 0.7), look.w * 0.5) * mix(0.5, 1.0, bake.x);

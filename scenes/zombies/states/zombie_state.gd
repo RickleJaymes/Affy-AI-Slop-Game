@@ -22,9 +22,10 @@ func tick(z: Zombie, delta: float) -> void:
 	z.model.animate(delta, z.flat_speed(), 0.0)
 
 
-## Shared by the calm states: start chasing if the player is visible.
+## Shared by the calm states: start chasing if the player is visible. Horde zombies pick up the
+## trail again by themselves once nothing distracts them.
 func notice_player(z: Zombie) -> bool:
-	if not z.can_see_player:
+	if not z.can_see_player and not (z.hunting and not z.is_fooled() and not z.player().health.is_dead()):
 		return false
 	z.play_voice(Zombie.ALERT_SOUND)
 	z.change_state(&"chase")

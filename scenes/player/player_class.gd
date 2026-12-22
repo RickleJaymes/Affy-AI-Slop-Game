@@ -1,0 +1,262 @@
+## The player's class: passive abilities, perks bought with levels, and two active skills.
+## Everything that changes a number is a modifier; other systems ask mult() or bonus() for it,
+## so weapons, items and buildings never need to know which class is playing.
+class_name PlayerClass
+extends Node
+
+signal changed
+
+## What modifiers may change. Fractions are read with mult(), plain amounts with bonus().
+## Skills add their own: "<skill id>_time", "_power" and "_reach", all fractions.
+const STATS: Array[StringName] = [
+	&"gun_damage", &"headshot", &"fire_rate", &"reload_speed", &"draw_speed", &"spread", &"recoil", &"aim_move",
+	&"melee_damage", &"melee_speed", &"melee_stamina", &"ambush",
+	&"damage_taken", &"stamina_regen", &"move_speed", &"nourish", &"hunger",
+	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
+	&"structure_health", &"trap_damage", &"trap_wear",
+	# plain amounts
+	&"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
+	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
+]
+const MAX_LEVEL := 7
+const NIGHT_XP := 60
+const SEARCH_XP := 4
+const HEADSHOT_XP := 3
+const LEVEL_SOUND := preload("res://assets/audio/generated/level_up.wav")
+const READY_SOUND := preload("res://assets/audio/generated/skill_ready.wav")
+const DENIED_SOUND := preload("res://assets/audio/generated/dry_fire.wav")
+
+var data: ClassData                  ## null = no class (automated tests)
+var level := 1
+var xp := 0                          ## towards the next level
+var points := 0                      ## perks waiting to be picked
+var owned: Array[StringName] = []
+var hidden := false                  ## zombies can't see the player at all (Vanish)
+
+var _sums := {}
+var _cooldown: Array[float] = [0.0, 0.0]
+var _active: Array[float] = [0.0, 0.0]
+var _effects: Array[SkillEffect] = []
+var _base_health := 0.0
+var _base_stamina := 0.0
+var _night := false
+var _cheated := false                # death was refused since the last dawn
+
+@onready var _player := get_parent() as Player
+
+
+func _ready() -> void:
+	Events.zombie_killed.connect(func(z: ZombieData, headshot: bool, _pos: Vector3) -> void:
+		add_xp(z.xp + (HEADSHOT_XP if headshot else 0)))
+	Events.container_searched.connect(add_xp.bind(SEARCH_XP))
+	Events.day_started.connect(func(_day: int) -> void:
+		_cheated = false
+		add_xp(NIGHT_XP))
+
+
+## Starts the run as this class: its gear, clothes and passives.
+func choose(p_data: ClassData) -> void:
+	data = p_data
+	_base_health = _player.health.max_health
+	_base_stamina = _player.stats.max_stamina
+	_effects.clear()
+	for skill in data.skills:
+		_effects.append(skill.effect.new() if skill.effect else SkillEffect.new())
+	_player.health.refuse_death = _refuse_death
+	_recompute()
+	_player.health.reset()
+	_player.stats.restore(1000.0)
+	_player.model.dress(data.skin_color, data.jacket_color, data.pants_color, data.accent_color)
+	_player.weapons.unequip()
+	_player.inventory.clear()
+	for id: StringName in data.kit:
+		_player.inventory.add(Items.stack(id, data.kit[id]))
+	_player.weapons.equip(0)
+
+
+# ---------------------------------------------------------------- numbers
+
+## Factor for a fractional stat: 1.0 = unchanged.
+func mult(stat: StringName) -> float:
+	return maxf(1.0 + _sums.get(stat, 0.0), 0.0)
+
+
+## Total of a plain stat: 0 = nothing.
+func bonus(stat: StringName) -> float:
+	return _sums.get(stat, 0.0)
+
+
+func power(skill: SkillData) -> float:
+	return skill.power * mult(StringName(skill.id + "_power"))
+
+
+func reach(skill: SkillData) -> float:
+	return skill.reach * mult(StringName(skill.id + "_reach"))
+
+
+func duration(skill: SkillData) -> float:
+	return skill.duration * mult(StringName(skill.id + "_time"))
+
+
+func _recompute() -> void:
+	_sums.clear()
+	if data == null:
+		return
+	for perk in data.passives:
+		_add(perk)
+	for perk in data.perks:
+		if owned.has(perk.id):
+			_add(perk)
+	for i in data.skills.size():
+		if _active[i] > 0.0:
+			_add_all(data.skills[i].modifiers)
+	_player.stats.max_stamina = _base_stamina + bonus(&"max_stamina")
+	_player.inventory.max_weight = _player.carry_weight + bonus(&"carry")
+	_player.health.damage_scale = mult(&"damage_taken")
+	var max_health := _base_health + bonus(&"max_health")
+	var gained := max_health - _player.health.max_health
+	_player.health.max_health = max_health
+	if gained > 0.0:
+		_player.health.heal(gained)
+	changed.emit()
+
+
+func _add(perk: PerkData) -> void:
+	if perk.when == PerkData.When.ALWAYS or _night:
+		_add_all(perk.modifiers)
+
+
+func _add_all(modifiers: Dictionary) -> void:
+	for stat: StringName in modifiers:
+		_sums[stat] = _sums.get(stat, 0.0) + modifiers[stat]
+
+
+# ---------------------------------------------------------------- levels and perks
+
+func xp_needed() -> int:
+	return 100 + 60 * (level - 1)
+
+
+func add_xp(amount: int) -> void:
+	if data == null or level >= MAX_LEVEL or _player.health.is_dead():
+		return
+	xp += amount
+	while level < MAX_LEVEL and xp >= xp_needed():
+		xp -= xp_needed()
+		level += 1
+		points += 1
+		AudioManager.play_2d(LEVEL_SOUND, -4.0)
+		Events.notice.emit("Level %d: press %s to pick a perk" % [level, Controls.key_name(&"skills")], data.color)
+	if level >= MAX_LEVEL:
+		xp = 0
+	changed.emit()
+
+
+## Why a perk can't be taken right now; empty = it can.
+func perk_problem(perk: PerkData) -> String:
+	if owned.has(perk.id):
+		return "Owned"
+	if owned.size() < perk.needs:
+		return "Needs %d perk%s" % [perk.needs, "" if perk.needs == 1 else "s"]
+	return "" if points > 0 else "Next level"
+
+
+func take_perk(perk: PerkData) -> bool:
+	if perk_problem(perk) != "":
+		return false
+	points -= 1
+	owned.append(perk.id)
+	AudioManager.play_2d(LEVEL_SOUND, -8.0, 0.0)
+	_recompute()
+	return true
+
+
+# ---------------------------------------------------------------- active skills
+
+func _unhandled_input(event: InputEvent) -> void:
+	if data == null or not _player.has_control():
+		return
+	for i in data.skills.size():
+		if event.is_action_pressed("skill_%d" % (i + 1)):
+			use(i)
+
+
+func use(index: int) -> bool:
+	var skill := data.skills[index]
+	if _cooldown[index] > 0.0 or not _effects[index].start(_player, skill):
+		AudioManager.play_2d(DENIED_SOUND, -10.0)
+		return false
+	_cooldown[index] = skill.cooldown
+	_active[index] = duration(skill)
+	if _active[index] > 0.0:
+		_recompute()
+	return true
+
+
+## Seconds until a skill can be used again.
+func cooldown_left(index: int) -> float:
+	return _cooldown[index]
+
+
+## 1 at the start of a lasting skill, down to 0 when it ends.
+func active_ratio(index: int) -> float:
+	return clampf(_active[index] / maxf(duration(data.skills[index]), 0.01), 0.0, 1.0)
+
+
+func _physics_process(delta: float) -> void:
+	if data == null:
+		return
+	for i in data.skills.size():
+		if _cooldown[i] > 0.0:
+			_cooldown[i] -= delta
+			if _cooldown[i] <= 0.0:
+				AudioManager.play_2d(READY_SOUND, -12.0)
+		if _active[i] > 0.0:
+			_active[i] -= delta
+			if _active[i] <= 0.0 or _player.health.is_dead():
+				_end(i)
+	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
+	if clock and clock.is_night != _night:
+		_night = clock.is_night
+		_recompute()
+
+
+func _end(index: int) -> void:
+	_active[index] = 0.0
+	_effects[index].stop(_player)
+	_recompute()
+
+
+# ---------------------------------------------------------------- what happens in a fight
+
+## The weapon was used. Ends skills that don't survive it.
+func on_attack() -> void:
+	if data == null:
+		return
+	for i in data.skills.size():
+		if _active[i] > 0.0 and data.skills[i].ends_on_attack:
+			_end(i)
+
+
+## Extra damage on zombies that have no idea the player is there.
+func ambush_mult(target: Node) -> float:
+	var z := target as Zombie
+	return mult(&"ambush") if z and z.is_unaware() else 1.0
+
+
+## The player's own weapon hurt something.
+func on_hit(type: DamageInfo.Type, headshot: bool, killed: bool) -> void:
+	if type == DamageInfo.Type.MELEE:
+		_player.health.heal(bonus(&"melee_leech") + (bonus(&"melee_kill_heal") if killed else 0.0))
+	elif headshot and killed:
+		_player.weapons.refund(int(bonus(&"refund_rounds")))
+
+
+## Called when a blow would kill. Returns the health to go on with, 0 = die.
+func _refuse_death() -> float:
+	if bonus(&"cheat_death") <= 0.0 or _cheated:
+		return 0.0
+	_cheated = true
+	Events.notice.emit("Too stubborn to die", data.color)
+	AudioManager.play_2d(LEVEL_SOUND, -2.0)
+	return 30.0
