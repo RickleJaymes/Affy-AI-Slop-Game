@@ -26,7 +26,7 @@ func start_run() -> void:
 	running = true
 
 
-func _on_zombie_killed(_data: ZombieData, headshot: bool) -> void:
+func _on_zombie_killed(_data: ZombieData, headshot: bool, _position: Vector3) -> void:
 	kills += 1
 	if headshot:
 		headshots += 1

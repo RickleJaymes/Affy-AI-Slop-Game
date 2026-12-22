@@ -25,7 +25,6 @@ automatic = false
 noise_radius = 35.0
 ammo_type = &"pistol_ammo"
 mag_size = 12
-starting_reserve = 48
 reload_time = 1.4
 spread_hip = 1.8
 spread_aim = 0.4

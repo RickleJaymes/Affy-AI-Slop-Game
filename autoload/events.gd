@@ -1,6 +1,10 @@
 ## Global signal bus. Systems emit and listen here so they never need direct references.
 extends Node
 
+const NOTICE_INFO := Color(0.9, 0.88, 0.82)
+const NOTICE_ITEM := Color(0.75, 0.88, 0.6)
+const NOTICE_WARN := Color(1.0, 0.6, 0.35)
+
 # --- Player ---
 signal player_stamina_changed(current: float, maximum: float)
 signal player_landed(fall_speed: float)
@@ -11,8 +15,12 @@ signal noise_emitted(position: Vector3, radius: float, source: Node)
 
 # --- UI ---
 signal pause_toggled(paused: bool)
+## Short message for the HUD feed ("+30 Rifle Ammo", "Too heavy to carry").
+signal notice(text: String, color: Color)
+signal container_opened(container: LootContainer)
 
 # --- Combat ---
+## `weapon` is null when the hands are empty.
 signal weapon_equipped(weapon: WeaponData)
 signal ammo_changed(in_mag: int, reserve: int)
 ## A player attack damaged something. Drives hit markers and damage numbers.
@@ -21,9 +29,10 @@ signal reload_started(duration: float)
 
 # --- Survival / horde ---
 signal player_health_changed(current: float, maximum: float)
+signal player_needs_changed(food: float, water: float)
 signal player_damaged(info: DamageInfo)
 signal player_died
-signal zombie_killed(data: ZombieData, headshot: bool)
+signal zombie_killed(data: ZombieData, headshot: bool, position: Vector3)
 ## A wave is coming in `seconds`.
 signal wave_incoming(wave: int, seconds: float)
 signal wave_started(wave: int, count: int)

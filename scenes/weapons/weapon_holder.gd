@@ -1,11 +1,11 @@
-## Owns the player's loadout: equipping, firing, reloading, melee swings and ammo bookkeeping.
+## Handles the equipped weapon: drawing, firing, reloading, melee swings and ammo.
+## Weapons are items in the player's hotbar; loaded rounds live on their ItemStack.
 ## Hit detection lives in WeaponTrace, visuals in Fx / MuzzleFlash, numbers in WeaponData.
 class_name WeaponHolder
 extends Node
 
 enum State { READY, EQUIPPING, RELOADING, SWINGING }
 
-@export var loadout: Array[WeaponData] = []
 ## Seconds the body keeps facing the aim direction after an attack.
 @export var combat_pose_time := 0.9
 @export var max_cleave := 3   ## melee: max targets hit per swing
@@ -14,14 +14,13 @@ const SWITCH_SOUND := preload("res://assets/audio/generated/weapon_switch.wav")
 const MAG_OUT_SOUND := preload("res://assets/audio/generated/mag_out.wav")
 const MELEE_HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
 
-var current: WeaponData
+var current: WeaponData          ## null = empty hands
 var state := State.READY
 var combat_timer := 0.0
-var ammo := AmmoPouch.new()
+var active_slot := -1            ## hotbar slot of the equipped weapon
 
 var _player: Player
-var _index := -1
-var _mag := {}            # weapon id -> rounds loaded
+var _stack: ItemStack
 var _state_time := 0.0
 var _cooldown := 0.0
 var _bloom := 0.0
@@ -33,23 +32,17 @@ var _melee_hit_done := false
 
 func _ready() -> void:
 	_player = get_parent() as Player
-	for w in loadout:
-		_mag[w.id] = w.mag_size
-		if not w.is_melee():
-			ammo.add(w.ammo_type, w.starting_reserve)
+	_player.inventory.changed.connect(_on_inventory_changed)
 	equip.call_deferred(0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player.has_control():
 		return
-	for i in 3:
-		if event.is_action_pressed("weapon_%d" % (i + 1)):
-			equip(i)
 	if event.is_action_pressed("weapon_next"):
-		equip(wrapi(_index + 1, 0, loadout.size()))
+		_cycle(1)
 	elif event.is_action_pressed("weapon_prev"):
-		equip(wrapi(_index - 1, 0, loadout.size()))
+		_cycle(-1)
 	elif event.is_action_pressed("reload"):
 		start_reload()
 
@@ -75,13 +68,15 @@ func _physics_process(delta: float) -> void:
 
 # ---------------------------------------------------------------- public API
 
-func equip(index: int) -> void:
-	if index < 0 or index >= loadout.size() or (index == _index and current != null):
+## Draws the weapon in a hotbar slot. Does nothing if that slot holds something else.
+func equip(slot: int) -> void:
+	var stack := _player.inventory.slots[slot]
+	if stack == null or stack == _stack or not stack.item.is_weapon() or state == State.SWINGING:
 		return
-	if state == State.SWINGING:
-		return
-	_index = index
-	current = loadout[index]
+	_player.item_use.cancel()
+	_stack = stack
+	active_slot = slot
+	current = stack.item.weapon
 	state = State.EQUIPPING
 	_state_time = 0.0
 	_bloom = 0.0
@@ -91,10 +86,27 @@ func equip(index: int) -> void:
 	_emit_ammo()
 
 
+## Empty hands.
+func unequip() -> void:
+	_stack = null
+	active_slot = -1
+	current = null
+	state = State.READY
+	combat_timer = 0.0
+	_swap_model()
+	Events.weapon_equipped.emit(null)
+
+
+## Stops a reload (using an item needs the hands).
+func interrupt() -> void:
+	if state == State.RELOADING:
+		state = State.READY
+
+
 func start_reload() -> void:
 	if current == null or current.is_melee() or state != State.READY:
 		return
-	if get_mag() >= current.mag_size or ammo.count(current.ammo_type) <= 0:
+	if get_mag() >= current.mag_size or get_reserve() <= 0:
 		return
 	state = State.RELOADING
 	_state_time = 0.0
@@ -102,22 +114,17 @@ func start_reload() -> void:
 	Events.reload_started.emit(current.reload_time)
 
 
-func add_ammo(ammo_type: StringName, amount: int) -> void:
-	ammo.add(ammo_type, amount)
-	_emit_ammo()
-
-
 func get_mag() -> int:
-	return _mag.get(current.id, 0) if current else 0
+	return _stack.rounds if _stack else 0
 
 
 func get_reserve() -> int:
-	return ammo.count(current.ammo_type) if current and not current.is_melee() else 0
+	return _player.inventory.count(current.ammo_type) if current and not current.is_melee() else 0
 
 
 ## True while attacking, so the player can't sprint at the same time.
 func blocks_sprint() -> bool:
-	return state == State.SWINGING or (_player.has_control() and Input.is_action_pressed("fire"))
+	return state == State.SWINGING or _player.item_use.is_active() or (_player.has_control() and Input.is_action_pressed("fire"))
 
 
 ## Current cone half-angle in degrees (used for shots and the crosshair).
@@ -152,7 +159,8 @@ func equip_progress() -> float:
 # ---------------------------------------------------------------- firing
 
 func _handle_trigger() -> void:
-	if not _player.has_control() or not Input.is_action_pressed("fire"):
+	if not _player.has_control() or not Input.is_action_pressed("fire") \
+			or _player.item_use.is_active():
 		return
 	var just := Input.is_action_just_pressed("fire")
 	if state != State.READY or _cooldown > 0.0:
@@ -171,7 +179,7 @@ func _handle_trigger() -> void:
 
 func _fire() -> void:
 	var data := current
-	_mag[data.id] -= 1
+	_stack.rounds -= 1
 	_cooldown = data.fire_interval()
 	combat_timer = combat_pose_time
 	var space := _player.get_world_3d().direct_space_state
@@ -286,7 +294,7 @@ func _melee_hit() -> void:
 
 func _finish_reload() -> void:
 	var need := current.mag_size - get_mag()
-	_mag[current.id] += ammo.take(current.ammo_type, need)
+	_stack.rounds += _player.inventory.take(current.ammo_type, need)
 	state = State.READY
 	AudioManager.play_2d(current.reload_sound, -4.0)
 	_emit_ammo()
@@ -298,7 +306,9 @@ func _swap_model() -> void:
 	_model = null
 	_muzzle = null
 	_flash = null
-	if current.model == null:
+	if current == null:
+		_player.model.clear_weapon()
+	if current == null or current.model == null:
 		return
 	_model = current.model.instantiate()
 	_player.model.attach_weapon(_model, current.hold)
@@ -308,8 +318,32 @@ func _swap_model() -> void:
 		_muzzle.add_child(_flash)
 
 
+## Next / previous weapon in the hotbar, skipping everything else.
+func _cycle(step: int) -> void:
+	var size := _player.inventory.hotbar_size
+	var from := active_slot if active_slot >= 0 else (-1 if step > 0 else 0)
+	for i in range(1, size + 1):
+		var slot := wrapi(from + step * i, 0, size)
+		var stack := _player.inventory.slots[slot]
+		if stack and stack.item.is_weapon():
+			equip(slot)
+			return
+
+
+## Follows the weapon when it is moved within the hotbar; puts it away when it leaves.
+func _on_inventory_changed() -> void:
+	if _stack == null:
+		return
+	var slot := _player.inventory.slots.find(_stack)
+	if slot >= 0 and slot < _player.inventory.hotbar_size:
+		active_slot = slot
+		_emit_ammo()
+	else:
+		unequip()
+
+
 func _emit_ammo() -> void:
-	if current.is_melee():
+	if current == null or current.is_melee():
 		Events.ammo_changed.emit(-1, -1)
 	else:
 		Events.ammo_changed.emit(get_mag(), get_reserve())

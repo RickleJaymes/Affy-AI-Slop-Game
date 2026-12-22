@@ -30,6 +30,12 @@ func _init() -> void:
 	_save("zombie_attack", _voice(0.45, 140.0, 95.0, 0.8))
 	_save("zombie_death", _voice(1.0, 120.0, 48.0, 0.6))
 	_save("player_hurt", _thud(0.22, 110.0))
+	_save("item_pickup", _mech(0.12, [0.0, 0.05], 1500.0))
+	_save("item_drop", _thud(0.18, 140.0))
+	_save("container_open", _mech(0.45, [0.0, 0.12, 0.3], 520.0))
+	_save("use_bandage", _rustle(1.2, [0.0, 0.4, 0.8], 0.35))
+	_save("use_eat", _rustle(1.0, [0.0, 0.25, 0.5, 0.75], 0.6))
+	_save("use_drink", _gulps(1.2, 3))
 	print("generate_sounds: done")
 	quit()
 
@@ -99,6 +105,36 @@ func _mech(length: float, clicks: Array, hz: float) -> PackedFloat32Array:
 			var t := float(i - start) / RATE
 			out[i] += (sin(TAU * hz * t) * 0.5 + rng.randf_range(-1, 1) * 0.6) * exp(-t * 90.0)
 	return _normalize(out, 0.6)
+
+
+## Short bursts of filtered noise: cloth, wrappers, chewing.
+func _rustle(length: float, bursts: Array, brightness: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for b in bursts:
+		var start := int(b * RATE)
+		var lp := 0.0
+		for i in range(start, mini(start + int(0.22 * RATE), n)):
+			var u := float(i - start) / (0.22 * RATE)
+			lp += (rng.randf_range(-1, 1) - lp) * brightness
+			out[i] += lp * sin(PI * u) * (0.6 + 0.4 * sin(u * 70.0))
+	return _normalize(out, 0.5)
+
+
+## Swallowing: short tones that rise in pitch.
+func _gulps(length: float, amount: int) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for g in amount:
+		var start := int(g * length / amount * RATE)
+		var phase := 0.0
+		for i in range(start, mini(start + int(0.16 * RATE), n)):
+			var u := float(i - start) / (0.16 * RATE)
+			phase += TAU * lerpf(160.0, 380.0, u * u) / RATE
+			out[i] += sin(phase) * sin(PI * u)
+	return _normalize(out, 0.5)
 
 
 func _whoosh(length: float) -> PackedFloat32Array:

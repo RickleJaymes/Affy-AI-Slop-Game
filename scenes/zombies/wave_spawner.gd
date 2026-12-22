@@ -106,8 +106,6 @@ func _on_member_gone(z: Zombie) -> void:
 
 func _finish_wave() -> void:
 	Events.wave_cleared.emit(wave)
-	for ammo_type: StringName in config.ammo_reward:
-		manager.player.weapons.add_ammo(ammo_type, config.ammo_reward[ammo_type])
 	_rest(config.rest_time)
 
 

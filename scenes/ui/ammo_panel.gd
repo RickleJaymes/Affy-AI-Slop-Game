@@ -14,6 +14,10 @@ func _ready() -> void:
 
 
 func _on_weapon_equipped(weapon: WeaponData) -> void:
+	if weapon == null:
+		weapon_label.text = "EMPTY HANDS"
+		_on_ammo_changed(-1, -1)
+		return
 	weapon_label.text = weapon.display_name.to_upper()
 	_mag_size = maxi(weapon.mag_size, 1)
 	# Little pop so switching is readable at a glance.

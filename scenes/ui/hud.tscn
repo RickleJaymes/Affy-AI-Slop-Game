@@ -6,6 +6,11 @@
 [ext_resource type="Script" path="res://scenes/ui/health_panel.gd" id="4_health"]
 [ext_resource type="Script" path="res://scenes/ui/wave_panel.gd" id="5_wave"]
 [ext_resource type="Shader" path="res://scenes/ui/vignette.gdshader" id="6_vig"]
+[ext_resource type="Script" path="res://scenes/ui/hotbar.gd" id="7_hot"]
+[ext_resource type="Script" path="res://scenes/ui/needs_panel.gd" id="8_needs"]
+[ext_resource type="Script" path="res://scenes/ui/compass.gd" id="9_comp"]
+[ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="10_prompt"]
+[ext_resource type="Script" path="res://scenes/ui/notice_feed.gd" id="11_feed"]
 
 [sub_resource type="ShaderMaterial" id="vig_mat"]
 shader = ExtResource("6_vig")
@@ -65,9 +70,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -160.0
-offset_top = -64.0
+offset_top = -92.0
 offset_right = 160.0
-offset_bottom = -56.0
+offset_bottom = -84.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("bar_bg")
 theme_override_styles/fill = SubResource("bar_fill")
@@ -83,8 +88,8 @@ theme_override_colors/font_color = Color(1, 1, 1, 0.7)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_font_sizes/font_size = 15
 text = "WASD move · Shift sprint · C/Ctrl crouch · Space jump
-LMB fire/swing · RMB aim · R reload · 1-3 / wheel switch weapon
-Q swap shoulder · Esc pause · F1 hide help"
+LMB fire/swing · RMB aim · R reload · 1-6 quick use · Wheel switch weapon
+E interact · Tab inventory · Q swap shoulder · Esc pause · F1 hide help"
 
 [node name="AmmoPanel" type="VBoxContainer" parent="."]
 anchors_preset = 3
@@ -136,9 +141,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 36.0
-offset_top = -84.0
+offset_top = -102.0
 offset_right = 316.0
-offset_bottom = -32.0
+offset_bottom = -50.0
 grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("4_health")
@@ -165,9 +170,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -300.0
-offset_top = 18.0
+offset_top = 52.0
 offset_right = 300.0
-offset_bottom = 180.0
+offset_bottom = 214.0
 grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("5_wave")
@@ -191,3 +196,76 @@ theme_override_colors/font_color = Color(0.95, 0.55, 0.25, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
 theme_override_font_sizes/font_size = 46
 horizontal_alignment = 1
+
+[node name="NeedsPanel" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 2
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -44.0
+offset_right = 296.0
+offset_bottom = -32.0
+mouse_filter = 2
+script = ExtResource("8_needs")
+
+[node name="Hotbar" type="HBoxContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -76.0
+offset_right = 200.0
+offset_bottom = -24.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+alignment = 1
+script = ExtResource("7_hot")
+
+[node name="Compass" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -230.0
+offset_top = 12.0
+offset_right = 230.0
+offset_bottom = 46.0
+mouse_filter = 2
+script = ExtResource("9_comp")
+
+[node name="InteractPrompt" type="Label" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = 64.0
+offset_right = 250.0
+offset_bottom = 94.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+script = ExtResource("10_prompt")
+
+[node name="NoticeFeed" type="VBoxContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -340.0
+offset_right = -36.0
+offset_bottom = -140.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 2
+script = ExtResource("11_feed")

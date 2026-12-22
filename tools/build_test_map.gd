@@ -40,8 +40,10 @@ func _initialize() -> void:
 	_trees()
 	_boundary()
 	_lamps()
+	_containers()
 	_bake_navmesh(nav)
 	_zombie_spawns()
+	_loot_spots()
 
 	var spawn := Marker3D.new()
 	spawn.name = "PlayerSpawn"
@@ -217,7 +219,7 @@ func _buildings() -> void:
 	var window := {"w": 1.4, "bottom": 1.0, "top": 2.1}
 	# House: brick, front door facing the road, windows, interior partition.
 	_building("House", Vector3(-15, 0, -21), Vector2(11, 8), 3.2, mats.brick, mats.roof, {
-		"south": [_o(door, 0.0), _o(window, -3.2), _o(window, 3.2)],
+		"south": [_o(door, -1.4), _o(window, -3.6), _o(window, 3.2)],   # door clear of the partition
 		"north": [_o(window, -2.5), _o(door, 2.5)],
 		"east": [_o(window, 0.0)],
 		"west": [_o(window, -1.5)],
@@ -330,6 +332,51 @@ func _bake_navmesh(nav: NavigationRegion3D) -> void:
 	print("navmesh: %d polygons" % mesh.get_polygon_count())
 
 
+## Lootable containers. They are solid, so they must exist before the navmesh is baked.
+func _containers() -> void:
+	# [kind, position on the floor, yaw in degrees (0 = front faces +Z)]
+	for c in [
+		["fridge", Vector3(-19.8, 0, -24.2), 90], ["cabinet", Vector3(-17.6, 0, -24.4), 0],   # house
+		["medbox", Vector3(-10.4, 0, -18.2), -90], ["crate", Vector3(-10.5, 0, -23.6), -90],
+		["locker", Vector3(21.8, 0, -28.5), -90], ["toolbox", Vector3(21.9, 0, -23.0), -90],  # warehouse
+		["crate", Vector3(8.5, 0, -30.4), 0], ["crate", Vector3(13.0, 0, -30.5), 8], ["crate", Vector3(17.5, 0, -25.0), 60],
+		["fridge", Vector3(-33.6, 0, 11.8), 180], ["cabinet", Vector3(-31.6, 0, 12.0), 180],  # shop
+		["medbox", Vector3(-26.2, 0, 11.6), 180], ["cabinet", Vector3(-33.9, 0, 8.0), 90],
+		["toolbox", Vector3(21.9, 0, 14.6), -90], ["locker", Vector3(20.4, 0, 12.6), 0],      # shed
+		["crate", Vector3(25.5, 1.2, -21.6), 0], ["crate", Vector3(32.0, 2.6, 7.4), 0],       # dock, container roof
+	]:
+		_container(c[0], c[1], deg_to_rad(c[2]))
+	# Trunks sit on the rear deck of the three cars (same transforms as in _props).
+	for car in [[Vector3(-6, 0, -4.2), 0.08], [Vector3(9, 0, -7.8), PI + 0.15], [Vector3(-1, 0, -32), PI * 0.5 - 0.2]]:
+		var yaw: float = car[1]
+		_container("trunk", car[0] + Vector3(0, 1.075, 1.8).rotated(Vector3.UP, yaw), yaw)
+
+
+func _container(kind: String, pos: Vector3, yaw: float) -> void:
+	var c: Node3D = load("res://scenes/inventory/loot_container.tscn").instantiate()
+	c.name = _uname(kind.capitalize())
+	c.set("data", load("res://resources/containers/%s.tres" % kind))
+	c.position = pos
+	c.rotation.y = yaw
+	_add(geo, c)
+
+
+## Places where loose items can lie. LootDirector fills them.
+func _loot_spots() -> void:
+	var holder := Node3D.new()
+	holder.name = "LootSpots"
+	_add(map_root, holder)
+	for p in [Vector3(-13, 0, -19.5), Vector3(-18, 0, -19), Vector3(10, 0, -22), Vector3(19, 0, -28), Vector3(14, 0, -21),
+			Vector3(-29, 0, 10), Vector3(-32, 0, 6.8), Vector3(19, 0, 15), Vector3(4.5, 0, 14.8), Vector3(-10.8, 0, 5.5),
+			Vector3(27, 0, -13), Vector3(-24, 0, -16), Vector3(30, 0, 11), Vector3(-9, 0, 21), Vector3(-2, 0, -36),
+			Vector3(24, 0, -3), Vector3(-40, 0, -10), Vector3(45, 0, -9), Vector3(-20, 0, 27), Vector3(12, 0, 30)]:
+		var m := Marker3D.new()
+		m.name = _uname("LootSpot")
+		m.position = p
+		_add(holder, m)
+		m.add_to_group("loot_spawn", true)
+
+
 ## Horde entry points around the edge of the map (snapped to the navmesh when used).
 func _zombie_spawns() -> void:
 	var holder := Node3D.new()
@@ -426,8 +473,8 @@ func _car(id: String, pos: Vector3, yaw: float, paint: Material) -> void:
 		for wz in [-1.35, 1.35]:
 			var wheel := _mesh_part(body, _cyl_mesh(0.36, 0.3), mats.tire, Vector3(wx, 0.36, wz))
 			wheel.rotation.z = PI * 0.5
-	_collider(body, Vector3(1.9, 1.1, 4.3), Vector3(0, 0.75, 0))
-	_collider(body, Vector3(1.7, 0.6, 2.2), Vector3(0, 1.6, 0.25))
+	_collider(body, Vector3(1.9, 0.9, 4.3), Vector3(0, 0.625, 0))
+	_collider(body, Vector3(1.7, 0.6, 2.2), Vector3(0, 1.35, 0.25))
 
 
 func _tree(pos: Vector3) -> void:

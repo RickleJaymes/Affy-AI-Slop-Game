@@ -311,7 +311,7 @@ func _on_damaged(info: DamageInfo) -> void:
 func _on_died(info: DamageInfo) -> void:
 	hit_dir_local = _flat_local(info.direction)
 	change_state(&"dead")
-	Events.zombie_killed.emit(data, info.is_headshot)
+	Events.zombie_killed.emit(data, info.is_headshot, global_position)
 	died.emit(self)
 
 

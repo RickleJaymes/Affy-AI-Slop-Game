@@ -1,4 +1,4 @@
-## Player survival stats. Milestone 1: stamina. Health/hunger/thirst join in M4.
+## Stamina. Hunger and thirst live in PlayerNeeds, health in the Health component.
 class_name PlayerStats
 extends Node
 
@@ -12,6 +12,8 @@ signal stamina_changed(current: float, maximum: float)
 var stamina := 0.0
 ## True after stamina hit zero, until it recovers to `exhausted_recover`.
 var exhausted := false
+## Lowered by PlayerNeeds when thirsty.
+var regen_multiplier := 1.0
 var _regen_timer := 0.0
 
 
@@ -23,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	if _regen_timer > 0.0:
 		_regen_timer -= delta
 	elif stamina < max_stamina:
-		_set_stamina(stamina + stamina_regen * delta)
+		_set_stamina(stamina + stamina_regen * regen_multiplier * delta)
 	if exhausted and stamina >= exhausted_recover:
 		exhausted = false
 
@@ -45,6 +47,10 @@ func try_spend(amount: float) -> bool:
 	_regen_timer = regen_delay
 	_set_stamina(stamina - amount)
 	return true
+
+
+func restore(amount: float) -> void:
+	_set_stamina(stamina + amount)
 
 
 func _set_stamina(value: float) -> void:

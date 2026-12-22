@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
+[ext_resource type="Resource" path="res://resources/items/machete.tres" id="i_machete"]
+[ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
+
+[sub_resource type="Resource" id="e_scrap"]
+script = ExtResource("2")
+item = ExtResource("i_scrap")
+weight = 6.0
+min_count = 4
+max_count = 10
+
+[sub_resource type="Resource" id="e_wood"]
+script = ExtResource("2")
+item = ExtResource("i_wood")
+weight = 2.0
+min_count = 2
+max_count = 5
+
+[sub_resource type="Resource" id="e_machete"]
+script = ExtResource("2")
+item = ExtResource("i_machete")
+weight = 0.4
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_pistol_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_pistol_ammo")
+weight = 1.0
+min_count = 8
+max_count = 16
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_machete"), SubResource("e_pistol_ammo")])
+min_rolls = 2
+max_rolls = 3
+nothing_weight = 0.0

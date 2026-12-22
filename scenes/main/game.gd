@@ -6,6 +6,7 @@ extends Node3D
 const TOOLS := {
 	"--smoke-test": "res://tools/smoke_test.gd",
 	"--zombie-test": "res://tools/zombie_test.gd",
+	"--loot-test": "res://tools/loot_test.gd",
 	"--screenshots": "res://tools/screenshot_tour.gd",
 	"--zombie-bench": "res://tools/zombie_bench.gd",
 }

@@ -27,9 +27,8 @@ enum Hold { RIFLE, PISTOL, MELEE }
 @export var noise_radius := 45.0      ## zombies inside this radius hear the shot (M3)
 
 @export_group("Ammo")
-@export var ammo_type: StringName = &"rifle_ammo"
+@export var ammo_type: StringName = &"rifle_ammo"   ## id of the ammo ItemData
 @export var mag_size := 30
-@export var starting_reserve := 90    ## M2 only; M4 moves ammo into the inventory
 @export var reload_time := 2.0
 
 @export_group("Accuracy (degrees)")

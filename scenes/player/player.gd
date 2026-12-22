@@ -3,6 +3,8 @@
 class_name Player
 extends CharacterBody3D
 
+const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
+
 @export_group("Speeds")
 @export var walk_speed := 3.6
 @export var sprint_speed := 6.4
@@ -34,16 +36,30 @@ extends CharacterBody3D
 @export var crouch_height := 1.15
 @export var crouch_sharpness := 12.0
 
+@export_group("Inventory")
+@export var backpack_slots := 24
+@export var hotbar_slots := 6
+@export var carry_weight := 35.0     ## kg
+## Item id -> amount given at the start of a run.
+@export var starting_kit := {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1,
+		&"canned_food": 1, &"rifle_ammo": 120, &"pistol_ammo": 36}
+
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var model: SurvivorModel = $Model
 @onready var stats: PlayerStats = $Stats
+@onready var needs: PlayerNeeds = $Needs
 @onready var health: HealthComponent = $Health
+@onready var item_use: ItemUse = $ItemUse
+@onready var interactor: Interactor = $Interactor
 @onready var weapons: WeaponHolder = $WeaponHolder
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
 
 ## Lets automated tests drive the player without a captured mouse.
 var input_override := false
+## True while the inventory screen is up: the world keeps going but controls are off.
+var menu_open := false
+var inventory: Inventory
 var input_dir := Vector2.ZERO
 var is_sprinting := false
 var is_aiming := false
@@ -58,6 +74,14 @@ var _was_on_floor := true
 var _noise_timer := 0.0
 var _last_vertical_speed := 0.0
 var _capsule: CapsuleShape3D
+
+
+func _enter_tree() -> void:
+	# Before the child nodes' _ready, which connect to it.
+	if inventory == null:
+		inventory = Inventory.new(hotbar_slots + backpack_slots, carry_weight, hotbar_slots)
+		for id: StringName in starting_kit:
+			inventory.add(Items.stack(id, starting_kit[id]))
 
 
 func _ready() -> void:
@@ -82,9 +106,34 @@ func _physics_process(delta: float) -> void:
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
-	if health.is_dead():
+	if health.is_dead() or menu_open:
 		return false
 	return input_override or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+## Puts a stack in the inventory and tells the player about it. Returns the number taken.
+func pick_up(stack: ItemStack) -> int:
+	var item := stack.item
+	var taken := inventory.add(stack)
+	if taken > 0:
+		Events.notice.emit("+%d %s" % [taken, item.display_name], Events.NOTICE_ITEM)
+	if stack.count > 0:
+		var why := "Too heavy to carry" if inventory.weight_room(item) <= 0 else "No room left"
+		Events.notice.emit(why, Events.NOTICE_WARN)
+	return taken
+
+
+## Drops (part of) a slot on the ground in front of the player.
+func drop_slot(index: int, amount := -1) -> void:
+	var stack := inventory.remove_at(index, amount)
+	if stack == null:
+		return
+	var chest := global_position + Vector3.UP * 0.9
+	var ahead := chest - model.global_basis.z * 0.9
+	var hit := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(chest, ahead, Layers.WORLD | Layers.STRUCTURE))
+	Pickup.spawn(get_parent() as Node3D, stack, chest if hit else ahead)
+	AudioManager.play_2d(DROP_SOUND, -6.0, 0.1)
 
 
 ## Where shots are traced from (roughly the right shoulder height).

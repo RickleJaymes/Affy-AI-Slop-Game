@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://scenes/zombies/zombie_manager.gd" id="8_manager"]
 [ext_resource type="Script" path="res://scenes/zombies/wave_spawner.gd" id="9_spawner"]
 [ext_resource type="Resource" path="res://resources/waves/default_waves.tres" id="10_waves"]
+[ext_resource type="Script" path="res://scenes/inventory/loot_director.gd" id="11_loot"]
+[ext_resource type="Resource" path="res://resources/loot/ground.tres" id="12_ground"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_screen.tscn" id="13_inv"]
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -31,14 +34,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 27)
 
 [node name="HUD" parent="." instance=ExtResource("4_hud")]
 
+[node name="InventoryScreen" parent="." instance=ExtResource("13_inv")]
+
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
 
 [node name="GameOver" parent="." instance=ExtResource("7_over")]
 
-[node name="Zombies" type="Node3D" parent="."]
+[node name="Zombies" type="Node3D" parent="." groups=["zombie_manager"]]
 script = ExtResource("8_manager")
 
 [node name="WaveSpawner" type="Node" parent="." node_paths=PackedStringArray("manager") groups=["wave_spawner"]]
 script = ExtResource("9_spawner")
 config = ExtResource("10_waves")
 manager = NodePath("../Zombies")
+
+[node name="Loot" type="Node3D" parent="."]
+script = ExtResource("11_loot")
+ground_table = ExtResource("12_ground")

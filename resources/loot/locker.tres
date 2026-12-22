@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
+[ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
+[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
+[ext_resource type="Resource" path="res://resources/items/pistol.tres" id="i_pistol"]
+[ext_resource type="Resource" path="res://resources/items/rifle.tres" id="i_rifle"]
+
+[sub_resource type="Resource" id="e_rifle_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_rifle_ammo")
+weight = 6.0
+min_count = 30
+max_count = 60
+
+[sub_resource type="Resource" id="e_pistol_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_pistol_ammo")
+weight = 4.0
+min_count = 15
+max_count = 30
+
+[sub_resource type="Resource" id="e_bandage"]
+script = ExtResource("2")
+item = ExtResource("i_bandage")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_pistol"]
+script = ExtResource("2")
+item = ExtResource("i_pistol")
+weight = 0.6
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_rifle"]
+script = ExtResource("2")
+item = ExtResource("i_rifle")
+weight = 0.4
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_bandage"), SubResource("e_pistol"), SubResource("e_rifle")])
+min_rolls = 2
+max_rolls = 3
+nothing_weight = 0.0

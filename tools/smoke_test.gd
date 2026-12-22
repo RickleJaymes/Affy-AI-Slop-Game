@@ -87,7 +87,7 @@ func _combat_tests() -> void:
 	await _wait(w.current.reload_time + 0.3)
 	_check(w.get_mag() == 30 and w.get_reserve() == 120 - fired, "reload refills from reserve")
 
-	await _tap("weapon_2")
+	await _tap("hotbar_2")
 	await _wait(0.5)
 	_check(w.current.id == &"pistol", "switch to pistol")
 	_hits.clear()
@@ -100,7 +100,7 @@ func _combat_tests() -> void:
 		_check(is_equal_approx(_hits[0][0], 40.0 * 2.5), "headshot multiplier applied (%.0f dmg)" % _hits[0][0])
 	Input.action_release("aim")
 
-	await _tap("weapon_3")
+	await _tap("hotbar_3")
 	await _wait(0.5)
 	_check(w.current.is_melee(), "switch to machete")
 	_player.global_position = Vector3(40, 0.1, 14.4)
@@ -115,7 +115,7 @@ func _combat_tests() -> void:
 	_check(_player.stats.stamina < stamina, "melee costs stamina")
 
 	# Finish it with the rifle.
-	await _tap("weapon_1")
+	await _tap("hotbar_1")
 	await _wait(0.6)
 	Input.action_press("aim")
 	await _aim_at(dummy.global_position + Vector3(0, 1.15, 0))

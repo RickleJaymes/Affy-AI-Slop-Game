@@ -1,0 +1,55 @@
+## Decides when loot appears: loose items at the start, zombie drops, and restocking after waves.
+class_name LootDirector
+extends Node3D
+
+@export var ground_table: LootTable
+@export_range(0, 1) var ground_chance := 0.7          ## at the start of a run
+@export_range(0, 1) var ground_restock := 0.35        ## per empty spot after each wave
+@export var drop_lifetime := 150.0
+@export var max_drops := 30                           ## oldest zombie drops vanish beyond this
+
+var _spots := {}                  # Marker3D -> Pickup (or null once taken)
+var _drops: Array = []
+
+
+func _ready() -> void:
+	Events.zombie_killed.connect(_on_zombie_killed)
+	Events.wave_cleared.connect(func(_wave: int) -> void: restock())
+	_place_initial.call_deferred()
+
+
+## Refills some searched containers and empty ground spots. Returns how many.
+func restock() -> int:
+	var refilled := 0
+	for c: LootContainer in get_tree().get_nodes_in_group("loot_container"):
+		refilled += int(c.try_restock())
+	_fill_spots(ground_restock)
+	if refilled > 0:
+		Events.notice.emit("Some places are worth searching again", Events.NOTICE_INFO)
+	return refilled
+
+
+func _place_initial() -> void:
+	await get_tree().physics_frame   # the ground must exist in the physics world
+	for m in get_tree().get_nodes_in_group("loot_spawn"):
+		_spots[m] = null
+	_fill_spots(ground_chance)
+
+
+func _fill_spots(chance: float) -> void:
+	for m: Node3D in _spots:
+		if is_instance_valid(_spots[m]) or randf() > chance:
+			continue
+		for stack in ground_table.roll():
+			_spots[m] = Pickup.spawn(self, stack, m.global_position)
+
+
+func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
+	if data.loot == null or randf() > data.loot_chance:
+		return
+	for stack in data.loot.roll():
+		var offset := Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
+		_drops.append(Pickup.spawn(self, stack, pos + offset, drop_lifetime))
+	_drops = _drops.filter(func(p: Variant) -> bool: return is_instance_valid(p))
+	while _drops.size() > max_drops:
+		_drops.pop_front().queue_free()

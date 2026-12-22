@@ -2,7 +2,7 @@
 class_name DamageInfo
 extends RefCounted
 
-enum Type { BULLET, MELEE, EXPLOSION, ZOMBIE, ENVIRONMENT }
+enum Type { BULLET, MELEE, EXPLOSION, ZOMBIE, ENVIRONMENT, STARVATION }
 
 var amount := 0.0
 var type := Type.BULLET

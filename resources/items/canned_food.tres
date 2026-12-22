@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/use_eat.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"canned_food"
+display_name = "Canned Food"
+description = "Label long gone. Probably beans."
+category = 3
+weight = 0.4
+max_stack = 4
+icon = 7
+color = Color(0.72, 0.45, 0.25, 1)
+use_time = 2.0
+use_verb = "Eating"
+use_sound = ExtResource("2")
+food = 40.0

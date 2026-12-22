@@ -57,6 +57,10 @@ func attach_weapon(model: Node3D, hold: WeaponData.Hold) -> void:
 	(hand_mount if hold == WeaponData.Hold.MELEE else gun_mount).add_child(model)
 
 
+func clear_weapon() -> void:
+	_hold = -1
+
+
 ## Recoil impulse for the held gun.
 func kick(amount: float) -> void:
 	_kick_vel += amount * 9.0

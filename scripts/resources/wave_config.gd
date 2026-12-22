@@ -21,9 +21,6 @@ extends Resource
 @export_group("Scaling")
 @export var health_per_wave := 0.05        ## +5% health per wave
 
-@export_group("Resupply (until loot arrives in M4)")
-@export var ammo_reward := {&"rifle_ammo": 60, &"pistol_ammo": 18}
-
 
 func count_for(wave: int) -> int:
 	return mini(base_count + count_per_wave * (wave - 1), max_count)

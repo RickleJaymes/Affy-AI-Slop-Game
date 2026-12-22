@@ -17,7 +17,7 @@ func _run() -> void:
 	seed(12345)
 	_manager = get_parent().get_node("Zombies")
 	_spawner = get_parent().get_node("WaveSpawner")
-	Events.zombie_killed.connect(func(d: ZombieData, head: bool) -> void: _kills.append([d.id, head]))
+	Events.zombie_killed.connect(func(d: ZombieData, head: bool, _pos: Vector3) -> void: _kills.append([d.id, head]))
 	while not _manager.is_ready_to_spawn():
 		await get_tree().physics_frame
 	if _restarted:
@@ -40,7 +40,7 @@ func _test_navmesh() -> void:
 		if not _reaches(m.global_position, origin):
 			unreachable.append(str(m.global_position))
 	_check(unreachable.is_empty(), "every spawn point can reach the player %s" % [unreachable])
-	var spots := {"house": Vector3(-18, 0, -21), "warehouse": Vector3(14, 0, -25), "shop": Vector3(-30, 0, 9),
+	var spots := {"house": Vector3(-18, 0, -21), "house front room": Vector3(-16.4, 0, -18.5), "warehouse": Vector3(14, 0, -25), "shop": Vector3(-30, 0, 9),
 			"shed": Vector3(20, 0, 14), "container roof": Vector3(32, 2.6, 8), "loading dock": Vector3(25, 1.2, -21)}
 	for spot: String in spots:
 		_check(_reaches(origin, spots[spot]), "zombies can path into the %s" % spot)
@@ -69,8 +69,8 @@ func _test_senses() -> void:
 	_manager.despawn_all()
 
 	# A wall blocks sight.
-	_place_player(Vector3(-16.6, 0.1, -15.6))
-	z = _manager.spawn(WALKER, Vector3(-16.6, 0, -21))
+	_place_player(Vector3(-13.7, 0.1, -15.6))
+	z = _manager.spawn(WALKER, Vector3(-13.7, 0, -21))
 	z.rotation.y = PI
 	await get_tree().physics_frame
 	_check(not z.has_clear_line(), "walls block line of sight")
@@ -140,7 +140,6 @@ func _test_types() -> void:
 
 
 func _test_wave() -> void:
-	var reserve := _player.weapons.ammo.count(&"rifle_ammo")
 	_spawner.start_wave(3)
 	var expected := _spawner.config.count_for(3)
 	await _wait(expected * _spawner.config.interval_for(3) + 1.0)
@@ -153,7 +152,6 @@ func _test_wave() -> void:
 		z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
 	await _wait(0.2)
 	_check(_spawner.phase == WaveSpawner.Phase.RESTING, "clearing the wave starts the rest period")
-	_check(_player.weapons.ammo.count(&"rifle_ammo") > reserve, "clearing a wave resupplies ammo")
 	_check(_spawner.config.count_for(8) > _spawner.config.count_for(3) \
 			and _spawner.config.interval_for(8) < _spawner.config.interval_for(3), "later waves are bigger and faster")
 	_spawner.stop()
@@ -179,7 +177,7 @@ func _test_after_restart() -> void:
 	_spawner.start_wave(1)
 	await _wait(3.0)
 	_check(_manager.alive_count >= 3, "waves run again after a restart")
-	await _tap("weapon_2")
+	await _tap("hotbar_2")
 	await _wait(0.5)
 	_check(_player.weapons.current.id == &"pistol", "weapons work after a restart")
 

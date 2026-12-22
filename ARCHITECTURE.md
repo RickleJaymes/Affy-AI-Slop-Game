@@ -28,7 +28,7 @@ duskhold/
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ world/                 # test_map.tscn, town map (M6), props, day_night.gd
-│  ├─ items/                 # pickup.tscn, loot_container.tscn                        (M4)
+│  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
 │  ├─ building/              # structure.gd, build_placer.gd, structure scenes         (M5)
 │  └─ ui/                    # hud, pause_menu, settings_panel, inventory, crafting, menus
 ├─ scripts/
@@ -53,11 +53,11 @@ Game (Node3D, game.gd)                 – wires systems together for one play s
 │  ├─ CollisionShape3D (capsule, resized when crouching)
 │  ├─ CeilingCheck (ShapeCast3D)       – blocks standing up under obstacles
 │  ├─ Model (survivor_model.gd)        – procedural humanoid with procedural animation
-│  ├─ Stats (player_stats.gd)          – stamina (+ health/hunger/thirst in M4)
+│  ├─ Stats (player_stats.gd)          – stamina
 │  ├─ CameraRig (camera_rig.gd, top_level, yaw)
 │  │  └─ Pitch → SpringArm3D (shoulder offset) → Camera3D
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
-│  ├─ Inventory                        – (M4) grid inventory + hotbar data
+│  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
 │  └─ BuildPlacer                      – (M5) ghost preview placement
 ├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner
 ├─ Structures (Node3D)                 – (M5) player-built structures
@@ -80,7 +80,8 @@ Game (Node3D, game.gd)                 – wires systems together for one play s
 |---|---|
 | `WeaponData` | id, display_name, kind (HITSCAN/MELEE), damage, headshot_mult, fire_rate, automatic, mag_size, reload_time, spread_hip/ads, recoil (pitch/yaw/recovery), range, ammo_item, noise_radius, stamina_cost (melee) |
 | `ZombieData` | id, max_health, walk/run speed, damage, attack_range/rate, stagger_threshold, scale, color, score, structure_damage |
-| `ItemData` | id, name, icon, category, weight, max_stack, grid size, use effects (heal/food/water/stamina), equips_weapon |
+| `ItemData` | id, name, icon, category, weight, max_stack, use effects (heal/food/water/stamina), weapon |
+| `LootTable` / `ContainerData` | weighted entries and rolls / container look, slots, search time, restock chance |
 | `RecipeData` | inputs: Array[ItemAmount], output item or StructureData, amount, craft_time |
 | `StructureData` | name, scene, max_health, cost, repair cost, snap size, placement rules |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |

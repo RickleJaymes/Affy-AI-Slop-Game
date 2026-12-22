@@ -17,11 +17,12 @@ run() { # name, args...
 run scripts res://tools/script_check.tscn &
 run movement_combat -- --smoke-test &
 run zombies -- --zombie-test &
+run survival -- --loot-test &
 wait
 
-for name in scripts movement_combat zombies; do
+for name in scripts movement_combat zombies survival; do
   echo "== $name"
-  grep -E "^  (ok|FAIL)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
+  grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then
     grep -E -A3 "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name" | head -30; fail=1
   fi

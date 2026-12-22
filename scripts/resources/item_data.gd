@@ -1,0 +1,46 @@
+## Data for one kind of item. Instances live in resources/items/ and are found by id through
+## the Items autoload, so adding a .tres file is all it takes to add an item.
+class_name ItemData
+extends Resource
+
+enum Category { WEAPON, AMMO, MEDICAL, FOOD, DRINK, MATERIAL }
+## Which drawing ItemIcon uses.
+enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTLE, SCRAP, WOOD }
+
+@export var id: StringName
+@export var display_name := "Item"
+@export_multiline var description := ""
+@export var category := Category.MATERIAL
+@export var weight := 0.1               ## kg per unit
+@export var max_stack := 1
+@export var icon := Icon.SCRAP
+@export var color := Color(0.7, 0.7, 0.7)
+
+@export_group("Weapon")
+@export var weapon: WeaponData
+
+@export_group("Consumable")
+@export var use_time := 0.0             ## seconds to use; 0 = not usable
+@export var use_verb := "Using"
+@export var use_sound: AudioStream
+@export var heal := 0.0
+@export var food := 0.0
+@export var water := 0.0
+@export var stamina := 0.0
+
+
+func is_weapon() -> bool:
+	return weapon != null
+
+
+func is_consumable() -> bool:
+	return use_time > 0.0
+
+
+## One-line summary of what using it does, e.g. "+40 health".
+func effect_text() -> String:
+	var parts: Array[String] = []
+	for pair in [[heal, "health"], [food, "food"], [water, "water"], [stamina, "stamina"]]:
+		if pair[0] != 0.0:
+			parts.append("%+d %s" % [pair[0], pair[1]])
+	return ", ".join(parts)

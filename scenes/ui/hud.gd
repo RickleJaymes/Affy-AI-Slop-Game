@@ -34,7 +34,8 @@ func _update_crosshair() -> void:
 	var weapons := _player.weapons
 	crosshair.visible = _player.has_control()
 	crosshair.dot_only = weapons.current == null or weapons.current.is_melee()
-	crosshair.reload_progress = weapons.reload_progress() if weapons.current else -1.0
+	crosshair.reload_progress = maxf(weapons.reload_progress(), \
+			maxf(_player.item_use.progress(), _player.interactor.hold_progress()))
 	var cam := _player.camera_rig.camera
 	var half_fov := deg_to_rad(cam.fov * 0.5)
 	var half_h := get_viewport().get_visible_rect().size.y * 0.5

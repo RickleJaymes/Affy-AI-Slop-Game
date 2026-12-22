@@ -21,6 +21,14 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	if argument.ends_with(":loot"):
+		out_dir = argument.trim_suffix(":loot")
+		var pl := get_tree().get_first_node_in_group("player") as Player
+		pl.input_override = true
+		await _frames(5)
+		await _loot_shots(pl)
+		App.quit(get_tree())
+		return
 	if argument.ends_with(":zombies"):   # --screenshots=<dir>:zombies captures only the horde shots
 		out_dir = argument.trim_suffix(":zombies")
 		var p := get_tree().get_first_node_in_group("player") as Player
@@ -109,6 +117,42 @@ func _combat_shots(player: Player) -> void:
 		print("swing progress %.2f" % player.weapons.swing_progress())
 		_save("combat_melee_%d" % i)
 	Input.action_release("fire")
+
+
+func _loot_shots(player: Player) -> void:
+	var screen := get_parent().get_node("InventoryScreen") as InventoryScreen
+	# Kitchen corner of the house, looking at the fridge.
+	_place(player, Vector3(-18.0, 0, -22.6), 40.0, -12.0)
+	await _frames(14)
+	_save("loot_prompt")
+	var fridge := player.interactor.focused.body as LootContainer
+	for id: StringName in [&"scrap", &"wood", &"medkit", &"energy_bar", &"soda", &"bat", &"canned_food"]:
+		player.pick_up(Items.stack(id, 14 if id in [&"scrap", &"wood"] else 1))
+	player.needs.water = 21.0
+	fridge._on_interacted(player)
+	await _frames(12)
+	screen._on_slot_pressed(screen.hotbar_grid.get_child(3), MOUSE_BUTTON_LEFT, false)
+	await _frames(2)
+	_save("loot_container")
+	screen.close()
+	await _frames(8)
+	_save("loot_open_fridge")
+	# Every kind of pickup laid out on the road, with every kind of container behind it.
+	_place(player, Vector3(20, 0, 4.5), 0.0, -14.0)
+	var all := Items.all()
+	for i in all.size():
+		Pickup.spawn(get_parent(), ItemStack.create(all[i]), Vector3(17.4 + (i % 7) * 0.9, 0, 1.6 - (i / 7) * 1.0))
+	var kinds := ["crate", "fridge", "cabinet", "medbox", "toolbox", "locker", "trunk"]
+	for i in kinds.size():
+		var c: LootContainer = load("res://scenes/inventory/loot_container.tscn").instantiate()
+		c.data = load("res://resources/containers/%s.tres" % kinds[i])
+		c.position = Vector3(15.6 + i * 1.5, 0, -1.6)
+		get_parent().add_child(c)
+	await _frames(14)
+	_save("loot_items")
+	_place(player, Vector3(-4.6, 0, -0.6), 20.0, -10.0)   # behind the red car
+	await _frames(12)
+	_save("loot_trunk")
 
 
 func _zombie_shots(player: Player) -> void:

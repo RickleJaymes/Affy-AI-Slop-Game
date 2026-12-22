@@ -1,0 +1,62 @@
+## Hunger and thirst, deliberately light: they push you to scavenge, not to babysit meters.
+## Low water slows stamina recovery, an empty meter slowly hurts, and being well fed heals.
+class_name PlayerNeeds
+extends Node
+
+const TICK := 0.5
+const LOW := 25.0
+
+@export var food_minutes := 26.0        ## full to empty
+@export var water_minutes := 18.0
+@export var sprint_multiplier := 1.6    ## sprinting burns through both faster
+@export var starve_damage := 0.5        ## health per second for each empty meter
+
+var food := 85.0
+var water := 80.0
+var _timer := 0.0
+
+@onready var _player := get_parent() as Player
+
+
+func _ready() -> void:
+	_emit.call_deferred()
+
+
+func _physics_process(delta: float) -> void:
+	_timer += delta
+	if _timer < TICK or _player.health.is_dead():
+		return
+	_timer -= TICK
+	var effort := sprint_multiplier if _player.is_sprinting else 1.0
+	var food_before := food
+	var water_before := water
+	food = maxf(food - 100.0 / (food_minutes * 60.0) * TICK * effort, 0.0)
+	water = maxf(water - 100.0 / (water_minutes * 60.0) * TICK * effort, 0.0)
+	if food_before >= LOW and food < LOW:
+		Events.notice.emit("You are getting hungry", Events.NOTICE_WARN)
+	if water_before >= LOW and water < LOW:
+		Events.notice.emit("You are getting thirsty", Events.NOTICE_WARN)
+	_player.stats.regen_multiplier = 0.5 if water < LOW else 1.0
+	var empty := int(food <= 0.0) + int(water <= 0.0)
+	if empty > 0:
+		_player.health.take_damage(DamageInfo.create(starve_damage * empty * TICK,
+				DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+	_emit()
+
+
+func is_well_fed() -> bool:
+	return food > 50.0 and water > 50.0
+
+
+func add_food(amount: float) -> void:
+	food = clampf(food + amount, 0.0, 100.0)
+	_emit()
+
+
+func add_water(amount: float) -> void:
+	water = clampf(water + amount, 0.0, 100.0)
+	_emit()
+
+
+func _emit() -> void:
+	Events.player_needs_changed.emit(food, water)

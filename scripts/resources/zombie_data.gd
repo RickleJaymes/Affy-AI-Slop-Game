@@ -31,6 +31,10 @@ extends Resource
 @export var hearing := 1.0              ## multiplier on noise radius
 @export var memory := 6.0               ## seconds it keeps hunting after losing sight
 
+@export_group("Loot")
+@export var loot: LootTable
+@export_range(0, 1) var loot_chance := 0.15
+
 @export_group("Looks")
 @export var height_scale := 1.0
 @export var width_scale := 1.0

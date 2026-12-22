@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pistol_ammo"
+display_name = "Pistol Ammo"
+description = "Fits the Service Pistol."
+category = 1
+weight = 0.008
+max_stack = 60
+icon = 4
+color = Color(0.8, 0.75, 0.55, 1)

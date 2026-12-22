@@ -20,6 +20,7 @@ Controls="*res://autoload/controls.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Fx="*res://autoload/fx.gd"
 GameState="*res://autoload/game_state.gd"
+Items="*res://autoload/items.gd"
 
 [display]
 

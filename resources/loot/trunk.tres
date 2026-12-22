@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
+[ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
+[ext_resource type="Resource" path="res://resources/items/water.tres" id="i_water"]
+[ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
+[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
+[ext_resource type="Resource" path="res://resources/items/bat.tres" id="i_bat"]
+
+[sub_resource type="Resource" id="e_scrap"]
+script = ExtResource("2")
+item = ExtResource("i_scrap")
+weight = 4.0
+min_count = 2
+max_count = 6
+
+[sub_resource type="Resource" id="e_soda"]
+script = ExtResource("2")
+item = ExtResource("i_soda")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_water"]
+script = ExtResource("2")
+item = ExtResource("i_water")
+weight = 2.0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_rifle_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_rifle_ammo")
+weight = 2.0
+min_count = 15
+max_count = 30
+
+[sub_resource type="Resource" id="e_bandage"]
+script = ExtResource("2")
+item = ExtResource("i_bandage")
+weight = 1.5
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_bat"]
+script = ExtResource("2")
+item = ExtResource("i_bat")
+weight = 0.6
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_soda"), SubResource("e_water"), SubResource("e_rifle_ammo"), SubResource("e_bandage"), SubResource("e_bat")])
+min_rolls = 1
+max_rolls = 3
+nothing_weight = 1.0

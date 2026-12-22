@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ZombieData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/zombie_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/loot/zombie.tres" id="loot"]
 
 [resource]
 script = ExtResource("1")
@@ -15,3 +16,5 @@ limp = 0.7
 skin_color = Color(0.45, 0.52, 0.38, 1)
 shirt_color = Color(0.36, 0.31, 0.28, 1)
 pants_color = Color(0.2, 0.21, 0.26, 1)
+loot = ExtResource("loot")
+loot_chance = 0.14
