@@ -77,6 +77,7 @@ func _init() -> void:
 	_save("acid_spit", _rustle(0.6, [0.0, 0.12, 0.2], 0.75))
 	_save("acid_splash", _rustle(0.7, [0.0, 0.05, 0.16, 0.3], 0.9))
 	_save("gas_burst", _breath(1.1))
+	_save("wail", _wail(1.9))
 	_save("reward", _chime([329.63, 493.88, 659.25]))
 	_save("radio", _radio(0.7))
 	_save("note", _rustle(0.5, [0.0, 0.18], 0.85))
@@ -130,6 +131,25 @@ func _creak(length: float) -> PackedFloat32Array:
 		ring *= 0.9965
 		out[i] = ring * sin(TAU * lerpf(420.0, 760.0, u) * i / RATE) * sin(PI * minf(u * 1.1, 1.0))
 	return _normalize(out, 0.4)
+
+
+## A scream that tears upwards: several detuned voices with a rough edge.
+func _wail(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phases := [0.0, 0.0, 0.0]
+	var lp := 0.0
+	for i in n:
+		var u := float(i) / n
+		var pitch := lerpf(520.0, 1080.0, smoothstep(0.0, 0.35, u)) * (1.0 - 0.35 * smoothstep(0.7, 1.0, u)) * (1.0 + 0.03 * sin(u * 95.0))
+		var v := 0.0
+		for k in 3:
+			phases[k] += pitch * [1.0, 1.017, 1.498][k] / RATE
+			v += (fmod(phases[k], 1.0) * 2.0 - 1.0) * [0.5, 0.45, 0.25][k]
+		lp += (v * (0.75 + 0.25 * sin(TAU * 38.0 * i / RATE)) + rng.randf_range(-1, 1) * 0.35 - lp) * 0.28
+		out[i] = lp * smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.75, 1.0, u))
+	return _normalize(out, 0.8)
 
 
 ## A bottle bursting: a crack, then shards ringing at random pitches.

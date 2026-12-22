@@ -29,6 +29,7 @@ var _day_timer := 0.0
 var _pack_timer := 0.0
 var _skip := 0.0
 var _siege_alive := 40
+var _boss_due := false
 var _quiet_night := false      # continued in a night whose horde was already dead
 var _looked_in := {}         # lurk marker -> true, since dawn
 var _members := {}                    # living zombies of the current wave
@@ -151,6 +152,7 @@ func start_wave(number: int) -> void:
 	GameState.wave = wave
 	_to_spawn = config.count_for(wave)
 	_members.clear()
+	_boss_due = wave in config.boss_waves
 	_entry_points = _choose_entry_points(mini(3 + wave / 2, 7))
 	phase = Phase.SPAWNING
 	timer = 0.0
@@ -210,7 +212,7 @@ func _update_day(delta: float) -> void:
 		_pack_timer = config.pack_interval * randf_range(0.8, 1.4)
 		var from: Vector3 = _choose_entry_points(1)[0]
 		for i in config.pack_size + clock.day / 2:
-			manager.spawn(config.pick(clock.day), from + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true)
+			manager.spawn(config.pick(clock.day, manager.count_of), from + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true)
 
 
 func _on_night(_day: int) -> void:
@@ -251,6 +253,8 @@ func _spawn_next() -> void:
 		return
 	if randf() < 0.04:         # now and then the horde comes from somewhere else
 		_entry_points = _choose_entry_points(_entry_points.size())
+	if _boss_due and _to_spawn < config.count_for(wave) * 0.7:
+		_send_boss()
 	var z := _spawn_at(_entry_points.pick_random(), wave)
 	if z == null:
 		return
@@ -261,9 +265,29 @@ func _spawn_next() -> void:
 		phase = Phase.CLEARING
 
 
+## Comes on top of the horde, a third into the night. The second one is tougher.
+func _send_boss() -> void:
+	_boss_due = false
+	var z := manager.spawn(config.boss, _entry_points[0], true, 1.0 + 0.6 * config.boss_waves.find(wave))
+	if z:
+		z.pinned = true
+		_members[z] = true
+		z.died.connect(_on_member_gone, CONNECT_ONE_SHOT)
+		Events.boss_appeared.emit(z)
+
+
+## A wailer was heard: more of them come running from close by.
+func call_reinforcements(count: int) -> void:
+	var from := _choose_entry_points(1)
+	for i in count:
+		if from.is_empty() or manager.alive_count > manager.pool_size - RESERVE:
+			return
+		manager.spawn(config.pick(2), from[0] + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), true, config.health_multiplier(maxi(wave, 1)))
+
+
 func _spawn_at(base: Vector3, strength: int) -> Zombie:
 	var jitter := Vector3(randf_range(-4, 4), 0, randf_range(-4, 4))
-	return manager.spawn(config.pick(strength), base + jitter, true, config.health_multiplier(strength))
+	return manager.spawn(config.pick(strength, manager.count_of), base + jitter, true, config.health_multiplier(strength))
 
 
 func _on_member_gone(z: Zombie) -> void:

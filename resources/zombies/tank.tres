@@ -1,14 +1,29 @@
 [gd_resource type="Resource" script_class="ZombieData" format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/special_data.gd" id="sp"]
 [ext_resource type="Script" path="res://scripts/resources/character_body.gd" id="cb"]
 [ext_resource type="Script" path="res://scripts/resources/zombie_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/loot/zombie_tank.tres" id="loot"]
 [ext_resource type="Resource" path="res://assets/models/zombie_tank.res" id="b_zombie_tank"]
 
+[sub_resource type="Resource" id="special"]
+script = ExtResource("sp")
+kind = 4
+min_range = 6.0
+max_range = 15.0
+windup = 0.9
+recovery = 0.8
+cooldown = 11.0
+power = 26.0
+radius = 2.0
+
 [resource]
 script = ExtResource("1")
 id = &"tank"
-display_name = "Tank"
+display_name = "Brute"
+elite = true
+tip = "BRUTE: Slow, strong, and it charges. Let it run past you."
+special = SubResource("special")
 max_health = 600.0
 stagger_threshold = 220.0
 stagger_time = 0.7

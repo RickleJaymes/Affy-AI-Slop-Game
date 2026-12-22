@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://scenes/ui/waypoint_layer.gd" id="waypoints"]
 [ext_resource type="Script" path="res://scenes/ui/objective_panel.gd" id="objectives"]
 [ext_resource type="Script" path="res://scenes/ui/subtitles.gd" id="subtitles"]
+[ext_resource type="Script" path="res://scenes/ui/boss_bar.gd" id="boss_bar"]
 
 [sub_resource type="ShaderMaterial" id="pain_mat"]
 shader = ExtResource("pain")
@@ -67,6 +68,17 @@ offset_right = -28.0
 offset_bottom = 460.0
 mouse_filter = 2
 script = ExtResource("objectives")
+
+[node name="BossBar" type="Control" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 112.0
+offset_right = 300.0
+offset_bottom = 156.0
+mouse_filter = 2
+script = ExtResource("boss_bar")
 
 [node name="Subtitles" type="Control" parent="."]
 anchor_top = 1.0

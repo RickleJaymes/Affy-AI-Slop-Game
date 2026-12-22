@@ -55,12 +55,12 @@ func _draw_overlay() -> void:
 	_overlay.draw_arc(c, radius - 1.0, 0, TAU, 64, Color(HudDraw.BONE, 0.35), 2.0, true)
 	for z in _manager.alive_zombies():
 		var to := z.global_position - _player.global_position
-		var hunting := z.state_id in [&"chase", &"attack", &"break"]
+		var hunting := z.state_id in [&"chase", &"attack", &"break", &"special"]
 		if to.length() > SPAN * 0.5 or not (hunting or to.length() < 16.0):
 			continue
 		var p := Vector2(to.x, to.z).rotated(yaw) * scale_px
 		if p.length() < radius - 5.0:
-			_overlay.draw_circle(c + p, 3.6 if z.data.id == &"tank" else 2.6, Color(HudDraw.RED if hunting else Color(0.9, 0.6, 0.4), 0.95))
+			_overlay.draw_circle(c + p, 6.0 if z.data.boss else (4.0 if z.data.elite else 2.6), Color((Color(1.0, 0.6, 0.15) if z.data.elite else HudDraw.RED) if hunting else Color(0.9, 0.6, 0.4), 0.95))
 	for w in Waypoint.all(get_tree()):
 		var to := w.global_position - _player.global_position
 		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 8.0)

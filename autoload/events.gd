@@ -43,6 +43,9 @@ signal player_needs_changed(food: float, water: float)
 signal player_damaged(info: DamageInfo)
 signal player_died
 signal zombie_killed(data: ZombieData, headshot: bool, position: Vector3)
+## A special infected comes for the player for the first time in this run.
+signal special_met(data: ZombieData)
+signal boss_appeared(zombie: Zombie)
 ## A wave is coming in `seconds`.
 signal wave_incoming(wave: int, seconds: float)
 signal wave_started(wave: int, count: int)

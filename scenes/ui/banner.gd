@@ -20,6 +20,8 @@ func _ready() -> void:
 			announce("NIGHT %d" % wave + (" OF %d" % last if wave < last else ""), "They are coming. Hold out until dawn.", HudDraw.RED))
 	Events.extraction_open.connect(func() -> void: _announce_later("WAY OUT", "Get to the landing zone and call the helicopter.", Color(0.6, 0.88, 0.45)))
 	Events.job_finished.connect(func(job: Job) -> void: announce("JOB DONE", "%s   +%d XP" % [job.title, job.xp], Job.COLOR))
+	Events.special_met.connect(func(data: ZombieData) -> void: announce(data.tip.get_slice(":", 0), data.tip.get_slice(":", 1).strip_edges(), Color(1.0, 0.62, 0.25)))
+	Events.boss_appeared.connect(func(z: Zombie) -> void: announce(z.data.display_name.to_upper(), "He ran the mill. Now he runs the horde.", HudDraw.RED))
 	Events.day_started.connect(func(day: int) -> void: announce("DAY %d" % day, "You made it. Scavenge, eat, rebuild.", HudDraw.AMBER))
 	Events.wave_started.connect(func(wave: int, _count: int) -> void:
 		if not _has_clock():

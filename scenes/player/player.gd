@@ -145,6 +145,11 @@ func drop_slot(index: int, amount := -1) -> void:
 
 
 ## Where shots are traced from (roughly the right shoulder height).
+## Knocked about by something big.
+func shove(speed: Vector3) -> void:
+	velocity += speed
+
+
 func get_shoulder_position() -> Vector3:
 	return global_position + Vector3.UP * lerpf(1.45, 0.95, crouch_amount)
 

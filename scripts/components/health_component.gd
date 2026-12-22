@@ -15,6 +15,8 @@ var health := 0.0
 var damage_scale := 1.0
 ## Optional: called when a blow would kill, returns the health to go on with (0 = die).
 var refuse_death := Callable()
+## Optional: called with each hit, returns the share that gets through armour.
+var filter := Callable()
 
 
 func _ready() -> void:
@@ -29,6 +31,8 @@ func is_dead() -> bool:
 func take_damage(info: DamageInfo) -> float:
 	if invulnerable or is_dead():
 		return 0.0
+	if filter.is_valid():
+		info.amount *= filter.call(info)
 	var dealt := minf(info.amount * damage_scale, health)
 	health -= dealt
 	if health <= 0.0 and refuse_death.is_valid():

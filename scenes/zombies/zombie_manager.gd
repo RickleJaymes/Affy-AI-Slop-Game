@@ -24,6 +24,7 @@ const GROAN_GAP := 0.7         # at most one idle groan this often
 var player: Player
 var nav_map: RID
 var alive_count := 0
+var met := {}                  # special infected already introduced, by id
 
 var _all: Array[Zombie] = []
 var _free: Array[Zombie] = []
@@ -72,6 +73,19 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]
 	alive_count += 1
 	return z
+
+
+## How many of this type are up and about.
+func count_of(data: ZombieData) -> int:
+	return _all.reduce(func(n: int, z: Zombie) -> int: return n + int(z.is_alive() and z.data == data), 0)
+
+
+## Warns about a special infected the first time one shows up.
+func introduce(data: ZombieData) -> void:
+	if met.has(data.id):
+		return
+	met[data.id] = true
+	Events.special_met.emit(data)
 
 
 func alive_zombies() -> Array[Zombie]:

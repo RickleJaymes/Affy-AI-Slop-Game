@@ -34,7 +34,7 @@ static func strike(z: Zombie, damage: float, direction: Vector3, shove: float) -
 	var push := Vector3(direction.x, 0, direction.z)
 	push = push.normalized() if push.length() > 0.05 else Vector3.BACK
 	var at := z.global_position + Vector3.UP * 1.2
-	var dealt := z.health.take_damage(DamageInfo.create(damage, DamageInfo.Type.ENVIRONMENT, at, push, null))
+	var dealt := z.health.take_damage(DamageInfo.create(damage, DamageInfo.Type.EXPLOSION, at, push, null))
 	Fx.damage_number(at, dealt, false, not z.is_alive())
 	if z.is_alive():
 		z.add_knockback(push * shove * z.data.knockback)

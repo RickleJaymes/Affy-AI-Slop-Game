@@ -124,6 +124,21 @@ func impact(position: Vector3, normal: Vector3, surface: StringName, with_decal 
 			_place_decal(position, normal)
 
 
+## A head coming apart.
+func gore(position: Vector3) -> void:
+	for n: Vector3 in [Vector3.UP, Vector3(0.7, 0.7, 0.2), Vector3(-0.6, 0.6, -0.4)]:
+		var list: Array = _particles[&"flesh"]
+		var idx: int = _particle_next[&"flesh"]
+		_particle_next[&"flesh"] = (idx + 1) % list.size()
+		for p: GPUParticles3D in list[idx]:
+			p.global_position = position
+			p.global_basis = _basis_from_normal(n.normalized())
+			p.restart()
+	for i in 3:
+		_splat(position, Vector3(randf_range(-1, 1), -1.1, randf_range(-1, 1)).normalized(), 0.5, 1.1)
+	AudioManager.play_3d(_impact_flesh, position, 3.0, 0.1, 6.0, 50.0)
+
+
 ## Wisp of smoke from a muzzle.
 func gun_smoke(position: Vector3, direction: Vector3) -> void:
 	var p := _smoke[_next_smoke]

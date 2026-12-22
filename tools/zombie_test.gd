@@ -24,6 +24,10 @@ func _run() -> void:
 		await _test_after_restart()
 		return
 	await _wait(0.5)
+	if argument == "special":
+		await _test_specials()
+		await _test_falls()
+		return
 	_test_navmesh()
 	await _test_senses()
 	await _test_attack_and_damage()
@@ -145,8 +149,12 @@ func _test_wave() -> void:
 	await _wait(expected * _spawner.config.interval_for(3) + 1.0)
 	_check(_manager.alive_count == expected, "wave 3 spawns %d zombies (%d)" % [expected, _manager.alive_count])
 	_check(_spawner.phase == WaveSpawner.Phase.CLEARING, "spawner waits for the wave to be killed")
-	await _wait(25.0)
-	var near := _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.distance_to_player() < 12.0).size()
+	var near := 0
+	for i in 45:                 # some entry points are further away than others
+		await _wait(1.0)
+		near = _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.distance_to_player() < 12.0).size()
+		if near >= expected * 0.6:
+			break
 	_check(near >= expected * 0.6, "the horde converges on the player (%d of %d close)" % [near, expected])
 	for z in _manager.alive_zombies():
 		z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
@@ -190,3 +198,106 @@ func _place_player(pos: Vector3) -> void:
 	_player.global_position = pos
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()
+
+
+# ---------------------------------------------------------------- special infected
+
+func _special(id: String, offset: Vector3) -> Zombie:
+	_manager.despawn_all()
+	_place_player(Vector3(40, 0.1, 20))
+	_player.velocity = Vector3.ZERO
+	_player.health.reset()
+	await _wait(0.2)
+	var z := _manager.spawn(load("res://resources/zombies/%s.tres" % id), _player.global_position + offset, true)
+	z.special_wait = 0.0
+	z.face(_player.global_position, 10.0)
+	return z
+
+
+func _test_specials() -> void:
+	_player.health.max_health = 1000.0
+	var z := await _special("retcher", Vector3(0, 0, -10))
+	await _wait(3.2)
+	_check(_player.health.health < 1000.0, "retcher's acid hits a player who stands still (%.0f damage)" % (1000.0 - _player.health.health))
+	_check(z.distance_to_player() > 3.0, "from a distance (%.1f m)" % z.distance_to_player())
+	z = await _special("pouncer", Vector3(0, 0, -8))
+	await _wait(1.9)
+	_check(_player.health.health < 1000.0, "pouncer leaps onto the player")
+	_player.on_vehicle = true
+	z.special_wait = 0.0
+	_check(not SpecialMoves.can_start(z), "but not up onto a car")
+	_player.on_vehicle = false
+	z = await _special("wailer", Vector3(0, 0, -14))
+	var before := _manager.alive_count
+	await _wait(2.6)
+	_check(_manager.alive_count >= before + 4, "wailer calls more of them (%d)" % (_manager.alive_count - before))
+	z = await _special("wailer", Vector3(0, 0, -14))
+	await _wait(0.8)
+	z.health.take_damage(DamageInfo.create(60.0, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
+	await _wait(1.6)
+	_check(_manager.alive_count == 1, "a hit in time silences her")
+	z = await _special("gasbag", Vector3(0, 0, -9))
+	var crowd: Array[Zombie] = []
+	for i in 4:
+		crowd.append(_manager.spawn(WALKER, z.global_position + Vector3(i - 1.5, 0, -1.2)))
+	z.health.take_damage(DamageInfo.create(999.0, DamageInfo.Type.BULLET, z.global_position + Vector3.UP, Vector3.FORWARD, _player))
+	await _wait(0.3)
+	_check(crowd.all(func(c: Zombie) -> bool: return not c.is_alive()) and _player.health.health == 1000.0, "a gasbag shot in the crowd clears it")
+	z = await _special("gasbag", Vector3(0, 0, -1.8))
+	await _wait(1.6)
+	_check(not z.is_alive() and _player.health.health < 1000.0, "next to the player it blows itself up")
+	z = await _special("hardcase", Vector3(0, 0, -8))
+	z.rotation.y = PI
+	var front := z.health.take_damage(DamageInfo.create(100.0, DamageInfo.Type.BULLET, z.global_position + Vector3.UP, Vector3.FORWARD, _player))
+	var rear := z.health.take_damage(DamageInfo.create(100.0, DamageInfo.Type.BULLET, z.global_position + Vector3.UP, Vector3.BACK, _player))
+	_check(front < 30.0 and rear == 100.0, "hardcase: armoured in front, soft behind (%.0f / %.0f)" % [front, rear])
+	z = await _special("tank", Vector3(0, 0, -11))
+	await _wait(2.6)
+	_check(_player.health.health < 1000.0, "brute charges")
+	z = await _special("foreman", Vector3(0, 0, -4.5))
+	Events.boss_appeared.emit(z)
+	await _wait(1.8)
+	_check(_player.health.health < 1000.0 and $"../HUD/BossBar".visible, "the Foreman pounds the ground, with a health bar on screen")
+	_check(_manager.met.has(&"retcher") and _manager.met.has(&"wailer"), "each kind is introduced once")
+	var config: WaveConfig = load("res://resources/waves/night_waves.tres")
+	var seen := {}
+	for i in 3000:
+		seen[config.pick(6).id] = true
+	_check(seen.size() == 8 and config.boss_waves == [5, 10], "night six sends all %d kinds, bosses on nights 5 and 10" % seen.size())
+	var early := {}
+	for i in 1500:
+		early[config.pick(1).id] = true
+	_check(early.size() == 1, "the first night only walkers")
+	_player.health.max_health = 100.0
+
+
+## Falls end on the ground, in one piece, and cost little.
+func _test_falls() -> void:
+	_manager.despawn_all()
+	_place_player(Vector3(40, 0.1, 20))
+	var bodies: Array[Zombie] = []
+	for i in 8:
+		bodies.append(_manager.spawn(WALKER, Vector3(36 + i, 0, 10)))
+	await _wait(0.4)
+	var kinds := [DamageInfo.Type.BULLET, DamageInfo.Type.MELEE, DamageInfo.Type.EXPLOSION, DamageInfo.Type.FIRE]
+	for i in 8:
+		var info := DamageInfo.create(999.0, kinds[i % 4], bodies[i].global_position + Vector3.UP * 1.2, Vector3.FORWARD, _player)
+		info.impulse = 5.0
+		bodies[i].health.take_damage(info)
+	_check(ZombieRagdoll.falling == 8, "eight fall at once")
+	var start := Time.get_ticks_usec()
+	for z in bodies:
+		for k in 10:
+			z.model.fall(1.0 / 60.0)
+	print("  info one falling body costs %.0f us a tick" % ((Time.get_ticks_usec() - start) / 80.0))
+	await _wait(3.6)
+	var lying := 0
+	for z in bodies:
+		var r := z.model._ragdoll
+		var top := 0.0
+		for p in r._at:
+			top = maxf(top, p.y)
+		var span := r._at[ZombieRagdoll.HIP_L].distance_to(r._at[ZombieRagdoll.KNEE_L])
+		lying += int(top < 0.62 and span > 0.25 and span < 0.6)
+	_check(lying == 8 and ZombieRagdoll.falling == 0, "all of them end up lying down (%d)" % lying)
+	_manager.despawn_all()

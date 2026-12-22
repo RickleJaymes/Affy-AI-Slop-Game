@@ -30,6 +30,10 @@ extends Resource
 @export var pack_interval := 95.0         ## seconds between small daytime packs
 @export var pack_size := 3
 
+@export_group("Boss")
+@export var boss: ZombieData
+@export var boss_waves: Array[int] = []
+
 @export_group("Scaling")
 @export var health_per_wave := 0.05        ## +5% health per wave
 
@@ -50,7 +54,8 @@ func health_multiplier(wave: int) -> float:
 	return 1.0 + health_per_wave * maxi(wave - 1, 0)
 
 
-func pick(wave: int) -> ZombieData:
+## Random type for this wave. `count_of` tells how many of a type are alive already.
+func pick(wave: int, count_of := Callable()) -> ZombieData:
 	var total := 0.0
 	for e in entries:
 		total += e.weight_at(wave)
@@ -58,5 +63,7 @@ func pick(wave: int) -> ZombieData:
 	for e in entries:
 		roll -= e.weight_at(wave)
 		if roll <= 0.0 and e.weight_at(wave) > 0.0:
+			if e.max_alive > 0 and count_of.is_valid() and count_of.call(e.zombie) >= e.max_alive:
+				break
 			return e.zombie
 	return entries[0].zombie

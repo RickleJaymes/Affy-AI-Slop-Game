@@ -38,6 +38,11 @@ const SHOTS := {
 	"reload_rifle": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["reel:reload"]],
 	"reload_pistol": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["slot:1", "reel:reload"]],
 	"gun": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["class:gunner", "gun"]],              # --screenshots=dir:gun:rifle+spas
+	"deaths": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["deaths"]],
+	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
+	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["class:mechanic", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
+	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["class:mechanic", "special:retcher:0:-9", "wait:34"]],
+	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["class:gunner", "zombies:9:7", "burn", "wait:14"]],
 	"scope": [12.0, Vector3(4, 0, -6), 0.0, 1.0, ["give:sniper", "aim", "zombies:14:26", "wait:10"]],
 	"ads": [12.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["class:gunner", "aim", "zombies:8:9", "wait:8"]],
 	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["class:bruiser", "give:spas", "zombies:8:9", "wait:8"]],
@@ -117,6 +122,18 @@ func _do(what: String) -> void:
 			await _frames(14)
 		"reel":
 			await _reel(parts[1])
+		"special":
+			var face := Basis(Vector3.UP, _player.camera_rig.yaw)
+			var z := (_game.get_node("Zombies") as ZombieManager).spawn(load("res://resources/zombies/%s.tres" % parts[1]), _player.global_position + face * Vector3(float(parts[2]), 0, float(parts[3])), true)
+			z.special_wait = 0.0
+			z.rotation.y = _player.camera_rig.yaw + PI
+			if z.data.boss:
+				Events.boss_appeared.emit(z)
+		"burn":
+			var front := Basis(Vector3.UP, _player.camera_rig.yaw) * Vector3(0, 0.5, -7)
+			FirePool.light(_game, _player.global_position + front, Items.get_item(&"molotov").thrown)
+		"deaths":
+			await _death_reel()
 		"gun":
 			await _gun_reel(argument.get_slice(":", 2))
 		"classes":
@@ -331,6 +348,58 @@ func _gun_reel(ids: String) -> void:
 			frames[i].convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 6 * size.x, i / 6 * size.y))
 		sheet.save_png(argument.get_slice(":", 0).path_join("gun_%s.png" % id))
+
+
+## Ten kinds of killing blow, one row each, filmed from the side.
+func _death_reel() -> void:
+	_game.get_node("HUD").visible = false
+	_player.model_hidden = true
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_studio(cam)
+	(_game.get_node("Zombies") as Node3D).visible = true
+	var ground := MeshInstance3D.new()
+	ground.mesh = PlaneMesh.new()
+	(ground.mesh as PlaneMesh).size = Vector2(40, 40)
+	ground.material_override = StandardMaterial3D.new()
+	(ground.material_override as StandardMaterial3D).albedo_color = Color(0.2, 0.2, 0.19)
+	_game.add_child(ground)
+	_extra.append(ground)
+	var blows := [["head", DamageInfo.Type.BULLET, 90.0, 4.0], ["head", DamageInfo.Type.BULLET, 400.0, 9.0], ["chest", DamageInfo.Type.BULLET, 40.0, 4.0], ["chest", DamageInfo.Type.BULLET, 40.0, 4.0],
+			["chest", DamageInfo.Type.BULLET, 90.0, 7.0], ["legs", DamageInfo.Type.BULLET, 40.0, 4.0], ["chest", DamageInfo.Type.MELEE, 165.0, 14.0], ["chest", DamageInfo.Type.EXPLOSION, 200.0, 0.0]]
+	var data := load("res://resources/zombies/walker.tres") as ZombieData
+	var rows: Array[Image] = []
+	var face := Basis(Vector3.UP, _player.camera_rig.yaw)
+	var center := _player.global_position + face * Vector3(0, 0, -6)
+	cam.position = center + face * Vector3(3.9, 1.5, 1.0)
+	cam.look_at(center + face * Vector3(0, 0.6, -0.6))
+	cam.make_current()
+	for b: Array in blows:
+		var z := (_game.get_node("Zombies") as ZombieManager).spawn(data, center)
+		z.rotation.y = _player.camera_rig.yaw + PI
+		z.reset_physics_interpolation()
+		z.model.set_lod(ZombieModel.Lod.FULL)
+		await _frames(4)
+		ground.global_position = z.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(z.global_position + Vector3.UP, z.global_position + Vector3.DOWN * 2, Layers.WORLD)).position
+		var up: float = {"head": 1.65, "chest": 1.2, "legs": 0.4}[b[0]]
+		var info := DamageInfo.create(b[2], b[1], z.global_position + Vector3.UP * up, face * Vector3(randf_range(-0.3, 0.3), 0, -1), _player)
+		info.impulse = b[3]
+		info.is_headshot = b[0] == "head"
+		z.health.health = 1.0
+		z.health.take_damage(info)
+		for i in 7:
+			await _frames([1, 3, 3, 4, 5, 8, 20][i])
+			await RenderingServer.frame_post_draw
+			rows.append(get_viewport().get_texture().get_image())
+		z.release()
+	var size := rows[0].get_size() / 2
+	var sheet := Image.create(size.x * 7, size.y * blows.size(), false, Image.FORMAT_RGB8)
+	for i in rows.size():
+		rows[i].convert(Image.FORMAT_RGB8)
+		rows[i].resize(size.x, size.y)
+		sheet.blit_rect(rows[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 7 * size.x, i / 7 * size.y))
+	sheet.save_png(argument.get_slice(":", 0).path_join("reel_deaths.png"))
 
 
 ## Plain backdrop and lights instead of the town: quick to draw and easy to judge.

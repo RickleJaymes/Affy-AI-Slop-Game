@@ -27,6 +27,19 @@ static func explosion(parent: Node, at: Vector3, radius: float) -> void:
 	ring(parent, at + Vector3.UP * 0.1, radius, Color(1.0, 0.75, 0.45), 0.35)
 
 
+## Green spray: acid hitting something, a gasbag bursting.
+static func acid_burst(parent: Node, at: Vector3, radius: float) -> void:
+	_burst(parent, at, Fx.make_cloud([Color(0.42, 0.55, 0.12, 0.6), 12, radius * 0.5, radius * 1.1], 1.1))
+	_burst(parent, at, Fx.make_chips([Color(0.5, 0.75, 0.1), 22, 5.0 + radius, 0.05], false))
+	flash(parent, at + Vector3.UP * 0.4, SpecialMoves.ACID, 2.5, radius * 2.0, 0.35)
+
+
+static func vapour(radius: float, amount: int) -> GPUParticles3D:
+	var p := Fx.make_cloud([Color(0.45, 0.6, 0.15, 0.22), amount, 0.8, 0.5], 1.6, 14.0)
+	_steady(p, radius)
+	return p
+
+
 ## Flat ring that races outwards over the ground.
 static func ring(parent: Node, at: Vector3, radius: float, color: Color, seconds: float) -> void:
 	if _ring_mesh == null:
@@ -49,6 +62,7 @@ static func flames(radius: float, amount: int) -> GPUParticles3D:
 	_steady(p, radius)
 	(p.draw_pass_1 as QuadMesh).material.set("blend_mode", BaseMaterial3D.BLEND_MODE_ADD)
 	(p.draw_pass_1 as QuadMesh).material.set("shading_mode", BaseMaterial3D.SHADING_MODE_UNSHADED)
+	(p.draw_pass_1 as QuadMesh).material.set("albedo_color", Color(1.9, 1.5, 1.2))
 	(p.process_material as ParticleProcessMaterial).gravity = Vector3(0, 2.2, 0)
 	(p.process_material as ParticleProcessMaterial).scale_curve = Fx._curve([Vector2(0, 0.5), Vector2(0.25, 1.0), Vector2(1, 0.1)] as Array[Vector2])
 	return p

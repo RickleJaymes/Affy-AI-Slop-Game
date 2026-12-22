@@ -25,6 +25,15 @@ extends Resource
 @export var attack_windup := 0.45       ## seconds before the blow lands (time to dodge)
 @export var attack_duration := 1.1      ## full attack including recovery
 
+@export_group("Special")
+@export var special: SpecialData
+@export var elite := false              ## stands out on the map, never in the plain crowd
+@export var boss := false               ## health bar across the screen
+@export_multiline var tip := ""         ## shown the first time one comes for you
+## Share of bullet damage that gets through from the front; behind, there is no armour.
+@export_range(0, 1) var armor_body := 1.0
+@export_range(0, 1) var armor_head := 1.0
+
 @export_group("Senses")
 @export var sight_range := 28.0
 @export var sight_fov := 130.0          ## degrees
@@ -47,4 +56,5 @@ extends Resource
 @export var skins: Array[Color] = [Color(0.45, 0.52, 0.38)]
 @export var tops: Array[Color] = [Color(0.35, 0.3, 0.28)]
 @export var bottoms: Array[Color] = [Color(0.2, 0.2, 0.24)]
+@export var accents: Array[Color] = [Color(0.44, 0.235, 0.19)]   ## bandanas, sacs, armour paint
 @export var voice_pitch := 1.0

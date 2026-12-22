@@ -26,6 +26,7 @@ static var STATES := {
 	&"attack": ZombieAttackState.new(),
 	&"break": ZombieBreakState.new(),
 	&"stagger": ZombieStaggerState.new(),
+	&"special": ZombieSpecialState.new(),
 	&"dead": ZombieDeadState.new(),
 }
 
@@ -52,6 +53,11 @@ var last_known := Vector3.ZERO
 var lost_time := 0.0
 var attack_landed := false
 var hit_dir_local := Vector3.BACK
+var special_wait := 0.0                  # until its trick is ready again
+var leap := Vector3.ZERO                 # flies or charges at this speed instead of walking
+var hit_someone := false
+var last_blow: DamageInfo                # what killed it
+var fell_freely := false                 # physical fall instead of the plain animation
 var can_see_player := false
 var target_structure: Structure          # what the break state is tearing at
 var target_point := Vector3.ZERO         # where it touched it
@@ -71,6 +77,7 @@ var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
 var _slow_time := 0.0
+var _frenzy := 0.0                        # seconds left of running faster
 var _burning := 0.0                       # seconds left on fire
 var _lured := 0.0                         # seconds left of chasing a decoy instead of the player
 var _blocked_by: Structure                # bumped into since the last think
@@ -84,6 +91,7 @@ func _ready() -> void:
 	model.build(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	health.filter = _through_armor
 	deactivate()
 
 
@@ -115,6 +123,9 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	lost_time = 0.0
 	_slow_time = 0.0
 	_burning = 0.0
+	_frenzy = 0.0
+	leap = Vector3.ZERO
+	special_wait = randf_range(0.5, 3.0)
 	_lured = 0.0
 	_blocked_by = null
 	target_structure = null
@@ -155,6 +166,8 @@ func think(delta: float) -> void:
 	if state_id == &"dead":
 		return
 	_lured -= delta
+	_frenzy -= delta
+	special_wait -= delta
 	if _burning > 0.0:
 		_burning -= delta
 		health.take_damage(DamageInfo.create(BURN_DAMAGE * delta, DamageInfo.Type.FIRE, eye_position(), Vector3.UP, null))
@@ -163,6 +176,8 @@ func think(delta: float) -> void:
 		if _burning <= 0.0:
 			model.set_burning(false)
 	can_see_player = _check_sight()
+	if can_see_player and data.tip and distance_to_player() < 26.0:
+		manager.introduce(data)
 	_detour_cooldown -= delta
 	_state.think(self, delta)
 	_handle_blocked()
@@ -257,6 +272,11 @@ func ignite(seconds := 3.0) -> void:
 		model.set_burning(true)
 
 
+## Whipped up by a wailer.
+func frenzy(seconds: float) -> void:
+	_frenzy = maxf(_frenzy, seconds)
+
+
 func is_unaware() -> bool:
 	return is_alive() and state_id in [&"idle", &"wander", &"investigate"]
 
@@ -325,8 +345,13 @@ func _check_sight() -> bool:
 
 
 func _move(delta: float) -> void:
+	if leap != Vector3.ZERO:
+		leap.y -= 14.0 * delta if data.special.kind == SpecialData.Kind.POUNCE else 0.0
+		velocity = leap if leap.y != 0.0 else leap + Vector3.DOWN * 2.0
+		move_and_slide()
+		return
 	var dir := Vector3.ZERO
-	var speed := _move_speed
+	var speed := _move_speed * (1.4 if _frenzy > 0.0 else 1.0)
 	if _slow_time > 0.0:
 		_slow_time -= delta
 		speed *= 0.4
@@ -452,12 +477,25 @@ func _on_damaged(info: DamageInfo) -> void:
 		change_state(&"chase")
 
 
+## Plates stop bullets from the front; get behind it, or use fire, blasts and hammers.
+func _through_armor(info: DamageInfo) -> float:
+	if info.type != DamageInfo.Type.BULLET or data.armor_body >= 1.0:
+		return 0.75 if data.armor_body < 1.0 and info.type == DamageInfo.Type.MELEE else 1.0
+	if info.direction.dot(-global_basis.z) > 0.25:
+		return 1.0
+	Fx.impact(info.position, -info.direction, &"metal", false)
+	return data.armor_head if info.is_headshot else data.armor_body
+
+
 func _on_died(info: DamageInfo) -> void:
 	hit_dir_local = _flat_local(info.direction)
+	last_blow = info
 	model.set_burning(false)
 	change_state(&"dead")
 	Events.zombie_killed.emit(data, info.is_headshot, global_position)
 	died.emit(self)
+	if data.special and data.special.kind == SpecialData.Kind.BURST:
+		SpecialMoves.burst(self)
 
 
 func _flat_local(world_dir: Vector3) -> Vector3:

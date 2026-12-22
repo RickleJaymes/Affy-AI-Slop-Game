@@ -26,7 +26,9 @@ func think(z: Zombie, delta: float) -> void:
 	elif z.lost_time > z.data.memory:
 		z.change_state(&"investigate")
 		return
-	if z.in_attack_range() and z.has_clear_line():
+	if z.data.special and SpecialMoves.can_start(z):
+		z.change_state(&"special")
+	elif z.in_attack_range() and z.has_clear_line():
 		z.change_state(&"attack")
 	elif z.can_see_player and z.distance_to_player() < DIRECT_RANGE \
 			and absf(player.global_position.y - z.global_position.y) < 0.6:
