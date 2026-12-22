@@ -35,6 +35,7 @@ func _run() -> void:
 		await _test_walks()
 		await _test_edges()
 		await _test_surfaces()
+	if argument in ["", "routes"]:
 		await _test_zombie_routes()
 	if argument in ["", "night"]:
 		await _test_flashlight()

@@ -43,9 +43,10 @@ run menu_death -- --menu-test=death &
 run menu_keys -- --menu-test=keys &
 wait
 run story_cafe -- --story-test=cafe &
+run town_routes -- --town-test=routes &
 wait
 
-for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak classes_extra weapons_guns specials weapons_gear town_map town_walk town_night story_people story_jobs story_escape story_tale story_cafe menu_flow menu_state menu_death menu_keys; do
+for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak classes_extra weapons_guns specials weapons_gear town_map town_walk town_routes town_night story_people story_jobs story_escape story_tale story_cafe menu_flow menu_state menu_death menu_keys; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then
