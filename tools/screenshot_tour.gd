@@ -11,14 +11,24 @@ const SHOTS := [
 	[Vector3(3, 0, 12), -60.0, -2.0, true],
 ]
 
+var argument := ""
 var out_dir := ""
 
 
 func _ready() -> void:
+	out_dir = argument
 	_run.call_deferred()
 
 
 func _run() -> void:
+	if argument.ends_with(":zombies"):   # --screenshots=<dir>:zombies captures only the horde shots
+		out_dir = argument.trim_suffix(":zombies")
+		var p := get_tree().get_first_node_in_group("player") as Player
+		p.input_override = true
+		await _frames(5)
+		await _zombie_shots(p)
+		App.quit(get_tree())
+		return
 	var player := get_tree().get_first_node_in_group("player") as Player
 	player.input_override = true
 	var hint := get_tree().current_scene.get_node_or_null("HUD/Hint")
@@ -53,12 +63,12 @@ func _run() -> void:
 func _combat_shots(player: Player) -> void:
 	var rig := player.camera_rig
 	# Rifle, low ready, walking pose at rest.
-	_place(player, Vector3(1, 0, 2), 15.0, -6.0)
+	_place(player, Vector3(14, 0, 29), 15.0, -6.0)
 	await _frames(30)
 	_save("combat_low_ready")
 	# Aimed full-auto at a dummy: capture mid-burst.
 	Input.action_press("aim")
-	await _aim_at(player, Vector3(3, 1.15, -8))
+	await _aim_at(player, Vector3(14, 1.15, 20))
 	Input.action_press("fire")
 	for i in 3:
 		await _frames(2)
@@ -99,6 +109,43 @@ func _combat_shots(player: Player) -> void:
 		print("swing progress %.2f" % player.weapons.swing_progress())
 		_save("combat_melee_%d" % i)
 	Input.action_release("fire")
+
+
+func _zombie_shots(player: Player) -> void:
+	var manager := get_parent().get_node("Zombies") as ZombieManager
+	var types := []
+	for id in ["walker", "runner", "tank"]:
+		types.append(load("res://resources/zombies/%s.tres" % id))
+	player.health.invulnerable = true
+	player.weapons.equip(0)
+	# Line-up of the three types.
+	_place(player, Vector3(0, 0, 14), 0.0, -4.0)
+	for i in 3:
+		var z := manager.spawn(types[i], Vector3(-0.6 + i * 1.7, 0, 9.0))
+		z.rotation.y = PI
+		z.change_state(&"idle")
+	await _frames(12)
+	_save("zombie_types")
+	manager.despawn_all()
+	# Horde closing in, with a tank and corpses.
+	_place(player, Vector3(0, 0, 8), 0.0, -7.0)
+	for i in 34:
+		var p := Vector3(randf_range(-9, 10), 0, randf_range(-22, 1))
+		manager.spawn(types[2] if i == 0 else (types[1] if i % 6 == 0 else types[0]), p, true)
+	await _frames(14)
+	_save("horde")
+	for i in 6:
+		var z: Zombie = manager.alive_zombies()[i]
+		z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, player))
+	await _frames(12)
+	_save("horde_close")
+	player.health.invulnerable = false
+	player.health.take_damage(DamageInfo.create(75, DamageInfo.Type.ZOMBIE, player.global_position, Vector3.FORWARD, null))
+	await _frames(3)
+	_save("hurt")
+	player.health.take_damage(DamageInfo.create(75, DamageInfo.Type.ZOMBIE, player.global_position, Vector3.FORWARD, null))
+	await get_tree().create_timer(2.6).timeout
+	_save("game_over")
 
 
 func _place(player: Player, pos: Vector3, yaw_deg: float, pitch_deg: float) -> void:

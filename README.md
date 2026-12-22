@@ -14,7 +14,8 @@ WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RM
 1/2/3 weapons · Q swap shoulder · Esc pause · F1 help
 
 ## Development
-- `tools/check.sh` — import, load-check every script, run the automated smoke test (headless).
+- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~15 s).
+- `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test map.
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
 - `godot --headless --path . --script tools/generate_sounds.gd` — regenerate placeholder sound effects.

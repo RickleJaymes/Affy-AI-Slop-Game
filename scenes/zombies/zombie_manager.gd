@@ -1,0 +1,185 @@
+## Owns every zombie: pooling, distance-based update rates, crowd separation, noise dispatch.
+## Zombies have no _process of their own; this node ticks them so the cost stays predictable.
+class_name ZombieManager
+extends Node3D
+
+const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
+
+@export var pool_size := 84                 ## alive cap plus room for corpses
+@export var paths_per_tick := 5             ## navmesh queries allowed per physics tick
+@export_group("Update tiers (meters)")
+@export var near_distance := 22.0
+@export var far_distance := 48.0
+@export_group("Visual LOD (meters)")
+@export var lod_reduced := 20.0
+@export var lod_far := 55.0
+
+## Seconds between think() calls for tiers near / mid / far.
+const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
+const CELL := 1.5              # separation grid cell size
+const SEPARATION_RADIUS := 0.95
+const GROAN_GAP := 0.7         # at most one idle groan this often
+
+var player: Player
+var nav_map: RID
+var alive_count := 0
+
+var _all: Array[Zombie] = []
+var _free: Array[Zombie] = []
+var _corpses: Array[Zombie] = []
+var _think_timers := {}        # Zombie -> seconds since last think
+var _path_budget := 0
+var _voice_timer := 0.0
+var _frame := 0
+var _grid := {}
+
+
+func _ready() -> void:
+	player = get_tree().get_first_node_in_group("player") as Player
+	nav_map = get_world_3d().navigation_map
+	Events.noise_emitted.connect(_on_noise)
+	for i in pool_size:
+		var z := ZOMBIE_SCENE.instantiate() as Zombie
+		z.manager = self
+		add_child(z)
+		z.died.connect(_on_zombie_died)
+		z.released.connect(_on_zombie_released)
+		_all.append(z)
+		_free.append(z)
+
+
+## True once the navigation map can answer path queries (a few frames after loading).
+func is_ready_to_spawn() -> bool:
+	return NavigationServer3D.map_get_iteration_id(nav_map) > 0
+
+
+## Spawns from the pool. Returns null only if every zombie is alive already.
+func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0) -> Zombie:
+	if _free.is_empty():
+		if _corpses.is_empty():
+			return null
+		_corpses[0].release()   # recycle the oldest corpse early
+	var z: Zombie = _free.pop_back()
+	var ground := NavigationServer3D.map_get_closest_point(nav_map, pos)
+	z.tier = _tier_for(ground)
+	z.activate(data, ground, hunting, health_mult)
+	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]
+	alive_count += 1
+	return z
+
+
+func alive_zombies() -> Array[Zombie]:
+	return _all.filter(func(z: Zombie) -> bool: return z.is_alive())
+
+
+func despawn_all() -> void:
+	for z in _all:
+		if z.active:
+			z.release()
+
+
+func take_path_budget() -> bool:
+	if _path_budget <= 0:
+		return false
+	_path_budget -= 1
+	return true
+
+
+func take_voice() -> bool:
+	if _voice_timer > 0.0:
+		return false
+	_voice_timer = GROAN_GAP
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	_frame += 1
+	_path_budget = paths_per_tick
+	_voice_timer -= delta
+	if _frame % 3 == 0:
+		_rebuild_grid()
+	for i in _all.size():
+		var z := _all[i]
+		if not z.active:
+			continue
+		if z.state_id != &"dead":
+			_think_timers[z] += delta
+			if _think_timers[z] >= THINK_INTERVALS[z.tier]:
+				var elapsed: float = _think_timers[z]
+				_think_timers[z] = 0.0
+				z.tier = _tier_for(z.global_position)
+				z.model.set_lod(_lod_for(z.global_position))
+				z.think(elapsed)
+			if z.tier < 2 and (_frame + i) % 3 == 0:
+				z.separation = _separation_for(z)
+		z.tick(delta)
+
+
+func _tier_for(pos: Vector3) -> int:
+	var d := pos.distance_to(player.global_position)
+	return 0 if d < near_distance else (1 if d < far_distance else 2)
+
+
+func _lod_for(pos: Vector3) -> ZombieModel.Lod:
+	var d := pos.distance_to(player.global_position)
+	if d < lod_reduced:
+		return ZombieModel.Lod.FULL
+	return ZombieModel.Lod.REDUCED if d < lod_far else ZombieModel.Lod.FAR
+
+
+# ---------------------------------------------------------------- crowd separation
+
+func _rebuild_grid() -> void:
+	_grid.clear()
+	for z in _all:
+		if z.active and z.tier < 2 and z.state_id != &"dead":
+			var key := _cell(z.global_position)
+			if _grid.has(key):
+				_grid[key].append(z)
+			else:
+				_grid[key] = [z]
+
+
+func _cell(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+
+
+## Velocity that pushes a zombie away from its neighbours so hordes spread instead of stacking.
+func _separation_for(z: Zombie) -> Vector3:
+	var push := Vector3.ZERO
+	var c := _cell(z.global_position)
+	for x in range(c.x - 1, c.x + 2):
+		for y in range(c.y - 1, c.y + 2):
+			for other: Zombie in _grid.get(Vector2i(x, y), []):
+				if other == z:
+					continue
+				var away := z.global_position - other.global_position
+				away.y = 0.0
+				var dist := away.length()
+				var radius := SEPARATION_RADIUS * 0.5 * (z.data.width_scale + other.data.width_scale)
+				if dist < 0.01:
+					push += Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+				elif dist < radius:
+					push += away / dist * (1.0 - dist / radius)
+	return (push * 2.6).limit_length(2.2)
+
+
+# ---------------------------------------------------------------- events
+
+func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
+	for z in _all:
+		if z != source and z.is_alive() and z.global_position.distance_to(pos) <= radius * z.data.hearing:
+			z.hear(pos)
+
+
+func _on_zombie_died(z: Zombie) -> void:
+	alive_count -= 1
+	_corpses.append(z)
+
+
+func _on_zombie_released(z: Zombie) -> void:
+	if _corpses.has(z):
+		_corpses.erase(z)
+	else:
+		alive_count -= 1   # despawned while alive
+	_free.append(z)

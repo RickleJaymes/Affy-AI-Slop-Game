@@ -1,15 +1,6 @@
-## Automated smoke test: drives the player with simulated input and checks core movement.
-## Run: godot --headless --path . -- --smoke-test   (exit code 0 = pass)
-extends Node
-
-var _player: Player
-var _failures: Array[String] = []
-
-
-func _ready() -> void:
-	_player = get_tree().get_first_node_in_group("player") as Player
-	_player.input_override = true
-	_run.call_deferred()
+## Automated test of movement, combat and the pause menu, driven by simulated input.
+## Run: godot --headless --fixed-fps 60 --path . -- --smoke-test   (exit code 0 = pass)
+extends "res://tools/test_base.gd"
 
 
 func _run() -> void:
@@ -60,13 +51,6 @@ func _run() -> void:
 	pause.set_paused(true)
 	_check(get_tree().paused, "pause menu pauses the tree")
 	pause.set_paused(false)
-
-	if _failures.is_empty():
-		print("SMOKE TEST PASSED")
-		App.quit(get_tree(), 0)
-	else:
-		print("SMOKE TEST FAILED:\n  - " + "\n  - ".join(_failures))
-		App.quit(get_tree(), 1)
 
 
 # ---------------------------------------------------------------- combat
@@ -141,39 +125,3 @@ func _combat_tests() -> void:
 	Input.action_release("aim")
 	_check(dummy.health.is_dead() and _hits.any(func(h): return h[2]), "dummy can be killed")
 	dummy.queue_free()
-
-
-## Points the camera so the screen center looks at `target` (iterates: the camera moves as it turns).
-func _aim_at(target: Vector3) -> void:
-	var rig := _player.camera_rig
-	for i in 12:
-		var dir := target - rig.camera.global_position
-		rig.yaw = atan2(-dir.x, -dir.z)
-		rig.pitch = asin(dir.normalized().y)
-		await get_tree().process_frame
-
-
-func _check(ok: bool, what: String) -> void:
-	print(("  ok   " if ok else "  FAIL ") + what)
-	if not ok:
-		_failures.append(what)
-
-
-## Sends a real press + release event so both polling and _unhandled_input code see it.
-func _tap(action: String) -> void:
-	_send(action, true)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	_send(action, false)
-	await get_tree().physics_frame
-
-
-func _send(action: String, pressed: bool) -> void:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = pressed
-	Input.parse_input_event(ev)
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, true, true).timeout

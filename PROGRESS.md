@@ -8,8 +8,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 |---|---|
 | 1 – Core feel | ✅ done |
 | 2 – Combat | ✅ done |
-| 3 – Zombies | ⏭ next |
-| 4 – Survival loop | planned |
+| 3 – Zombies | ✅ done |
+| 4 – Survival loop | ⏭ next |
 | 5 – Base building & crafting | planned |
 | 6 – World & atmosphere | planned |
 | 7 – Meta & polish | planned |
@@ -67,6 +67,24 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - Smoke test now also covers auto fire, damage, reload, weapon switching, pistol headshot multiplier,
   melee hit + stamina cost and killing a target.
 
+## Milestone 3 – Zombies (done)
+- **Navmesh** baked offline by the map builder into `scenes/world/test_map_navmesh.res`; zombies path into
+  every building and up the ramps. Rebuild with `tools/build_test_map.gd` after changing the map there.
+- **AI states** in `scenes/zombies/states/`: idle, wander, investigate, chase, attack, stagger, dead.
+  Sight uses range, field of view and walls (halved when you crouch). Gunshots, running (11 m) and
+  walking (4 m) make noise; crouch-walking is silent. A zombie that spots you growls and alerts neighbours.
+- **Types** in `resources/zombies/`: walker, runner (from wave 2), tank (from wave 4).
+- **Attacks** have a wind-up you can step out of; heavy damage staggers; leg hits do 60%.
+- **Deaths** are a procedural collapse along the killing blow (no physics ragdoll).
+- **Waves** from `resources/waves/default_waves.tres`: size, spawn rate, type mix and health all scale up.
+  Eight unaware wanderers roam the map from the start.
+- **Player health**, hurt flash, death and a game over screen with run stats and Try Again.
+- **Performance**: pooled zombies ticked by `ZombieManager` with three update rates, three visual LODs,
+  shared meshes/material and a navmesh query budget. `--zombie-bench=60`: about 3.4 ms CPU per frame in the
+  Linux build container (scripts + physics + navigation). **GPU frame rate is not measured**: that
+  container has no graphics card, so 60 fps still needs confirming on a real PC.
+- Fixed: melee could hit through walls.
+
 ## Controls
 | Action | Key |
 |---|---|
@@ -102,11 +120,10 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 
 ## Known issues / notes
 - The procedural character's arm poses only approximate the weapon grip (placeholder art).
-- Only combat sounds exist so far (generated placeholders); ambience/music in M6.
-- No ragdolls yet — dummies topple with a tween; zombie deaths in M3.
+- Only combat and zombie voice sounds exist so far (generated placeholders); ambience/music in M6.
+- Zombies can't climb: standing on a crate or car is a partial safe spot until M5 adds structure attacks.
 - Headless runs log an ALSA warning on machines without a sound card; harmless.
 
-## Next (Milestone 3 – Zombies)
-Baked navmesh on the test map, zombie scene reusing HealthComponent/Hitbox, ZombieData resources
-(walker, runner, tank), state machine (wander, hear noise, chase, attack, stagger, die), pooled
-wave spawner with rising difficulty, tiered AI tick rates for 50+ zombies at 60 fps.
+## Next (Milestone 4 – Survival loop)
+ItemData resources, grid inventory with weight and stacking, hotbar, lootable containers and pickups,
+hunger/thirst, meds, inventory-backed ammo, compass.

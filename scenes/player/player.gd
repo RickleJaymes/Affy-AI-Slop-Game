@@ -25,6 +25,10 @@ extends CharacterBody3D
 @export var sprint_cost := 16.0      ## per second
 @export var jump_cost := 10.0
 
+@export_group("Noise")
+@export var sprint_noise := 11.0     ## radius zombies hear running footsteps in
+@export var walk_noise := 4.0        ## crouch-walking is silent
+
 @export_group("Crouch")
 @export var stand_height := 1.8
 @export var crouch_height := 1.15
@@ -33,6 +37,7 @@ extends CharacterBody3D
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var model: SurvivorModel = $Model
 @onready var stats: PlayerStats = $Stats
+@onready var health: HealthComponent = $Health
 @onready var weapons: WeaponHolder = $WeaponHolder
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
@@ -50,6 +55,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _was_on_floor := true
+var _noise_timer := 0.0
 var _last_vertical_speed := 0.0
 var _capsule: CapsuleShape3D
 
@@ -70,11 +76,14 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_check_landing()
 	_update_facing(delta)
+	_emit_footstep_noise(delta)
 	model.animate(delta, self)
 
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
+	if health.is_dead():
+		return false
 	return input_override or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
@@ -182,3 +191,11 @@ func _update_facing(delta: float) -> void:
 	elif get_horizontal_speed() > 0.4:
 		target_yaw = atan2(-velocity.x, -velocity.z)
 	model.rotation.y = lerp_angle(model.rotation.y, target_yaw, 1.0 - exp(-turn_sharpness * delta))
+
+
+func _emit_footstep_noise(delta: float) -> void:
+	_noise_timer -= delta
+	if _noise_timer > 0.0 or not is_on_floor() or crouching or get_horizontal_speed() < 1.0:
+		return
+	_noise_timer = 0.4
+	Events.noise_emitted.emit(global_position, sprint_noise if is_sprinting else walk_noise, self)

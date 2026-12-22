@@ -5,6 +5,7 @@ extends SceneTree
 
 const MAT_DIR := "res://assets/materials/"
 const OUT := "res://scenes/world/test_map.tscn"
+const NAV_PATH := "res://scenes/world/test_map_navmesh.res"
 const ENV_PATH := "res://assets/environment/default_environment.tres"
 
 var map_root: Node3D
@@ -14,7 +15,8 @@ var rng := RandomNumberGenerator.new()
 var _counter := 0
 
 
-func _init() -> void:
+func _initialize() -> void:
+	await process_frame   # the scene tree is only live after the first frame
 	rng.seed = 1337
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MAT_DIR))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/environment"))
@@ -22,6 +24,7 @@ func _init() -> void:
 
 	map_root = Node3D.new()
 	map_root.name = "TestMap"
+	root.add_child(map_root)   # navmesh parsing needs global transforms
 	_add_environment()
 
 	# Static geometry lives under the navigation region so the navmesh (M3) can be baked from it.
@@ -37,6 +40,8 @@ func _init() -> void:
 	_trees()
 	_boundary()
 	_lamps()
+	_bake_navmesh(nav)
+	_zombie_spawns()
 
 	var spawn := Marker3D.new()
 	spawn.name = "PlayerSpawn"
@@ -293,6 +298,7 @@ func _boundary() -> void:
 		var size := Vector3(1, 12, 160) if side.x != 0 else Vector3(160, 12, 1)
 		var body := StaticBody3D.new()
 		body.name = _uname("Boundary")
+		body.set_meta(&"surface", &"none")   # invisible: no bullet effects
 		body.position = side + Vector3(0, 6, 0)
 		_add(geo, body)
 		var cs := CollisionShape3D.new()
@@ -300,6 +306,43 @@ func _boundary() -> void:
 		shape.size = size
 		cs.shape = shape
 		_add(body, cs)
+
+
+## Bakes the walkable area from the static colliders and stores it as its own resource.
+func _bake_navmesh(nav: NavigationRegion3D) -> void:
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = Layers.WORLD
+	# Small cells keep 1.3 m doorways open. Must match navigation/3d/default_cell_size.
+	mesh.cell_size = 0.1
+	mesh.cell_height = 0.1
+	mesh.agent_radius = 0.4
+	mesh.agent_height = 1.8
+	mesh.agent_max_climb = 0.2
+	mesh.agent_max_slope = 45.0
+	# Ignore everything above head height (building roofs, boundary tops).
+	mesh.filter_baking_aabb = AABB(Vector3(-80, -1, -80), Vector3(160, 4.1, 160))
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, source, nav)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	ResourceSaver.save(mesh, NAV_PATH)
+	nav.navigation_mesh = load(NAV_PATH)
+	print("navmesh: %d polygons" % mesh.get_polygon_count())
+
+
+## Horde entry points around the edge of the map (snapped to the navmesh when used).
+func _zombie_spawns() -> void:
+	var holder := Node3D.new()
+	holder.name = "ZombieSpawns"
+	_add(map_root, holder)
+	for p in [Vector3(-74, 0, -6), Vector3(74, 0, -6), Vector3(-2, 0, -74), Vector3(-45, 0, -60), Vector3(45, 0, -60),
+			Vector3(-70, 0, 35), Vector3(-35, 0, 68), Vector3(0, 0, 72), Vector3(35, 0, 68), Vector3(70, 0, 35),
+			Vector3(-70, 0, -35), Vector3(70, 0, -35), Vector3(-45, 0, 25), Vector3(50, 0, 25)]:
+		var m := Marker3D.new()
+		m.name = _uname("ZombieSpawn")
+		m.position = p
+		_add(holder, m)
+		m.add_to_group("zombie_spawn", true)
 
 
 func _lamps() -> void:

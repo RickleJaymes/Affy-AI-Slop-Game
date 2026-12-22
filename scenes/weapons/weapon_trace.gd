@@ -42,7 +42,7 @@ static func melee_targets(space: PhysicsDirectSpaceState3D, origin: Vector3, fac
 	q.collide_with_bodies = false
 	var flat_facing := Vector3(facing.x, 0, facing.z).normalized()
 	var best := {}   # HealthComponent -> Hitbox
-	for result in space.intersect_shape(q, 32):
+	for result in space.intersect_shape(q, 128):
 		var hb := result.collider as Hitbox
 		if hb == null or hb.health == null or hb.health.is_dead():
 			continue
@@ -50,9 +50,15 @@ static func melee_targets(space: PhysicsDirectSpaceState3D, origin: Vector3, fac
 		var flat := Vector3(to.x, 0, to.z)
 		if flat.length() > 0.3 and rad_to_deg(flat_facing.angle_to(flat.normalized())) > arc_degrees * 0.5:
 			continue
+		# No hitting through walls.
+		var block := PhysicsRayQueryParameters3D.create(origin, hb.global_position, Layers.WORLD | Layers.STRUCTURE)
+		if space.intersect_ray(block):
+			continue
 		# Prefer body hits for sweeps; headshots come from the aimed check in MeleeAttack.
 		if not best.has(hb.health) or (best[hb.health].is_head and not hb.is_head):
 			best[hb.health] = hb
 	var out: Array[Hitbox] = []
 	out.assign(best.values())
+	out.sort_custom(func(a: Hitbox, b: Hitbox) -> bool:
+		return a.global_position.distance_squared_to(origin) < b.global_position.distance_squared_to(origin))
 	return out

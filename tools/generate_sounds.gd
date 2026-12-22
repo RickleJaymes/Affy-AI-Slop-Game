@@ -24,6 +24,12 @@ func _init() -> void:
 	_save("impact_flesh", _thud(0.14, 120.0))
 	_save("hit_marker", _tone(0.045, 2600.0, 0.35))
 	_save("kill_marker", _tone(0.09, 1700.0, 0.4))
+	_save("zombie_groan_1", _voice(1.5, 78.0, 62.0, 0.35))
+	_save("zombie_groan_2", _voice(1.1, 92.0, 70.0, 0.45))
+	_save("zombie_alert", _voice(0.8, 105.0, 150.0, 0.7))
+	_save("zombie_attack", _voice(0.45, 140.0, 95.0, 0.8))
+	_save("zombie_death", _voice(1.0, 120.0, 48.0, 0.6))
+	_save("player_hurt", _thud(0.22, 110.0))
 	print("generate_sounds: done")
 	quit()
 
@@ -45,6 +51,32 @@ func _gunshot(length: float, brightness: float, thump_hz: float, decay: float) -
 		var attack := minf(t * RATE / 40.0, 1.0)
 		out[i] = (crack * 0.9 + thump * 0.8 + tail * 0.45) * attack
 	return _normalize(out, 0.95)
+
+
+## Throaty growl: a rough saw tone gliding from hz_a to hz_b through two crude vocal formants.
+func _voice(length: float, hz_a: float, hz_b: float, rasp: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	var wobble := 0.0
+	var low1 := 0.0
+	var band1 := 0.0
+	var low2 := 0.0
+	var band2 := 0.0
+	for i in n:
+		var u := float(i) / n
+		wobble += (rng.randf_range(-1, 1) - wobble) * 0.002
+		phase = fmod(phase + lerpf(hz_a, hz_b, u) * (1.0 + wobble * 6.0) / RATE, 1.0)
+		var src := (phase * 2.0 - 1.0) * (1.0 - rasp * 0.5) + rng.randf_range(-1, 1) * rasp * 0.5
+		src *= 0.7 + 0.3 * sin(TAU * 27.0 * u * length)
+		# State-variable band-pass filters at ~500 Hz and ~1100 Hz.
+		low1 += 0.071 * band1
+		band1 += 0.071 * (src - low1 - 0.25 * band1)
+		low2 += 0.156 * band2
+		band2 += 0.156 * (src - low2 - 0.3 * band2)
+		out[i] = (band1 + band2 * 0.5) * pow(sin(PI * pow(u, 0.6)), 0.8)
+	return _normalize(out, 0.8)
 
 
 func _click(length: float, hz: float, noise_amt: float) -> PackedFloat32Array:

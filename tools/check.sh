@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
-# Project health check: import, parse every script, run the smoke test headless.
+# Project health check: import, then load every script and run the play tests (in parallel).
 # Usage: tools/check.sh            (needs `godot` on PATH or GODOT env var)
 set -u
 GODOT="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
-LOG=$(mktemp)
+LOGS=$(mktemp -d)
 fail=0
 
-echo "== import"
-"$GODOT" --headless --path . --import >"$LOG" 2>&1
+"$GODOT" --headless --path . --import >"$LOGS/import" 2>&1
 
-echo "== script check"
-"$GODOT" --headless --path . res://tools/script_check.tscn >"$LOG" 2>&1 || fail=1
-grep -E "script_check|SCRIPT FAILED" "$LOG"
-if grep -qE "SCRIPT ERROR|Parse Error" "$LOG"; then grep -E -A2 "SCRIPT ERROR|Parse Error" "$LOG" | head -40; fail=1; fi
+run() { # name, args...
+  local name=$1; shift
+  timeout 150 "$GODOT" --headless --fixed-fps 60 --path . "$@" >"$LOGS/$name" 2>&1
+  echo $? >"$LOGS/$name.code"
+}
+run scripts res://tools/script_check.tscn &
+run movement_combat -- --smoke-test &
+run zombies -- --zombie-test &
+wait
 
-echo "== smoke test (headless run)"
-timeout 120 "$GODOT" --headless --path . -- --smoke-test >"$LOG" 2>&1
-code=$?
-grep -E "^  (ok|FAIL)|SMOKE" "$LOG"
-if grep -qE "SCRIPT ERROR|^ERROR" "$LOG"; then
-  echo "Errors during run:"; grep -E -A2 "SCRIPT ERROR|^ERROR" "$LOG" | head -40; fail=1
-fi
-[ $code -ne 0 ] && { echo "smoke test exit code $code"; fail=1; }
+for name in scripts movement_combat zombies; do
+  echo "== $name"
+  grep -E "^  (ok|FAIL)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
+  if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then
+    grep -E -A3 "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name" | head -30; fail=1
+  fi
+  code=$(cat "$LOGS/$name.code")
+  [ "$code" -ne 0 ] && { echo "$name: exit code $code"; fail=1; }
+done
 
-rm -f "$LOG"
+rm -rf "$LOGS"
 [ $fail -eq 0 ] && echo "ALL CHECKS PASSED" || echo "CHECKS FAILED"
 exit $fail

@@ -45,6 +45,7 @@ var _reload_w := 0.0
 var _air_w := 0.0
 var _kick := 0.0
 var _kick_vel := 0.0
+var _dead := false
 
 
 func _ready() -> void:
@@ -61,8 +62,23 @@ func kick(amount: float) -> void:
 	_kick_vel += amount * 9.0
 
 
+## Collapse on the spot; animation stops afterwards.
+func die() -> void:
+	_dead = true
+	gun_mount.visible = false
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "rotation:x", PI * 0.47, 0.9)
+	tw.tween_property(self, "position:y", 0.15, 0.9)
+	for i in 2:
+		tw.tween_property(_shoulders[i], "rotation", Vector3(0.6, 0, 0.9 * (1.0 if i else -1.0)), 0.7)
+		tw.tween_property(_knees[i], "rotation:x", -0.5 - 0.3 * i, 0.7)
+
+
 ## Called by the player every physics tick.
 func animate(delta: float, p: Player) -> void:
+	if _dead:
+		return
 	_time += delta
 	var speed := p.get_horizontal_speed()
 	var w := p.weapons

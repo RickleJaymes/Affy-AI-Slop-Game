@@ -16,6 +16,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not GameState.running:
+		return   # the game over screen owns the mouse
 	if event.is_action_pressed("pause"):
 		if get_tree().paused and settings_panel.visible:
 			_show_settings(false)
@@ -30,7 +32,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	# Losing window focus mid-game opens the pause menu instead of leaving the player helpless.
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and not get_tree().paused \
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and GameState.running and not get_tree().paused \
 			and not DisplayServer.get_name() == "headless":
 		set_paused(true)
 

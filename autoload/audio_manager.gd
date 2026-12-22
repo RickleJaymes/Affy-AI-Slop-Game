@@ -26,7 +26,7 @@ func _ready() -> void:
 
 ## Plays a positional sound. `unit_size` controls how far it stays loud.
 func play_3d(stream: AudioStream, position: Vector3, volume_db := 0.0, pitch_jitter := 0.06,
-		unit_size := 8.0, max_distance := 120.0) -> void:
+		unit_size := 8.0, max_distance := 120.0, pitch := 1.0) -> void:
 	if stream == null:
 		return
 	var p := _pool_3d[_next_3d]
@@ -36,7 +36,7 @@ func play_3d(stream: AudioStream, position: Vector3, volume_db := 0.0, pitch_jit
 	p.volume_db = volume_db
 	p.unit_size = unit_size
 	p.max_distance = max_distance
-	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
 	p.play()
 
 

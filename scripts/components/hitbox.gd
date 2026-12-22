@@ -12,10 +12,15 @@ extends Area3D
 
 
 func _ready() -> void:
-	collision_layer = 1 << 4   # layer 5
+	collision_layer = Layers.HITBOX
 	collision_mask = 0
 	monitoring = false
 	monitorable = false
+
+
+## Turns the region off (corpses, pooled zombies) so it neither blocks nor takes shots.
+func set_active(active: bool) -> void:
+	collision_layer = Layers.HITBOX if active else 0
 
 
 ## Returns damage dealt (0 if the owner is already dead).

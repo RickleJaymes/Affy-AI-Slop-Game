@@ -1,0 +1,41 @@
+## Data for one zombie type. Instances live in resources/zombies/.
+class_name ZombieData
+extends Resource
+
+@export var id: StringName
+@export var display_name := "Zombie"
+
+@export_group("Health")
+@export var max_health := 100.0
+@export var stagger_threshold := 45.0   ## recent damage needed to interrupt it
+@export var stagger_time := 0.55
+@export var knockback := 1.0            ## multiplier on weapon impulse
+
+@export_group("Movement")
+@export var wander_speed := 0.8
+@export var chase_speed := 2.2
+@export var speed_variation := 0.15     ## +/- fraction rolled per zombie
+@export var acceleration := 6.0
+@export var turn_speed := 6.0
+
+@export_group("Attack")
+@export var damage := 12.0
+@export var structure_damage := 20.0    ## used from M5 (barricades)
+@export var attack_range := 1.35
+@export var attack_windup := 0.45       ## seconds before the blow lands (time to dodge)
+@export var attack_duration := 1.1      ## full attack including recovery
+
+@export_group("Senses")
+@export var sight_range := 28.0
+@export var sight_fov := 130.0          ## degrees
+@export var hearing := 1.0              ## multiplier on noise radius
+@export var memory := 6.0               ## seconds it keeps hunting after losing sight
+
+@export_group("Looks")
+@export var height_scale := 1.0
+@export var width_scale := 1.0
+@export var limp := 0.5                 ## 0 = clean stride, 1 = heavy limp
+@export var skin_color := Color(0.45, 0.52, 0.38)
+@export var shirt_color := Color(0.35, 0.3, 0.28)
+@export var pants_color := Color(0.2, 0.2, 0.24)
+@export var voice_pitch := 1.0

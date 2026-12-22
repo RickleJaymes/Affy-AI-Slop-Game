@@ -1,0 +1,321 @@
+## One pooled zombie: body, senses and motion. Decisions live in the state objects
+## (scenes/zombies/states); ZombieManager calls think() at a distance-based rate and tick()
+## every physics frame, so zombies have no _process of their own.
+class_name Zombie
+extends CharacterBody3D
+
+signal died(zombie: Zombie)
+signal released(zombie: Zombie)
+
+const GROANS: Array[AudioStream] = [
+	preload("res://assets/audio/generated/zombie_groan_1.wav"),
+	preload("res://assets/audio/generated/zombie_groan_2.wav"),
+]
+const ALERT_SOUND := preload("res://assets/audio/generated/zombie_alert.wav")
+const ATTACK_SOUND := preload("res://assets/audio/generated/zombie_attack.wav")
+const DEATH_SOUND := preload("res://assets/audio/generated/zombie_death.wav")
+
+## States hold no per-zombie data, so all zombies share one instance of each.
+static var STATES := {
+	&"idle": ZombieIdleState.new(),
+	&"wander": ZombieWanderState.new(),
+	&"investigate": ZombieInvestigateState.new(),
+	&"chase": ZombieChaseState.new(),
+	&"attack": ZombieAttackState.new(),
+	&"stagger": ZombieStaggerState.new(),
+	&"dead": ZombieDeadState.new(),
+}
+
+@onready var health: HealthComponent = $Health
+@onready var model: ZombieModel = $Model
+@onready var collision: CollisionShape3D = $CollisionShape3D
+
+var data: ZombieData
+var manager: ZombieManager
+var nav := ZombieNavigator.new()
+var active := false
+## Wave zombies always know where the player is; ambient ones must see or hear them.
+var hunting := false
+## 0 near (full physics), 1 mid, 2 far (path-following without physics).
+var tier := 0
+
+# --- scratch data used by the states ---
+var state_id: StringName = &""
+var state_time := 0.0
+var state_duration := 0.0
+var last_known := Vector3.ZERO
+var lost_time := 0.0
+var attack_landed := false
+var hit_dir_local := Vector3.BACK
+var can_see_player := false
+
+var separation := Vector3.ZERO
+var speed_factor := 1.0
+
+var _state: ZombieState
+var _move_speed := 0.0
+var _direct_goal := Vector3.INF   # when set, walk straight at it instead of along the path
+var _knock := Vector3.ZERO
+var _stagger_buildup := 0.0
+var _stuck_time := 0.0
+var _last_pos := Vector3.ZERO
+var _voice_timer := 0.0
+
+
+func _ready() -> void:
+	collision.shape = CapsuleShape3D.new()
+	model.build(health)
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	deactivate()
+
+
+# ---------------------------------------------------------------- pooling
+
+func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: float) -> void:
+	data = p_data
+	hunting = p_hunting
+	speed_factor = 1.0 + randf_range(-data.speed_variation, data.speed_variation)
+	var capsule := collision.shape as CapsuleShape3D
+	capsule.radius = 0.3 * lerpf(1.0, data.width_scale, 0.6)
+	capsule.height = 1.8 * data.height_scale
+	collision.position.y = capsule.height * 0.5
+	model.setup(data)
+	model.set_hitboxes_active(true)
+	collision_layer = Layers.ZOMBIE
+	collision.disabled = false
+	health.max_health = data.max_health * health_mult
+	health.reset()
+	velocity = Vector3.ZERO
+	separation = Vector3.ZERO
+	_knock = Vector3.ZERO
+	_stagger_buildup = 0.0
+	_stuck_time = 0.0
+	_last_pos = pos
+	_voice_timer = randf_range(1.0, 8.0)
+	can_see_player = false
+	lost_time = 0.0
+	nav.clear()
+	global_position = pos
+	rotation.y = randf() * TAU
+	reset_physics_interpolation()
+	visible = true
+	active = true
+	change_state(&"chase" if hunting else &"idle")
+
+
+func deactivate() -> void:
+	active = false
+	visible = false
+	collision_layer = 0
+	collision.disabled = true
+	model.set_hitboxes_active(false)
+	state_id = &""
+	_state = null
+
+
+func release() -> void:
+	deactivate()
+	released.emit(self)
+
+
+func is_alive() -> bool:
+	return active and not health.is_dead()
+
+
+# ---------------------------------------------------------------- driven by ZombieManager
+
+## Decisions and senses. `delta` is the time since this zombie last thought.
+func think(delta: float) -> void:
+	if state_id == &"dead":
+		return
+	can_see_player = _check_sight()
+	_state.think(self, delta)
+	if not _direct_goal.is_finite() and nav.needs_path(global_position) and manager.take_path_budget():
+		nav.compute(manager.nav_map, global_position)
+	_check_stuck(delta)
+	_stagger_buildup = move_toward(_stagger_buildup, 0.0, data.stagger_threshold * 0.4 * delta)
+	_voice_timer -= delta
+	if _voice_timer <= 0.0:
+		_voice_timer = randf_range(5.0, 14.0)
+		if tier < 2 and manager.take_voice():
+			play_voice(GROANS.pick_random(), -7.0)
+
+
+func tick(delta: float) -> void:
+	state_time += delta
+	_state.tick(self, delta)
+	if active and state_id != &"dead":
+		_move(delta)
+
+
+# ---------------------------------------------------------------- API for states
+
+func change_state(id: StringName) -> void:
+	if _state:
+		_state.exit(self)
+	state_id = id
+	_state = STATES[id]
+	state_time = 0.0
+	state_duration = 0.0
+	_state.enter(self)
+
+
+func player() -> Player:
+	return manager.player
+
+
+func distance_to_player() -> float:
+	return global_position.distance_to(player().global_position)
+
+
+func move_to(dest: Vector3, speed: float) -> void:
+	_direct_goal = Vector3.INF
+	_move_speed = speed * speed_factor
+	nav.set_destination(dest)
+
+
+## Walks straight at a visible target (used for the last few meters).
+func move_directly_to(dest: Vector3, speed: float) -> void:
+	_direct_goal = dest
+	_move_speed = speed * speed_factor
+	nav.set_destination(dest)
+
+
+func stop() -> void:
+	_direct_goal = Vector3.INF
+	_move_speed = 0.0
+
+
+func face(point: Vector3, delta: float) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length() > 0.05:
+		rotation.y = rotate_toward(rotation.y, atan2(-to.x, -to.z), data.turn_speed * delta)
+
+
+func add_knockback(v: Vector3) -> void:
+	_knock += Vector3(v.x, 0, v.z)
+
+
+func flat_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func eye_position() -> Vector3:
+	return global_position + Vector3.UP * 1.6 * data.height_scale
+
+
+## Nothing solid between the zombie and the player.
+func has_clear_line() -> bool:
+	var q := PhysicsRayQueryParameters3D.create(eye_position(), player().get_shoulder_position(),
+			Layers.WORLD | Layers.STRUCTURE)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func in_attack_range(extra := 0.0) -> bool:
+	var to := player().global_position - global_position
+	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.5
+
+
+func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
+	AudioManager.play_3d(stream, eye_position(), volume_db, 0.12, 6.0, 60.0, data.voice_pitch)
+
+
+## Heard a noise at `pos` (already in range). Does not interrupt a zombie that is on to the player.
+func hear(pos: Vector3) -> void:
+	if state_id in [&"idle", &"wander", &"investigate"]:
+		var spread := global_position.distance_to(pos) * 0.12
+		last_known = pos + Vector3(randf_range(-spread, spread), 0, randf_range(-spread, spread))
+		change_state(&"investigate")
+
+
+# ---------------------------------------------------------------- internals
+
+func _check_sight() -> bool:
+	var p := player()
+	if p == null or p.health.is_dead():
+		return false
+	var dist := distance_to_player()
+	var reach := data.sight_range * (0.5 if p.crouching else 1.0)
+	if dist > reach:
+		return false
+	# Very close zombies notice you regardless of facing.
+	if dist > (1.5 if p.crouching else 3.5):
+		var to := p.global_position - global_position
+		if rad_to_deg((-global_basis.z).angle_to(Vector3(to.x, 0, to.z))) > data.sight_fov * 0.5:
+			return false
+	return has_clear_line()
+
+
+func _move(delta: float) -> void:
+	var dir := Vector3.ZERO
+	if _move_speed > 0.0:
+		if _direct_goal.is_finite():
+			dir = _direct_goal - global_position
+			dir.y = 0.0
+			dir = dir.normalized()
+		else:
+			dir = nav.direction(global_position, delta)
+	if dir != Vector3.ZERO:
+		face(global_position + dir, delta)
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	flat = flat.lerp(dir * _move_speed, 1.0 - exp(-data.acceleration * delta))
+	velocity.x = flat.x
+	velocity.z = flat.z
+	if tier == 2:
+		# Far away: slide along the navmesh path, no collision checks.
+		var y := nav.waypoint_height(global_position.y)
+		global_position += flat * delta
+		global_position.y = move_toward(global_position.y, y, 2.0 * delta)
+		velocity.y = 0.0
+		return
+	velocity.y = 0.0 if is_on_floor() else velocity.y - 14.0 * delta
+	var push := _knock + separation
+	velocity += Vector3(push.x, 0, push.z)
+	move_and_slide()
+	velocity.x = flat.x   # pushes must not leak into its own momentum
+	velocity.z = flat.z
+	_knock *= exp(-7.0 * delta)
+
+
+## Snaps a wedged zombie back onto the navmesh after a few seconds without progress.
+func _check_stuck(delta: float) -> void:
+	var moved := global_position.distance_to(_last_pos)
+	_last_pos = global_position
+	if _move_speed < 0.1 or nav.arrived or moved > _move_speed * delta * 0.2:
+		_stuck_time = 0.0
+		return
+	_stuck_time += delta
+	if _stuck_time > 2.5:
+		_stuck_time = 0.0
+		nav.clear()
+		global_position = NavigationServer3D.map_get_closest_point(manager.nav_map, global_position)
+		reset_physics_interpolation()
+
+
+func _on_damaged(info: DamageInfo) -> void:
+	hit_dir_local = _flat_local(info.direction)
+	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
+	last_known = player().global_position
+	lost_time = 0.0
+	if health.is_dead():
+		return
+	_stagger_buildup += info.amount
+	if _stagger_buildup >= data.stagger_threshold and state_id != &"stagger":
+		_stagger_buildup = 0.0
+		change_state(&"stagger")
+	elif state_id in [&"idle", &"wander", &"investigate"]:
+		change_state(&"chase")
+
+
+func _on_died(info: DamageInfo) -> void:
+	hit_dir_local = _flat_local(info.direction)
+	change_state(&"dead")
+	Events.zombie_killed.emit(data, info.is_headshot)
+	died.emit(self)
+
+
+func _flat_local(world_dir: Vector3) -> Vector3:
+	var d := global_basis.inverse() * world_dir
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else Vector3.BACK

@@ -102,6 +102,11 @@ func start_reload() -> void:
 	Events.reload_started.emit(current.reload_time)
 
 
+func add_ammo(ammo_type: StringName, amount: int) -> void:
+	ammo.add(ammo_type, amount)
+	_emit_ammo()
+
+
 func get_mag() -> int:
 	return _mag.get(current.id, 0) if current else 0
 
@@ -213,6 +218,8 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 		if dealt > 0.0:
 			Events.hit_confirmed.emit(hit.position, dealt, info.is_headshot, hb.health.is_dead())
 		Fx.impact(hit.position, hit.normal, hb.surface, false)
+		return
+	if _surface_of(collider) == &"none":
 		return
 	Fx.impact(hit.position, hit.normal, _surface_of(collider), collider is StaticBody3D)
 	if collider is RigidBody3D:

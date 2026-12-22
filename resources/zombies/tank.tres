@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ZombieData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/zombie_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tank"
+display_name = "Tank"
+max_health = 600.0
+stagger_threshold = 220.0
+stagger_time = 0.7
+knockback = 0.2
+wander_speed = 0.6
+chase_speed = 1.9
+acceleration = 4.0
+turn_speed = 3.5
+damage = 34.0
+structure_damage = 80.0
+attack_range = 1.8
+attack_windup = 0.7
+attack_duration = 1.7
+height_scale = 1.28
+width_scale = 1.6
+limp = 0.3
+skin_color = Color(0.4, 0.44, 0.4, 1)
+shirt_color = Color(0.27, 0.27, 0.2, 1)
+pants_color = Color(0.15, 0.14, 0.13, 1)
+voice_pitch = 0.65
