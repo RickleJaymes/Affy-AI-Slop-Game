@@ -1,5 +1,7 @@
-## Text under the crosshair: what Interact would do, or the item being used.
-extends Label
+## Under the crosshair: key caps with what they would do, a ring that fills while holding.
+extends Control
+
+const ROW := 34.0
 
 var _player: Player
 
@@ -7,18 +9,48 @@ var _player: Player
 func _process(_delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _player == null or not _player.has_control():
 		return
+	var rows: Array[Dictionary] = []
+	var title := ""
+	var warn := false
 	var target := _player.interactor.focused
 	if _player.item_use.is_active():
-		text = _player.item_use.current_item().use_verb + "..."
+		title = _player.item_use.current_item().use_verb + "..."
 	elif _player.builder.is_active():
 		var b := _player.builder
-		text = "%s\n[%s] Place   [%s] Rotate   [%s] Cancel" % [b.structure_name() if b.problem == "" else b.problem,
-				Controls.key_name(&"fire"), Controls.key_name(&"rotate_build"), Controls.key_name(&"aim")]
+		warn = b.problem != ""
+		title = b.problem if warn else b.structure_name()
+		rows = [{"key": &"fire", "text": "Place"}, {"key": &"rotate_build", "text": "Rotate"}, {"key": &"aim", "text": "Cancel"}]
 	elif is_instance_valid(target):
-		var lines: Array[String] = []
 		for o in target.options():
-			lines.append("[%s%s]  %s" % ["Hold " if o.hold > 0.0 else "", Controls.key_name(o.action), o.prompt])
-		text = "\n".join(lines)
-	else:
-		text = ""
+			rows.append({"key": o.action, "text": o.prompt, "hold": o.hold})
+	var y := 0.0
+	if title != "":
+		HudDraw.text(self, Vector2(size.x * 0.5, 20), title, 19, HudDraw.RED if warn else HudDraw.BONE, 0)
+		y = 32.0
+	for row in rows:
+		_draw_row(y, row)
+		y += ROW
+
+
+func _draw_row(y: float, row: Dictionary) -> void:
+	var key := Controls.key_name(row.key)
+	var font := HudDraw.BODY
+	var text_w := font.get_string_size(row.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var key_w := maxf(HudDraw.HEAD.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0, 26.0)
+	var total := key_w + 10.0 + text_w
+	var x := (size.x - total) * 0.5
+	HudDraw.plate(self, Rect2(x - 12, y - 3, total + 26, 32), Color(HudDraw.PLATE, 0.5), 6)
+	HudDraw.key_cap(self, Vector2(x, y), key, 26.0)
+	HudDraw.text(self, Vector2(x + key_w + 10, y + 19), row.text, 18, HudDraw.BONE, -1, font)
+	if row.get("hold", 0.0) > 0.0:
+		var p := _player.interactor.hold_progress()
+		var bar := Rect2(x - 8, y + 27, total + 16, 2.5)
+		draw_rect(bar, Color(1, 1, 1, 0.12))
+		if p > 0.0:
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * p, bar.size.y)), HudDraw.AMBER)

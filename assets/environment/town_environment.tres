@@ -1,0 +1,49 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="1_v0opr"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="2_cyqmu"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_xxoat"]
+shader = ExtResource("1_v0opr")
+shader_parameter/zenith = null
+shader_parameter/horizon = null
+shader_parameter/ground = null
+shader_parameter/cloud_lit = null
+shader_parameter/cloud_dark = null
+shader_parameter/sun_dir = null
+shader_parameter/sun_color = null
+shader_parameter/sun_glow = null
+shader_parameter/night = null
+shader_parameter/cover = null
+shader_parameter/drift = null
+shader_parameter/noise_map = ExtResource("2_cyqmu")
+
+[sub_resource type="Sky" id="Sky_ac34g"]
+sky_material = SubResource("ShaderMaterial_xxoat")
+process_mode = 2
+radiance_size = 2
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_ac34g")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.12
+ssao_radius = 1.2
+ssao_light_affect = 0.15
+ssil_intensity = 0.8
+glow_intensity = 0.6
+glow_bloom = 0.04
+glow_blend_mode = 2
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_sun_scatter = 0.15
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.0
+volumetric_fog_anisotropy = 0.35
+volumetric_fog_ambient_inject = 0.3
+volumetric_fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 1.02

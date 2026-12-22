@@ -10,6 +10,8 @@ signal released(zombie: Zombie)
 const GROANS: Array[AudioStream] = [
 	preload("res://assets/audio/generated/zombie_groan_1.wav"),
 	preload("res://assets/audio/generated/zombie_groan_2.wav"),
+	preload("res://assets/audio/generated/zombie_groan_3.wav"),
+	preload("res://assets/audio/generated/zombie_groan_4.wav"),
 ]
 const ALERT_SOUND := preload("res://assets/audio/generated/zombie_alert.wav")
 const ATTACK_SOUND := preload("res://assets/audio/generated/zombie_attack.wav")
@@ -256,7 +258,7 @@ func _check_sight() -> bool:
 	if p == null or p.health.is_dead():
 		return false
 	var dist := distance_to_player()
-	var reach := data.sight_range * (0.5 if p.crouching else 1.0)
+	var reach := data.sight_range * (0.5 if p.crouching else 1.0) * manager.visibility()
 	if dist > reach:
 		return false
 	# Very close zombies notice you regardless of facing.
@@ -384,6 +386,7 @@ func _on_damaged(info: DamageInfo) -> void:
 	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
 	last_known = player().global_position
 	lost_time = 0.0
+	model.set_wounds(1.0 - health.health / health.max_health)
 	if health.is_dead():
 		return
 	_stagger_buildup += info.amount

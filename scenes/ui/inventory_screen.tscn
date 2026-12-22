@@ -2,12 +2,11 @@
 
 [ext_resource type="Script" path="res://scenes/ui/inventory_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/ui/crafting_panel.gd" id="2"]
+[ext_resource type="Shader" path="res://assets/shaders/frost.gdshader" id="frost"]
 
-[sub_resource type="StyleBoxFlat" id="bg"]
-bg_color = Color(0, 0, 0, 0.45)
-
-[sub_resource type="StyleBoxFlat" id="fill"]
-bg_color = Color(0.85, 0.5, 0.2, 1)
+[sub_resource type="ShaderMaterial" id="frost_mat"]
+shader = ExtResource("frost")
+shader_parameter/tint = Color(0.03, 0.035, 0.04, 0.55)
 
 [node name="InventoryScreen" type="CanvasLayer"]
 layer = 2
@@ -22,13 +21,13 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Dim" type="ColorRect" parent="Root"]
+material = SubResource("frost_mat")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.025, 0.03, 0.55)
 
 [node name="Center" type="CenterContainer" parent="Root"]
 layout_mode = 1
@@ -57,8 +56,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Root/Center/Row/BagPanel/Box/Head"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Title"
 text = "BACKPACK"
 
 [node name="WeightLabel" type="Label" parent="Root/Center/Row/BagPanel/Box/Head"]
@@ -69,10 +67,8 @@ text = "0 / 35 kg"
 
 [node name="WeightBar" type="ProgressBar" parent="Root/Center/Row/BagPanel/Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 5)
+custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
-theme_override_styles/background = SubResource("bg")
-theme_override_styles/fill = SubResource("fill")
 show_percentage = false
 
 [node name="BagGrid" type="GridContainer" parent="Root/Center/Row/BagPanel/Box"]
@@ -158,8 +154,7 @@ theme_override_constants/separation = 10
 [node name="ContainerTitle" type="Label" parent="Root/Center/Row/ContainerPanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Title"
 text = "CRATE"
 
 [node name="ContainerGrid" type="GridContainer" parent="Root/Center/Row/ContainerPanel/Box"]
@@ -187,8 +182,7 @@ theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Root/Center/Row/CraftingPanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 1)
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Title"
 text = "CRAFTING"
 
 [node name="Scroll" type="ScrollContainer" parent="Root/Center/Row/CraftingPanel/Box"]

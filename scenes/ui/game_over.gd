@@ -15,8 +15,10 @@ func _ready() -> void:
 func _show() -> void:
 	await get_tree().create_timer(1.6, false).timeout
 	var secs := int(GameState.time_survived)
-	stats_label.text = "Wave reached: %d\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
-			GameState.wave, GameState.kills, GameState.headshots, secs / 60, secs % 60]
+	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
+	var reached := "You lasted until day %d, %s" % [clock.day, clock.clock_text()] if clock else "Wave reached: %d" % GameState.wave
+	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
+			GameState.kills, GameState.headshots, secs / 60, secs % 60]
 	root_control.visible = true
 	root_control.modulate.a = 0.0
 	create_tween().tween_property(root_control, "modulate:a", 1.0, 0.6)

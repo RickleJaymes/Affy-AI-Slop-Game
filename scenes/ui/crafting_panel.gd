@@ -56,7 +56,7 @@ func _make_row(recipe: RecipeData) -> Dictionary:
 	list.add_child(row)
 
 	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(46, 46)
+	icon.custom_minimum_size = Vector2(52, 52)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.draw.connect(func() -> void: ItemIcon.paint(icon, item, Rect2(Vector2.ZERO, icon.size)))
 	row.add_child(icon)
@@ -79,9 +79,6 @@ func _make_row(recipe: RecipeData) -> Dictionary:
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 3)
 	bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.5, 0.2)
-	bar.add_theme_stylebox_override("fill", fill)
 	text.add_child(bar)
 
 	var button := Button.new()

@@ -43,6 +43,7 @@ func set_paused(paused: bool) -> void:
 	_show_settings(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 	if paused:
+		%Status.text = _status()
 		%ResumeButton.grab_focus()
 	Events.pause_toggled.emit(paused)
 
@@ -50,3 +51,9 @@ func set_paused(paused: bool) -> void:
 func _show_settings(show: bool) -> void:
 	settings_panel.visible = show
 	main_box.visible = not show
+
+
+func _status() -> String:
+	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
+	var kills := "%d kills" % GameState.kills
+	return "Day %d, %s   ·   %s" % [clock.day, clock.clock_text(), kills] if clock else kills

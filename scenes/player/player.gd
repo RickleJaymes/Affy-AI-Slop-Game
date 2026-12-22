@@ -54,6 +54,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var crafter: Crafter = $Crafter
 @onready var interactor: Interactor = $Interactor
 @onready var weapons: WeaponHolder = $WeaponHolder
+@onready var flashlight: Flashlight = $Flashlight
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
 
@@ -104,6 +105,7 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 	_emit_footstep_noise(delta)
 	model.animate(delta, self)
+	RenderingServer.global_shader_parameter_set("player_position", global_position)
 
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
@@ -118,7 +120,7 @@ func pick_up(stack: ItemStack) -> int:
 	var item := stack.item
 	var taken := inventory.add(stack)
 	if taken > 0:
-		Events.notice.emit("+%d %s" % [taken, item.display_name], Events.NOTICE_ITEM)
+		Events.item_gained.emit(item, taken)
 	if stack.count > 0:
 		var why := "Too heavy to carry" if inventory.weight_room(item) <= 0 else "No room left"
 		Events.notice.emit(why, Events.NOTICE_WARN)

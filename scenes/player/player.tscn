@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scenes/player/interactor.gd" id="13_inter"]
 [ext_resource type="Script" path="res://scenes/building/builder.gd" id="14_build"]
 [ext_resource type="Script" path="res://scenes/player/crafter.gd" id="15_craft"]
+[ext_resource type="Script" path="res://scenes/player/flashlight.gd" id="16_light"]
+[ext_resource type="Script" path="res://scenes/player/footsteps.gd" id="17_steps"]
 
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.32
@@ -69,6 +71,12 @@ script = ExtResource("15_craft")
 
 [node name="WeaponHolder" type="Node" parent="."]
 script = ExtResource("5_weapons")
+
+[node name="Footsteps" type="Node" parent="."]
+script = ExtResource("17_steps")
+
+[node name="Flashlight" type="Node3D" parent="."]
+script = ExtResource("16_light")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("4_rig")

@@ -1,0 +1,284 @@
+## Automated test of the town: every place can be reached, the day turns into night and back, the
+## horde arrives, and light, sound and maps follow.
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|night]   (exit code 0 = pass)
+extends "res://tools/test_base.gd"
+
+const REACH := 1.3
+
+var _manager: ZombieManager
+var _spawner: WaveSpawner
+var _clock: DayNight
+var _hud: Node
+var _start_pos: Vector3
+
+
+func _run() -> void:
+	seed(4242)
+	_manager = get_parent().get_node("Zombies")
+	_spawner = get_parent().get_node("WaveSpawner")
+	_clock = get_parent().clock
+	_hud = get_parent().get_node("HUD")
+	_clock.running = false
+	_player.health.invulnerable = true
+	while not _manager.is_ready_to_spawn():
+		await get_tree().physics_frame
+	await _wait(0.5)
+	_start_pos = _player.global_position
+	if argument in ["", "map"]:
+		_test_places()
+		_test_containers()
+		_test_loot_spots()
+		await _test_hud()
+		_test_automatic_quality()
+	if argument in ["", "walk"]:
+		await _test_walks()
+		await _test_edges()
+		await _test_surfaces()
+		await _test_zombie_routes()
+	if argument in ["", "night"]:
+		await _test_flashlight()
+		await _test_day_and_night()
+
+
+# ---------------------------------------------------------------- the map
+
+## Horizontal gap between `to` and the closest point the navmesh path gets to.
+func _path_gap(from: Vector3, to: Vector3) -> float:
+	var path := NavigationServer3D.map_get_path(_manager.nav_map, from, to, true)
+	if path.is_empty():
+		return INF
+	var end := path[-1]
+	return Vector2(end.x - to.x, end.z - to.z).length() + maxf(absf(end.y - to.y) - 0.6, 0.0) * 4.0
+
+
+func _test_places() -> void:
+	for group: String in ["zombie_spawn", "zombie_lurk", "loot_spawn"]:
+		var lost: Array[String] = []
+		var nodes := get_tree().get_nodes_in_group(group)
+		for m: Node3D in nodes:
+			var gap := _path_gap(_start_pos, m.global_position)
+			if gap > REACH:
+				lost.append("%s (%.1f m off)" % [m.global_position.snapped(Vector3.ONE * 0.1), gap])
+		_check(nodes.size() > 10 and lost.is_empty(), "all %d %s markers can be reached on foot %s" % [nodes.size(), group, lost.slice(0, 8)])
+
+
+func _test_containers() -> void:
+	var lost: Array[String] = []
+	var hidden: Array[String] = []
+	var containers := get_tree().get_nodes_in_group("loot_container")
+	var space := _player.get_world_3d().direct_space_state
+	for c: LootContainer in containers:
+		var front := c.global_position + c.global_basis.z * (c.data.size.z * 0.5 + 0.7)
+		var name_at := "%s %s" % [c.data.display_name, c.global_position.snapped(Vector3.ONE * 0.1)]
+		var stand := NavigationServer3D.map_get_closest_point(_manager.nav_map, front)
+		if _path_gap(_start_pos, stand) > REACH or Vector2(stand.x - front.x, stand.z - front.z).length() > 1.1:
+			lost.append(name_at)
+			continue
+		var target := c.global_position + Vector3.UP * c.data.size.y * 0.5
+		var ray := PhysicsRayQueryParameters3D.create(stand + Vector3.UP * 1.4, target, Layers.WORLD, [_player.get_rid()])
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty() and hit.collider != c and hit.position.distance_to(target) > c.data.size.length() * 0.5 + 0.25:
+			hidden.append(name_at)
+	_check(containers.size() >= 50 and lost.is_empty(), "all %d containers can be walked up to %s" % [containers.size(), lost.slice(0, 8)])
+	_check(hidden.is_empty(), "nothing stands in front of a container %s" % [hidden.slice(0, 8)])
+
+
+func _test_loot_spots() -> void:
+	var stuck: Array[String] = []
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.12
+	q.shape = ball
+	q.collision_mask = Layers.WORLD
+	for m: Node3D in get_tree().get_nodes_in_group("loot_spawn"):
+		q.transform = Transform3D(Basis.IDENTITY, m.global_position + Vector3.UP * 0.3)
+		if not _player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			stuck.append(str(m.global_position.snapped(Vector3.ONE * 0.1)))
+	_check(stuck.is_empty(), "no loose item is buried in a wall %s" % [stuck.slice(0, 8)])
+	_check(get_tree().get_nodes_in_group("pickup").size() > 20, "loose loot lies around (%d)" % get_tree().get_nodes_in_group("pickup").size())
+
+
+func _test_hud() -> void:
+	_check(_hud.get_node("Minimap").visible, "the minimap shows in the town")
+	await _tap("map")
+	await _wait(0.1)
+	_check(_hud.get_node("BigMap").visible and _hud.get_node("Vitals").modulate.a == 0.0, "M opens the map over the HUD")
+	await _tap("map")
+	await _wait(0.1)
+	_check(not _hud.get_node("BigMap").visible and _hud.get_node("Vitals").modulate.a == 1.0, "and closes it again")
+	for item: ItemData in Items.all():
+		if ItemIcon._picture(item, false) == null:
+			_check(false, "%s has a picture" % item.id)
+
+
+func _test_automatic_quality() -> void:
+	var before := Graphics.level()
+	for i in 30:
+		Graphics.watch(1.0, 60.0)
+	_check(Graphics.level() == before, "smooth frame rates leave the quality alone")
+	for i in 30:
+		Graphics.watch(1.0, 25.0)
+	_check(Graphics.level() < before, "automatic quality steps down when the game gets slow (%d to %d)" % [before, Graphics.level()])
+
+
+# ---------------------------------------------------------------- on foot
+
+## Steers the player along the navmesh. Returns how far from the goal they ended up.
+func _walk_to(goal: Vector3, seconds: float) -> float:
+	var path := NavigationServer3D.map_get_path(_manager.nav_map, _player.global_position, goal, true)
+	var next := 1
+	var time := 0.0
+	while next < path.size() and time < seconds:
+		var to := path[next] - _player.global_position
+		to.y = 0.0
+		if to.length() < 0.45:
+			next += 1
+			continue
+		_player.camera_rig.yaw = atan2(-to.x, -to.z)
+		Input.action_press("move_forward")
+		await get_tree().physics_frame
+		time += 1.0 / 60.0
+	Input.action_release("move_forward")
+	var off := _player.global_position - goal
+	return Vector2(off.x, off.z).length()
+
+
+func _put(pos: Vector3) -> void:
+	_player.global_position = pos
+	_player.velocity = Vector3.ZERO
+	_player.reset_physics_interpolation()
+	await _wait(0.15)
+
+
+## Really walks through the front doors of a sample of buildings.
+func _test_walks() -> void:
+	var goals: Array[Vector3] = []
+	for m: Node3D in get_tree().get_nodes_in_group("zombie_lurk"):
+		if goals.all(func(g: Vector3) -> bool: return g.distance_to(m.global_position) > 14.0):
+			goals.append(m.global_position)
+	var failed: Array[String] = []
+	for g in goals:
+		# Start some way back along the route, outside the building.
+		var path := NavigationServer3D.map_get_path(_manager.nav_map, _start_pos, g, true)
+		var back := 0.0
+		var i := path.size() - 1
+		while i > 0 and back < 16.0:
+			back += path[i].distance_to(path[i - 1])
+			i -= 1
+		await _put(path[i] + Vector3.UP * 0.1)
+		var off := await _walk_to(g, 14.0)
+		if off > 1.2:
+			failed.append("%s stopped at %s" % [g.snapped(Vector3.ONE * 0.1), _player.global_position.snapped(Vector3.ONE * 0.1)])
+	_check(goals.size() >= 12 and failed.is_empty(), "the player can walk into %d buildings %s" % [goals.size(), failed.slice(0, 6)])
+
+
+func _test_edges() -> void:
+	var escaped: Array[String] = []
+	var stuck := 0
+	for i in 12:
+		var a := TAU * i / 12.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var from := NavigationServer3D.map_get_closest_point(_manager.nav_map, out * 100.0)
+		await _put(from + Vector3.UP * 0.1)
+		_player.camera_rig.yaw = atan2(-out.x, -out.z)
+		Input.action_press("move_forward")
+		await _wait(3.5)
+		Input.action_release("move_forward")
+		var p := _player.global_position
+		if from.distance_to(p) < 1.0:
+			stuck += 1
+		if absf(p.x) > Town.HALF or absf(p.z) > Town.HALF or p.y < -1.0:
+			escaped.append(str(p.snapped(Vector3.ONE * 0.1)))
+	_check(escaped.is_empty() and stuck < 6, "nobody walks off the edge of the map %s" % [escaped])
+
+
+func _test_surfaces() -> void:
+	var steps := _player.get_node("Footsteps") as Footsteps
+	var wrong: Array[String] = []
+	for spot: Array in [[Vector3(0, 0.1, 25), [&"concrete"]], [Vector3(-9, 0.1, 47), [&"grass"]], [Vector3(-41.0, 0.1, -61.6), [&"wood"]], [Vector3(-22.4, 0.1, -9.6), [&"concrete"]]]:
+		await _put(spot[0])
+		var before := steps.steps
+		_player.camera_rig.yaw = 0.0
+		Input.action_press("move_forward")
+		await _wait(0.9)
+		Input.action_release("move_forward")
+		if steps.steps == before or not steps.surface in spot[1]:
+			wrong.append("%s sounds like %s" % [spot[0], steps.surface])
+	_check(wrong.is_empty(), "footsteps match the ground %s" % [wrong])
+
+
+## Hunters from far corners find their way to someone hiding in a house.
+func _test_zombie_routes() -> void:
+	await _put(Vector3(-41.0, 0.1, -61.6))
+	var entries := get_tree().get_nodes_in_group("zombie_spawn")
+	entries.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_to(_player.global_position) > b.global_position.distance_to(_player.global_position))
+	var walker: ZombieData = load("res://resources/zombies/runner.tres")
+	var pack: Array[Zombie] = []
+	for i in 6:
+		pack.append(_manager.spawn(walker, (entries[i * 2] as Node3D).global_position, true))
+	var waited := 0.0
+	while waited < 110.0 and pack.any(func(z: Zombie) -> bool: return z.distance_to_player() > 4.0):
+		await _wait(1.0)
+		waited += 1.0
+	var late: Array[String] = []
+	for z in pack:
+		if z.distance_to_player() > 4.0:
+			late.append("%s %s" % [z.global_position.snapped(Vector3.ONE * 0.1), z.state_id])
+	_check(late.is_empty(), "runners from the far edge reach a house in %d s %s" % [waited, late])
+	_manager.despawn_all()
+
+
+# ---------------------------------------------------------------- night
+
+func _test_flashlight() -> void:
+	await _tap("flashlight")
+	_check(_player.flashlight.on and _player.flashlight.visible, "T switches the flashlight on")
+	_clock.set_time(1, 23.0)
+	var lit := _manager.visibility()
+	await _tap("flashlight")
+	_check(not _player.flashlight.on and _manager.visibility() < lit, "in the dark, a flashlight makes the player easier to see (%.2f, %.2f)" % [lit, _manager.visibility()])
+	_clock.set_time(1, 12.0)
+	_check(_manager.visibility() >= 1.0, "zombies see normally by day")
+
+
+func _test_day_and_night() -> void:
+	var sound := get_parent().get_node("Soundscape") as Soundscape
+	var heard := {"night": 0, "day": 0, "cleared": 0}
+	Events.night_started.connect(func(d: int) -> void: heard.night = d)
+	Events.day_started.connect(func(d: int) -> void: heard.day = d)
+	Events.wave_cleared.connect(func(w: int) -> void: heard.cleared = w)
+	await _put(_start_pos)
+	_clock.set_time(1, 19.0)
+	_spawner._begin()
+	await _wait(0.2)
+	_check(_manager.alive_count > 10, "loners and lurkers populate the town by day (%d)" % _manager.alive_count)
+	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.timer > 0.0, "the horde waits for the night")
+	var bright: float = get_tree().get_first_node_in_group("day_night")._sun.light_energy
+	_clock.running = true
+	await _wait(_clock.seconds_until_dusk() + 1.0)
+	_check(heard.night == 1 and _clock.is_night, "night falls")
+	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
+	await _wait(75.0)
+	_check(_clock.darkness > 0.8 and _clock._sun.light_energy < bright, "it gets properly dark")
+	_check(sound.intensity > 0.2, "the music follows the danger (%.2f)" % sound.intensity)
+	_check(_manager.alive_zombies().any(func(z: Zombie) -> bool: return z.distance_to_player() < 6.0), "the horde reaches the player")
+	# Killing everything early makes the rest of the night pass quickly.
+	var guard := 0
+	while _spawner.phase in [WaveSpawner.Phase.SPAWNING, WaveSpawner.Phase.CLEARING] and guard < 200:
+		_spawner.timer = 0.0
+		for z in _manager.alive_zombies():
+			z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
+		await _wait(0.1)
+		guard += 1
+	_check(heard.cleared == 1 and _clock.speed > 1.0, "a beaten horde lets the night pass quickly")
+	await _wait(_clock.seconds_until_dawn() / _clock.speed + 1.0)
+	_check(heard.day == 2 and not _clock.is_night and _clock.speed == 1.0, "the sun comes up on day 2")
+	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.config.count_for(2) > _spawner.config.count_for(1), "and a bigger horde is on its way")
+	# A horde that is still around at dawn doesn't stop the day.
+	_clock.set_time(2, 19.99)
+	await _wait(3.0)
+	_check(_spawner.wave == 2 and _spawner.phase == WaveSpawner.Phase.SPAWNING, "night two starts wave two")
+	_clock.set_time(3, 5.98)
+	await _wait(2.0)
+	_check(heard.cleared == 2 and _spawner.phase == WaveSpawner.Phase.RESTING, "dawn ends the attack whatever is left")

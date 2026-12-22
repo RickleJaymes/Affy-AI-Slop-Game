@@ -16,6 +16,7 @@ config/icon="res://icon.svg"
 
 Events="*res://autoload/events.gd"
 Settings="*res://autoload/settings.gd"
+Graphics="*res://autoload/graphics.gd"
 Controls="*res://autoload/controls.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 Fx="*res://autoload/fx.gd"
@@ -58,6 +59,25 @@ theme/custom="res://assets/ui/theme.tres"
 [rendering]
 
 anti_aliasing/quality/screen_space_aa=1
+occlusion_culling/use_occlusion_culling=true
+reflections/reflection_atlas/reflection_size=128
+reflections/reflection_atlas/reflection_count=48
+reflections/sky_reflections/roughness_layers=6
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/defaults/default_clear_color=Color(0.07, 0.08, 0.1, 1)
+
+[shader_globals]
+
+wind={
+"type": "vec4",
+"value": Vector4(0.8, 0.5, 0.6, 0)
+}
+night={
+"type": "float",
+"value": 0.0
+}
+player_position={
+"type": "vec3",
+"value": Vector3(0, -100, 0)
+}

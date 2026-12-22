@@ -5,10 +5,8 @@ extends Control
 
 signal pressed(slot: ItemSlot, button: MouseButton, double: bool)
 
-const BG := Color(0.13, 0.14, 0.155, 0.92)
-const BG_HOVER := Color(0.2, 0.2, 0.21, 0.95)
-const BORDER := Color(1, 1, 1, 0.08)
-const ACCENT := Color(0.92, 0.56, 0.22)
+const RARITY := {ItemData.Category.WEAPON: Color(0.96, 0.67, 0.27), ItemData.Category.AMMO: Color(0.8, 0.66, 0.4), ItemData.Category.MEDICAL: Color(0.87, 0.28, 0.22),
+		ItemData.Category.FOOD: Color(0.93, 0.62, 0.28), ItemData.Category.DRINK: Color(0.38, 0.69, 0.9), ItemData.Category.MATERIAL: Color(0.62, 0.62, 0.6), ItemData.Category.STRUCTURE: Color(0.62, 0.78, 0.42)}
 
 var inventory: Inventory
 var index := 0
@@ -49,25 +47,24 @@ func _set_hover(on: bool) -> void:
 
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
-	draw_rect(box, BG_HOVER if _hover else BG)
-	draw_rect(box.grow(-1), ACCENT if highlighted else BORDER, false, 2.0)
-	var font := get_theme_default_font()
-	if key_label != "":
-		draw_string(font, Vector2(5, 15), key_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.45))
 	var s := stack()
-	if s == null:
-		return
-	ItemIcon.paint(self, s.item, box.grow(-size.x * 0.13))
-	if s.count > 1:
-		_draw_corner_text(font, str(s.count))
-	elif s.item.is_weapon() and not s.item.weapon.is_melee():
-		_draw_corner_text(font, str(s.rounds))
-
-
-func _draw_corner_text(font: Font, text: String) -> void:
-	var pos := Vector2(4, size.y - 6)
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 9, 14, 5, Color(0, 0, 0, 0.8))
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 9, 14, Color(1, 1, 1, 0.95))
+	var tone: Color = RARITY[s.item.category] if s else Color.WHITE
+	HudDraw.plate(self, box, Color(0.1, 0.105, 0.11, 0.9) if _hover else Color(HudDraw.PLATE, 0.66), 8)
+	if s:      # soft tint rising from the bottom, coloured by kind of item
+		draw_polygon(PackedVector2Array([Vector2(1, size.y * 0.45), Vector2(size.x - 1, size.y * 0.45), Vector2(size.x - 1, size.y - 8), Vector2(size.x - 8, size.y - 1), Vector2(1, size.y - 1)]),
+				PackedColorArray([Color(tone, 0), Color(tone, 0), Color(tone, 0.2), Color(tone, 0.22), Color(tone, 0.22)]))
+		draw_line(Vector2(0, size.y - 1), Vector2(size.x - 8, size.y - 1), Color(tone, 0.8), 2.0)
+	if highlighted:
+		var pts := PackedVector2Array([Vector2(8, 0), Vector2(size.x, 0), Vector2(size.x, size.y - 8), Vector2(size.x - 8, size.y), Vector2(0, size.y), Vector2(0, 8), Vector2(8, 0)])
+		draw_polyline(pts, HudDraw.AMBER, 2.0, true)
+	if s:
+		ItemIcon.paint(self, s.item, box.grow(-size.x * 0.1))
+		if s.count > 1:
+			HudDraw.text(self, size - Vector2(7, 7), str(s.count), 16, HudDraw.BONE, 1)
+		elif s.item.is_weapon() and not s.item.weapon.is_melee():
+			HudDraw.text(self, size - Vector2(7, 7), str(s.rounds), 16, HudDraw.AMBER, 1)
+	if key_label != "":
+		HudDraw.text(self, Vector2(6, 18), key_label, 14, HudDraw.AMBER if highlighted else HudDraw.MUTED)
 
 
 func _gui_input(event: InputEvent) -> void:

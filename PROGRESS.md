@@ -11,8 +11,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 3 – Zombies | ✅ done |
 | 4 – Survival loop | ✅ done |
 | 5 – Base building & crafting | ✅ done |
-| 6 – World & atmosphere | ⏭ next |
-| 7 – Meta & polish | planned |
+| 6 – World & atmosphere (plus graphics and HUD overhaul) | ✅ done |
+| 7 – Meta & polish | ⏭ next |
 | 8 – Ship it | planned |
 
 ## Milestone 1 – Core feel (done)
@@ -120,11 +120,47 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - `tools/export_windows.sh` builds the .exe, checks that it is self-contained and play-tests its packed data.
 - Zombies can now reach a player standing on a crate or car.
 
+## Milestone 6 – World & atmosphere (done)
+- **The town** (about 230 × 230 m) replaces the test map: main street with grocery, diner, pharmacy, sheriff,
+  hardware store, gas station, freight depot and chapel; Elm Street with houses; farm, trailers, cabins, camp,
+  roadblock, water tower, forest edge. Buildings can be entered and searched. 32 vehicles, most trunks open.
+  Built by `tools/build_town.sh`; the old map stays as the test range for the automated tests.
+- **Day and night**: a day lasts 7 minutes, a night 4. By day there are loners, zombies lurking inside houses and now
+  and then a pack; each night brings a horde (18 on night one, 9 more each night, tanks from night three).
+  Beating it early makes the rest of the night pass quickly; dawn ends the attack whatever is left.
+- **Darkness matters**: zombies see about half as far, unless the flashlight (T) is on.
+- **Sound**: wind, birds by day, crickets and an owl by night, muffled indoors; footsteps by surface (concrete,
+  grass, dirt, wood, metal); new zombie voices that lose treble with distance; three music layers in lockstep
+  that fade in with the number of hunters close by; stings for nightfall and dawn.
+
+### Graphics overhaul
+- Sculpted, skinned survivor and five zombie bodies with random clothes, skin and wounds; two-bone arm IK keeps
+  hands on the weapons. New guns, blades, furniture, vehicles, trees, grass that bends away from you.
+- Baked textures with normal maps, wet roads, moving clouds, sun, moon and stars, street lamps that flicker.
+- Containers, pickups and structures are modelled; blood stains and pools, dust, sparks, gun smoke.
+- **Graphics presets** Low / Medium / High / Ultra plus render scale. *Automatic* picks one for the graphics card and
+  steps down by itself if the frame rate stays below 48.
+
+### HUD overhaul
+- Health with a trail for damage just taken, stamina, food and water rings, weapon card with picture and a pip per
+  round, compass with day, clock and countdown to nightfall or dawn, horde progress, round minimap, full map (M).
+- Damage direction arcs, blood at the screen edges, colours drain when badly hurt.
+- Item pictures rendered from the 3D models (`tools/make_icons.sh`), pickup feed, key-cap prompts, controls card.
+- Pause, settings (tabs: graphics, game, sound), inventory, crafting and game over restyled over a blurred game.
+
+### Checked
+- `tools/check.sh` includes a town test: all containers, loot spots and spawn points can be reached, the player
+  really walks into 27 buildings, runners cross the map into a house, nobody leaves the map, a full night cycle.
+- 60 hunting zombies: about 4.6 ms CPU per frame in the build container (3.4 ms on the old map).
+- **Not measured**: GPU frame rate (no graphics card here). Sound was checked by measurement, not by ear.
+
 ## Known issues
-- The Windows build has never been started on a real Windows PC, and GPU frame rate is unmeasured.
+- GPU frame rate of the new graphics is unmeasured; lower the preset in Settings if it stutters.
 - Zombie hands poke through a wall while they hit it.
 - Structures aren't part of the navmesh, so zombies only react to them on contact.
 - Balance has only been tested by scripts, not by hand.
+- Zombies can't climb, and there are no stairs; ramps only.
+- Headless runs log an ALSA warning on machines without a sound card; harmless.
 
 ## Controls
 | Action | Key |
@@ -139,7 +175,9 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Fire / melee swing | Left mouse |
 | Reload | R |
 | Quick-use slots | 1-8 (draws a weapon, uses an item or starts building) · mouse wheel cycles weapons |
-| Toggle help | F1 |
+| Flashlight | T |
+| Map | M |
+| Show or hide the controls card | F1 |
 | Interact / search (hold) / take all | E |
 | Inventory and crafting | Tab or I |
 | Build mode | Left mouse place · R rotate · right mouse cancel |
@@ -155,9 +193,10 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Crouch is a toggle** (C or Ctrl). Jump while crouched stands up. Sprinting cancels crouch.
 - **Body faces movement direction** when not aiming and snaps to the camera direction while aiming
   (classic over-the-shoulder shooter feel).
-- **Placeholder art is procedural** (primitives + noise materials). The CC0 asset sites (Kenney,
-  Quaternius, Poly Pizza) are not reachable from the build environment's network allowlist, so asset
-  swaps are deferred; everything is built so meshes can be replaced without code changes.
+- **All art and sound is original**, generated by scripts in this repository. The CC0 sites Quaternius and Poly Pizza can't
+  be reached from the build environment, and mixing single CC0 kits with the new look would have clashed.
+- **Python is used offline** in `tools/art/` to sculpt models and bake textures and sounds. The game itself is GDScript only.
+- **Night n is wave n.** The horde comes from the edges of the map, spread over most of the night.
 - The test map is **generated by a tool script** but saved as an ordinary `.tscn`; edit it directly in
   the editor (re-running the builder overwrites manual edits).
 - **Zombies don't collide with each other**; a cheap separation force spreads the crowd instead.
@@ -167,16 +206,10 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **"Grid" inventory means one slot per item**, not shapes that have to be fitted together.
 - Steps/stairs are not supported by the character controller yet; the map uses ramps. A step-up
   solver may come later if the town map needs stairs.
-
-## Known issues / notes
-- The procedural character's arm poses only approximate the weapon grip (placeholder art).
-- Only combat and zombie voice sounds exist so far (generated placeholders); ambience/music in M6.
-- Zombies can't climb: standing on a crate or car is a partial safe spot until M5 adds structure attacks.
-- Headless runs log an ALSA warning on machines without a sound card; harmless.
-
-## Next (Milestone 5 – Base building & crafting)
-Recipe resources and crafting menu; placeable walls, barricades, spikes and doors with ghost preview,
-snapping and rotation; structures with health that zombies attack; repairs that cost materials.
 - **Structures are carried as kits**, crafted first and then placed, so building uses the normal inventory.
 - **Portable build**: one .exe with everything inside. Settings, logs and (from M7) saves go to
   `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.
+
+## Next (Milestone 7 – Meta & polish)
+Main menu with new game and continue; saving and loading (player, inventory, structures, day); resolution,
+fullscreen and key rebinding; performance pass and bug sweep.

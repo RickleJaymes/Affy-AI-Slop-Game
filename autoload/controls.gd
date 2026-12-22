@@ -29,6 +29,9 @@ const DEFAULT_BINDINGS := {
 	"hotbar_8": ["key:8"],
 	"weapon_next": ["mouse:5"],
 	"weapon_prev": ["mouse:4"],
+	"flashlight": ["key:T"],
+	"map": ["key:M"],
+	"help": ["key:F1"],
 	"inventory": ["key:Tab", "key:I"],
 	"pause": ["key:Escape"],
 }

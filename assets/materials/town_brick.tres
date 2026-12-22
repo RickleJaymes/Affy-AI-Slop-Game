@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_lpm7o"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_albedo.jpg" id="2_ef2io"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="3_1cfbl"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_normal.jpg" id="4_53sao"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_orm.jpg" id="5_m3xvj"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lpm7o")
+shader_parameter/albedo_map = ExtResource("2_ef2io")
+shader_parameter/normal_map = ExtResource("4_53sao")
+shader_parameter/orm_map = ExtResource("5_m3xvj")
+shader_parameter/clouds = ExtResource("3_1cfbl")
+shader_parameter/normal_depth = 1.0
+shader_parameter/gain = null
+shader_parameter/grime = 0.6
+shader_parameter/wetness = 0.0

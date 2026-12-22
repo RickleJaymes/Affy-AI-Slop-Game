@@ -1,57 +1,57 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="1_hud"]
-[ext_resource type="Script" path="res://scenes/ui/crosshair.gd" id="2_cross"]
-[ext_resource type="Script" path="res://scenes/ui/ammo_panel.gd" id="3_ammo"]
-[ext_resource type="Script" path="res://scenes/ui/health_panel.gd" id="4_health"]
-[ext_resource type="Script" path="res://scenes/ui/wave_panel.gd" id="5_wave"]
-[ext_resource type="Shader" path="res://scenes/ui/vignette.gdshader" id="6_vig"]
-[ext_resource type="Script" path="res://scenes/ui/hotbar.gd" id="7_hot"]
-[ext_resource type="Script" path="res://scenes/ui/needs_panel.gd" id="8_needs"]
-[ext_resource type="Script" path="res://scenes/ui/compass.gd" id="9_comp"]
-[ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="10_prompt"]
-[ext_resource type="Script" path="res://scenes/ui/notice_feed.gd" id="11_feed"]
+[ext_resource type="Script" path="res://scenes/ui/hud.gd" id="hud"]
+[ext_resource type="Shader" path="res://assets/shaders/pain.gdshader" id="pain"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="detail"]
+[ext_resource type="Script" path="res://scenes/ui/damage_indicator.gd" id="damage_indicator"]
+[ext_resource type="Script" path="res://scenes/ui/crosshair.gd" id="crosshair"]
+[ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="interact_prompt"]
+[ext_resource type="Script" path="res://scenes/ui/vitals_panel.gd" id="vitals_panel"]
+[ext_resource type="Script" path="res://scenes/ui/weapon_card.gd" id="weapon_card"]
+[ext_resource type="Script" path="res://scenes/ui/hotbar.gd" id="hotbar"]
+[ext_resource type="Script" path="res://scenes/ui/compass.gd" id="compass"]
+[ext_resource type="Script" path="res://scenes/ui/banner.gd" id="banner"]
+[ext_resource type="Script" path="res://scenes/ui/minimap.gd" id="minimap"]
+[ext_resource type="Script" path="res://scenes/ui/notice_feed.gd" id="notice_feed"]
+[ext_resource type="Script" path="res://scenes/ui/help_panel.gd" id="help_panel"]
+[ext_resource type="Script" path="res://scenes/ui/big_map.gd" id="big_map"]
 
-[sub_resource type="ShaderMaterial" id="vig_mat"]
-shader = ExtResource("6_vig")
-
-[sub_resource type="StyleBoxFlat" id="hp_fill"]
-bg_color = Color(0.72, 0.2, 0.16, 0.95)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="bar_bg"]
-bg_color = Color(0, 0, 0, 0.45)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="bar_fill"]
-bg_color = Color(0.92, 0.78, 0.35, 0.9)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+[sub_resource type="ShaderMaterial" id="pain_mat"]
+shader = ExtResource("pain")
+shader_parameter/veins = ExtResource("detail")
 
 [node name="HUD" type="CanvasLayer"]
-script = ExtResource("1_hud")
+script = ExtResource("hud")
 
-[node name="Vignette" type="ColorRect" parent="."]
+[node name="Pain" type="ColorRect" parent="."]
 visible = false
-material = SubResource("vig_mat")
-anchors_preset = 15
+material = SubResource("pain_mat")
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 mouse_filter = 2
 
+[node name="DamageIndicator" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 200.0
+offset_bottom = 200.0
+mouse_filter = 2
+script = ExtResource("damage_indicator")
+
 [node name="Crosshair" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 8
+anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -61,211 +61,147 @@ offset_top = -120.0
 offset_right = 120.0
 offset_bottom = 120.0
 mouse_filter = 2
-script = ExtResource("2_cross")
+script = ExtResource("crosshair")
 
-[node name="StaminaBar" type="ProgressBar" parent="."]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -160.0
-offset_top = -92.0
-offset_right = 160.0
-offset_bottom = -84.0
-mouse_filter = 2
-theme_override_styles/background = SubResource("bar_bg")
-theme_override_styles/fill = SubResource("bar_fill")
-value = 100.0
-show_percentage = false
-
-[node name="Hint" type="Label" parent="."]
-offset_left = 20.0
-offset_top = 16.0
-offset_right = 420.0
-offset_bottom = 200.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.7)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 15
-text = "WASD move · Shift sprint · C/Ctrl crouch · Space jump
-LMB fire/swing · RMB aim · R reload · 1-8 quick use · Wheel switch weapon
-E interact · Tab inventory and crafting · Q swap shoulder · Esc pause · F1 hide help"
-
-[node name="AmmoPanel" type="VBoxContainer" parent="."]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -120.0
-offset_right = -36.0
-offset_bottom = -32.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-alignment = 2
-script = ExtResource("3_ammo")
-
-[node name="WeaponName" type="Label" parent="AmmoPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.75, 0.45, 0.9)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 16
-text = "WEAPON"
-horizontal_alignment = 2
-
-[node name="Counts" type="HBoxContainer" parent="AmmoPanel"]
-layout_mode = 2
-alignment = 2
-
-[node name="Mag" type="Label" parent="AmmoPanel/Counts"]
-layout_mode = 2
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_x = 2
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 44
-text = "30"
-
-[node name="Reserve" type="Label" parent="AmmoPanel/Counts"]
-layout_mode = 2
-size_flags_vertical = 8
-theme_override_colors/font_color = Color(1, 1, 1, 0.6)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-text = "/ 90"
-
-[node name="HealthPanel" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 36.0
-offset_top = -102.0
-offset_right = 316.0
-offset_bottom = -50.0
-grow_vertical = 0
-mouse_filter = 2
-script = ExtResource("4_health")
-
-[node name="Number" type="Label" parent="HealthPanel"]
-offset_right = 120.0
-offset_bottom = 34.0
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 26
-text = "100"
-
-[node name="Bar" type="ProgressBar" parent="HealthPanel"]
-offset_top = 38.0
-offset_right = 260.0
-offset_bottom = 50.0
-mouse_filter = 2
-theme_override_styles/background = SubResource("bar_bg")
-theme_override_styles/fill = SubResource("hp_fill")
-value = 100.0
-show_percentage = false
-
-[node name="WavePanel" type="VBoxContainer" parent="."]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -300.0
-offset_top = 52.0
-offset_right = 300.0
-offset_bottom = 214.0
-grow_horizontal = 2
-mouse_filter = 2
-script = ExtResource("5_wave")
-
-[node name="Title" type="Label" parent="WavePanel"]
-layout_mode = 2
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-
-[node name="Detail" type="Label" parent="WavePanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.65)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 15
-horizontal_alignment = 1
-
-[node name="Banner" type="Label" parent="WavePanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.55, 0.25, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_font_sizes/font_size = 46
-horizontal_alignment = 1
-
-[node name="NeedsPanel" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 2
-anchor_left = 0.0
-anchor_top = 1.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_left = 36.0
-offset_top = -44.0
-offset_right = 296.0
-offset_bottom = -32.0
-mouse_filter = 2
-script = ExtResource("8_needs")
-
-[node name="Hotbar" type="HBoxContainer" parent="."]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -230.0
-offset_top = -76.0
-offset_right = 230.0
-offset_bottom = -24.0
-mouse_filter = 2
-theme_override_constants/separation = 5
-alignment = 1
-script = ExtResource("7_hot")
-
-[node name="Compass" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 5
-anchor_left = 0.5
-anchor_top = 0.0
-anchor_right = 0.5
-anchor_bottom = 0.0
-offset_left = -230.0
-offset_top = 12.0
-offset_right = 230.0
-offset_bottom = 46.0
-mouse_filter = 2
-script = ExtResource("9_comp")
-
-[node name="InteractPrompt" type="Label" parent="."]
-anchors_preset = 8
+[node name="InteractPrompt" type="Control" parent="."]
+anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -250.0
-offset_top = 64.0
-offset_right = 250.0
-offset_bottom = 94.0
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-script = ExtResource("10_prompt")
+offset_left = -260.0
+offset_top = 70.0
+offset_right = 260.0
+offset_bottom = 230.0
+mouse_filter = 2
+script = ExtResource("interact_prompt")
 
-[node name="NoticeFeed" type="VBoxContainer" parent="."]
-anchors_preset = 3
+[node name="Vitals" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -108.0
+offset_right = 402.0
+offset_bottom = -30.0
+mouse_filter = 2
+script = ExtResource("vitals_panel")
+
+[node name="WeaponCard" type="Control" parent="."]
+anchors_preset = -1
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -360.0
-offset_top = -340.0
-offset_right = -36.0
+offset_left = -372.0
+offset_top = -126.0
+offset_right = -30.0
+offset_bottom = -30.0
+mouse_filter = 2
+script = ExtResource("weapon_card")
+
+[node name="Hotbar" type="HBoxContainer" parent="."]
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -92.0
+offset_right = 240.0
+offset_bottom = -30.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+script = ExtResource("hotbar")
+
+[node name="Compass" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -250.0
+offset_top = 14.0
+offset_right = 250.0
+offset_bottom = 120.0
+mouse_filter = 2
+script = ExtResource("compass")
+
+[node name="Banner" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -420.0
+offset_top = 150.0
+offset_right = 420.0
+offset_bottom = 280.0
+mouse_filter = 2
+script = ExtResource("banner")
+
+[node name="Minimap" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -218.0
+offset_top = 22.0
+offset_right = -28.0
+offset_bottom = 212.0
+mouse_filter = 2
+script = ExtResource("minimap")
+
+[node name="NoticeFeed" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -430.0
+offset_top = -420.0
+offset_right = -30.0
 offset_bottom = -140.0
 mouse_filter = 2
-theme_override_constants/separation = 2
-alignment = 2
-script = ExtResource("11_feed")
+script = ExtResource("notice_feed")
+
+[node name="Help" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 28.0
+offset_top = 28.0
+offset_right = 304.0
+offset_bottom = 460.0
+mouse_filter = 2
+script = ExtResource("help_panel")
+
+[node name="BigMap" type="Control" parent="."]
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+script = ExtResource("big_map")
+
+[node name="Fps" type="Label" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -160.0
+offset_top = 216.0
+offset_right = -34.0
+offset_bottom = 240.0
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 2

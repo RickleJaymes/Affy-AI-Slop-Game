@@ -1,11 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/main/game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://scenes/world/test_map.tscn" id="2_map"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
-[ext_resource type="PackedScene" path="res://scenes/world/props/target_dummy.tscn" id="6_dummy"]
 [ext_resource type="PackedScene" path="res://scenes/ui/game_over.tscn" id="7_over"]
 [ext_resource type="Script" path="res://scenes/zombies/zombie_manager.gd" id="8_manager"]
 [ext_resource type="Script" path="res://scenes/zombies/wave_spawner.gd" id="9_spawner"]
@@ -16,19 +14,6 @@
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
-
-[node name="World" parent="." instance=ExtResource("2_map")]
-
-[node name="Targets" type="Node3D" parent="."]
-
-[node name="Dummy1" parent="Targets" instance=ExtResource("6_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 20)
-
-[node name="Dummy2" parent="Targets" instance=ExtResource("6_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 24)
-
-[node name="Dummy3" parent="Targets" instance=ExtResource("6_dummy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 27)
 
 [node name="Structures" type="Node3D" parent="." groups=["structure_root"]]
 

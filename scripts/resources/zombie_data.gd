@@ -39,7 +39,9 @@ extends Resource
 @export var height_scale := 1.0
 @export var width_scale := 1.0
 @export var limp := 0.5                 ## 0 = clean stride, 1 = heavy limp
-@export var skin_color := Color(0.45, 0.52, 0.38)
-@export var shirt_color := Color(0.35, 0.3, 0.28)
-@export var pants_color := Color(0.2, 0.2, 0.24)
+## Sculpted bodies to pick from, and clothing and skin colours to mix at random.
+@export var bodies: Array[CharacterBody] = []
+@export var skins: Array[Color] = [Color(0.45, 0.52, 0.38)]
+@export var tops: Array[Color] = [Color(0.35, 0.3, 0.28)]
+@export var bottoms: Array[Color] = [Color(0.2, 0.2, 0.24)]
 @export var voice_pitch := 1.0

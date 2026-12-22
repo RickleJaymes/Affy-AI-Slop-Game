@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_wxv0c"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_albedo.jpg" id="2_davko"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="3_vngjc"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_normal.jpg" id="4_ikk6y"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_orm.jpg" id="5_7s6jl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_wxv0c")
+shader_parameter/albedo_map = ExtResource("2_davko")
+shader_parameter/normal_map = ExtResource("4_ikk6y")
+shader_parameter/orm_map = ExtResource("5_7s6jl")
+shader_parameter/clouds = ExtResource("3_vngjc")
+shader_parameter/normal_depth = 0.9
+shader_parameter/gain = null
+shader_parameter/grime = 0.5
+shader_parameter/wetness = 0.0

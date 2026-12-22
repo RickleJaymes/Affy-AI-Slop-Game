@@ -1,0 +1,256 @@
+## Geometry kit for the town builder. Collects boxes and quads into big merged meshes per map
+## chunk and material (few draw calls), plus colliders, sculpted props and markers.
+extends RefCounted
+
+const CHUNK := 40.0
+## Texture tile size in metres.
+const TILE := {"brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
+		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0}
+const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal"}
+
+var root: Node3D            ## scene being built, owner of everything
+var geo: Node3D             ## parent of colliders; the navmesh is baked from it
+var visuals: Node3D
+var roofs: Node3D           ## colliders the navmesh must ignore
+var at := Transform3D.IDENTITY   ## current building's transform
+var rng := RandomNumberGenerator.new()
+var _groups := {}           # Vector2i chunk -> material -> arrays
+var _bodies := {}           # "name|surface" -> StaticBody3D
+var _body_name := "World"
+var _shapes := {}
+var _occluders: Array[Array] = []
+
+
+func begin(id: String, xform: Transform3D) -> void:
+	_body_name = id
+	at = xform
+
+
+# ---------------------------------------------------------------- geometry
+
+## Box centred on `pos` in the current building's space. `tint` multiplies the texture.
+## Options: rot (Basis), solid (collider), foot (darken near the ground), shade (0..1), skip (faces "x+", "y-"...), uv (Vector2 offset)
+func box(size: Vector3, pos: Vector3, mat: String, tint := Color.WHITE, o := {}) -> void:
+	var basis: Basis = o.get("rot", Basis.IDENTITY)
+	var h := size * 0.5
+	var skip: Array = o.get("skip", [])
+	var offset: Vector2 = o.get("uv", Vector2.ZERO)
+	for f: Array in [["x+", Vector3.RIGHT, Vector3.FORWARD, h.z, h.y, h.x], ["x-", Vector3.LEFT, Vector3.BACK, h.z, h.y, h.x],
+			["z+", Vector3.BACK, Vector3.RIGHT, h.x, h.y, h.z], ["z-", Vector3.FORWARD, Vector3.LEFT, h.x, h.y, h.z],
+			["y+", Vector3.UP, Vector3.RIGHT, h.x, h.z, h.y], ["y-", Vector3.DOWN, Vector3.LEFT, h.x, h.z, h.y]]:
+		if f[0] in skip:
+			continue
+		var n: Vector3 = f[1]
+		var u: Vector3 = f[2]
+		var v := n.cross(u)
+		var c: Vector3 = pos + basis * (n * f[5])
+		# Texture coordinates follow the building, so neighbouring pieces line up.
+		var uv0 := Vector2((basis.inverse() * pos).dot(u) - f[3], -(basis.inverse() * pos).dot(v) - f[4]) + offset
+		_face(c, basis * u, basis * v, f[3], f[4], mat, tint, uv0, o)
+	if o.get("solid", false):
+		collide(size, pos, SOUND.get(mat, &"concrete"), basis, o.get("overhead", false))
+
+
+func _face(c: Vector3, u: Vector3, v: Vector3, hu: float, hv: float, mat: String, tint: Color, uv0: Vector2, o: Dictionary) -> void:
+	var n := u.cross(v).normalized()
+	var shade: float = o.get("shade", 1.0)
+	var rows := [-1.0, 1.0]
+	var bottom := (c - v * hv).y
+	if o.has("foot") and v.y > 0.9 and bottom < 0.4 and hv > 0.4:
+		rows = [-1.0, lerpf(-1.0, 1.0, clampf(0.55 / (hv * 2.0), 0.1, 0.9)), 1.0]
+	for i in rows.size() - 1:
+		var a: float = rows[i]
+		var b: float = rows[i + 1]
+		var quad: Array[Vector3] = [c - u * hu + v * a * hv, c + u * hu + v * a * hv, c + u * hu + v * b * hv, c - u * hu + v * b * hv]
+		var uvs: Array[Vector2] = [uv0 + Vector2(0, (1 - a) * hv), uv0 + Vector2(hu * 2, (1 - a) * hv), uv0 + Vector2(hu * 2, (1 - b) * hv), uv0 + Vector2(0, (1 - b) * hv)]
+		var low: float = shade * (o.foot if rows.size() == 3 and i == 0 else 1.0)
+		polygon(quad, uvs, mat, tint, [low, low, shade, shade], n, u)
+
+
+## Convex polygon, counter-clockwise seen from the front. UVs in metres.
+func polygon(points: Array[Vector3], uvs: Array[Vector2], mat: String, tint: Color, shades: Array, n := Vector3.ZERO, tangent := Vector3.ZERO) -> void:
+	if n == Vector3.ZERO:
+		n = (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+	if tangent == Vector3.ZERO:
+		tangent = (points[1] - points[0]).normalized()
+	var center := Vector3.ZERO
+	for p in points:
+		center += p / points.size()
+	var g := _group(at * center, mat)
+	var base: int = g.verts.size()
+	var tile: float = TILE.get(mat, 2.0)
+	n = at.basis * n
+	tangent = at.basis * tangent
+	for i in points.size():
+		g.verts.append(at * points[i])
+		g.normals.append(n)
+		g.tangents.append_array([tangent.x, tangent.y, tangent.z, 1.0])
+		g.colors.append(Color(tint.r, tint.g, tint.b, shades[i]))
+		g.uvs.append(uvs[i] / tile)
+	for i in range(1, points.size() - 1):
+		g.indices.append_array([base, base + i + 1, base + i])   # Godot: clockwise front
+
+
+## Flat rectangle on the ground (roads, rugs, markings). World-aligned unless `yaw` is given.
+func ground(size: Vector2, pos: Vector3, mat: String, tint := Color.WHITE, yaw := 0.0, turn_uv := false) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	# Split long strips so each part lands in its own chunk.
+	var nx := maxi(1, ceili(size.x / CHUNK))
+	var nz := maxi(1, ceili(size.y / CHUNK))
+	var s := Vector2(size.x / nx, size.y / nz)
+	for i in nx:
+		for k in nz:
+			var c := pos + b * Vector3((i + 0.5) * s.x - size.x * 0.5, 0, (k + 0.5) * s.y - size.y * 0.5)
+			var u := b.x
+			var v := -b.z
+			var pts: Array[Vector3] = [c - u * s.x * 0.5 - v * s.y * 0.5, c + u * s.x * 0.5 - v * s.y * 0.5, c + u * s.x * 0.5 + v * s.y * 0.5, c - u * s.x * 0.5 + v * s.y * 0.5]
+			var uvs: Array[Vector2] = []
+			for p in pts:
+				uvs.append(Vector2(p.z, p.x) if turn_uv else Vector2(p.x, p.z))
+			polygon(pts, uvs, mat, tint, [1.0, 1.0, 1.0, 1.0], Vector3.UP, Vector3.BACK if turn_uv else Vector3.RIGHT)
+
+
+## Round post or pipe from a to b.
+func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHITE, sides := 8, radius_b := -1.0) -> void:
+	if radius_b < 0.0:
+		radius_b = radius
+	var axis := (b - a).normalized()
+	var x := axis.cross(Vector3.BACK if absf(axis.z) < 0.8 else Vector3.RIGHT).normalized()
+	var z := x.cross(axis)
+	var length := a.distance_to(b)
+	for i in sides:
+		var g0 := TAU * i / sides
+		var g1 := TAU * (i + 1) / sides
+		var d0 := x * cos(g0) + z * sin(g0)
+		var d1 := x * cos(g1) + z * sin(g1)
+		var pts: Array[Vector3] = [a + d1 * radius, a + d0 * radius, b + d0 * radius_b, b + d1 * radius_b]
+		var w := TAU * radius / sides
+		var uvs: Array[Vector2] = [Vector2(w * (i + 1), length), Vector2(w * i, length), Vector2(w * i, 0), Vector2(w * (i + 1), 0)]
+		var base_n := ((d0 + d1) * 0.5).normalized()
+		polygon(pts, uvs, mat, tint, [1.0, 1.0, 1.0, 1.0], base_n, axis)
+
+
+# ---------------------------------------------------------------- nodes
+
+## `overhead` parts (roofs, ceilings) are left out of the navmesh so nothing plans a route up there.
+func collide(size: Vector3, pos: Vector3, surface := &"concrete", basis := Basis.IDENTITY, overhead := false) -> void:
+	var key := "%s|%s%s" % [_body_name, surface, "|top" if overhead else ""]
+	if not _bodies.has(key):
+		var body := StaticBody3D.new()
+		body.name = "%s_%s" % [_body_name, surface]
+		body.set_meta(&"surface", surface)
+		add(roofs if overhead else geo, body)
+		_bodies[key] = body
+	var skey := size.snapped(Vector3.ONE * 0.001)
+	if not _shapes.has(skey):
+		var shape := BoxShape3D.new()
+		shape.size = size
+		_shapes[skey] = shape
+	var cs := CollisionShape3D.new()
+	cs.shape = _shapes[skey]
+	cs.transform = at * Transform3D(basis, pos)
+	add(_bodies[key], cs)
+
+
+## Solid wall pieces also hide what is behind them from the renderer.
+func occlude(size: Vector3, pos: Vector3) -> void:
+	_occluders.append([at * Transform3D(Basis.IDENTITY, pos), size])
+
+
+## Sculpted model from assets/models/. `solid` = collider size (zero for none).
+func prop(id: String, pos: Vector3, yaw := 0.0, tint := Color.WHITE, solid := Vector3.ZERO, mat := "prop", far := 60.0, scl := 1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = id.to_pascal_case()
+	mi.mesh = load("res://assets/models/%s.res" % id)
+	mi.material_override = load("res://assets/materials/%s.tres" % mat)
+	mi.transform = at * Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scl), pos)
+	mi.set_instance_shader_parameter("tint", tint)
+	mi.visibility_range_end = far
+	mi.visibility_range_end_margin = 5.0
+	add(visuals, mi)
+	if solid != Vector3.ZERO:
+		collide(solid, pos + Vector3.UP * solid.y * 0.5, &"metal" if mat == "vehicle" else &"wood", Basis(Vector3.UP, yaw))
+	return mi
+
+
+func container(kind: String, pos: Vector3, yaw := 0.0) -> void:
+	var c: Node3D = load("res://scenes/inventory/loot_container.tscn").instantiate()
+	c.name = kind.capitalize()
+	c.set("data", load("res://resources/containers/%s.tres" % kind))
+	c.transform = at * Transform3D(Basis(Vector3.UP, yaw), pos)
+	add(geo, c)
+
+
+func marker(group: String, pos: Vector3, parent: Node3D) -> Marker3D:
+	var m := Marker3D.new()
+	m.name = group.to_pascal_case()
+	m.position = at * pos
+	add(parent, m)
+	m.add_to_group(group, true)
+	return m
+
+
+func add(parent: Node, child: Node) -> void:
+	parent.add_child(child, true)
+	child.owner = root
+
+
+# ---------------------------------------------------------------- output
+
+func _group(world: Vector3, mat: String) -> Dictionary:
+	var c := Vector2i(floori(world.x / CHUNK), floori(world.z / CHUNK))
+	if not _groups.has(c):
+		_groups[c] = {}
+	if not _groups[c].has(mat):
+		_groups[c][mat] = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "tangents": PackedFloat32Array(),
+				"colors": PackedColorArray(), "uvs": PackedVector2Array(), "indices": PackedInt32Array()}
+	return _groups[c][mat]
+
+
+func commit() -> void:
+	var tris := 0
+	for c: Vector2i in _groups:
+		var mesh := ArrayMesh.new()
+		var glass := ArrayMesh.new()
+		for mat: String in _groups[c]:
+			var g: Dictionary = _groups[c][mat]
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = g.verts
+			a[Mesh.ARRAY_NORMAL] = g.normals
+			a[Mesh.ARRAY_TANGENT] = g.tangents
+			a[Mesh.ARRAY_COLOR] = g.colors
+			a[Mesh.ARRAY_TEX_UV] = g.uvs
+			a[Mesh.ARRAY_INDEX] = g.indices
+			tris += g.indices.size() / 3
+			var target := glass if mat in ["glass", "paint"] else mesh
+			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
+		for m: ArrayMesh in [mesh, glass]:
+			if m.get_surface_count() == 0:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.name = ("Chunk" if m == mesh else "Overlay") + "_%d_%d" % [c.x, c.y]
+			mi.mesh = m
+			if m == glass:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = 110.0
+			add(visuals, mi)
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for o in _occluders:
+		var xf: Transform3D = o[0]
+		var h: Vector3 = o[1] * 0.5
+		if h.x < 0.4 or h.y < 0.6:
+			continue
+		var base := verts.size()
+		for p in [Vector3(-h.x, -h.y, 0), Vector3(h.x, -h.y, 0), Vector3(h.x, h.y, 0), Vector3(-h.x, h.y, 0)]:
+			verts.append(xf * p)
+		idx.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	var occ := ArrayOccluder3D.new()
+	occ.set_arrays(verts, idx)
+	var inst := OccluderInstance3D.new()
+	inst.name = "Occluders"
+	inst.occluder = occ
+	add(root, inst)
+	print("town geometry: %d triangles in %d chunks, %d occluder quads" % [tris, _groups.size(), idx.size() / 6])

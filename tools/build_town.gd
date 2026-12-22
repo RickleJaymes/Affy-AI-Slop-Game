@@ -1,0 +1,143 @@
+## Generates res://scenes/world/town.tscn: the small town the game is played in.
+## Run: godot --headless --path . --script tools/build_town.gd
+## Run it through tools/build_town.sh, which also imports the pictures it paints.
+## The layout lives in tools/town/layout.gd, building parts in buildings.gd, meshes in kit.gd.
+extends SceneTree
+
+const Kit := preload("res://tools/town/kit.gd")
+const Layout := preload("res://tools/town/layout.gd")
+const Land := preload("res://tools/town/land.gd")
+const OUT := "res://scenes/world/town.tscn"
+const NAV_TILES := 6
+const HALF := 114.0          ## playable half size
+
+var town: Node3D
+var kit: RefCounted
+
+
+func _initialize() -> void:
+	await process_frame
+	var started := Time.get_ticks_msec()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/town"))
+	_make_materials()
+	town = Node3D.new()
+	town.name = "Town"
+	town.set_script(load("res://scenes/world/town.gd"))
+	root.add_child(town)
+	kit = Kit.new()
+	kit.root = town
+	kit.rng.seed = 4242
+	kit.geo = _node("Geometry")
+	kit.roofs = _node("Roofs")
+	kit.visuals = _node("Visuals")
+	var layout: RefCounted = Layout.new()
+	layout.build(kit, _node("Probes"), _node("Markers"))
+	var land: RefCounted = Land.new()
+	land.build(kit, layout, HALF)
+	if not ResourceLoader.exists("res://assets/town/ground_mask.png"):
+		print("pictures painted; import them and run again")
+		town.free()
+		quit(0)
+		return
+	kit.commit()
+	print("geometry %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+	await _bake_navigation()
+	var packed := PackedScene.new()
+	var err := packed.pack(town)
+	if err == OK:
+		err = ResourceSaver.save(packed, OUT.replace(".tscn", ".scn"), ResourceSaver.FLAG_COMPRESS)
+	print("build_town: %s in %.1f s" % ["saved" if err == OK else "FAILED %d" % err, (Time.get_ticks_msec() - started) / 1000.0])
+	town.free()
+	quit(0 if err == OK else 1)
+
+
+func _node(id: String) -> Node3D:
+	var n := Node3D.new()
+	n.name = id
+	town.add_child(n)
+	n.owner = town
+	return n
+
+
+## The map is baked in tiles on several threads; neighbouring tiles join up at their edges.
+func _bake_navigation() -> void:
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(_nav_settings(AABB()), source, kit.geo)
+	var holder := _node("Navigation")
+	var size := HALF * 2.0 / NAV_TILES
+	var pending := [NAV_TILES * NAV_TILES]
+	var meshes: Array[NavigationMesh] = []
+	for i in NAV_TILES:
+		for j in NAV_TILES:
+			var box := AABB(Vector3(-HALF + i * size, -1.0, -HALF + j * size), Vector3(size, 9.0, size))
+			var mesh := _nav_settings(box)
+			meshes.append(mesh)
+			NavigationServer3D.bake_from_source_geometry_data_async(mesh, source, func() -> void: pending[0] -= 1)
+	while pending[0] > 0:
+		await process_frame
+	var polygons := 0
+	for i in meshes.size():
+		polygons += meshes[i].get_polygon_count()
+		meshes[i].filter_baking_aabb = AABB()
+		var region := NavigationRegion3D.new()
+		region.name = "Tile%02d" % i
+		region.navigation_mesh = meshes[i]
+		holder.add_child(region)
+		region.owner = town
+	print("navmesh: %d polygons" % polygons)
+
+
+func _nav_settings(box: AABB) -> NavigationMesh:
+	var m := NavigationMesh.new()
+	m.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	m.geometry_collision_mask = 1
+	m.cell_size = 0.1
+	m.cell_height = 0.1
+	m.agent_radius = 0.4
+	m.agent_height = 1.8
+	m.agent_max_climb = 0.2
+	m.agent_max_slope = 45.0
+	m.region_min_size = 12.0
+	m.edge_max_length = 12.0
+	if box.size != Vector3.ZERO:
+		m.border_size = 1.0
+		m.filter_baking_aabb = AABB(box.position - Vector3(1, 0, 1), box.size + Vector3(2, 0, 2))
+	return m
+
+
+func _make_materials() -> void:
+	var clouds := "res://assets/textures/detail.png"
+	for e: Array in [["brick", 1.0, 0.6], ["siding", 0.9, 0.55], ["trim", 0.7, 0.4], ["plaster", 0.7, 0.4], ["planks", 1.0, 0.5], ["corrugated", 1.0, 0.6],
+			["metal", 0.6, 0.45], ["shingles", 1.2, 0.4], ["tiles", 0.7, 0.5], ["concrete", 0.9, 0.5], ["asphalt", 1.0, 0.25], ["bark", 1.0, 0.0]]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/surface.gdshader")
+		m.set_shader_parameter("albedo_map", load("res://assets/textures/%s_albedo.jpg" % e[0]))
+		m.set_shader_parameter("normal_map", load("res://assets/textures/%s_normal.jpg" % e[0]))
+		m.set_shader_parameter("orm_map", load("res://assets/textures/%s_orm.jpg" % e[0]))
+		m.set_shader_parameter("clouds", load(clouds))
+		m.set_shader_parameter("normal_depth", e[1])
+		m.set_shader_parameter("grime", e[2])
+		m.set_shader_parameter("wetness", 1.0 if e[0] == "asphalt" else 0.0)
+		ResourceSaver.save(m, "res://assets/materials/town_%s.tres" % e[0])
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://assets/shaders/paint.gdshader")
+	paint.set_shader_parameter("clouds", load(clouds))
+	ResourceSaver.save(paint, "res://assets/materials/town_paint.tres")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.32, 0.38, 0.38, 0.32)
+	glass.roughness = 0.08
+	glass.metallic_specular = 0.7
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ResourceSaver.save(glass, "res://assets/materials/town_glass.tres")
+	for e: Array in [["leaves_pine", Color(1.15, 1.3, 1.1)], ["leaves_oak", Color(1.4, 1.35, 1.1)]]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/foliage.gdshader")
+		m.set_shader_parameter("leaves", load("res://assets/textures/leaves.png"))
+		m.set_shader_parameter("tint", e[1])
+		ResourceSaver.save(m, "res://assets/materials/%s.tres" % e[0])
+	var trunk := ShaderMaterial.new()
+	trunk.shader = load("res://assets/shaders/bark.gdshader")
+	trunk.set_shader_parameter("albedo_map", load("res://assets/textures/bark_albedo.jpg"))
+	trunk.set_shader_parameter("normal_map", load("res://assets/textures/bark_normal.jpg"))
+	ResourceSaver.save(trunk, "res://assets/materials/trunk.tres")

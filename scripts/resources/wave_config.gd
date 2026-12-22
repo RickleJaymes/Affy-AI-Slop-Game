@@ -18,6 +18,15 @@ extends Resource
 @export var max_alive := 60                ## cap on zombies alive at once
 @export var ambient_count := 8             ## wanderers on the map at the start
 
+@export_group("Days")                      ## only used where there is a day/night cycle
+@export var night_share := 0.62           ## part of the night over which the horde arrives
+@export var day_wanderers := 12           ## loners kept on the map by day...
+@export var day_wanderers_per_day := 2    ## ...growing each day
+@export var max_wanderers := 26
+@export_range(0, 1) var lurker_chance := 0.38   ## a zombie waiting inside at each marked spot
+@export var pack_interval := 95.0         ## seconds between small daytime packs
+@export var pack_size := 3
+
 @export_group("Scaling")
 @export var health_per_wave := 0.05        ## +5% health per wave
 

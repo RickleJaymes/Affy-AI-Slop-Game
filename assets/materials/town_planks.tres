@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_eb08s"]
+[ext_resource type="Texture2D" path="res://assets/textures/planks_albedo.jpg" id="2_kkrhw"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="3_b363w"]
+[ext_resource type="Texture2D" path="res://assets/textures/planks_normal.jpg" id="4_vppuj"]
+[ext_resource type="Texture2D" path="res://assets/textures/planks_orm.jpg" id="5_r3uoe"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_eb08s")
+shader_parameter/albedo_map = ExtResource("2_kkrhw")
+shader_parameter/normal_map = ExtResource("4_vppuj")
+shader_parameter/orm_map = ExtResource("5_r3uoe")
+shader_parameter/clouds = ExtResource("3_b363w")
+shader_parameter/normal_depth = 1.0
+shader_parameter/gain = null
+shader_parameter/grime = 0.5
+shader_parameter/wetness = 0.0

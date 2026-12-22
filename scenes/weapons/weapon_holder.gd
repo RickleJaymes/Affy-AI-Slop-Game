@@ -115,6 +115,11 @@ func start_reload() -> void:
 	Events.reload_started.emit(current.reload_time)
 
 
+## The item in the hands, or null.
+func held_item() -> ItemData:
+	return _stack.item if _stack else null
+
+
 func get_mag() -> int:
 	return _stack.rounds if _stack else 0
 
@@ -228,18 +233,12 @@ func _apply_hit(hit: Dictionary, dir: Vector3, damage: float, type: DamageInfo.T
 			Events.hit_confirmed.emit(hit.position, dealt, info.is_headshot, hb.health.is_dead())
 		Fx.impact(hit.position, hit.normal, hb.surface, false)
 		return
-	if _surface_of(collider) == &"none":
+	if collider.get_meta(&"surface", &"") == &"none":
 		return
-	Fx.impact(hit.position, hit.normal, _surface_of(collider), collider is StaticBody3D and not collider is Structure)
+	Fx.impact(hit.position, hit.normal, Town.surface_of(collider, hit.position), collider is StaticBody3D and not collider is Structure)
 	if collider is RigidBody3D:
 		var body := collider as RigidBody3D
 		body.apply_impulse(dir * current.impact_force, hit.position - body.global_position)
-
-
-static func _surface_of(collider: Object) -> StringName:
-	if collider and collider.has_meta(&"surface"):
-		return collider.get_meta(&"surface")
-	return &"concrete"
 
 
 # ---------------------------------------------------------------- melee
@@ -287,7 +286,7 @@ func _melee_hit() -> void:
 		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
 		_player.camera_rig.add_recoil(deg_to_rad(-0.6), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
 	elif aimed and not aimed.get("miss", false):
-		Fx.impact(aimed.position, aimed.normal, _surface_of(aimed.collider), aimed.collider is StaticBody3D and not aimed.collider is Structure)
+		Fx.impact(aimed.position, aimed.normal, Town.surface_of(aimed.collider, aimed.position), aimed.collider is StaticBody3D and not aimed.collider is Structure)
 	Events.noise_emitted.emit(_player.global_position, current.noise_radius, _player)
 
 

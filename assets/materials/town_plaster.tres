@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_ypswk"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_albedo.jpg" id="2_27vb1"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="3_0lptx"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_normal.jpg" id="4_flq76"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_orm.jpg" id="5_knl1h"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ypswk")
+shader_parameter/albedo_map = ExtResource("2_27vb1")
+shader_parameter/normal_map = ExtResource("4_flq76")
+shader_parameter/orm_map = ExtResource("5_knl1h")
+shader_parameter/clouds = ExtResource("3_0lptx")
+shader_parameter/normal_depth = 0.7
+shader_parameter/gain = null
+shader_parameter/grime = 0.4
+shader_parameter/wetness = 0.0

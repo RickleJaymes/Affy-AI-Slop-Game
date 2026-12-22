@@ -1,22 +1,33 @@
-## Pooled combat visual effects: impact particles, bullet-hole decals, tracers, damage numbers.
+## Pooled combat visual effects: impact chips, dust, sparks and blood, decals, tracers, gun smoke,
+## damage numbers.
 ## Everything is pooled and recycled round-robin so sustained fire never allocates.
 extends Node
 
 const DECAL_POOL := 96
-const PARTICLE_POOL := 10
+const BLOOD_POOL := 48
+const PARTICLE_POOL := 8
+const SMOKE_POOL := 6
 const TRACER_POOL := 12
 const NUMBER_POOL := 24
+const BLOOD_SHEET := preload("res://assets/textures/blood.png")     # 2 x 2 splats
 
-## Per-surface particle look: [color, count, speed, gravity scale, emissive]
+## Per-surface look: chips [color, count, speed, size], cloud [color, count, size, speed] and whether chips glow.
 const SURFACES := {
-	&"concrete": [Color(0.62, 0.6, 0.55), 14, 3.5, 1.0, false],
-	&"wood": [Color(0.45, 0.32, 0.18), 12, 3.0, 1.0, false],
-	&"metal": [Color(1.0, 0.75, 0.35), 16, 6.0, 1.0, true],
-	&"flesh": [Color(0.35, 0.03, 0.03), 16, 2.6, 1.4, false],
+	&"concrete": {"chips": [Color(0.5, 0.48, 0.44), 9, 4.0, 0.035], "cloud": [Color(0.62, 0.6, 0.55, 0.42), 5, 0.5, 1.1]},
+	&"wood": {"chips": [Color(0.5, 0.36, 0.2), 10, 3.4, 0.045], "cloud": [Color(0.5, 0.42, 0.32, 0.25), 3, 0.35, 0.8]},
+	&"metal": {"chips": [Color(1.0, 0.72, 0.32), 14, 7.0, 0.022], "cloud": [Color(0.6, 0.6, 0.6, 0.18), 2, 0.25, 0.7], "glow": true},
+	&"grass": {"chips": [Color(0.2, 0.25, 0.1), 9, 3.6, 0.04], "cloud": [Color(0.32, 0.27, 0.19, 0.4), 4, 0.45, 1.2]},
+	&"dirt": {"chips": [Color(0.24, 0.17, 0.11), 10, 3.6, 0.04], "cloud": [Color(0.42, 0.33, 0.24, 0.5), 6, 0.6, 1.3]},
+	&"flesh": {"chips": [Color(0.24, 0.012, 0.01), 16, 3.2, 0.035], "cloud": [Color(0.32, 0.015, 0.012, 0.55), 4, 0.32, 0.9]},
 }
 
 var _decals: Array[Decal] = []
-var _particles := {}          # surface -> Array[GPUParticles3D]
+var _blood: Array[Decal] = []
+var _splats: Array[ImageTexture] = []
+var _next_blood := 0
+var _smoke: Array[GPUParticles3D] = []
+var _next_smoke := 0
+var _particles := {}          # surface -> Array of [chips, cloud]
 var _particle_next := {}
 var _tracers: Array[MeshInstance3D] = []
 var _numbers: Array[Label3D] = []
@@ -39,13 +50,23 @@ func _ready() -> void:
 		d.visible = false
 		add_child(d)
 		_decals.append(d)
-	for surface in SURFACES:
+	_make_blood()
+	for surface: StringName in SURFACES:
+		var look: Dictionary = SURFACES[surface]
 		_particles[surface] = []
 		_particle_next[surface] = 0
+		var chips := _make_chips(look.chips, look.get("glow", false))
+		var cloud := _make_cloud(look.cloud)
 		for i in PARTICLE_POOL:
-			var p := _make_particles(SURFACES[surface])
-			add_child(p)
-			_particles[surface].append(p)
+			_particles[surface].append([_copy(chips), _copy(cloud)])
+		chips.free()
+		cloud.free()
+	var smoke := _make_cloud([Color(0.75, 0.75, 0.75, 0.22), 5, 0.3, 0.9])
+	for i in SMOKE_POOL:
+		_smoke.append(_copy(smoke))
+	smoke.free()
+	Events.zombie_killed.connect(func(_data: ZombieData, _head: bool, pos: Vector3) -> void:
+		_splat(pos + Vector3.UP * 0.5, Vector3.DOWN, 1.5, 2.2, true))
 	var tracer_mat := StandardMaterial3D.new()
 	tracer_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tracer_mat.albedo_color = Color(1.0, 0.85, 0.55)
@@ -83,16 +104,27 @@ func impact(position: Vector3, normal: Vector3, surface: StringName, with_decal 
 	var list: Array = _particles[surface]
 	var idx: int = _particle_next[surface]
 	_particle_next[surface] = (idx + 1) % list.size()
-	var p: GPUParticles3D = list[idx]
-	p.global_position = position + normal * 0.03
-	p.global_basis = _basis_from_normal(normal)
-	p.restart()
+	for p: GPUParticles3D in list[idx]:
+		p.global_position = position + normal * 0.04
+		p.global_basis = _basis_from_normal(normal)
+		p.restart()
 	if surface == &"flesh":
 		AudioManager.play_3d(_impact_flesh, position, -4.0, 0.1, 4.0, 40.0)
+		# Blood flies out behind the wound and onto whatever is there.
+		_splat(position, (-normal + Vector3.DOWN * randf_range(0.5, 1.4)).normalized(), 0.45, 0.95)
 	else:
 		AudioManager.play_3d(_impact_world, position, -8.0, 0.15, 4.0, 40.0)
-		if with_decal:
+		if with_decal and surface != &"grass":
 			_place_decal(position, normal)
+
+
+## Wisp of smoke from a muzzle.
+func gun_smoke(position: Vector3, direction: Vector3) -> void:
+	var p := _smoke[_next_smoke]
+	_next_smoke = (_next_smoke + 1) % SMOKE_POOL
+	p.global_position = position
+	p.global_basis = _basis_from_normal(direction)
+	p.restart()
 
 
 func tracer(from: Vector3, to: Vector3) -> void:
@@ -150,41 +182,123 @@ static func _basis_from_normal(normal: Vector3) -> Basis:
 	return Basis(x, y, z)
 
 
-func _make_particles(cfg: Array) -> GPUParticles3D:
-	var mat := ParticleProcessMaterial.new()
-	mat.direction = Vector3(0, 1, 0)
-	mat.spread = 35.0
-	mat.initial_velocity_min = cfg[2] * 0.4
-	mat.initial_velocity_max = cfg[2]
-	mat.gravity = Vector3(0, -9.8 * cfg[3], 0)
-	mat.scale_min = 0.5
-	mat.scale_max = 1.2
-	mat.damping_min = 1.0
-	mat.damping_max = 3.0
-	var fade := Curve.new()
-	fade.add_point(Vector2(0, 1))
-	fade.add_point(Vector2(1, 0))
-	var fade_tex := CurveTexture.new()
-	fade_tex.curve = fade
-	mat.scale_curve = fade_tex
+## Throws a blood stain onto the first solid surface in a direction. A pool spreads slowly.
+func _splat(from: Vector3, dir: Vector3, small: float, large: float, pool := false) -> void:
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 3.2, Layers.WORLD | Layers.STRUCTURE)
+	var hit := get_viewport().world_3d.direct_space_state.intersect_ray(q)
+	if hit.is_empty() or hit.collider is Structure:
+		return
+	var d := _blood[_next_blood]
+	_next_blood = (_next_blood + 1) % BLOOD_POOL
+	if d.has_meta("tween"):
+		(d.get_meta("tween") as Tween).kill()
+	d.texture_albedo = _splats.pick_random()
+	d.global_position = hit.position
+	d.global_basis = _basis_from_normal(hit.normal).rotated(hit.normal, randf() * TAU)
+	var size := randf_range(small, large)
+	d.visible = true
+	d.size = Vector3(size, 0.35, size)
+	if pool:
+		d.size = Vector3(size * 0.25, 0.35, size * 0.25)
+		var tw := create_tween()
+		tw.tween_property(d, "size", Vector3(size, 0.35, size), 5.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		d.set_meta("tween", tw)
 
-	var draw_mat := StandardMaterial3D.new()
-	draw_mat.albedo_color = cfg[0]
-	draw_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	draw_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if cfg[4] else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	if cfg[4]:
-		draw_mat.emission_enabled = true
-		draw_mat.emission = cfg[0]
-		draw_mat.emission_energy_multiplier = 4.0
+
+func _make_blood() -> void:
+	var sheet := BLOOD_SHEET.get_image()
+	if sheet != null:
+		if sheet.is_compressed():
+			sheet.decompress()
+		var half := sheet.get_size() / 2
+		for i in 4:
+			var part := sheet.get_region(Rect2i(Vector2i(i % 2, i / 2) * half, half))
+			part.generate_mipmaps()
+			_splats.append(ImageTexture.create_from_image(part))
+	for i in BLOOD_POOL:
+		var d := Decal.new()
+		d.cull_mask = 1
+		d.upper_fade = 0.4
+		d.lower_fade = 0.4
+		d.normal_fade = 0.4
+		d.distance_fade_enabled = true
+		d.distance_fade_begin = 32.0
+		d.distance_fade_length = 10.0
+		d.visible = false
+		add_child(d)
+		_blood.append(d)
+
+
+func _copy(p: GPUParticles3D) -> GPUParticles3D:
+	var c := p.duplicate() as GPUParticles3D
+	add_child(c)
+	return c
+
+
+## Solid bits that fly off and fall.
+func _make_chips(cfg: Array, glow: bool) -> GPUParticles3D:
+	var mat := _process_material(cfg[2], 38.0)
+	mat.gravity = Vector3(0, -9.8, 0)
+	mat.angle_min = -180.0
+	mat.angle_max = 180.0
+	mat.damping_max = 1.5
+	mat.scale_curve = _curve([Vector2(0, 1), Vector2(0.7, 0.9), Vector2(1, 0)])
+	var draw := StandardMaterial3D.new()
+	draw.albedo_color = cfg[0]
+	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	if glow:
+		draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		draw.emission_enabled = true
+		draw.emission = cfg[0]
+		draw.emission_energy_multiplier = 5.0
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.05, 0.05)
-	quad.material = draw_mat
+	quad.size = Vector2(cfg[3], cfg[3] * (3.0 if glow else 1.0))
+	quad.material = draw
+	return _emitter(mat, quad, cfg[1], 0.45 if glow else 0.7)
 
+
+## Dust, mist or smoke that swells and thins out.
+func _make_cloud(cfg: Array) -> GPUParticles3D:
+	var mat := _process_material(cfg[3], 26.0)
+	mat.gravity = Vector3(0, 0.15, 0)
+	mat.damping_min = 1.5
+	mat.damping_max = 2.5
+	mat.scale_curve = _curve([Vector2(0, 0.25), Vector2(0.3, 0.75), Vector2(1, 1)])
+	var fade := Gradient.new()
+	fade.set_color(0, cfg[0])
+	fade.set_color(1, Color(cfg[0], 0.0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	mat.color_ramp = ramp
+	return _emitter(mat, soft_quad(cfg[2], BaseMaterial3D.BLEND_MODE_MIX, true), cfg[1], 0.75)
+
+
+static func _process_material(speed: float, spread: float) -> ParticleProcessMaterial:
+	var mat := ParticleProcessMaterial.new()
+	mat.direction = Vector3.UP
+	mat.spread = spread
+	mat.initial_velocity_min = speed * 0.35
+	mat.initial_velocity_max = speed
+	mat.scale_min = 0.5
+	mat.scale_max = 1.3
+	return mat
+
+
+static func _curve(points: Array[Vector2]) -> CurveTexture:
+	var c := Curve.new()
+	for p in points:
+		c.add_point(p)
+	var t := CurveTexture.new()
+	t.curve = c
+	return t
+
+
+static func _emitter(mat: ParticleProcessMaterial, mesh: Mesh, amount: int, lifetime: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.process_material = mat
-	p.draw_pass_1 = quad
-	p.amount = cfg[1]
-	p.lifetime = 0.6
+	p.draw_pass_1 = mesh
+	p.amount = amount
+	p.lifetime = lifetime
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.emitting = false
@@ -192,6 +306,32 @@ func _make_particles(cfg: Array) -> GPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_aabb = AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6))
 	return p
+
+
+## Camera-facing quad with a soft round spot, for smoke, fire and dust.
+static func soft_quad(size: float, blend: BaseMaterial3D.BlendMode, lit: bool) -> QuadMesh:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = blend
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if lit else BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.proximity_fade_enabled = true
+	m.proximity_fade_distance = 0.4
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	q.material = m
+	return q
 
 
 func _make_hole_texture() -> ImageTexture:

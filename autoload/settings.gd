@@ -14,6 +14,14 @@ const DEFAULTS := {
 	"fov": 75.0,
 	"head_bob": true,
 	"damage_numbers": true,
+	"quality": -1.0,             # Graphics preset 0..3, -1 = pick one for this graphics card
+	"render_scale": 1.0,
+	"show_fps": false,
+	"show_hints": true,
+	"volume_master": 0.9,
+	"volume_effects": 1.0,
+	"volume_ambience": 0.8,
+	"volume_music": 0.7,
 }
 
 var _values := {}

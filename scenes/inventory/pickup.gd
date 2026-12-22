@@ -10,6 +10,8 @@ var lifetime := 0.0
 
 var _interactable: Interactable
 
+static var _glint_mesh: QuadMesh
+
 
 ## Puts `p_stack` on the ground below `pos`.
 static func spawn(parent: Node3D, p_stack: ItemStack, pos: Vector3, p_lifetime := 0.0) -> Pickup:
@@ -57,45 +59,23 @@ func _build() -> void:
 		model.position.y = 0.06
 		model.rotation.z = PI * 0.5   # lies on its side
 		add_child(model)
-		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = stack.item.color
-	mat.roughness = 0.6
-	mat.emission_enabled = true       # faint glow so small loot is findable in grass
-	mat.emission = stack.item.color
-	mat.emission_energy_multiplier = 0.25
-	var mi := MeshInstance3D.new()
-	match stack.item.icon:
-		ItemData.Icon.CAN, ItemData.Icon.BOTTLE:
-			var tall := 0.26 if stack.item.icon == ItemData.Icon.BOTTLE else 0.14
-			var m := CylinderMesh.new()
-			m.top_radius = 0.03 if tall > 0.2 else 0.05
-			m.bottom_radius = 0.05
-			m.height = tall
-			m.radial_segments = 10
-			mi.mesh = m
-			mi.position.y = tall * 0.5
-		ItemData.Icon.WOOD:
-			mi.mesh = _box(Vector3(0.9, 0.06, 0.16))
-			mi.position.y = 0.04
-			var second := MeshInstance3D.new()
-			second.mesh = mi.mesh
-			second.material_override = mat
-			second.position = Vector3(0.05, 0.1, 0.04)
-			second.rotation.y = 0.35
-			add_child(second)
-		ItemData.Icon.SCRAP:
-			mi.mesh = _box(Vector3(0.34, 0.09, 0.24))
-			mi.position.y = 0.06
-			mi.rotation.z = 0.12
-		_:
-			mi.mesh = _box(Vector3(0.24, 0.13, 0.17))
-			mi.position.y = 0.065
-	mi.material_override = mat
-	add_child(mi)
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = ItemModel.mesh(stack.item)
+		mi.scale = Vector3.ONE * 1.35    # a little larger than life, so it can be spotted
+		mi.visibility_range_end = 60.0
+		add_child(mi)
+	add_child(_glint())
 
 
-func _box(size: Vector3) -> BoxMesh:
-	var m := BoxMesh.new()
-	m.size = size
-	return m
+## Faint glow around the item so small loot can be found in the grass.
+static func _glint() -> MeshInstance3D:
+	if _glint_mesh == null:
+		_glint_mesh = Fx.soft_quad(0.7, BaseMaterial3D.BLEND_MODE_ADD, false)
+		(_glint_mesh.material as StandardMaterial3D).albedo_color = Color(1.0, 0.72, 0.35, 0.16)
+	var glint := MeshInstance3D.new()
+	glint.mesh = _glint_mesh
+	glint.position.y = 0.12
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glint.visibility_range_end = 22.0
+	return glint

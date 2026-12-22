@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="ZombieData" format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/character_body.gd" id="cb"]
 [ext_resource type="Script" path="res://scripts/resources/zombie_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/loot/zombie_tank.tres" id="loot"]
+[ext_resource type="Resource" path="res://assets/models/zombie_tank.res" id="b_zombie_tank"]
 
 [resource]
 script = ExtResource("1")
@@ -21,11 +23,12 @@ attack_range = 1.8
 attack_windup = 0.7
 attack_duration = 1.7
 height_scale = 1.28
-width_scale = 1.6
+width_scale = 1.45
 limp = 0.3
-skin_color = Color(0.4, 0.44, 0.4, 1)
-shirt_color = Color(0.27, 0.27, 0.2, 1)
-pants_color = Color(0.15, 0.14, 0.13, 1)
 voice_pitch = 0.65
 loot = ExtResource("loot")
 loot_chance = 1.0
+bodies = Array[ExtResource("cb")]([ExtResource("b_zombie_tank")])
+skins = Array[Color]([Color(0.42, 0.44, 0.4, 1), Color(0.46, 0.41, 0.38, 1)])
+tops = Array[Color]([Color(0.25, 0.25, 0.19, 1), Color(0.2, 0.24, 0.29, 1), Color(0.33, 0.22, 0.15, 1)])
+bottoms = Array[Color]([Color(0.14, 0.13, 0.12, 1), Color(0.17, 0.18, 0.21, 1)])

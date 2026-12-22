@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WaveConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/wave_config.gd" id="cfg"]
+[ext_resource type="Script" path="res://scripts/resources/zombie_spawn_entry.gd" id="entry"]
+[ext_resource type="Resource" path="res://resources/zombies/walker.tres" id="walker"]
+[ext_resource type="Resource" path="res://resources/zombies/runner.tres" id="runner"]
+[ext_resource type="Resource" path="res://resources/zombies/tank.tres" id="tank"]
+
+[sub_resource type="Resource" id="e_walker"]
+script = ExtResource("entry")
+zombie = ExtResource("walker")
+min_wave = 1
+weight = 10.0
+weight_per_wave = 0.0
+
+[sub_resource type="Resource" id="e_runner"]
+script = ExtResource("entry")
+zombie = ExtResource("runner")
+min_wave = 2
+weight = 1.5
+weight_per_wave = 0.6
+
+[sub_resource type="Resource" id="e_tank"]
+script = ExtResource("entry")
+zombie = ExtResource("tank")
+min_wave = 3
+weight = 0.5
+weight_per_wave = 0.2
+
+[resource]
+script = ExtResource("cfg")
+base_count = 18
+count_per_wave = 9
+max_count = 170
+min_spawn_interval = 0.12
+entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_runner"), SubResource("e_tank")])

@@ -24,14 +24,14 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$LINUX" "$TMP/game" && chmod +x "$TMP/game"
 ln -s "$PWD/$EXE" "$TMP/game.pck"
-for t in smoke zombie loot build; do
-  ( cd "$TMP" && timeout 60 ./game --headless --fixed-fps 60 -- "--$t-test" >"$t.log" 2>&1; echo "$?" >"$t.code" ) &
+for t in smoke-test zombie-test loot-test build-test town-test; do
+  ( cd "$TMP" && timeout 100 ./game --headless --fixed-fps 60 -- "--$t" >"$t.log" 2>&1; echo "$?" >"$t.code" ) &
 done
 wait
 failed=0
-for t in smoke zombie loot build; do
+for t in smoke-test zombie-test loot-test build-test town-test; do
   code="$(cat "$TMP/$t.code")"
-  echo "packed $t test: exit $code, $(grep -c '^  ok' "$TMP/$t.log") checks ok"
+  echo "packed $t: exit $code, $(grep -c '^  ok' "$TMP/$t.log") checks ok"
   if [ "$code" != 0 ] || grep -qE "SCRIPT ERROR|^  FAIL" "$TMP/$t.log"; then
     failed=1; grep -E "SCRIPT ERROR|^ERROR|^  FAIL" "$TMP/$t.log" | head -10
   fi

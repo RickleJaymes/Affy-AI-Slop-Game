@@ -1,7 +1,7 @@
 # AFFY AI SLOP
 
 A third-person zombie survival game made with Godot 4.8 (GDScript).
-Scavenge by day, fortify and hold out against the horde at dusk.
+Scavenge a dead town by day, fortify, and hold out against a bigger horde every night.
 
 > Work in progress — see `PROGRESS.md` for the current milestone, controls and known issues.
 
@@ -11,17 +11,21 @@ Scavenge by day, fortify and hold out against the horde at dusk.
 
 ## Controls
 WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
-1-8 quick use · E interact/search · Tab inventory and crafting · Q swap shoulder · Esc pause · F1 help
+1-8 quick use · E interact/search · Tab inventory and crafting · T flashlight · M map · Q swap shoulder ·
+Esc pause · F1 show controls
 
 Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.
 At a structure: hold F repair, hold X dismantle, E open/close a door.
 
 ## Development
-- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~15 s).
+- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~30 s).
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
-- `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test map.
+- `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
+- `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
+- `tools/make_icons.sh` — redo the item pictures after adding an item (needs a display).
+- `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
-- `godot --headless --path . --script tools/generate_sounds.gd` — regenerate placeholder sound effects.
+- `godot --headless --path . --script tools/generate_sounds.gd` — regenerate weapon and item sounds.
 
 ## Windows build
 `tools/export_windows.sh` writes `build/windows/AFFY AI SLOP.exe`. It is portable: one file, no installer, no

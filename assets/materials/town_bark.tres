@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_j3p06"]
+[ext_resource type="Texture2D" path="res://assets/textures/bark_albedo.jpg" id="2_ba0eh"]
+[ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="3_p78no"]
+[ext_resource type="Texture2D" path="res://assets/textures/bark_normal.jpg" id="4_0r3nx"]
+[ext_resource type="Texture2D" path="res://assets/textures/bark_orm.jpg" id="5_32ql3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_j3p06")
+shader_parameter/albedo_map = ExtResource("2_ba0eh")
+shader_parameter/normal_map = ExtResource("4_0r3nx")
+shader_parameter/orm_map = ExtResource("5_32ql3")
+shader_parameter/clouds = ExtResource("3_p78no")
+shader_parameter/normal_depth = 1.0
+shader_parameter/gain = null
+shader_parameter/grime = 0.0
+shader_parameter/wetness = 0.0

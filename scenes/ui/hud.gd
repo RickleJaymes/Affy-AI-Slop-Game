@@ -1,32 +1,51 @@
-## In-game HUD: crosshair (spread, hit markers, reload ring), stamina bar, ammo, help.
+## In-game HUD. Lays out the panels (each draws itself), feeds the crosshair, and shows pain and
+## low health at the screen edges.
 extends CanvasLayer
 
 const HIT_SOUND := preload("res://assets/audio/generated/hit_marker.wav")
 const KILL_SOUND := preload("res://assets/audio/generated/kill_marker.wav")
 
 @onready var crosshair: Crosshair = $Crosshair
-@onready var stamina_bar: ProgressBar = $StaminaBar
-@onready var hint: Label = $Hint
+@onready var fps: Label = $Fps
 
 var _player: Player
-var _stamina_visible_timer := 0.0
+var _pain: ShaderMaterial
+var _flash := 0.0
+var _low := 0.0
 
 
 func _ready() -> void:
-	Events.player_stamina_changed.connect(_on_stamina_changed)
+	_pain = ($Pain as ColorRect).material
 	Events.hit_confirmed.connect(_on_hit_confirmed)
-	stamina_bar.modulate.a = 0.0
+	Events.player_damaged.connect(func(info: DamageInfo) -> void: _flash = minf(_flash + 0.35 + info.amount / 60.0, 1.0))
+	Events.player_health_changed.connect(func(current: float, maximum: float) -> void: _low = clampf(1.0 - current / (maximum * 0.4), 0.0, 1.0))
 
 
 func _process(delta: float) -> void:
+	_hide_behind_menus()
+	_update_pain(delta)
+	fps.visible = Settings.get_value("show_fps")
+	if fps.visible:
+		fps.text = "%d FPS" % Engine.get_frames_per_second()
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
 		return
 	_update_crosshair()
-	# Stamina bar fades out shortly after it refills.
-	_stamina_visible_timer -= delta
-	var target_alpha := 1.0 if _stamina_visible_timer > 0.0 else 0.0
-	stamina_bar.modulate.a = lerpf(stamina_bar.modulate.a, target_alpha, 1.0 - exp(-6.0 * delta))
+
+
+## Only the full map, or nothing, while a screen covers the game.
+func _hide_behind_menus() -> void:
+	var covered: bool = $BigMap.visible or get_tree().paused or (_player != null and _player.menu_open) or not GameState.running
+	for panel: Control in [$Vitals, $WeaponCard, $Hotbar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator]:
+		panel.modulate.a = 0.0 if covered else 1.0
+
+
+func _update_pain(delta: float) -> void:
+	_flash = move_toward(_flash, 0.0, delta * 1.4)
+	var beat := pow(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0055), 3.0)
+	$Pain.visible = maxf(_flash, _low) > 0.01
+	_pain.set_shader_parameter("strength", maxf(_flash, _low * (0.55 + 0.25 * beat)))
+	_pain.set_shader_parameter("grey", _low * 0.75)
 
 
 ## Converts the weapon's spread cone (degrees) into an on-screen pixel gap.
@@ -42,20 +61,6 @@ func _update_crosshair() -> void:
 	crosshair.spread = tan(deg_to_rad(weapons.get_spread_degrees())) / tan(half_fov) * half_h
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F1:
-		hint.visible = not hint.visible
-
-
 func _on_hit_confirmed(_pos: Vector3, _damage: float, headshot: bool, killed: bool) -> void:
 	crosshair.show_hit(headshot, killed)
 	AudioManager.play_2d(KILL_SOUND if killed else HIT_SOUND, -6.0 if killed else -10.0, 0.05)
-
-
-func _on_stamina_changed(current: float, maximum: float) -> void:
-	stamina_bar.max_value = maximum
-	stamina_bar.value = current
-	if current < maximum:
-		_stamina_visible_timer = 1.5
-	var low := current < maximum * 0.3
-	stamina_bar.self_modulate = Color(1.0, 0.45, 0.35) if low else Color.WHITE

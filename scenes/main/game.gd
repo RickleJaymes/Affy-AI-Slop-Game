@@ -1,44 +1,75 @@
-## Gameplay root: places the player at the map's spawn point, starts the run and hosts the
-## optional command-line test tools. Later milestones wire day/night and saving here.
+## Gameplay root: loads the map, places the player, starts the run and hosts the optional
+## command-line test tools.
 extends Node3D
 
-## `-- <flag>[=value]` command-line tools. They script the session, so normal waves are held back.
+const TOWN := "res://scenes/world/town.scn"
+const TEST_RANGE := "res://scenes/world/test_range.tscn"
+const NIGHT_WAVES := preload("res://resources/waves/night_waves.tres")
+const ENVIRONMENT := preload("res://assets/environment/town_environment.tres")
+
+## `-- <flag>[=value]` command-line tools: flag -> [script, map]. They script the session, so the
+## horde is held back.
 const TOOLS := {
-	"--smoke-test": "res://tools/smoke_test.gd",
-	"--zombie-test": "res://tools/zombie_test.gd",
-	"--loot-test": "res://tools/loot_test.gd",
-	"--build-test": "res://tools/build_test.gd",
-	"--screenshots": "res://tools/screenshot_tour.gd",
-	"--zombie-bench": "res://tools/zombie_bench.gd",
+	"--smoke-test": ["res://tools/smoke_test.gd", TEST_RANGE],
+	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
+	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
+	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
+	"--town-test": ["res://tools/town_test.gd", TOWN],
+	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
+	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
 
-@onready var world: Node3D = $World
+var world: Node3D
+var clock: DayNight          ## null on the test range, which has fixed light
+
 @onready var player: Player = $Player
 @onready var spawner: WaveSpawner = $WaveSpawner
 
+var _tool := ""
+var _tool_argument := ""
+
 
 func _enter_tree() -> void:
-	# Must happen before the spawner's own _ready, which runs before ours.
+	# The map must be there before the player and spawner get ready.
+	var map := TOWN
 	for arg in OS.get_cmdline_user_args():
-		if TOOLS.has(arg.get_slice("=", 0)):
+		var flag := arg.get_slice("=", 0)
+		if TOOLS.has(flag):
+			_tool = TOOLS[flag][0]
+			_tool_argument = arg.get_slice("=", 1) if "=" in arg else ""
+			map = TOOLS[flag][1]
 			$WaveSpawner.autostart = false
+	if map == TOWN:
+		clock = DayNight.new()
+		clock.name = "DayNight"
+		clock.environment = ENVIRONMENT
+		add_child(clock)
+		move_child(clock, 0)
+		$WaveSpawner.config = NIGHT_WAVES
+		$WaveSpawner.clock = clock
+	world = (load(map) as PackedScene).instantiate()
+	world.name = "World"
+	add_child(world)
+	move_child(world, 0)
 
 
 func _ready() -> void:
 	GameState.start_run()
+	var sound := Soundscape.new()
+	sound.name = "Soundscape"
+	add_child(sound)
 	var spawn := world.get_node_or_null("PlayerSpawn") as Marker3D
 	if spawn:
 		player.global_position = spawn.global_position
 		player.reset_physics_interpolation()
-	for arg in OS.get_cmdline_user_args():
-		var flag := arg.get_slice("=", 0)
-		if TOOLS.has(flag):
-			var script := load(TOOLS[flag]) as GDScript
-			if script == null or not script.can_instantiate():
-				push_error("Could not load " + TOOLS[flag])
-				get_tree().quit(2)   # instead of idling until someone kills it
-				return
-			var tool_node: Node = script.new()
-			if "=" in arg:
-				tool_node.argument = arg.get_slice("=", 1)
-			add_child(tool_node)
+	if _tool == "":
+		return
+	var script := load(_tool) as GDScript
+	if script == null or not script.can_instantiate():
+		push_error("Could not load " + _tool)
+		get_tree().quit(2)   # instead of idling until someone kills it
+		return
+	var tool_node: Node = script.new()
+	if _tool_argument != "":
+		tool_node.argument = _tool_argument
+	add_child(tool_node)

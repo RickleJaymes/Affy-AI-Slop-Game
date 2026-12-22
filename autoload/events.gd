@@ -13,10 +13,15 @@ signal player_landed(fall_speed: float)
 ## Something made a sound zombies can hear (gunshot, melee, footsteps when sprinting).
 signal noise_emitted(position: Vector3, radius: float, source: Node)
 
+signal night_started(day: int)
+signal day_started(day: int)
+
 # --- UI ---
 signal pause_toggled(paused: bool)
 ## Short message for the HUD feed ("+30 Rifle Ammo", "Too heavy to carry").
 signal notice(text: String, color: Color)
+## Something went into the backpack (shown with its picture in the HUD feed).
+signal item_gained(item: ItemData, count: int)
 signal container_opened(container: LootContainer)
 
 # --- Combat ---

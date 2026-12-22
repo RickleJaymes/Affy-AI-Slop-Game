@@ -5,7 +5,7 @@ extends Node3D
 
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
-@export var pool_size := 84                 ## alive cap plus room for corpses
+@export var pool_size := 90                 ## alive cap plus room for corpses
 @export var paths_per_tick := 5             ## navmesh queries allowed per physics tick
 @export_group("Update tiers (meters)")
 @export var near_distance := 22.0
@@ -26,6 +26,7 @@ var alive_count := 0
 
 var _all: Array[Zombie] = []
 var _free: Array[Zombie] = []
+var _clock: DayNight
 var _corpses: Array[Zombie] = []
 var _think_timers := {}        # Zombie -> seconds since last think
 var _path_budget := 0
@@ -37,6 +38,7 @@ var _grid := {}
 func _ready() -> void:
 	player = get_tree().get_first_node_in_group("player") as Player
 	nav_map = get_world_3d().navigation_map
+	_clock = get_tree().get_first_node_in_group("day_night") as DayNight
 	Events.noise_emitted.connect(_on_noise)
 	for i in pool_size:
 		var z := ZOMBIE_SCENE.instantiate() as Zombie
@@ -48,9 +50,11 @@ func _ready() -> void:
 		_free.append(z)
 
 
-## True once the navigation map can answer path queries (a few frames after loading).
+## True once the navigation map can answer path queries (the map's
+## regions arrive a few frames after loading).
 func is_ready_to_spawn() -> bool:
-	return NavigationServer3D.map_get_iteration_id(nav_map) > 0
+	return NavigationServer3D.map_get_iteration_id(nav_map) > 0 \
+			and NavigationServer3D.map_get_closest_point_owner(nav_map, player.global_position).is_valid()
 
 
 ## Spawns from the pool. Returns null only if every zombie is alive already.
@@ -76,6 +80,13 @@ func despawn_all() -> void:
 	for z in _all:
 		if z.active:
 			z.release()
+
+
+## How far zombies see, 1 = full range. Darkness hides the player, a flashlight gives them away.
+func visibility() -> float:
+	if _clock == null:
+		return 1.0
+	return lerpf(1.0, 1.15 if player.flashlight.on else 0.55, _clock.darkness)
 
 
 func take_path_budget() -> bool:

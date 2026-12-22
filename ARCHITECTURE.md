@@ -20,17 +20,19 @@ affy-ai-slop-game/
 │  ├─ settings.gd            # Settings: user prefs, persisted to user://settings.cfg
 │  ├─ controls.gd            # Controls: default input map + rebinding persistence
 │  ├─ game_state.gd          # GameState: day, wave, kills, run stats          (M3+)
-│  ├─ audio_manager.gd       # AudioManager: pooled 2D/3D one-shots, music      (M6)
+│  ├─ audio_manager.gd       # AudioManager: mixer buses, pooled 2D/3D one-shots
+│  ├─ graphics.gd            # Graphics: quality presets, automatic quality
+│  ├─ fx.gd / items.gd       # Fx: pooled effects and decals; Items: item registry
 │  └─ save_system.gd         # SaveSystem: save/load to user://                 (M7)
 ├─ scenes/
 │  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (M7)
 │  ├─ player/                # player.tscn, player.gd, camera_rig.gd, survivor_model.gd, player_stats.gd
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
-│  ├─ world/                 # test_map.tscn, town map (M6), props, day_night.gd
+│  ├─ world/                 # town.scn, day_night, street_lights, grass_field, soundscape, test range
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
-│  └─ ui/                    # hud, pause_menu, settings_panel, inventory, crafting, menus
+│  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
@@ -42,13 +44,14 @@ affy-ai-slop-game/
 
 ## Gameplay scene tree (game.tscn)
 ```
-Game (Node3D, game.gd)                 – wires systems together for one play session
+Game (Node3D, game.gd)                 – picks the map, wires systems together for one play session
+├─ DayNight (day_night.gd)             – clock, sun, sky and fog; starts nights and days
+├─ Soundscape (soundscape.gd)          – ambience and layered music
 ├─ World (instanced map scene)
 │  ├─ WorldEnvironment / DirectionalLight3D (Sun)
 │  ├─ NavigationRegion3D               – (M3) baked navmesh; static geometry lives under it
 │  │  └─ Geometry …                    – StaticBody3D buildings, walls, props
 │  ├─ LootSpawns / ZombieSpawns        – Marker3D groups                     (M3/M4)
-│  └─ DayNight (day_night.gd)          – (M6)
 ├─ Player (CharacterBody3D, player.gd)
 │  ├─ CollisionShape3D (capsule, resized when crouching)
 │  ├─ CeilingCheck (ShapeCast3D)       – blocks standing up under obstacles
@@ -72,7 +75,8 @@ Game (Node3D, game.gd)                 – wires systems together for one play s
 | `Settings` | Sensitivity, FOV, invert-Y, damage numbers, volumes, graphics preset; emits `changed`; saves `user://settings.cfg` |
 | `Controls` | Single source of default key bindings, applies saved overrides, rebinding API (M7) |
 | `GameState` | Run stats (kills, days, wave), pause state helper |
-| `AudioManager` | Pooled `AudioStreamPlayer3D`s, music layers that ramp with horde intensity |
+| `AudioManager` | Mixer buses with volume settings, pooled one-shot players |
+| `Graphics` | Quality presets, automatic quality |
 | `SaveSystem` | Serializes player, inventory, structures, world time to `user://save_0.json` |
 
 ## Resources (data)

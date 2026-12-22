@@ -1,10 +1,16 @@
-## Builds the look of a structure from boxes. Also used for the placement ghost.
-## Boards marked as loose fall away as the structure loses health.
+## Builds the look of a structure from boards and sheet metal. Also used for the placement ghost.
+## Pieces marked as loose fall away as the structure loses health.
 class_name StructureModel
 extends Node3D
 
+const PINE := Color(1.85, 1.75, 1.6)
+const OLD := Color(1.35, 1.25, 1.15)
+const DARK := Color(1.0, 0.95, 0.9)
+const STEEL := Color(0.36, 0.37, 0.39)
+
 var hinge: Node3D                          ## doors: the leaf rotates around this
 var _loose: Array[MeshInstance3D] = []     # hidden one by one with damage
+var _rng := RandomNumberGenerator.new()
 
 
 static func create(data: StructureData) -> StructureModel:
@@ -35,93 +41,129 @@ func shake() -> void:
 
 
 func _build(d: StructureData) -> void:
-	var s := d.size
-	var main := _mat(d.color, 0.0)
-	var dark := _mat(d.color.darkened(0.35), 0.0)
-	var pale := _mat(d.color.lightened(0.12), 0.0)
-	var steel := _mat(Color(0.42, 0.43, 0.45), 0.6)
+	_rng.seed = 7
 	match d.look:
 		StructureData.Look.WOOD_WALL:
-			for x in [-1.0, 0.0, 1.0]:
-				_box(self, Vector3(0.12, s.y, 0.1), Vector3(x * (s.x * 0.5 - 0.06), s.y * 0.5, -0.05), dark)
-			var rows := 8
-			var h := s.y / rows
-			for i in rows:
-				var b := _box(self, Vector3(s.x, h - 0.02, 0.07), Vector3(0, h * (i + 0.5), 0.05),
-						[main, pale, dark][(i * 5) % 3])
-				b.rotation.z = [0.0, 0.008, -0.006][i % 3]
-				if i in [6, 3, 5]:
-					_loose.append(b)
+			_wood_wall(d.size)
 		StructureData.Look.METAL_WALL:
-			var sheet := _mat(d.color, 0.55)
-			for x in [-1.0, 1.0]:
-				_box(self, Vector3(0.1, s.y, 0.16), Vector3(x * (s.x * 0.5 - 0.05), s.y * 0.5, 0), steel)
-			for i in 10:   # corrugation
-				var w := s.x / 10.0
-				_box(self, Vector3(w, s.y - 0.04, 0.05), Vector3((i - 4.5) * w, s.y * 0.5, 0.05 if i % 2 else 0.02), sheet)
-			for y in [0.35, s.y - 0.35]:
-				_box(self, Vector3(s.x, 0.1, 0.08), Vector3(0, y, -0.04), steel)
-			for i in 2:   # bolted-on patches that get torn off
-				_loose.append(_box(self, Vector3(0.55, 0.5, 0.04), Vector3(-0.4 + i * 0.85, 0.8 + i * 0.6, 0.1), dark))
+			_metal_wall(d.size)
 		StructureData.Look.BARRICADE:
-			for x in [-1.0, 1.0]:
-				var leg := _box(self, Vector3(0.1, s.y, 0.1), Vector3(x * (s.x * 0.5 - 0.1), s.y * 0.5, -0.08), dark)
-				leg.rotation.x = 0.12
-			for i in 4:
-				var b := _box(self, Vector3(s.x, 0.2, 0.06), Vector3(0, 0.18 + i * 0.27, 0.06), [main, pale][i % 2])
-				b.rotation.z = [0.05, -0.04, 0.03, -0.06][i]
-				if i in [3, 1]:
-					_loose.append(b)
+			_barricade(d.size)
 		StructureData.Look.DOOR:
-			for x in [-1.0, 1.0]:
-				_box(self, Vector3(0.1, s.y, 0.18), Vector3(x * (s.x * 0.5 - 0.05), s.y * 0.5, 0), dark)
-			_box(self, Vector3(s.x, 0.1, 0.18), Vector3(0, s.y - 0.05, 0), dark)
-			hinge = Node3D.new()
-			hinge.position = Vector3(-s.x * 0.5 + 0.1, 0, 0)
-			add_child(hinge)
-			var w := s.x - 0.2
-			for i in 4:
-				var b := _box(hinge, Vector3(w / 4 - 0.01, s.y - 0.14, 0.06), Vector3(w * (i + 0.5) / 4, (s.y - 0.1) * 0.5, 0),
-						[main, pale][i % 2])
-				if i == 2:
-					_loose.append(b)
-			for y in [0.4, s.y - 0.5]:
-				_box(hinge, Vector3(w, 0.14, 0.1), Vector3(w * 0.5, y, 0), dark)
-			_box(hinge, Vector3(0.05, 0.16, 0.16), Vector3(w - 0.12, 1.05, 0), steel)
+			_door(d.size)
 		StructureData.Look.SPIKES:
-			for z in [-1.0, 1.0]:
-				_box(self, Vector3(s.x, 0.1, 0.12), Vector3(0, 0.05, z * (s.z * 0.5 - 0.1)), dark)
-			for i in 15:
-				var spike := MeshInstance3D.new()
-				var cone := CylinderMesh.new()
-				cone.top_radius = 0.0
-				cone.bottom_radius = 0.055
-				cone.height = 0.6
-				cone.radial_segments = 6
-				cone.material = pale
-				spike.mesh = cone
-				spike.position = Vector3((i % 5 - 2) * s.x * 0.2, 0.26, (i / 5 - 1) * s.z * 0.32)
-				spike.rotation = Vector3([0.35, -0.2, 0.3][i % 3], i * 1.7, 0.18)
-				spike.visibility_range_end = 60.0
-				add_child(spike)
-				if i % 3 == 1:
-					_loose.append(spike)
+			_spikes(d.size)
 
 
-func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh.material = mat
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
+func _wood_wall(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 0.0, 1.0]:
+		k.board(Vector3(0.11, s.y, 0.09), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.06), s.y * 0.5, -0.05)), OLD)
+	k.board(Vector3(2.35, 0.1, 0.05), MeshKit.place(Vector3(0, s.y * 0.5, -0.11), Vector3(0, 0, 0.78)), OLD)
+	var rows := 9
+	var h := s.y / rows
+	for i in rows:
+		var x := MeshKit.place(Vector3(_rng.randf_range(-0.02, 0.02), h * (i + 0.5), 0.045 + _rng.randf_range(0, 0.012)), Vector3(0, 0, _rng.randf_range(-0.012, 0.012)))
+		var part := MeshKit.new() if i in [7, 3, 5] else k
+		part.board(Vector3(s.x + _rng.randf_range(-0.05, 0.03), h - _rng.randf_range(0.008, 0.022), 0.045), x, PINE * _rng.randf_range(0.72, 1.05))
+		_nails(part, x, [-s.x * 0.5 + 0.07, 0.0, s.x * 0.5 - 0.07])
+		if part != k:
+			_loose.append(part.instance(self))
+	k.instance(self)
 
 
-func _mat(color: Color, metal: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.metallic = metal
-	m.roughness = 0.5 if metal > 0.0 else 0.85
-	return m
+func _nails(k: MeshKit, x: Transform3D, spots: Array) -> void:
+	for at: float in spots:
+		for y: float in [-0.06, 0.06]:
+			k.block(Vector3(0.016, 0.016, 0.006), x * MeshKit.place(Vector3(at, y, 0.024)), STEEL, 0.9, 0.5, 0.004)
+
+
+func _metal_wall(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 1.0]:
+		k.sheet(Vector3(0.1, s.y, 0.12), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.05), s.y * 0.5, -0.02)), Color(0.6, 0.62, 0.66))
+	k.corrugated(Vector2(s.x - 0.04, s.y - 0.06), 0.05, 26, MeshKit.place(Vector3(0, 0.03, 0.05)), Color(0.92, 0.95, 1.0))
+	for y: float in [0.35, s.y * 0.5, s.y - 0.3]:
+		k.sheet(Vector3(s.x, 0.09, 0.06), MeshKit.place(Vector3(0, y, -0.02)), Color(0.55, 0.57, 0.6))
+		for i in 7:
+			k.block(Vector3(0.035, 0.035, 0.02), MeshKit.place(Vector3((i - 3) * s.x * 0.15, y, 0.085)), STEEL, 0.9, 0.4, 0.008)
+	k.instance(self)
+	for i in 3:   # bolted-on patches that get torn off
+		var p := MeshKit.new()
+		var x := MeshKit.place(Vector3([-0.45, 0.42, -0.1][i], [0.75, 1.35, 1.95][i], 0.092), Vector3(0, 0, [0.08, -0.12, 0.05][i]))
+		p.sheet(Vector3(0.62, 0.46, 0.012), x, [Color(0.95, 0.72, 0.6), Color(0.75, 0.8, 0.85), Color(0.7, 0.78, 0.7)][i])
+		for cx: float in [-0.27, 0.27]:
+			for cy: float in [-0.19, 0.19]:
+				p.block(Vector3(0.03, 0.03, 0.02), x * MeshKit.place(Vector3(cx, cy, 0.01)), STEEL, 0.9, 0.4, 0.008)
+		_loose.append(p.instance(self))
+
+
+func _barricade(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 1.0]:
+		for lean: float in [0.3, -0.3]:
+			k.board(Vector3(0.09, s.y * 1.05, 0.07), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.15), s.y * 0.48, -0.02 - lean * 0.35), Vector3(lean, 0, 0)), OLD)
+	for i in 4:
+		var part := MeshKit.new() if i in [3, 1] else k
+		var x := MeshKit.place(Vector3(0, 0.2 + i * 0.26, 0.1 - i * 0.02), Vector3(-0.25, 0, [0.05, -0.05, 0.03, -0.07][i]))
+		part.board(Vector3(s.x + 0.06, 0.18, 0.04), x, PINE * _rng.randf_range(0.75, 1.0))
+		_nails(part, x, [-s.x * 0.5 + 0.15, s.x * 0.5 - 0.15])
+		if part != k:
+			_loose.append(part.instance(self))
+	# Sharpened stakes poking out towards the attackers
+	for i in 5:
+		var from := Vector3((i - 2) * s.x * 0.2, 0.15, -0.15)
+		var to := from + Vector3(_rng.randf_range(-0.05, 0.05), 0.72, 0.6)
+		k.rod(from, to, 0.028, Color(0.5, 0.38, 0.25), 0.0, 0.9, 7)
+		k.lathe([Vector2(0.028, 0), Vector2(0, 0.16)], Transform3D(_up_basis(to - from), to), Color(0.78, 0.63, 0.44), 0.0, 0.9, 7)
+	k.instance(self)
+
+
+func _door(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 1.0]:
+		k.board(Vector3(0.1, s.y, 0.17), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.05), s.y * 0.5, 0)), OLD)
+	k.board(Vector3(s.x, 0.1, 0.17), MeshKit.place(Vector3(0, s.y - 0.05, 0)), OLD)
+	k.instance(self)
+	hinge = Node3D.new()
+	hinge.position = Vector3(-s.x * 0.5 + 0.1, 0, 0)
+	add_child(hinge)
+	var w := s.x - 0.2
+	var leaf := MeshKit.new()
+	for i in 5:
+		var part := MeshKit.new() if i in [1, 3] else leaf
+		part.board(Vector3(w / 5 - 0.008, s.y - 0.14, 0.045), MeshKit.place(Vector3(w * (i + 0.5) / 5, (s.y - 0.1) * 0.5, 0)), PINE * _rng.randf_range(0.75, 1.0))
+		if part != leaf:
+			_loose.append(part.instance(hinge))
+	for z: float in [-0.035, 0.035]:
+		for y: float in [0.35, s.y - 0.45]:
+			leaf.board(Vector3(w, 0.13, 0.03), MeshKit.place(Vector3(w * 0.5, y, z)), DARK)
+		leaf.board(Vector3(1.62, 0.12, 0.028), MeshKit.place(Vector3(w * 0.5, s.y * 0.48, z), Vector3(0, 0, 1.02)), DARK)
+	for y: float in [0.35, s.y - 0.45]:
+		leaf.block(Vector3(0.4, 0.05, 0.012), MeshKit.place(Vector3(0.18, y, 0.055)), Color(0.14, 0.14, 0.15), 0.8, 0.6, 0.004)
+	for z: float in [-0.07, 0.07]:
+		leaf.rod(Vector3(w - 0.1, 0.98, z), Vector3(w - 0.1, 1.16, z), 0.012, STEEL, 0.9, 0.4)
+	leaf.instance(hinge)
+
+
+func _spikes(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for z: float in [-1.0, 1.0]:
+		k.board(Vector3(s.x, 0.09, 0.12), MeshKit.place(Vector3(0, 0.045, z * (s.z * 0.5 - 0.1))), OLD)
+	for x: float in [-0.8, 0.8]:
+		k.board(Vector3(0.12, 0.07, s.z - 0.1), MeshKit.place(Vector3(x * s.x * 0.5, 0.1, 0)), DARK)
+	for i in 15:
+		var part := MeshKit.new() if i % 3 == 1 else k
+		var from := Vector3((i % 5 - 2) * s.x * 0.2, 0.02, (i / 5 - 1) * s.z * 0.32)
+		var to := from + Vector3(_rng.randf_range(-0.1, 0.1), _rng.randf_range(0.38, 0.5), _rng.randf_range(-0.14, 0.14))
+		part.rod(from, to, 0.032, Color(0.45, 0.33, 0.22), 0.0, 0.9, 7)
+		part.lathe([Vector2(0.032, 0), Vector2(0, 0.18)], Transform3D(_up_basis(to - from), to), Color(0.75, 0.6, 0.42), 0.0, 0.85, 7)
+		if part != k:
+			_loose.append(part.instance(self))
+	k.instance(self)
+
+
+static func _up_basis(dir: Vector3) -> Basis:
+	var y := dir.normalized()
+	var x := y.cross(Vector3.BACK).normalized()
+	return Basis(x, y, x.cross(y))
