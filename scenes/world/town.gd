@@ -29,6 +29,7 @@ func _ready() -> void:
 		add_child(Serving.create(plates, preload("res://resources/shops/bbq_plate.tres"), "Eat a BBQ plate", "The next plate is on the grill", 45.0))
 	add_child(SecurityCameras.new())
 	add_child(StoreLights.new())
+	add_child(Haunts.new())
 	for m: Node3D in get_tree().get_nodes_in_group("beacon_lamp"):
 		_light_beacon(m)
 	Graphics.changed.connect(_apply_quality)

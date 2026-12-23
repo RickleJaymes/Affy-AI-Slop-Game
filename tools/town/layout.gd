@@ -6,6 +6,7 @@ const Homes := preload("res://tools/town/homes.gd")
 const Shops := preload("res://tools/town/shops.gd")
 const Litter := preload("res://tools/town/litter.gd")
 const Outskirts := preload("res://tools/town/outskirts.gd")
+const Places := preload("res://tools/town/places.gd")
 const PAINT := Color(0.85, 0.84, 0.8)
 const YELLOW := Color(0.85, 0.64, 0.18)
 const CAR_COLORS: Array[Color] = [Color(0.42, 0.1, 0.08), Color(0.14, 0.22, 0.32), Color(0.62, 0.6, 0.55), Color(0.2, 0.28, 0.2), Color(0.55, 0.46, 0.28), Color(0.12, 0.12, 0.13), Color(0.36, 0.45, 0.5)]
@@ -35,6 +36,7 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	_landmarks()
 	_wild_loot()
 	_spawns()
+	Places.new().build(self)
 	Litter.new().build(self)
 	for f in b.footprints:
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(0.4, 0.4), "kind": "clear", "wood": f.wood})
@@ -160,11 +162,11 @@ func _vehicles() -> void:
 	for v: Array in [
 			["sedan", -11, 2.2, 95, true], ["pickup", -34, -2.0, -80, true], ["sedan", -52, 1.6, 82, false], ["van", 12.5, 2.3, 100, true],
 			["sedan", 30, -2.4, -96, true], ["sedan", 36.5, -1.2, -58, false], ["police", 49, -2.2, -84, true], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
-			["sedan", 1.9, 17, 4, true], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 52, 8, true],
+			["sedan", 1.9, 17, 4, true], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
 			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
 			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true], ["sedan", 54.6, 11.0, 184, false],
 			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true], ["sedan", 44, 72, 30, true],
-			["sedan", -88, 2.0, 78, true], ["sedan", 1.8, -80, 20, true], ["pickup", -2.0, 84, 170, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
+			["sedan", -88, 2.0, 78, true], ["sedan", 1.8, -80, 20, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
 		_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
 
 
@@ -177,11 +179,11 @@ func _affy() -> void:
 	k.marker("npc_affy", Vector3(-40.6, 0.02, 7.7), markers).rotation.y = 0.35
 
 
-func _car(id: String, pos: Vector3, yaw: float, trunk: bool) -> void:
+func _car(id: String, pos: Vector3, yaw: float, trunk: bool, paint := Color.TRANSPARENT) -> void:
 	var info: Dictionary = load("res://assets/models/%s.res" % id).get_meta("info")
 	var s := Vector3(info.size[0], info.size[1], info.size[2])
 	var basis := Basis(Vector3.UP, yaw)
-	k.prop(id, pos + Vector3.UP * 0.01, yaw, CAR_COLORS[k.rng.randi() % CAR_COLORS.size()], Vector3.ZERO, "vehicle", 130.0)
+	k.prop(id, pos + Vector3.UP * 0.01, yaw, paint if paint.a > 0.0 else CAR_COLORS[k.rng.randi() % CAR_COLORS.size()], Vector3.ZERO, "vehicle", 130.0)
 	# Body plus cabin, so bullets pass over the hood.
 	k.collide(Vector3(s.x * 0.94, s.y * 0.6, s.z * 0.97), pos + Vector3.UP * s.y * 0.34, &"metal", basis, false, true)
 	if id == "van":
@@ -295,7 +297,7 @@ func _yards() -> void:
 		k.box(Vector3(6.1, 2.6, 2.44), Vector3(q[0], q[2] + 1.31, q[1]), "corrugated", q[3] * 1.5, {"solid": true, "foot": 0.7})
 	# Field crop rows are drawn as tall grass by the ground mask.
 	areas.append({"pos": Vector3(-90, 0, 50), "yaw": 0.0, "size": Vector2(34, 40), "kind": "field"})
-	areas.append({"pos": Vector3(80, 0, 62), "yaw": 0.0, "size": Vector2(28, 44), "kind": "field"})
+	areas.append({"pos": Vector3(80, 0, 54), "yaw": 0.0, "size": Vector2(28, 28), "kind": "field"})
 	for r: Array in [[Vector3(-106, 0, 29), Vector3(-73, 0, 29)], [Vector3(-73, 0, 29), Vector3(-73, 0, 62)], [Vector3(-90, 0, 98), Vector3(-52, 0, 98)], [Vector3(66, 0, 40), Vector3(66, 0, 72)]]:
 		_rails(r[0], r[1])
 	# Graves beside the chapel
@@ -400,17 +402,13 @@ func _landmarks() -> void:
 	k.container("crate", c + Vector3(-1.4, 0, 1.0), -0.4)
 	k.marker("loot_spawn", c + Vector3(1.5, 0.1, 2.2), markers)
 	areas.append({"pos": c, "yaw": 0.3, "size": Vector2(12, 12), "kind": "dirt"})
-	# Playground on the empty corner by the crossing
+	# Playground on the empty corner by the crossing (its swings move, see scenes/world/haunts/)
 	var g := Vector3(-12, 0, 56)
 	for x in [-1.8, 1.8]:
 		k.pipe(g + Vector3(x, 0, -1), g + Vector3(x, 2.4, 0), 0.05, "metal", Color(0.65, 0.25, 0.18), 6)
 		k.pipe(g + Vector3(x, 0, 1), g + Vector3(x, 2.4, 0), 0.05, "metal", Color(0.65, 0.25, 0.18), 6)
 		k.collide(Vector3(0.2, 2.2, 1.6), g + Vector3(x, 1.1, 0), &"metal")
 	k.pipe(g + Vector3(-1.8, 2.4, 0), g + Vector3(1.8, 2.4, 0), 0.05, "metal", Color(0.65, 0.25, 0.18), 6)
-	for x in [-0.8, 0.8]:
-		for dx in [-0.2, 0.2]:
-			k.pipe(g + Vector3(x + dx, 0.5, 0.1 * x), g + Vector3(x + dx, 2.4, 0), 0.012, "metal", Color(0.4, 0.4, 0.4), 3)
-		k.box(Vector3(0.45, 0.04, 0.2), g + Vector3(x, 0.5, 0.1 * x), "planks", Color(0.4, 0.4, 0.4))
 	areas.append({"pos": g, "yaw": 0.0, "size": Vector2(9, 7), "kind": "dirt"})
 	k.marker("loot_spawn", g + Vector3(0, 0.1, 2), markers)
 	# Camp in the south-western woods

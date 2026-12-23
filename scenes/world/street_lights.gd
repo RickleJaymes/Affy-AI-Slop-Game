@@ -11,6 +11,7 @@ var _flicker: Array[SpotLight3D] = []
 var _fires: Array[OmniLight3D] = []
 var _bulb: StandardMaterial3D
 var _broken: Array[Node3D] = []
+var _out := {}                  # lamp -> when it comes back on
 var _time := 0.0
 
 
@@ -44,12 +45,32 @@ func restore_power() -> void:
 	_apply_quality()
 
 
+func lit_lamps() -> Array[SpotLight3D]:
+	return _lamps.filter(func(l: SpotLight3D) -> bool: return l.visible and not _out.has(l))
+
+
+## The lamp somebody is standing below, if it is on.
+func lamp_over(at: Vector3) -> SpotLight3D:
+	for l in lit_lamps():
+		if Vector2(l.position.x - at.x, l.position.z - at.z).length() < 3.5:
+			return l
+	return null
+
+
+func black_out(lamp: SpotLight3D, seconds: float) -> void:
+	_out[lamp] = _time + seconds
+	lamp.visible = false
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	for l: SpotLight3D in _out.keys():
+		if _out[l] < _time:
+			_out.erase(l)
 	var on := _clock != null and _clock.darkness > 0.35
 	for l in _lamps:
-		if l.visible != on:
-			l.visible = on
+		if l.visible != (on and not _out.has(l)):
+			l.visible = on and not _out.has(l)
 	if on:
 		for l in _flicker:
 			var buzz := sin(_time * 21.0 + l.position.x) * sin(_time * 3.7 + l.position.z) * sin(_time * 0.9)

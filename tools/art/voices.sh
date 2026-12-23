@@ -28,4 +28,16 @@ sox "$T/t.wav" -r 44100 "$OUT/tdog.wav" pitch -210 bass 6 equalizer 700 1q 3 ove
 flite -voice rms --setf duration_stretch=1.05 --setf int_f0_target_mean=122 --setf int_f0_target_stddev=48 \
 	-t "Get out! The jam!" -o "$T/r.wav"
 sox "$T/r.wav" -r 44100 "$OUT/rick.wav" pitch -60 bass 4 equalizer 1800 1q 4 overdrive 5 10 reverb 12 norm -2 pad 0 0.15
+# The phone booths. Somebody is always on the line.
+call() {   # name, voice, stretch, pitch, words, sox effects...
+	n=$1; v=$2; st=$3; p=$4; w=$5; shift 5
+	flite -voice "$v" --setf duration_stretch="$st" --setf int_f0_target_mean="$p" --setf int_f0_target_stddev=12 -t "$w" -o "$T/p.wav"
+	sox "$T/p.wav" -r 44100 "$T/q.wav" "$@" highpass 420 lowpass 2900 overdrive 8 0 norm -4 pad 0.5 0.5
+	sox "$T/q.wav" -p synth whitenoise vol 0.02 | sox -m "$T/q.wav" -p "$OUT/$n.wav" highpass 400 lowpass 3200 norm -4
+}
+call phone_1 slt 1.12 172 "This is a recorded message. Everything, is fine. Please, do not look at the wheel."
+call phone_2 awb 1.5 80 "I can see you. You are standing at the phone. I am standing, behind it." pitch -260 tremolo 5 40
+call phone_3 slt 1.28 150 "Hi honey. I am running late again. Leave the porch light on for me, okay?" pitch -80
+call phone_4 kal16 1.1 104 "Thank you, for calling the county. All of our operators, are currently outside. They would like, to come in."
+call phone_5 rms 1.2 110 "Hey. Whoever this is. If you pick up, it means somebody is still out there. So, keep going. Okay? Keep going."
 rm -r "$T"

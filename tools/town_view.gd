@@ -30,6 +30,13 @@ const VIEWS := {
 	"police_in": [Vector3(55, 1.8, -8.2), Vector3(48, 1.3, -11)],
 	"diner_in": [Vector3(17.6, 1.8, -8.2), Vector3(16, 1.3, -14.6)],
 	"gas_in": [Vector3(-26.6, 1.7, 21.8), Vector3(-29, 1.2, 27)],
+	"fair": [Vector3(66, 2.2, 78), Vector3(92, 8, 82)], "fair_lane": [Vector3(76, 1.9, 80.2), Vector3(107, 8, 79)], "carousel": [Vector3(84, 2.2, 92), Vector3(95, 2, 97)],
+	"drive_in": [Vector3(-88, 2.4, 103), Vector3(-126, 7, 106)], "drive_back": [Vector3(-120, 2.4, 100), Vector3(-84, 2, 108)], "drive_sign": [Vector3(-93, 2, 137), Vector3(-92, 4.4, 126)],
+	"jam": [Vector3(0, 2.4, 53), Vector3(0.6, 1.8, 66)], "jam_rick": [Vector3(1.0, 1.8, 62.5), Vector3(6, 1.0, 68)], "jam_back": [Vector3(0, 3.5, 100), Vector3(0, 1.5, 80)],
+	"wall": [Vector3(-2.6, 1.8, 47), Vector3(-8.2, 1.2, 50.4)], "dinner": [Vector3(-7.6, 1.8, -48.2), Vector3(-14, 1.0, -50.3)], "shoes": [Vector3(-145.4, 1.6, -45), Vector3(-148.5, 0.2, -41)],
+	"scare": [Vector3(-79, 2.4, 40), Vector3(-90, 1.4, 47)], "vigil": [Vector3(-60, 1.8, 17), Vector3(-60, 2.0, 30)], "phone": [Vector3(27.5, 1.7, -3.2), Vector3(25.4, 1.3, -6.5)], "stop": [Vector3(-61, 1.7, 2.2), Vector3(-65, 1.2, 6.4)],
+	"shelf": [Vector3(4.6, 1.8, 25.6), Vector3(8.8, 1.1, 23.4)], "taco_night": [Vector3(-7.4, 1.9, 4.4), Vector3(-13, 2.4, 9)], "skyline": [Vector3(-3, 1.8, -3), Vector3(60, 10, 45)], "road": [Vector3(0, 2.4, 6), Vector3(-1.6, 0.6, 30)],
+	"write": [Vector3(54.2, 1.7, 38), Vector3(60, 1.3, 32)],
 	"top": [Vector3(0, 175, 0.1), Vector3(0, 0, 0)],
 }
 

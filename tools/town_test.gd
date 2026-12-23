@@ -1,6 +1,6 @@
 ## Automated test of the town: every place can be reached, the day turns into night and back, the
 ## horde arrives, and light, sound and maps follow.
-## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|night]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const REACH := 1.3
@@ -37,6 +37,8 @@ func _run() -> void:
 		await _test_surfaces()
 	if argument in ["", "routes"]:
 		await _test_zombie_routes()
+	if argument in ["", "haunts"]:
+		await _test_haunts()
 	if argument in ["", "night"]:
 		await _test_flashlight()
 		await _test_day_and_night()
@@ -313,3 +315,95 @@ func _test_probes() -> void:
 	var probes := get_tree().get_nodes_in_group("interior_probe").size()
 	var room := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count"))
 	_check(probes > 0 and probes <= room - 16, "room for every reflection probe (%d of %d)" % [probes, room])
+
+
+# ---------------------------------------------------------------- what moves by itself
+
+func _haunt(type: Variant) -> Array:
+	return get_tree().get_first_node_in_group("haunts").get_children().filter(func(n: Node) -> bool: return is_instance_of(n, type))
+
+
+## Turns the camera to a point.
+func _look_at(at: Vector3) -> void:
+	var to := at - _player.global_position - Vector3.UP * 1.6
+	_player.camera_rig.yaw = atan2(-to.x, -to.z)
+	_player.camera_rig.pitch = 0.0
+
+
+func _test_haunts() -> void:
+	var here := get_tree().get_nodes_in_group("npc").map(func(n: Npc) -> StringName: return n.data.id)
+	_check(CharacterData.all().all(func(c: CharacterData) -> bool: return here.has(c.id)), "everybody who can be played is in town too %s" % [here])
+	for m: Array in [[FerrisWheel, 1], [MovieScreen, 1], [CrowFlock, 10], [Swing, 2], [WaitingPeople, 1], [PhoneBooth, PhoneBooth.CALLS.size()], [Stranger, 1]]:
+		_check(_haunt(m[0]).size() >= m[1], "%s: %d in town" % [m[0].get_global_name(), _haunt(m[0]).size()])
+	var wheel: FerrisWheel = _haunt(FerrisWheel)[0]
+	var turned := wheel._turn
+	await _wait(1.0)
+	_check(wheel._turn > turned + 0.03, "the wheel turns")
+
+	# Crows
+	var flock: CrowFlock = _haunt(CrowFlock)[0]
+	_put(flock.global_position + Vector3(12, 0, 0))
+	await _wait(0.4)
+	_check(not flock.flying, "crows stay as long as there is room")
+	_put(flock.global_position + Vector3(5, 0, 0))
+	await _wait(0.4)
+	_check(flock.flying, "and leave when somebody comes near")
+	await _wait(CrowFlock.FLIGHT + 0.5)
+	_check(not flock.flying and not flock._birds.visible, "until they are gone")
+
+	# Phone
+	var phone: PhoneBooth = _haunt(PhoneBooth)[0]
+	_put(phone.global_position + phone.global_basis.z * 1.2)
+	var heard: Array[String] = []
+	Events.spoken.connect(func(who: String, line: String, _t: float) -> void: heard.append(who + line))
+	await _wait(5.0)
+	_check(phone.ringing, "the phone rings for whoever is close")
+	phone._spot.interacted.emit(_player)
+	await _wait(12.0)
+	_check(phone.answered and not phone.ringing and heard.size() == 1 and heard[0].begins_with("Phone"), "somebody is on the line")
+	_check(get_tree().get_nodes_in_group("pickup").any(func(p: Node3D) -> bool: return p.global_position.distance_to(phone.global_position) < 3.0) or _player.inventory.count(PhoneBooth.CALLS[0][2]) > 0, "and leaves something")
+
+	# Swing
+	var swing: Swing = _haunt(Swing).filter(func(x: Swing) -> bool: return x.in_use)[0]
+	_put(Vector3(-12, 0.1, 76))
+	await _wait(3.0)
+	_check(swing.swing > 0.2, "a swing is in use")
+	_put(Vector3(-12, 0.1, 61))
+	await _wait(1.5)
+	_check(swing.swing == 0.0, "but nobody is on it")
+
+	# Bus stop
+	var stop: WaitingPeople = _haunt(WaitingPeople)[0]
+	_put(stop.global_position + Vector3(6, 0, -8))
+	_look_at(stop.global_position)
+	await _wait(1.0)
+	var facing := stop.people.map(func(p: Node3D) -> float: return p.rotation.y)
+	_put(stop.global_position + Vector3(-6, 0, -8))
+	_look_at(stop.global_position)
+	await _wait(1.0)
+	_check(facing == stop.people.map(func(p: Node3D) -> float: return p.rotation.y) or stop.people.all(func(p: Node3D) -> bool: return p.rotation.y != 0.0), "nobody at the bus stop moves while watched")
+	_player.camera_rig.yaw += PI
+	await _wait(1.0)
+	var to_me := _player.global_position - stop.people[0].global_position
+	_check(absf(angle_difference(stop.people[0].rotation.y, atan2(-to_me.x, -to_me.z))) < 0.1, "they all look at the player as soon as they aren't")
+	stop._on_night(1)
+	await _wait(1.5)
+	_check(stop.people[0].global_position.distance_to(WaitingPeople.ERRANDS[0]) < 0.1, "at night one of them goes to the birthday")
+
+	# Somebody under the lamp
+	_clock.set_time(1, 23.0)
+	await _wait(0.5)
+	var lights: StreetLights = get_tree().get_first_node_in_group("street_lights")
+	var lamps := lights.lit_lamps()
+	_check(lamps.size() > 5, "%d lamps are lit" % lamps.size())
+	var stranger: Stranger = _haunt(Stranger)[0]
+	var under: SpotLight3D = lamps[0]
+	_put(Vector3(under.global_position.x + 30.0, 0.1, 0.0))
+	_look_at(under.global_position)
+	stranger.appear(under)
+	await _wait(1.2)
+	_check(stranger._body.visible and stranger.lamp == under, "somebody stands below a lamp")
+	await _wait(Stranger.PATIENCE)
+	_check(not stranger._body.visible and stranger.lamp == null, "the lamp fails and they are gone")
+	await _wait(1.6)
+	_check(under.visible, "the lamp comes back")
