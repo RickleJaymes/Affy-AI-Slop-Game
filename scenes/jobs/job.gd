@@ -68,15 +68,17 @@ func _point(label: String, at: Vector3) -> void:
 	way.position = at
 
 
-## A marker of this group: random, but not right next to the player and preferably not far off.
-func _pick_place(group: String, nearest := 35.0) -> Node3D:
+## A marker of this group: random, well away from the player but preferably not too far off.
+## Where a crowd is to appear it has to be out of sight as well.
+func _pick_place(group: String, crowd := false) -> Node3D:
 	var spots := get_tree().get_nodes_in_group(group)
 	if spots.is_empty():
 		return null
 	spots.shuffle()
-	var far := spots.filter(func(m: Node3D) -> bool: return m.global_position.distance_to(player.global_position) > nearest)
+	var far := spots.filter(func(m: Node3D) -> bool: return m.global_position.distance_to(player.global_position) > (55.0 if crowd else 35.0) \
+			and (not crowd or SpawnScout.hidden(player, m.global_position)))
 	if far.is_empty():
-		return spots[0]
+		return null if crowd else spots[0]
 	far.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_to(player.global_position) < b.global_position.distance_to(player.global_position))
 	return far[randi() % maxi(1, far.size() * 2 / 3)]
@@ -86,8 +88,26 @@ func _strength() -> float:
 	return 1.0 + 0.06 * GameState.wave
 
 
-## Zombies standing around `at`, or on their way to the player from there.
-func _spawn_zombies(count: int, at: Vector3, spread: float, hunting := false) -> Array[Zombie]:
+## Zombies who were always there, standing around `at`: they turn up while nobody is looking.
+func _post_guards(count: int, at: Vector3, spread: float) -> void:
+	while not SpawnScout.hidden(player, at, 40.0):
+		await get_tree().create_timer(1.0, false).timeout
+		if is_done or not is_inside_tree():
+			return
+	_spawn_zombies(count, at, spread)
+
+
+## A group from somewhere out of sight, drawn to `at` or straight to the player.
+func _send_zombies(count: int, at := Vector3.INF) -> void:
+	var spawner := get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
+	for z in spawner.send(count, maxi(GameState.wave, 2), _strength(), not at.is_finite()):
+		z.pinned = true
+		if at.is_finite():
+			z.hear(at)
+
+
+## Zombies standing around `at`.
+func _spawn_zombies(count: int, at: Vector3, spread: float) -> Array[Zombie]:
 	var made: Array[Zombie] = []
 	var spawner := get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 	for i in count:
@@ -95,7 +115,7 @@ func _spawn_zombies(count: int, at: Vector3, spread: float, hunting := false) ->
 		spot = NavigationServer3D.map_get_closest_point(manager.nav_map, spot)
 		if spot.y > 0.6:
 			spot = at
-		var z := manager.spawn(spawner.config.pick(maxi(GameState.wave, 2)), spot, hunting, _strength())
+		var z := manager.spawn(spawner.config.pick(maxi(GameState.wave, 2)), spot, false, _strength())
 		if z:
 			z.pinned = true
 			made.append(z)

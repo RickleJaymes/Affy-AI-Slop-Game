@@ -53,7 +53,8 @@ func _physics_process(delta: float) -> void:
 		AudioManager.play_3d(preload("res://assets/audio/generated/slam.wav"), _ground, 0.0, 0.05, 14.0, 120.0)
 		SkillFx.dust(self, _ground, 3.0)
 		Events.noise_emitted.emit(_ground, 55.0, self)
-		_spawn_zombies(6 + mini(GameState.wave, 8), _ground, 14.0)
+		_send_zombies(3 + mini(GameState.wave, 8) / 2, _ground)
+		_send_zombies(3 + mini(GameState.wave, 8) / 2, _ground)
 
 
 func progress() -> String:

@@ -21,7 +21,7 @@ func _begin() -> bool:
 	it.hold_time = 3.0
 	it.interacted.connect(_repair)
 	add_child(it)
-	_spawn_zombies(6 + GameState.wave / 2, place.global_position, 10.0)
+	_post_guards(6 + GameState.wave / 2, place.global_position, 10.0)
 	_point("SUBSTATION", place.global_position + Vector3.UP * 1.8)
 	return true
 

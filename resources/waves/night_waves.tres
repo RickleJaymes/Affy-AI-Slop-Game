@@ -92,4 +92,3 @@ health_per_wave = 0.06
 last_wave = 10
 entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_runner"), SubResource("e_tank"), SubResource("e_retcher"), SubResource("e_pouncer"), SubResource("e_gasbag"), SubResource("e_wailer"), SubResource("e_hardcase")])
 boss = ExtResource("foreman")
-boss_waves = Array[int]([5, 10])

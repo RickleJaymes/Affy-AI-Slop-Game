@@ -44,8 +44,7 @@ func _physics_process(delta: float) -> void:
 	_next -= delta
 	if _next <= 0.0:
 		_next = 6.0
-		var from := _at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 38.0
-		_spawn_zombies(3 + GameState.wave / 3, from, 4.0, true)
+		_send_zombies(3 + GameState.wave / 3)
 		AudioManager.play_3d(preload("res://assets/audio/generated/decoy_beep.wav"), _at, 2.0, 0.0, 10.0, 90.0)
 	if _time >= HOLD:
 		finish()

@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func _begin() -> bool:
-	var place := _pick_place("job_nest", 45.0)
+	var place := _pick_place("job_nest", true)
 	if place == null:
 		return false
 	_target = manager.spawn(TANK, place.global_position, false, 1.8 + 0.15 * GameState.wave)

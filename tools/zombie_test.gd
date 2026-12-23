@@ -263,7 +263,7 @@ func _test_specials() -> void:
 	var seen := {}
 	for i in 3000:
 		seen[config.pick(6).id] = true
-	_check(seen.size() == 8 and config.boss_waves == [5, 10], "night six sends all %d kinds, bosses on nights 5 and 10" % seen.size())
+	_check(seen.size() == 8 and not seen.has(&"foreman"), "night six sends all %d kinds, but no boss: he belongs to the story" % seen.size())
 	var early := {}
 	for i in 1500:
 		early[config.pick(1).id] = true

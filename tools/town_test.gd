@@ -1,6 +1,6 @@
 ## Automated test of the town: every place can be reached, the day turns into night and back, the
 ## horde arrives, and light, sound and maps follow.
-## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts|spawns]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const REACH := 1.3
@@ -39,6 +39,8 @@ func _run() -> void:
 		await _test_zombie_routes()
 	if argument in ["", "haunts"]:
 		await _test_haunts()
+	if argument in ["", "spawns"]:
+		await _test_spawns()
 	if argument in ["", "night"]:
 		await _test_flashlight()
 		await _test_day_and_night()
@@ -265,6 +267,57 @@ func _test_flashlight() -> void:
 	_check(not _player.flashlight.on and _manager.visibility() < lit, "in the dark, a flashlight makes the player easier to see (%.2f, %.2f)" % [lit, _manager.visibility()])
 	_clock.set_time(1, 12.0)
 	_check(_manager.visibility() >= 1.0, "zombies see normally by day")
+
+
+## Whatever sends zombies, nobody ever appears close by or in plain sight. The player walks through
+## town meanwhile, looking around.
+func _test_spawns() -> void:
+	var seen := {}              # what sent them -> [how many, closest, popped up in view]
+	var now := [""]
+	_manager.spawned.connect(func(z: Zombie) -> void:
+		if not seen.has(now[0]):
+			seen[now[0]] = [0, INF, 0]
+		var s: Array = seen[now[0]]
+		s[0] += 1
+		s[1] = minf(s[1], z.distance_to_player())
+		s[2] += int(z.distance_to_player() < 95.0 and _in_plain_sight(z.global_position)))
+	_clock.set_time(2, 12.0)
+	var stops := [Vector3(3, 0, 12), Vector3(-30, 0, 4), Vector3(30, 0, 34), Vector3(0, 0, -50), Vector3(-70, 0, 14), Vector3(60, 0, 6), Vector3(-18, 0, -21)]
+	var works := {
+		"horde": func() -> void: _spawner.start_wave(8),
+		"pack": func() -> void: _spawner.send(9, 3),
+		"wailer": func() -> void: _spawner.call_reinforcements(6),
+		"loners": func() -> void: _spawner.spawn_ambient(8),
+		"houses": func() -> void: _spawner._looked_in.clear(); _spawner._fill_buildings(),
+		"siege": func() -> void: _spawner.start_siege(60),
+		"foreman": func() -> void: _spawner.send_boss(),
+	}
+	for work: String in works:
+		now[0] = work
+		for stop: Vector3 in stops:
+			_spawner.stop()
+			_manager.despawn_all()
+			await _put(NavigationServer3D.map_get_closest_point(_manager.nav_map, stop) + Vector3.UP * 0.05)
+			_player.camera_rig.yaw = randf() * TAU
+			await _wait(0.1)
+			works[work].call()
+			for i in 5:
+				_player.camera_rig.yaw += 0.35
+				_spawner.timer = 0.0
+				await _wait(0.15)
+		var s: Array = seen.get(work, [0, 0.0, 0])
+		_check(s[0] > 0 and s[2] == 0 and s[1] >= (27.0 if work == "houses" else 39.0), "%s: %d appeared, the closest %.0f m off, %d in plain sight" % [work, s[0], s[1], s[2]])
+	_spawner.stop()
+	_manager.despawn_all()
+
+
+func _in_plain_sight(at: Vector3) -> bool:
+	var cam := _player.camera_rig.camera
+	for height: float in [0.5, 1.0, 1.7]:
+		var p := at + Vector3.UP * height
+		if cam.is_position_in_frustum(p) and not _player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, p, Layers.WORLD | Layers.STRUCTURE)):
+			return true
+	return false
 
 
 func _test_day_and_night() -> void:

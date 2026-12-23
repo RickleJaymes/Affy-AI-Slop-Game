@@ -13,6 +13,7 @@ const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
 const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
 const HOLD_REACH := 15.0
 const PAGE_XP := 40
+const FOREMAN_DELAY := 14.0       ## time to hear the radio and reload
 const WEAKER := 0.85              ## horde health once the valve is shut
 
 var chapters := ChapterData.all()
@@ -32,6 +33,8 @@ var _manager: ZombieManager
 var _way: Waypoint
 var _spot: Interactable
 var _case: Node3D
+var _foreman: Zombie
+var _foreman_in := 0.0           # seconds until he sets out
 var _held := -1.0                 # seconds the place has been held, below 0 = not started
 var _next_guests := 0.0
 var _started := false
@@ -91,8 +94,10 @@ func _physics_process(delta: float) -> void:
 			if found.has(c.note.id):
 				finish()
 		ChapterData.Kind.BOSS:
-			if foreman_dead or _spawner.wave > _spawner.config.boss_waves[0] and not _boss_alive():
+			if foreman_dead:
 				finish()
+			else:
+				_call_foreman(delta)
 		ChapterData.Kind.HOLD:
 			_hold(delta)
 
@@ -101,6 +106,7 @@ func _begin(quiet: bool) -> void:
 	var c := current()
 	if c == null:
 		return
+	_foreman_in = FOREMAN_DELAY
 	chapter_started.emit(c)
 	if not quiet:
 		radio.say("%d_start" % (step + 1), c.calls, 9.0 if step == 0 else 1.0)
@@ -114,7 +120,7 @@ func _begin(quiet: bool) -> void:
 			_case = _make_case(place.global_transform)
 			_offer(c, place.global_position + place.global_basis.x * 0.5 + Vector3.UP * 0.2, func() -> void:
 				_open_note(c.note)
-				_visit(place.global_position, 6)
+				_visit(6)
 				finish())
 		ChapterData.Kind.HOLD:
 			_held = -1.0
@@ -142,7 +148,7 @@ func _hold(delta: float) -> void:
 	_next_guests -= delta
 	if _next_guests <= 0.0:
 		_next_guests = 6.5
-		_visit(_way.global_position + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 34.0, 3 + GameState.wave / 3)
+		_visit(3 + GameState.wave / 3)
 	if _held >= current().hold_seconds:
 		finish()
 
@@ -151,15 +157,21 @@ func _near() -> bool:
 	return _way != null and _player.global_position.distance_to(_way.global_position) < HOLD_REACH
 
 
-func _visit(from: Vector3, count: int) -> void:
-	for i in count:
-		var at := NavigationServer3D.map_get_closest_point(_manager.nav_map, from + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)))
-		if at.distance_to(_player.global_position) > 5.0:
-			_manager.spawn(_spawner.config.pick(maxi(GameState.wave, 2), _manager.count_of), at, true, _spawner.config.health_multiplier(maxi(GameState.wave, 1)))
+func _visit(count: int) -> void:
+	_spawner.send(count, maxi(GameState.wave, 2), _spawner.config.health_multiplier(maxi(GameState.wave, 1)) * _spawner.weakness)
 
 
-func _boss_alive() -> bool:
-	return _manager.alive_zombies().any(func(z: Zombie) -> bool: return z.data.boss)
+## He comes when the story gets to him, whatever night it is, and comes back if he ever gets lost.
+func _call_foreman(delta: float) -> void:
+	if is_instance_valid(_foreman) and _foreman.is_alive() and _foreman.data.boss:
+		if _way == null:
+			_way = Waypoint.create(self, "THE FOREMAN", COLOR, _foreman.global_position)
+		_way.position = _foreman.global_position + Vector3.UP * 2.6
+		return
+	_foreman_in -= delta
+	if _foreman_in <= 0.0:
+		_foreman_in = 10.0
+		_foreman = _spawner.send_boss()
 
 
 func finish() -> void:

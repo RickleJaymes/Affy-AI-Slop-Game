@@ -34,6 +34,7 @@ run town_walk -- --town-test=walk &
 run town_night -- --town-test=night &
 wait
 run town_haunts -- --town-test=haunts &
+run town_spawns -- --town-test=spawns &
 run story_people -- --story-test=people &
 run story_jobs -- --story-test=jobs &
 run story_escape -- --story-test=escape &
@@ -52,7 +53,7 @@ run hands -- --weapon-test=hands &
 run camera -- --camera-test &
 wait
 
-for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
+for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_spawns story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

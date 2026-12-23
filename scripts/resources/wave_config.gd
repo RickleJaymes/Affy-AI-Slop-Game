@@ -31,8 +31,7 @@ extends Resource
 @export var pack_size := 3
 
 @export_group("Boss")
-@export var boss: ZombieData
-@export var boss_waves: Array[int] = []
+@export var boss: ZombieData               ## sent by the story, not by a night
 
 @export_group("Scaling")
 @export var health_per_wave := 0.05        ## +5% health per wave

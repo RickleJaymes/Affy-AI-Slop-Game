@@ -3,6 +3,8 @@
 class_name ZombieManager
 extends Node3D
 
+signal spawned(zombie: Zombie)
+
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
 @export var pool_size := 150                ## alive cap plus room for corpses
@@ -76,6 +78,7 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]
 	alive_count += 1
 	_alive_known = false
+	spawned.emit(z)
 	return z
 
 

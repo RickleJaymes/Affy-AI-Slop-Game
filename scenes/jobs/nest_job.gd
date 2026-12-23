@@ -14,7 +14,7 @@ func _init() -> void:
 
 
 func _begin() -> bool:
-	var place := _pick_place("job_nest")
+	var place := _pick_place("job_nest", true)
 	if place == null:
 		return false
 	for z in _spawn_zombies(12 + mini(GameState.wave * 2, 14), place.global_position, 9.0):
