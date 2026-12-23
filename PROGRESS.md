@@ -336,7 +336,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Every skill of every character is ready in half the time**, Rick's once more as well. Some can now be kept up nearly all the time, like TDOG's
   Grease Fire (12 seconds long, every 12 seconds); using it again replaces the ring instead of adding a second one.
 - **A third row of seven perks for everybody**, 49 new ones, open after eight perks. The highest level went from 15 to 22, so there is a point
-  for each of the 21. A bot reached level 14 after night 5 and 17 after night 6. Old saves carry on from where they are.
+  for each of the 21. Bots reached level 14 after night 5 and 22 after night 8 or 9. Old saves carry on from where they are.
 - Fixed: the sound of fire ignored the Effects slider.
 
 ## Known issues
