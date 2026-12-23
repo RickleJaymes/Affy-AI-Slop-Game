@@ -18,6 +18,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "More of everything" (asked for after Milestone 7) | ✅ done |
 | 8 – Ship it | ✅ done |
 | "Characters, crafting and a town with secrets" (asked for after 1.0.0) | ✅ done |
+| "Hands, camera and lights" (asked for after 1.1.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -229,7 +230,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Weapons**: sniper with scope, dual pistols, SPAS auto shotgun, revolver, SMG, LMG, crossbow; axe, crowbar, sledge;
   molotov and pipe bomb. New reloads for rifle and shotgun, an aiming stance, a steadier aim with the right mouse button.
 - **Special infected**: Retcher (acid), Pouncer (leaps), Wailer (calls more), Gasbag (bursts), Hardcase (armoured),
-  Brute (charges), and the Foreman, a boss on nights 5 and 10.
+  Brute (charges), and the Foreman, a boss (he belongs to the story since 1.2.0).
 - **Dying**: bodies fall under their own weight, differently for headshots, legs, melee, blasts and fire.
 - **Upgrades**: four skills per class of which two are carried, 14 perks per class, 15 levels, and one of three finds
   after every night (37 of them, `resources/boons/`).
@@ -306,6 +307,23 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   that fail overhead, and a chapel bell that tolls once for every night.
 - **And warm spots**: string lights, a radio with its own tune and a board outside for the taco shop, Big Bunny Bar and TDOGS BBQ, a shelf of
   "take what you need, leave what you can", and white rabbits on the road that lead to the coffee.
+
+## Hands, camera and lights, 1.2.0 (done)
+- **Hands stay on the weapons.** Every gun is held clear of the body, both arms reach their grips, and during a reload the hands go to the
+  magazine, the pouch, the bolt or the pump and back. `--weapon-test=hands` measures it for all guns and all seven characters.
+- **The camera is never blind** (`scenes/player/camera_rig.gd`): close to a wall it slides in and rises over the head, the character fades
+  where they would cover the crosshair, and shots leave round the corner the camera sees past.
+- **Zombies come from far away** (`scenes/zombies/spawn_scout.gd`): at least 45 m off and out of sight for a horde, then they walk in. The ones
+  waiting in houses and guarding side jobs are placed out of sight as well.
+- **The Foreman belongs to the story.** He comes when his chapter begins, on whatever day that is, and comes again if he gets lost. There is no
+  boss on nights 5 and 10 any more.
+- **The substation lights the town**: the lamps come on street by street, burn day and night, and are wider and brighter than before.
+- **TDOG**: Second Plate (every tenth kill heals him and fills the magazine), three Hot Potatoes that leave fires, a Grease Fire that walks along,
+  and The Smoker, which draws a crowd and blows up. Order Up is stronger and quicker back.
+- **Bunny Lady**: heals by herself and hurts whoever claws at her. Thump reaches 7 m, does twice the damage, heals per zombie and is back in 12
+  seconds. Bait Bunny always goes off, nothing hurts her during Stampede, Last Call freezes everybody close by.
+- **Rick's skills are ready in half the time.**
+- **Fire looks like flames** (`assets/shaders/flame.gdshader`) instead of glowing balls, everywhere in the game.
 
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.

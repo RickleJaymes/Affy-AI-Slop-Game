@@ -17,12 +17,12 @@ Everybody in town can be played, and you can still meet them (or yourself) out t
 | Who | Known for |
 |---|---|
 | **Big Moist** | Only Child Rage: getting hurt and killing make him angry; a full meter is 50% more gun damage and less pain |
-| **Bunny Lady** | Big Bunny Energy: 60 more health and a quarter less damage |
+| **Bunny Lady** | Big Bunny Energy: 75 more health, a quarter less damage and wounds that close by themselves; her Thump clears the room |
 | **Affy** | I Know What's Wrong With It: crafts and repairs faster, finds more in everything |
 | **BD** | Not a Word: hard to see, hard to hear, and his stare stops the dead |
-| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd |
+| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, every nineteen |
 | **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
-| **TDOG** | The Whole Rack: carries 20 kg more in taller stacks |
+| **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
 
 ## Run from source
 1. Install Godot **4.8 stable** (standard build, not .NET).

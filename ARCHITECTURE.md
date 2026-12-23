@@ -69,12 +69,12 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 │  ├─ Model (survivor_model.gd)        – procedural humanoid with procedural animation
 │  ├─ Stats (player_stats.gd)          – stamina
 │  ├─ CameraRig (camera_rig.gd, top_level, yaw)
-│  │  └─ Pitch → SpringArm3D (shoulder offset) → Camera3D
+│  │  └─ Pitch → CameraMount → Camera3D    – casts its own spheres every frame, rises over the head near walls
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
 │  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
 │  ├─ Role (player_role.gd)           – character, levels, perks, skills; everyone asks it for mult(stat)
 │  └─ Builder / Crafter                – ghost placement, crafting queue             (M5)
-├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner
+├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner, which asks SpawnScout for places out of sight
 ├─ Structures (Node3D)                 – (M5) player-built structures
 ├─ HUD (CanvasLayer)                   – crosshair, stamina, health, ammo, compass …
 └─ PauseMenu (CanvasLayer, PROCESS_MODE_ALWAYS) → SettingsPanel

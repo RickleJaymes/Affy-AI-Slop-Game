@@ -32,8 +32,9 @@ At something you built: hold F to repair it, hold X to take it apart, E opens do
 
 
 WHO YOU ARE
-Pick one of seven: Big Moist rages, Bunny Lady takes a beating, Affy scavenges and crafts, BD isn't noticed,
-Rick gets out of the jam, This Old Man builds, TDOG carries everything.
+Pick one of seven: Big Moist rages, Bunny Lady takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
+Rick gets out of the jam, This Old Man builds, TDOG carries everything and
+cooks for everybody, dead or not.
 
 
 HOW TO LAST TEN NIGHTS
@@ -44,6 +45,7 @@ HOW TO LAST TEN NIGHTS
 - After night ten, call the helicopter at the landing zone and hold out until it is there.
 - The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
 - If a phone rings, pick it up.
+- Get the substation running and every street lamp in town comes back on.
 
 
 IF IT DOESN'T RUN WELL
