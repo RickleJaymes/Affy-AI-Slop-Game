@@ -14,6 +14,7 @@ id = &"sniper"
 display_name = "Ridgeline Sniper"
 kind = 0
 hold = 0
+grip_slack = 0.1
 damage = 280.0
 headshot_multiplier = 3.0
 range = 300.0

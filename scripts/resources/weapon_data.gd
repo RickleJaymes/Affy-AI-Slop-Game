@@ -17,6 +17,7 @@ const RELOADS := {
 @export var display_name := "Weapon"
 @export var kind := Kind.HITSCAN
 @export var hold := Hold.RIFLE
+@export var grip_slack := 0.0          ## how far back along the fore-end the support hand may go, metres
 ## Scene with the weapon mesh. Guns need a Marker3D named "Muzzle". Barrel/blade points -Z.
 @export var model: PackedScene
 

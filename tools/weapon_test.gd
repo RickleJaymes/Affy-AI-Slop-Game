@@ -1,6 +1,6 @@
 ## Automated test of the armoury: every gun is reloaded and fired, melee weapons swing, bombs go off,
 ## aiming beats hip fire, and a car roof is out of reach.
-## Run: godot --headless --fixed-fps 60 --path . -- --weapon-test[=guns|gear]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --weapon-test[=guns|gear|hands]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -19,6 +19,8 @@ func _run() -> void:
 	_player.health.invulnerable = true
 	if argument in ["", "guns"]:
 		await _test_guns()
+	if argument in ["", "hands"]:
+		await _test_hands()
 	if argument in ["", "gear"]:
 		await _test_aiming()
 		await _test_pierce()
@@ -50,6 +52,63 @@ func _until(done: Callable, seconds: float) -> bool:
 		await get_tree().physics_frame
 		left -= 1.0 / 60.0
 	return done.call()
+
+
+## Everybody with every gun: hands where they belong, neither guns nor hands inside the body.
+func _test_hands() -> void:
+	var guns: Array[WeaponData] = []
+	for file in DirAccess.get_files_at("res://resources/weapons"):
+		var data: WeaponData = load("res://resources/weapons/" + file.trim_suffix(".remap"))
+		if not data.is_melee():
+			guns.append(data)
+	for c in CharacterData.all():
+		_player.role.choose(c)
+		await _wait(0.1)
+		var worst := {"right": [0.0, ""], "left": [0.0, ""], "gun in body": [-1.0, ""], "hand in body": [-1.0, ""]}
+		for data in guns:
+			await _give(data.id, 1, 60)
+			_player.set_physics_process(false)
+			_player.set_process(false)
+			for pose: Array in [["carried", 0.0, 0.0, false], ["ready", 0.0, 9.0, false], ["aimed", 0.0, 9.0, true], ["aimed up", 0.7, 9.0, true], ["aimed down", -0.6, 9.0, true]]:
+				_player.camera_rig.pitch = pose[1]
+				_player.weapons.combat_timer = pose[2]
+				_player.is_aiming = pose[3]
+				_settle(40)
+				_note(worst, "%s %s" % [data.id, pose[0]])
+			_player.is_aiming = false
+			_player.camera_rig.pitch = 0.0
+			_player.weapons.set_physics_process(false)
+			var clips: Array = WeaponData.RELOADS[data.reload]
+			_player.weapons.state = WeaponHolder.State.RELOADING
+			for clip: StringName in clips:
+				_player.weapons._play_clip(clip, 1.0)
+				for i in 41:
+					_player.weapons._clip_time = i / 40.0
+					_settle(20 if i == 0 else 4)
+					_note(worst, "%s %s %.2f" % [data.id, clip, i / 40.0])
+			_player.weapons.set_physics_process(true)
+			_player.weapons.interrupt()
+			_player.set_physics_process(true)
+			_player.set_process(true)
+		for what: String in worst:
+			var most: float = {"right": 0.01, "left": 0.03, "gun in body": 0.02, "hand in body": 0.0}[what]
+			_check(worst[what][0] <= most, "%s, %s: %.1f cm at worst (%s)" % [c.display_name, what, worst[what][0] * 100.0, worst[what][1]])
+
+
+func _settle(steps: int) -> void:
+	for i in steps:
+		_player.model.animate(1.0 / 60.0, _player)
+
+
+func _note(worst: Dictionary, when: String) -> void:
+	var rig := _player.model.weapon
+	var now := {"right": rig.missed[1], "left": rig.missed[0], "gun in body": rig._depth(rig.mounts[0].transform) - WeaponRig.BUTT,
+			"hand in body": rig._arms.torso.depth(rig._in_hand[0].origin)}
+	if rig.data.hold == WeaponData.Hold.DUAL:
+		now.erase("hand in body")
+	for what: String in now:
+		if now[what] > worst[what][0]:
+			worst[what] = [now[what], when]
 
 
 func _test_guns() -> void:

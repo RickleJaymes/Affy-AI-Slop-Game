@@ -14,6 +14,7 @@ id = &"spas"
 display_name = "SPAS Auto Shotgun"
 kind = 0
 hold = 0
+grip_slack = 0.08
 damage = 16.0
 headshot_multiplier = 1.6
 range = 36.0

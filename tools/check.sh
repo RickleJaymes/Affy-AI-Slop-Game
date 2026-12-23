@@ -48,9 +48,11 @@ run story_cafe -- --story-test=cafe &
 run story_bbq -- --story-test=bbq &
 run play_night -- --character=moist --play-test=1:50 &
 run town_routes -- --town-test=routes &
+run hands -- --weapon-test=hands &
+run camera -- --camera-test &
 wait
 
-for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear town_map town_walk town_routes town_night town_haunts story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
+for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

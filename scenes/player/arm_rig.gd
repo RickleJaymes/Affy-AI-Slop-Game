@@ -25,12 +25,20 @@ var shoulders: Array[Node3D] = []      # [left, right]
 var elbows: Array[Node3D] = []
 var wrists: Array[Node3D] = []
 
+const PROTRACTION := 0.055              ## how far a shoulder comes along when the arm is too short
+
+var torso: TorsoShape
+
+var _rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _swivel: Array[float] = [0.0, 0.0]  # how far each elbow is held away from the body, 0..1
 var _upper := 0.3
 var _lower := 0.265
 var _curl: Array = [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0]]
 
 
 func fit(body: CharacterBody) -> void:
+	torso = TorsoShape.of(body)
+	_rest = [body.offset("arm_l"), body.offset("arm_r")]
 	_upper = absf(body.joints.forearm.y)
 	_lower = absf(body.joints.hand.y)
 	_curl = [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0]]      # the skeleton was reset too
@@ -38,6 +46,15 @@ func fit(body: CharacterBody) -> void:
 
 func reach() -> float:
 	return _upper + _lower - 0.006
+
+
+## How far a wrist position is out of reach of arm `i`, 0 if it isn't.
+func missing(i: int, wrist: Vector3) -> float:
+	return maxf(wrist.distance_to(_rest[i]) - reach() - PROTRACTION, 0.0)
+
+
+func pull(i: int, wrist: Vector3) -> Vector3:
+	return wrist.direction_to(_rest[i]) * missing(i, wrist)
 
 
 ## Wrist transform that puts hand `i` on `at` (point) of something oriented like `space`.
@@ -54,19 +71,37 @@ static func hold(i: int, space: Basis, at: Vector3, grip: StringName) -> Transfo
 	return Transform3D(b, at - b * ((g[2] as Vector3) * flip))
 
 
-## Bends arm `i` so its wrist takes `target` (chest space). `weight` blends with the loose pose.
-func take(i: int, target: Transform3D, weight: float) -> void:
-	if weight <= 0.01:
-		return
+## Where the middle of the palm is for a wrist transform and a grip.
+static func palm(i: int, wrist: Transform3D, grip: StringName) -> Vector3:
+	return wrist * ((GRIPS[grip][2] as Vector3) * Vector3(1.0 if i == 0 else -1.0, 1, 1))
+
+
+## Bends arm `i` so its wrist takes `target` (chest space) and returns where the wrist really is.
+## The shoulder follows a little, and the elbow keeps out of the body.
+func take(i: int, target: Transform3D, ease_in := 0.3) -> Transform3D:
 	var side := -1.0 if i == 0 else 1.0
+	var full := target.origin - _rest[i]
+	shoulders[i].position = _rest[i] + full.normalized() * clampf(full.length() - reach() * 0.97, 0.0, PROTRACTION)
 	var to := target.origin - shoulders[i].position
 	var far := clampf(to.length(), absf(_upper - _lower) + 0.02, reach())
 	var dir := to.normalized()
 	var bend := acos(clampf((_upper * _upper + far * far - _lower * _lower) / (2.0 * _upper * far), -1.0, 1.0))
 	# Elbows point down and outward, and follow the back of the hand a little.
 	var pole := Vector3(side * 0.6, -1.0, 0.25) + target.basis.y * 0.35
-	pole = (pole - dir * pole.dot(dir)).normalized()
-	var u := (dir * cos(bend) + pole * sin(bend)).normalized()
+	var away := Vector3(side, -0.15, -0.15)
+	var wanted := 0.0
+	var least := 1.0
+	for step in 6:
+		var u_try := _upper_arm(dir, pole.normalized().lerp(away, step * 0.2), bend)
+		var elbow := shoulders[i].position + u_try * _upper
+		var deep := maxf(torso.depth(elbow), torso.depth(elbow.lerp(target.origin, 0.4))) + 0.025
+		if deep < least - 0.004:
+			least = deep
+			wanted = step * 0.2
+		if deep <= 0.0:
+			break
+	_swivel[i] = lerpf(_swivel[i], wanted, ease_in)
+	var u := _upper_arm(dir, pole.normalized().lerp(away, _swivel[i]), bend)
 	var f := (dir * far - u * _upper).normalized()
 	var x := u.cross(f).normalized()
 	var upper := Basis(x, -u, x.cross(-u)).get_rotation_quaternion()
@@ -77,14 +112,21 @@ func take(i: int, target: Transform3D, weight: float) -> void:
 	if twist.w < 0.0:
 		twist = -twist
 	var half := Quaternion.IDENTITY.slerp(twist, 0.5)
-	shoulders[i].quaternion = shoulders[i].quaternion.slerp(upper, weight)
-	elbows[i].quaternion = elbows[i].quaternion.slerp(hinge * half, weight)
-	wrists[i].quaternion = wrists[i].quaternion.slerp((half.inverse() * local).normalized(), weight)
+	shoulders[i].quaternion = upper
+	elbows[i].quaternion = hinge * half
+	wrists[i].quaternion = (half.inverse() * local).normalized()
+	return Transform3D(target.basis, shoulders[i].position + dir * far)
+
+
+static func _upper_arm(dir: Vector3, pole: Vector3, bend: float) -> Vector3:
+	var across := (pole - dir * pole.dot(dir)).normalized()
+	return (dir * cos(bend) + across * sin(bend)).normalized()
 
 
 ## Loose pose: [pitch, swing toward the middle, elbow].
 func swing(i: int, pose: Vector3) -> void:
 	var side := -1.0 if i == 0 else 1.0
+	shoulders[i].position = _rest[i]
 	shoulders[i].rotation = Vector3(pose.x, 0.0, -side * pose.y)
 	elbows[i].rotation = Vector3(pose.z, 0.0, 0.0)
 	wrists[i].rotation = Vector3(0.1, 0.0, 0.0)

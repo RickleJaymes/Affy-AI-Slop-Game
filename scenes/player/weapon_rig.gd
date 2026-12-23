@@ -6,6 +6,15 @@ extends RefCounted
 signal magazine_dropped(magazine: MeshInstance3D, grip: Vector3)
 
 const EYE := Vector3(0.022, 0.128, -0.1)       ## aiming eye, head space
+const LEAN := 0.21                             ## forward bend of the chest while aiming
+const BUTT := 0.06                             ## room a gun part needs in front of the body
+## Ways to carry a long gun, tried in this order: across the front, higher, on top of the belly.
+const CARRY: Array[Array] = [
+	[Vector3(0.12, 0.3, -0.24), Vector3(-0.42, 0.78, 0.12)],
+	[Vector3(0.15, 0.38, -0.24), Vector3(-0.22, 0.86, 0.1)],
+	[Vector3(0.18, 0.47, -0.22), Vector3(0.02, 0.95, 0.08)],
+	[Vector3(0.2, 0.52, -0.24), Vector3(0.12, 1.0, 0.08)],
+]
 const FRESH := {&"shells_load": "shell", &"quad_load": "two_shells", &"cylinder": "speedloader"}
 
 var mounts: Array[Node3D] = []                 ## [right hand, left hand]; the second is for paired guns
@@ -28,6 +37,14 @@ var _low := 0.0                                # 0 = carried low, 1 = up and rea
 var _aim := 0.0
 var _busy := 0.0                               # hands on the gun for a reload
 var _run := 0.0
+var _delta := 1.0 / 60.0
+var _turned := 0.0                             # chest yaw of this frame
+var _blade := 0.46                             # how side-on this body has to stand to reach along this gun
+var _carry: Transform3D                        # carried low
+var _slide := 0.0                              # support hand moved back along the fore-end
+var _held_by: Array[StringName] = [&"grip", &"grip"]
+var missed := [0.0, 0.0]                       # how far each hand is from where it should be, for tests
+var _in_hand := [Transform3D.IDENTITY, Transform3D.IDENTITY]     # what a hand carries sits here, gun space of the moves
 
 
 func _init(chest: Node3D, arms: ArmRig, skeleton: Skeleton3D) -> void:
@@ -56,6 +73,7 @@ func attach(model: Node3D, weapon: WeaponData) -> void:
 	_fresh.visible = false
 	_fresh.material_override = (model.get_node("Mesh") as MeshInstance3D).material_override
 	mounts[0].add_child(_fresh)
+	suit()
 
 
 func clear() -> void:
@@ -88,8 +106,9 @@ func chest_yaw(w: WeaponHolder) -> float:
 	if data.is_melee():
 		var u := w.swing_progress()
 		return -WeaponClips.swing_twist(w.swing_clip, u) if u >= 0.0 else 0.0
-	var bladed := 0.0 if data.hold == WeaponData.Hold.DUAL else (0.22 if data.hold == WeaponData.Hold.PISTOL else 0.46)
-	return bladed * _aim * (1.0 - _busy) + 0.8 * smoothstep(0.0, 1.0, _busy)
+	var ready := _aim if data.hold != WeaponData.Hold.RIFLE else maxf(_aim, _low * 0.85)
+	_turned = _blade * ready * (1.0 - _busy) + 0.8 * smoothstep(0.0, 1.0, _busy)
+	return _turned
 
 
 ## Extra forward bend of a swing.
@@ -110,6 +129,7 @@ func busy() -> float:
 
 func update(delta: float, p: Player, combat: bool) -> void:
 	var w := p.weapons
+	_delta = delta
 	_low = lerpf(_low, 1.0 if combat else 0.0, 1.0 - exp(-14.0 * delta))
 	_aim = lerpf(_aim, 1.0 if p.is_aiming and (data and not data.is_melee()) else 0.0, 1.0 - exp(-13.0 * delta))
 	_busy = move_toward(_busy, 1.0 if w.state == WeaponHolder.State.RELOADING else 0.0, delta * 7.0)
@@ -145,16 +165,138 @@ func pose(p: Player, spine: Basis, head: Transform3D, bob: Vector2) -> void:
 	gun.basis = gun.basis * Basis(Vector3.RIGHT, -(1.0 - equip) * 0.8)
 	var paired := data.hold == WeaponData.Hold.DUAL
 	var back := _kick if not paired or _side == 0 else 0.0
-	var right := _recoiled(gun, back)
-	right.origin += _shortfall(1, ArmRig.hold(1, right.basis, right * _point("right"), &"grip").origin)
-	mounts[0].transform = right
-	_twirl(clip, u)
+	gun = _recoiled(gun, back)
+	_move_bolts(w, clip, u)
 	if paired:
-		var left := _recoiled(_mirrored(gun, spine), _kick - back)
-		left.origin += _shortfall(0, ArmRig.hold(0, left.basis, left * _point("right"), &"grip").origin)
+		var left := _within_reach(0, _cleared(_recoiled(_mirrored(gun, spine), _kick - back)))
 		mounts[1].transform = left
-	_move_parts(w, clip, u)
+		gun = _within_reach(1, _cleared(gun))
+	else:
+		gun = _placed(gun, clip, u)
+	mounts[0].transform = gun
+	_twirl(clip, u)
 	_place_hands(clip, u)
+	_move_magazines(w, clip, u)
+
+
+# ---------------------------------------------------------------- fitting gun, body and arms
+
+## Finds the stance in which this body holds this gun with both hands. Called when either changes.
+func suit() -> void:
+	if data == null or data.is_melee() or _arms.torso == null:
+		return
+	_slide = 0.0
+	_blade = 0.0 if data.hold == WeaponData.Hold.DUAL else 0.22
+	if data.hold == WeaponData.Hold.RIFLE:
+		_blade = 0.46
+		while _blade < 0.76 and _aim_gap(_blade) > 0.004:
+			_blade += 0.04
+	_carry = _at(CARRY[0][0], CARRY[0][1])
+	var least := INF
+	for c in CARRY:
+		var gun := _at(c[0], c[1])
+		var fitted := _placed(gun, &"", 0.0)
+		var gap := _left_gap(fitted) + maxf(_depth(fitted) - 0.02, 0.0) + fitted.origin.distance_to(gun.origin) * 0.25
+		if gap < least - 0.015:
+			least = gap
+			_carry = gun
+
+
+## Left hand's shortfall while aiming, for a chest turned this far.
+func _aim_gap(yaw: float) -> float:
+	var chest := Basis.from_euler(Vector3(-LEAN, -yaw, 0))
+	var head := Transform3D(chest * Basis.from_euler(Vector3(LEAN * 0.6 - 0.12, yaw, -0.2)), chest * Vector3(0, 0.62, 0))
+	return _left_gap(_within_reach(1, _at_eye(chest.inverse(), head, 0.0)))
+
+
+func _left_gap(gun: Transform3D) -> float:
+	_slide = _needed_slide(gun)
+	return _arms.missing(0, _grip_wrist(0, gun).origin)
+
+
+## Out of the body and within reach of both arms. The right hand never lets go; the left one may give up.
+func _placed(gun: Transform3D, clip: StringName, u: float) -> Transform3D:
+	gun = _cleared(gun)
+	var keys: Array = WeaponClips.GUN[clip].get("left", []) if clip else []
+	var on_gun := 1.0
+	var k := 0
+	var t := 0.0
+	if keys:
+		k = WeaponClips.segment(keys, u)
+		t = WeaponClips.blend(keys, k, u)
+		on_gun = lerpf(0.0 if keys[k][1] == &"belt" else 1.0, 0.0 if keys[k + 1][1] == &"belt" else 1.0, t)
+	for turn in 3:
+		_slide = _needed_slide(gun)
+		var wrist := _grip_wrist(0, gun).origin
+		if keys:
+			wrist = _wrist(0, keys[k], gun).origin.lerp(_wrist(0, keys[k + 1], gun).origin, t)
+		gun.origin += _arms.pull(0, wrist) * on_gun
+		gun = _within_reach(1, gun)
+		if clip and WeaponClips.GUN[clip].has("right"):
+			var way: Array = WeaponClips.GUN[clip].right
+			var n := WeaponClips.segment(way, u)
+			gun.origin += _arms.pull(1, _wrist(1, way[n], gun).origin.lerp(_wrist(1, way[n + 1], gun).origin, WeaponClips.blend(way, n, u)))
+	return gun
+
+
+func _within_reach(i: int, gun: Transform3D) -> Transform3D:
+	gun.origin += _arms.pull(i, ArmRig.hold(i, gun.basis, gun * _point("right"), &"grip").origin)
+	return gun
+
+
+func _grip_wrist(i: int, gun: Transform3D) -> Transform3D:
+	return _wrist(i, [0.0, &"grip"], gun)
+
+
+## The fore-end is long: an arm that is too short takes hold of it further back.
+func _needed_slide(gun: Transform3D) -> float:
+	var most := data.grip_slack
+	if most <= 0.0:
+		return 0.0
+	_slide = most
+	if _arms.missing(0, _grip_wrist(0, gun).origin) > 0.0:
+		return most
+	var near := 0.0
+	var far := most
+	for turn in 5:
+		_slide = (near + far) * 0.5
+		if _arms.missing(0, _grip_wrist(0, gun).origin) > 0.0:
+			near = _slide
+		else:
+			far = _slide
+	return far if far < most * 0.999 or near > 0.0 else 0.0
+
+
+## Deepest part of the gun inside the body.
+func _depth(gun: Transform3D) -> float:
+	var worst := -1.0
+	for p in _outline():
+		worst = maxf(worst, _arms.torso.depth(gun * p) + BUTT)
+	return worst
+
+
+## Pushes the gun forward and up until no part of it is inside the body.
+func _cleared(gun: Transform3D) -> Transform3D:
+	for turn in 4:
+		var worst := 0.002
+		var push := Vector3.ZERO
+		for p in _outline():
+			var at := gun * p
+			var deep := _arms.torso.depth(at) + BUTT
+			if deep > worst:
+				worst = deep
+				push = (TorsoShape.outward(at) * Vector3(0.5, 1, 1) + Vector3.UP * 0.55).normalized() * deep
+		if push == Vector3.ZERO:
+			break
+		gun.origin += push
+	return gun
+
+
+func _outline() -> Array[Vector3]:
+	var out: Array[Vector3] = [_point("right") + Vector3(0, -0.02, 0), _point("left"), Vector3(0, -0.03, -0.1)]
+	if _mags and _mags[0] and data.hold == WeaponData.Hold.RIFLE:
+		out.append(_point("mag"))
+	return out
 
 
 # ---------------------------------------------------------------- holding
@@ -166,18 +308,16 @@ func _held(p: Player, spine: Basis, head: Transform3D) -> Transform3D:
 	var level := chest * Basis(Vector3.RIGHT, pitch)
 	var low: Transform3D
 	var ready: Transform3D
-	var distance := 0.27
 	match data.hold:
 		WeaponData.Hold.PISTOL:
 			low = _at(Vector3(0.1, 0.2, -0.3), Vector3(-0.7, 0.1, 0.0))
 			ready = Transform3D(level, Vector3(0.08, 0.36, -0.42))
-			distance = 0.46
 		WeaponData.Hold.DUAL:
 			low = _at(Vector3(0.2, 0.12, -0.3), Vector3(-0.8, -0.1, 0.1))
 			ready = Transform3D(level, Vector3(0.15, 0.4, -0.45))
 		_:
-			low = _at(Vector3(0.09, 0.28, -0.27), Vector3(-0.5, 0.42, 0.12))
-			ready = Transform3D(level, Vector3(0.15, 0.37, -0.28))
+			low = _carry
+			ready = Transform3D(level, Vector3(0.17, 0.39, -0.25))
 	# Running with the gun up across the chest.
 	var run := _at(Vector3(0.1, 0.34, -0.25), Vector3(0.75, 0.55, 0.35)) if data.hold == WeaponData.Hold.RIFLE else low
 	var t := low.interpolate_with(run, _run).interpolate_with(ready, _low)
@@ -186,10 +326,16 @@ func _held(p: Player, spine: Basis, head: Transform3D) -> Transform3D:
 		if data.hold == WeaponData.Hold.DUAL:
 			aimed = Transform3D(level * Basis(Vector3.BACK, 0.12), Vector3(0.105, 0.56, -0.5))
 		else:
-			var eye := chest * (head * EYE)
-			aimed = Transform3D(level, eye + level * Vector3(0, -float(_info.get("sight", 0.06)) - 0.022, -distance))
+			aimed = _at_eye(chest, head, pitch)
 		t = t.interpolate_with(aimed, _aim)
 	return t
+
+
+## Sights in line with the eye.
+func _at_eye(chest: Basis, head: Transform3D, pitch: float) -> Transform3D:
+	var level := chest * Basis(Vector3.RIGHT, pitch)
+	var distance := 0.46 if data.hold == WeaponData.Hold.PISTOL else 0.27
+	return Transform3D(level, chest * (head * EYE) + level * Vector3(0, -float(_info.get("sight", 0.06)) - 0.022, -distance))
 
 
 func _reload_base(spine: Basis) -> Transform3D:
@@ -197,7 +343,7 @@ func _reload_base(spine: Basis) -> Transform3D:
 	match data.hold:
 		WeaponData.Hold.PISTOL: return _at(Vector3(0.08, 0.42, -0.36), Vector3(-tilt * 0.5 - 0.1, 0.25, 0.0))
 		WeaponData.Hold.DUAL: return _at(Vector3(0.14, 0.42, -0.38), Vector3(-tilt * 0.5, 0.0, 0.0))
-	return _at(Vector3(0.1, 0.42, -0.27), Vector3(-tilt * 0.5 - 0.1, 0.25, 0.0))
+	return _at(Vector3(0.13, 0.42, -0.27), Vector3(-tilt * 0.5 - 0.1, 0.5, 0.0))
 
 
 static func _at(pos: Vector3, euler: Vector3) -> Transform3D:
@@ -219,13 +365,6 @@ static func _mirrored(gun: Transform3D, _spine: Basis) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(e.x, -e.y, -e.z)), gun.origin * Vector3(-1, 1, 1))
 
 
-## If the arm is too short for a pose, the weapon comes along rather than leaving the hand.
-func _shortfall(i: int, wrist: Vector3) -> Vector3:
-	var to := wrist - _arms.shoulders[i].position
-	var over := to.length() - _arms.reach()
-	return -to.normalized() * over if over > 0.0 else Vector3.ZERO
-
-
 func _point(id: String) -> Vector3:
 	var a: Array = _info.get(id, [0, 0, 0])
 	return Vector3(a[0], a[1], a[2])
@@ -233,8 +372,7 @@ func _point(id: String) -> Vector3:
 
 # ---------------------------------------------------------------- moving parts
 
-func _move_parts(w: WeaponHolder, clip: StringName, u: float) -> void:
-	var c: Dictionary = WeaponClips.GUN[clip] if clip else {}
+func _move_bolts(w: WeaponHolder, clip: StringName, u: float) -> void:
 	var travel := float(_info.get("travel", 0.0))
 	var back := WeaponClips.bolt(clip, u) if clip else 0.0
 	for i in _models.size():
@@ -248,6 +386,11 @@ func _move_parts(w: WeaponHolder, clip: StringName, u: float) -> void:
 				var lift := smoothstep(0.0, 0.25, back) * 0.95
 				var hub := Vector3(0, 0.02, 0)
 				bolt.transform = Transform3D(Basis(Vector3.BACK, lift), hub - Basis(Vector3.BACK, lift) * hub + Vector3(0, 0, back * travel))
+
+
+func _move_magazines(w: WeaponHolder, clip: StringName, u: float) -> void:
+	var c: Dictionary = WeaponClips.GUN[clip] if clip else {}
+	for i in _models.size():
 		_place_mag(i, w, clip, c, u)
 	_fresh.visible = false
 	if c.has("fresh") and not c.has("both") and u >= c.fresh[0] and u < c.fresh[1]:
@@ -278,28 +421,27 @@ func _place_mag(i: int, w: WeaponHolder, clip: StringName, c: Dictionary, u: flo
 			for m in _mags:
 				magazine_dropped.emit(m, _point("mag"))
 	elif c.has("old_in_hand") and u >= c.old_in_hand and u < c.old:
-		mag.position = _hand_spot(clip, u) - _point("mag")
+		mag.transform = _from_hand(_point("mag"))
 
 
 func _show_fresh(clip: StringName, c: Dictionary, u: float) -> void:
 	_fresh.visible = true
-	var spot := _hand_spot(clip, u)
 	if FRESH.has(clip):
 		_fresh.mesh = load("res://assets/models/%s.res" % FRESH[clip])
-		_fresh.transform = Transform3D(Basis.IDENTITY, spot)
+		_fresh.transform = _from_hand(Vector3.ZERO)
 		return
 	_fresh.mesh = _mags[0].mesh
 	# A little askew until it finds the well.
 	var grip := _point("mag")
-	var askew := Basis(Vector3.RIGHT, -minf(spot.distance_to(grip) * 1.6, 0.7) * (1.0 - smoothstep(c.fresh[1] - 0.08, c.fresh[1], u)))
-	_fresh.transform = Transform3D(askew, spot - askew * grip)
+	var there := _from_hand(grip)
+	var askew := Basis(Vector3.RIGHT, -minf((there * grip).distance_to(grip) * 1.6, 0.4) * (1.0 - smoothstep(c.fresh[1] - 0.08, c.fresh[1], u)))
+	_fresh.transform = there * Transform3D(askew, grip - askew * grip)
 
 
-## Where the left hand is, in the gun's space.
-func _hand_spot(clip: StringName, u: float) -> Vector3:
-	var keys: Array = WeaponClips.GUN[clip].left
-	var i := WeaponClips.segment(keys, u)
-	return mounts[0].transform.affine_inverse() * _spot(keys[i], 0).lerp(_spot(keys[i + 1], 0), WeaponClips.blend(keys, i, u))
+## Gun space transform of something the left hand carries by its point `grip`.
+func _from_hand(grip: Vector3) -> Transform3D:
+	var t: Transform3D = mounts[0].transform.affine_inverse() * (_in_hand[0] as Transform3D)
+	return Transform3D(t.basis, t.origin - t.basis * grip)
 
 
 ## String forward after the shot, drawn when loaded.
@@ -329,8 +471,8 @@ func _place_hands(clip: StringName, u: float) -> void:
 	_hand(1, c.get("right", []), u)
 	if data.hold == WeaponData.Hold.DUAL:
 		var m := mounts[1].transform
-		_arms.take(0, ArmRig.hold(0, m.basis, m * _point("right"), &"grip"), 1.0)
-		_arms.curl(0, &"trigger", 0.5, _skeleton)
+		_arms.take(0, ArmRig.hold(0, m.basis, m * _point("right"), &"grip"), _soon(20.0))
+		_arms.curl(0, &"trigger", _soon(40.0), _skeleton)
 	else:
 		_hand(0, c.get("left", []), u)
 
@@ -338,18 +480,45 @@ func _place_hands(clip: StringName, u: float) -> void:
 func _hand(i: int, keys: Array, u: float) -> void:
 	if keys.is_empty():
 		keys = [[0.0, &"grip"], [1.0, &"grip"]]
+	var gun := mounts[0].transform
 	var k := WeaponClips.segment(keys, u)
 	var t := WeaponClips.blend(keys, k, u)
-	var from := _wrist(i, keys[k])
-	_arms.take(i, from.interpolate_with(_wrist(i, keys[k + 1]), t) if keys[k] != keys[k + 1] else from, 1.0)
-	_arms.curl(i, _finger_pose(i, keys[k if t < 0.6 else k + 1]), 0.45, _skeleton)
+	var from := _wrist(i, keys[k], gun)
+	var to := _wrist(i, keys[k + 1], gun)
+	var target := from.interpolate_with(to, t)
+	var a := _grip_of(i, keys[k])
+	var b := _grip_of(i, keys[k + 1])
+	# Between two places the hand goes around the body, not through it.
+	var deep := _arms.torso.depth(ArmRig.palm(i, target, a).lerp(ArmRig.palm(i, target, b), t)) + 0.05
+	if deep > 0.0 and _moving(keys, k):
+		target.origin += TorsoShape.outward(target.origin) * deep
+	var wrist := _arms.take(i, target, _soon(20.0))
+	missed[i] = wrist.origin.distance_to(target.origin)
+	_arms.curl(i, _finger_pose(i, keys[k if t < 0.6 else k + 1]), _soon(36.0), _skeleton)
+	# Something in this hand sits in the palm, and turns from lying along the arm to lying along the gun.
+	var lies := _space(i, keys[k], gun).get_rotation_quaternion().slerp(_space(i, keys[k + 1], gun).get_rotation_quaternion(), t)
+	_in_hand[i] = Transform3D(Basis(lies), ArmRig.palm(i, wrist, a).lerp(ArmRig.palm(i, wrist, b), t))
 
 
-func _wrist(i: int, key: Array) -> Transform3D:
-	var gun := mounts[0].transform
-	if key[1] == &"belt":
-		return ArmRig.hold(i, Basis.IDENTITY, _spot(key, i), &"down")
-	return ArmRig.hold(i, gun.basis, _spot(key, i), _grip_name(i, key))
+static func _moving(keys: Array, k: int) -> bool:
+	return keys[k][1] != &"grip" or keys[k + 1][1] != &"grip"
+
+
+func _soon(speed: float) -> float:
+	return 1.0 - exp(-speed * _delta)
+
+
+## Axes a key of a hand is meant in: the gun's, or those of the pouch on the hip.
+func _space(i: int, key: Array, gun: Transform3D) -> Basis:
+	return Basis(Vector3.UP, (-1.0 if i == 0 else 1.0) * (PI * 0.5 - WeaponClips.POUCH_ANGLE)) if key[1] == &"belt" else gun.basis.orthonormalized()
+
+
+func _wrist(i: int, key: Array, gun: Transform3D) -> Transform3D:
+	return ArmRig.hold(i, _space(i, key, gun), _spot(key, i, gun), _grip_of(i, key))
+
+
+func _grip_of(i: int, key: Array) -> StringName:
+	return &"down" if key[1] == &"belt" else _grip_name(i, key)
 
 
 func _grip_name(i: int, key: Array) -> StringName:
@@ -365,14 +534,13 @@ func _finger_pose(i: int, key: Array) -> StringName:
 
 
 ## Point a key of a hand refers to, chest space.
-func _spot(key: Array, i: int) -> Vector3:
+func _spot(key: Array, i: int, gun: Transform3D) -> Vector3:
 	var offset: Vector3 = key[2] if key.size() > 2 else Vector3.ZERO
-	var gun := mounts[0].transform
 	match key[1]:
 		&"grip":
 			var at := _point("right" if i == 1 else "left")
-			if i == 0 and _info.has("pump") and _bolts[0]:
-				at.z += _bolts[0].position.z
+			if i == 0:
+				at.z += _slide + (_bolts[0].position.z if _info.has("pump") and _bolts[0] else 0.0)
 			return gun * (at + offset)
 		&"mag":
 			return gun * (_point("mag") + offset)
@@ -383,7 +551,7 @@ func _spot(key: Array, i: int) -> Vector3:
 			return gun * (bolt + offset)
 		&"gun":
 			return gun * offset
-	return WeaponClips.BELT + offset
+	return _arms.torso.skin(WeaponClips.POUCH_HEIGHT, (-1.0 if i == 0 else 1.0) * WeaponClips.POUCH_ANGLE, 0.05) + offset
 
 
 func _pose_melee(w: WeaponHolder, bob: Vector2) -> void:
@@ -392,13 +560,20 @@ func _pose_melee(w: WeaponHolder, bob: Vector2) -> void:
 	var t := WeaponClips.swing_pose(w.swing_clip if u >= 0.0 else (&"swing" if both else &"slash"), maxf(u, 0.0))
 	t.origin += Vector3(bob.x, bob.y - (1.0 - w.equip_progress()) * 0.3, 0.0)
 	var grip := _point("right")
-	t.origin += _shortfall(1, ArmRig.hold(1, t.basis, t.origin, &"grip").origin)
+	# Out of the belly first, then no further than the arms go.
+	for hand in 2 if both else 1:
+		var at: Vector3 = t * ((_point("left") if hand else grip) - grip)
+		t.origin += TorsoShape.outward(at) * maxf(_arms.torso.depth(at) + 0.07, 0.0)
+	for turn in 2:
+		if both:
+			t.origin += _arms.pull(0, ArmRig.hold(0, t.basis, t * (_point("left") - grip), &"grip").origin)
+		t.origin += _arms.pull(1, ArmRig.hold(1, t.basis, t.origin, &"grip").origin)
 	mounts[0].transform = t * Transform3D(Basis.IDENTITY, -grip)
-	_arms.take(1, ArmRig.hold(1, t.basis, t.origin, &"grip"), 1.0)
-	_arms.curl(1, &"grip", 0.5, _skeleton)
+	_arms.take(1, ArmRig.hold(1, t.basis, t.origin, &"grip"), _soon(20.0))
+	_arms.curl(1, &"grip", _soon(40.0), _skeleton)
 	if both:
-		_arms.take(0, ArmRig.hold(0, t.basis, mounts[0].transform * _point("left"), &"grip"), 1.0)
-	_arms.curl(0, &"grip" if both else &"loose", 0.4, _skeleton)
+		_arms.take(0, ArmRig.hold(0, t.basis, mounts[0].transform * _point("left"), &"grip"), _soon(20.0))
+	_arms.curl(0, &"grip" if both else &"loose", _soon(30.0), _skeleton)
 
 
 func _open_hands() -> void:

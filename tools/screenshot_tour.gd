@@ -55,6 +55,10 @@ const SHOTS := {
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["as:old_man", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["as:old_man", "special:retcher:0:-9", "wait:34"]],
 	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["as:moist", "zombies:9:7", "burn", "wait:14"]],
+	"wall_right": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:rick", "walls:right", "zombies:8:9", "wait:20"]],
+	"wall_corner": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:moist", "walls:right+back", "zombies:8:9", "wait:20"]],
+	"wall_closet": [12.0, Vector3(4, 0, -6), 0.0, -8.0, ["as:tdog", "walls:right+back+left+roof", "zombies:8:9", "wait:20", "aim", "wait:10"]],
+	"wall_back": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:bd", "walls:back", "zombies:8:9", "aim", "wait:20"]],
 	"scope": [12.0, Vector3(4, 0, -6), 0.0, 1.0, ["give:sniper", "aim", "zombies:14:26", "wait:10"]],
 	"ads": [12.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "aim", "zombies:8:9", "wait:8"]],
 	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["as:bunny", "give:spas", "zombies:8:9", "wait:8"]],
@@ -213,7 +217,7 @@ func _do(what: String) -> void:
 		"deaths":
 			await _death_reel()
 		"gun":
-			await _gun_reel(argument.get_slice(":", 2))
+			await _gun_reel(argument.get_slice(":", 2), argument.get_slice(":", 3))
 		"choose":
 			var screen_ := _game.get_node("CharacterSelect")
 			Settings.set_value("last_character", parts[1], false)
@@ -267,6 +271,8 @@ func _do(what: String) -> void:
 			await _frames(30)
 		"skill":
 			_player.role.use(int(parts[1]))
+		"walls":
+			_extra.append_array(preload("res://tools/camera_test.gd").build(_game, _player.global_position, _player.camera_rig.yaw, parts[1].split("+")))
 		"wait":
 			await _frames(int(parts[1]))
 		"boom":
@@ -385,7 +391,11 @@ func _reel(kind: String) -> void:
 
 
 ## Every pose of the named weapons ("a+b") from the front left: carried, aimed, then the whole reload.
-func _gun_reel(ids: String) -> void:
+func _gun_reel(ids: String, who: String) -> void:
+	if who:
+		for c in CharacterData.all():
+			if c.id == who:
+				_player.role.choose(c)
 	_game.get_node("HUD").visible = false
 	var w := _player.weapons
 	var cam := Camera3D.new()
@@ -441,7 +451,7 @@ func _gun_reel(ids: String) -> void:
 		for i in frames.size():
 			frames[i].convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, size), Vector2i(i % 6 * size.x, i / 6 * size.y))
-		sheet.save_png(argument.get_slice(":", 0).path_join("gun_%s.png" % id))
+		sheet.save_png(argument.get_slice(":", 0).path_join("gun_%s_%s.png" % [who, id]))
 
 
 ## Ten kinds of killing blow, one row each, filmed from the side.
@@ -524,6 +534,15 @@ func _snap(cam: Camera3D, into: Array[Image], wait: int, from := Vector3(-1.35, 
 	var face := Basis(Vector3.UP, _player.camera_rig.yaw)
 	cam.look_at_from_position(at + face * from, at + face * Vector3(0, 1.28, -0.25))
 	cam.make_current()
+	if argument.ends_with(":close"):               # both hands from nearby instead
+		cam.fov = 20.0
+		var rig := _player.model.weapon
+		for i in 2:
+			var hand: Vector3 = rig.mounts[0].get_parent().global_transform * rig._in_hand[i].origin
+			cam.look_at_from_position(hand + face * (Vector3(1.0, 0.35, -0.75) if i else Vector3(-1.0, 0.25, -0.75)), hand)
+			await RenderingServer.frame_post_draw
+			into.append(_crop(0.5, 0.05, 0.95))
+		return
 	await RenderingServer.frame_post_draw
 	into.append(_crop(0.5, 0.05, 0.95))
 

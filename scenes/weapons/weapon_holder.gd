@@ -218,17 +218,22 @@ func reload_progress() -> float:
 
 ## 0..1 through the current clip.
 func clip_progress() -> float:
-	return clampf(_clip_time / _clip_length, 0.0, 1.0)
+	return clampf((_clip_time + _between_ticks()) / _clip_length, 0.0, 1.0)
 
 
 ## 0..1 through a melee swing, -1 otherwise.
 func swing_progress() -> float:
-	return clampf(_state_time / swing_time(), 0.0, 1.0) if state == State.SWINGING else -1.0
+	return clampf((_state_time + _between_ticks()) / swing_time(), 0.0, 1.0) if state == State.SWINGING else -1.0
 
 
 ## 0..1 while drawing a weapon, 1 when ready.
 func equip_progress() -> float:
-	return clampf(_state_time / draw_time(), 0.0, 1.0) if state == State.EQUIPPING else 1.0
+	return clampf((_state_time + _between_ticks()) / draw_time(), 0.0, 1.0) if state == State.EQUIPPING else 1.0
+
+
+## Time since the last physics tick, for smooth motion at high frame rates.
+func _between_ticks() -> float:
+	return 0.0 if Engine.is_in_physics_frame() or not is_physics_processing() else Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
 
 
 # ---------------------------------------------------------------- firing

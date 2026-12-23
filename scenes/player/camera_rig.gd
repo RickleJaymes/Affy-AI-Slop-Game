@@ -1,7 +1,8 @@
 ## Over-the-shoulder orbit camera.
-## Tree: CameraRig (yaw) → Pitch → ShoulderArm (SpringArm sideways) → BackArm (SpringArm back)
-##       → CameraMount (positioned by the arm) → Camera3D (bob/roll applied locally).
-## Two spring arms keep the camera out of walls both sideways (shoulder) and behind the player.
+## Tree: CameraRig (yaw) → Pitch → CameraMount (moved by the arm) → Camera3D (bob/roll applied locally).
+## Every frame a small ball is swept from the head to the shoulder, up, and back, so the camera
+## never enters a wall. Where the shoulder has no room the view rises and looks over the head
+## instead, and the body dissolves when it stands in the way: the crosshair is always free.
 class_name CameraRig
 extends Node3D
 
@@ -19,6 +20,8 @@ extends Node3D
 @export var shoulder_offset := 1.42
 @export var shoulder_offset_aim := 1.0
 @export var arm_sharpness := 10.0
+@export var over_head := 0.5          ## how far the view rises where a wall takes the shoulder's room
+@export var ball := 0.2               ## size of the ball that feels for walls
 
 @export_group("FOV")
 @export var aim_fov_mult := 0.68
@@ -34,9 +37,8 @@ extends Node3D
 @export var land_kick := 0.03       ## camera dip per m/s of landing speed
 
 @onready var pitch_node: Node3D = $Pitch
-@onready var shoulder_arm: SpringArm3D = $Pitch/ShoulderArm
-@onready var back_arm: SpringArm3D = $Pitch/ShoulderArm/BackArm
-@onready var camera: Camera3D = $Pitch/ShoulderArm/BackArm/CameraMount/Camera3D
+@onready var mount: Node3D = $Pitch/CameraMount
+@onready var camera: Camera3D = $Pitch/CameraMount/Camera3D
 
 var yaw := 0.0
 var pitch := 0.0
@@ -44,7 +46,13 @@ var shoulder_side := 1.0   ## +1 right shoulder, -1 left
 var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
-var _shoulder := 1.4       ## signed, smoothed shoulder offset
+var _shoulder := 1.4       ## signed, smoothed shoulder offset, as if there were no walls
+var _back := 2.75          ## the same for the distance behind
+var _side_share := 1.0     ## how much of that the walls leave, smoothed
+var _back_share := 1.0
+var _rise := 0.0
+var _see_through := 0.0
+var _feeler := PhysicsShapeQueryParameters3D.new()
 var _bob_phase := 0.0
 var _bob_weight := 0.0
 var _land_offset := 0.0
@@ -63,8 +71,11 @@ func _ready() -> void:
 	top_level = true
 	# Moved every rendered frame from the player's interpolated transform, so no interpolation here.
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for arm in [shoulder_arm, back_arm]:
-		arm.add_excluded_object(_player.get_rid())
+	var shape := SphereShape3D.new()
+	shape.radius = ball
+	_feeler.shape = shape
+	_feeler.collision_mask = Layers.WORLD | Layers.STRUCTURE
+	_feeler.exclude = [_player.get_rid()]
 	yaw = _player.global_rotation.y
 	global_position = _player.global_position + Vector3.UP * height_standing
 	_shoulder = shoulder_offset
@@ -94,12 +105,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_update_scope(delta)
 	_follow(delta)
-	_update_arms(delta)
-	_update_fov(delta)
 	_update_recoil(delta)
-	_update_feel(delta)
 	rotation = Vector3(0.0, yaw, 0.0)
 	pitch_node.rotation.x = pitch
+	_update_arm(delta)
+	_update_fov(delta)
+	_update_feel(delta)
+	_clear_view(delta)
 
 
 ## Kicks the view by the given radians over a few frames. `recovery` (0..1) is the share of
@@ -158,17 +170,50 @@ func _update_scope(delta: float) -> void:
 	_player.model.visible = scope < 0.75 and not _player.model_hidden
 
 
-func _update_arms(delta: float) -> void:
+func _update_arm(delta: float) -> void:
 	var t := 1.0 - exp(-arm_sharpness * (1.0 + scope) * delta)
 	var aiming := _player.is_aiming
-	var target_shoulder := (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side * lerpf(1.0, 0.25, scope)
-	_shoulder = lerpf(_shoulder, target_shoulder, t)
-	# Shoulder arm points sideways (+X or -X); its length is the shoulder distance.
-	var side := 1.0 if _shoulder >= 0.0 else -1.0
-	shoulder_arm.rotation.y = side * PI * 0.5
-	shoulder_arm.spring_length = absf(_shoulder)
-	back_arm.rotation.y = -side * PI * 0.5
-	back_arm.spring_length = lerpf(back_arm.spring_length, (arm_length_aim if aiming else arm_length) * (1.0 - scope), t)
+	_shoulder = lerpf(_shoulder, (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side * lerpf(1.0, 0.25, scope), t)
+	_back = lerpf(_back, (arm_length_aim if aiming else arm_length) * (1.0 - scope), t)
+	var axes := pitch_node.global_basis
+
+	# The rig trails behind the player, so it may be cutting a corner: start from the head itself.
+	var head := _player.get_global_transform_interpolated().origin
+	head.y = global_position.y
+	var start := head + (global_position - head) * _free(head, global_position - head)
+	var wide := absf(_shoulder)
+	_side_share = _ease_out(_side_share, _free(start, axes.x * _shoulder), delta)
+	var at := start + axes.x * _shoulder * _side_share
+	var tight := (1.0 - smoothstep(0.35, 0.85, wide * _side_share / clampf(wide, 0.01, 0.9))) * (1.0 - scope)
+	_rise = lerpf(_rise, over_head * tight, 1.0 - exp(-9.0 * delta))
+	at += Vector3.UP * _rise * _free(at, Vector3.UP * _rise)
+	_back_share = _ease_out(_back_share, _free(at, axes.z * _back), delta)
+	mount.global_position = at + axes.z * _back * _back_share
+
+
+## Share of the way the ball can go before it touches something.
+func _free(from: Vector3, way: Vector3) -> float:
+	if way.length_squared() < 1e-6:
+		return 1.0
+	_feeler.transform = Transform3D(Basis.IDENTITY, from)
+	_feeler.motion = way
+	return get_world_3d().direct_space_state.cast_motion(_feeler)[0]
+
+
+## In at once, a wall can't wait; out again gently, so posts and door frames don't make it jump.
+func _ease_out(now: float, share: float, delta: float) -> float:
+	return share if share <= now else minf(move_toward(lerpf(now, share, 1.0 - exp(-7.0 * delta)), 1.0, delta * 0.2), share)
+
+
+## The body gives way while the middle of the picture would only show its back.
+func _clear_view(delta: float) -> void:
+	var eye := camera.global_position
+	var feet := _player.get_global_transform_interpolated().origin
+	var tall := lerpf(1.8, 1.25, _player.crouch_amount)
+	var near := Geometry3D.get_closest_points_between_segments(eye, eye - camera.global_basis.z * 5.0, feet, feet + Vector3.UP * tall)
+	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(0.35, 0.6, near[0].distance_to(near[1])))
+	_see_through = lerpf(_see_through, target, 1.0 - exp(-12.0 * delta))
+	_player.model.see_through(_see_through if _see_through > 0.01 else 0.0)
 
 
 func _update_fov(delta: float) -> void:

@@ -114,8 +114,12 @@ func _physics_process(delta: float) -> void:
 	_catch_fall()
 	_update_facing(delta)
 	_emit_footstep_noise(delta)
-	model.animate(delta, self)
 	RenderingServer.global_shader_parameter_set("player_position", global_position)
+
+
+## The body moves with every picture, not with every physics tick, so gun and hands stay together.
+func _process(delta: float) -> void:
+	model.animate(delta, self)
 
 
 ## The town is flat. Whoever is below it was squeezed through the ground by something big, and goes back up.

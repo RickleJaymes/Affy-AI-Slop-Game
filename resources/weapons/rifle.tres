@@ -14,6 +14,7 @@ id = &"rifle"
 display_name = "Scav Rifle"
 kind = 0
 hold = 0
+grip_slack = 0.1
 damage = 34.0
 headshot_multiplier = 2.5
 range = 150.0

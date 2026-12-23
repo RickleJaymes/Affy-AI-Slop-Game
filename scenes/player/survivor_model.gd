@@ -13,7 +13,7 @@ signal magazine_dropped(magazine: MeshInstance3D, grip: Vector3)
 @export var cadence_base := 0.72
 @export var cadence_per_speed := 0.115
 
-const MATERIAL := preload("res://assets/materials/character_alive.tres")
+const MATERIAL := preload("res://assets/materials/character_player.tres")
 const FADED := preload("res://assets/materials/character_faded.tres")
 const DEFAULT := preload("res://assets/models/npc_moist.res")
 
@@ -62,12 +62,18 @@ func dress(looks: NpcData) -> void:
 	for i in _pivots.size():
 		_pivots[i].position = _body.offset(CharacterBody.BONES[_bones[i]])
 	looks.paint(_mesh)
+	weapon.suit()
 
 
 ## Ghostly look while hidden from zombies.
 func set_faded(faded: bool) -> void:
 	_mesh.material_override = FADED if faded else MATERIAL
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if faded else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## 0..1, how much of the body gives way to the view behind it.
+func see_through(amount: float) -> void:
+	_mesh.set_instance_shader_parameter(&"see_through", amount)
 
 
 ## Recoil impulse for the held gun.
@@ -91,7 +97,7 @@ func die() -> void:
 	tw.tween_method(func(_t: float) -> void: _sync_skeleton(), 0.0, 1.0, 0.95)
 
 
-## Called by the player every physics tick.
+## Called by the player every frame.
 func animate(delta: float, p: Player) -> void:
 	if _dead:
 		return
@@ -104,7 +110,7 @@ func animate(delta: float, p: Player) -> void:
 	_air_w = lerpf(_air_w, 0.0 if p.is_on_floor() else 1.0, smooth)
 	var combat := p.is_aiming or (w != null and w.combat_timer > 0.0)
 	weapon.update(delta, p, combat)
-	_animate_body(p, speed, combat)
+	_animate_body(p, speed, combat, delta)
 	_swing_arms(speed)
 	var spine := _hips.basis * _spine.basis
 	var bob := Vector2(sin(_phase) * 0.014, sin(_phase * 2.0) * 0.012) * _move_w * (1.0 - weapon.aim_weight() * 0.7)
@@ -112,12 +118,12 @@ func animate(delta: float, p: Player) -> void:
 	_sync_skeleton()
 
 
-func _animate_body(p: Player, speed: float, combat: bool) -> void:
+func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
 	var crouch := p.crouch_amount
 	var pitch := p.camera_rig.pitch
 	var aim := weapon.aim_weight()
 	var busy := weapon.busy()
-	_ready_w = lerpf(_ready_w, 1.0 if combat else 0.0, 0.2)
+	_ready_w = lerpf(_ready_w, 1.0 if combat else 0.0, 1.0 - exp(-13.0 * delta))
 	var breathe := sin(_time * 1.8) * 0.01 * (1.0 - aim * 0.6)
 	_hips.position.y = hip_height - crouch * 0.38 - _sink + breathe - aim * 0.035
 	var lean := 0.08 + crouch * 0.35 + (0.22 if p.is_sprinting else 0.0) * _move_w + aim * 0.13 + weapon.bow(p.weapons)
@@ -175,6 +181,7 @@ func _build() -> void:
 	_skeleton = _body.make_skeleton()
 	add_child(_skeleton)
 	_hips = _drive("hips", self)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # set anew every frame, on top of the player's own
 	_spine = _drive("spine", _hips)
 	_head = _drive("head", _spine)
 	for side: String in ["_l", "_r"]:
@@ -213,3 +220,5 @@ func _sync_skeleton() -> void:
 	_skeleton.set_bone_pose_position(0, _hips.position)
 	for i in _pivots.size():
 		_skeleton.set_bone_pose_rotation(_bones[i], _pivots[i].quaternion)
+	for i in 2:                          # shoulders give a little when the arms reach far
+		_skeleton.set_bone_pose_position(CharacterBody.BONES.find("arm_r" if i else "arm_l"), _arms.shoulders[i].position)

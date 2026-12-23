@@ -1,6 +1,9 @@
 ## Static hit-detection helpers shared by hitscan and melee attacks.
 class_name WeaponTrace
 
+const LEAN := 0.6            ## how far a shot may come from beside the shoulder
+const LEAN_WITHIN := 1.6     ## when a wall this close blocks the straight way
+
 
 ## Raycast that hits world geometry, structures and hitbox areas.
 static func ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array[RID] = []) -> Dictionary:
@@ -23,6 +26,14 @@ static func hitscan(space: PhysicsDirectSpaceState3D, camera_origin: Vector3, di
 	if to_target.length() < 0.05:
 		return cam_hit
 	var shoulder_hit := ray(space, shoulder, target + to_target.normalized() * 0.05, exclude)
+	if shoulder_hit and not shoulder_hit.collider is Hitbox and shoulder.distance_to(shoulder_hit.position) < LEAN_WITHIN:
+		# Right behind a corner or a post the camera sees past: lean out towards the camera.
+		var aside := camera_origin - shoulder
+		aside = (aside - dir * aside.dot(dir)).limit_length(LEAN)
+		if not ray(space, shoulder, shoulder + aside, exclude):
+			var leaning := ray(space, shoulder + aside, target + to_target.normalized() * 0.05, exclude)
+			if not leaning or leaning.position.distance_to(target) < 0.3 or leaning.collider is Hitbox:
+				shoulder_hit = leaning
 	if shoulder_hit:
 		return shoulder_hit
 	return {"position": target, "normal": -dir, "collider": null, "miss": true}

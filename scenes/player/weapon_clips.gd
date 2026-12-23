@@ -11,8 +11,8 @@
 class_name WeaponClips
 
 const Z := Vector3.ZERO
-const BELT := Vector3(-0.2, -0.02, -0.15)          ## magazine pouch, chest space
-const HIP := Vector3(0.24, -0.06, -0.08)
+const POUCH_HEIGHT := 0.06                         ## magazine pouch, chest space: how high
+const POUCH_ANGLE := 1.0                           ## and how far round to the side of the body
 
 const GUN := {
 	# Knocks the empty magazine out with the full one, slaps it home, rips the charging handle.
@@ -23,8 +23,8 @@ const GUN := {
 				[0.6, Vector3(0.05, 0.15, 0.03), Vector3(0.7, 0.14, 0.42)], [0.66, Vector3(0.05, 0.07, 0.03), Vector3(0.34, 0.26, 0.8)], [0.73, Vector3(0.04, 0.08, 0.0), Vector3(0.22, 0.32, 1.05)],
 				[0.79, Vector3(0.07, 0.04, 0.12), Vector3(0.42, 0.2, 1.15)], [0.83, Vector3(0.03, 0.09, -0.04), Vector3(0.1, 0.3, 0.75)], [0.9, Vector3(0.02, 0.03, 0.02), Vector3(0.1, 0.1, 0.2)], [1.0, Z, Z]],
 		"left": [[0.0, &"grip"], [0.03, &"grip"], [0.12, &"belt"], [0.17, &"belt"], [0.3, &"mag", Vector3(-0.01, -0.03, -0.15), &"side"], [0.335, &"mag", Vector3(0, -0.02, -0.1), &"side"],
-				[0.37, &"mag", Vector3(0, -0.02, 0.05), &"side"], [0.45, &"mag", Vector3(0, -0.13, 0.0), &"side"], [0.515, &"mag", Z, &"side"], [0.555, &"mag", Vector3(-0.01, -0.13, 0.02), &"cup"],
-				[0.6, &"mag", Vector3(0, -0.055, 0.0), &"cup"], [0.71, &"bolt", Vector3(0, 0.012, 0.0), &"over"], [0.79, &"bolt", Vector3(0, 0.012, 0.0), &"over"], [0.835, &"bolt", Vector3(0.06, 0.08, 0.16), &"over"],
+				[0.37, &"mag", Vector3(0, -0.02, 0.05), &"side"], [0.45, &"mag", Vector3(0, -0.13, 0.0), &"side"], [0.515, &"mag", Z, &"side"], [0.56, &"mag", Vector3(0, -0.03, 0.0), &"side"],
+				[0.6, &"mag", Z, &"side"], [0.62, &"mag", Z, &"side"], [0.72, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.79, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.825, &"bolt", Vector3(0.01, 0.035, 0.07), &"over"],
 				[0.95, &"grip"], [1.0, &"grip"]],
 		"old": 0.355, "fresh": [0.15, 0.515], "bolt": [0.725, 0.79, 0.812],
 		"sounds": [[0.355, &"mag_out"], [0.515, &"mag_in"], [0.6, &"mag_slap"], [0.73, &"bolt_back"], [0.8, &"bolt_home"]],
@@ -35,7 +35,7 @@ const GUN := {
 				[0.29, Vector3(0.07, 0.13, 0.06), Vector3(0.75, 0.0, 0.2)], [0.5, Vector3(0.05, 0.09, 0.06), Vector3(0.55, 0.25, 0.45)], [0.575, Vector3(0.05, 0.15, 0.04), Vector3(0.7, 0.2, 0.4)],
 				[0.66, Vector3(0.04, 0.08, 0.04), Vector3(0.3, 0.3, -0.1)], [0.75, Vector3(0.03, 0.09, 0.03), Vector3(0.2, 0.35, -0.42)], [0.8, Vector3(0.03, 0.02, -0.01), Vector3(-0.02, 0.35, -0.2)], [0.88, Vector3(0.02, 0.03, 0.02), Vector3(0.1, 0.12, 0.0)], [1.0, Z, Z]],
 		"left": [[0.0, &"grip"], [0.07, &"bolt", Vector3(-0.012, 0.0, 0.0), &"side"], [0.135, &"bolt", Vector3(-0.012, 0.0, 0.0), &"side"], [0.23, &"mag", Z, &"side"], [0.27, &"mag", Z, &"side"], [0.31, &"mag", Vector3(-0.15, -0.2, -0.08), &"side"],
-				[0.4, &"belt"], [0.45, &"belt"], [0.53, &"mag", Vector3(-0.01, -0.12, 0.0), &"side"], [0.575, &"mag", Z, &"side"], [0.62, &"mag", Z, &"side"], [0.72, &"bolt", Vector3(-0.05, 0.16, -0.02), &"over"], [0.76, &"bolt", Vector3(-0.04, 0.17, 0.0), &"over"],
+				[0.4, &"belt"], [0.45, &"belt"], [0.53, &"mag", Vector3(-0.01, -0.12, 0.0), &"side"], [0.575, &"mag", Z, &"side"], [0.62, &"mag", Z, &"side"], [0.72, &"bolt", Vector3(-0.03, 0.09, -0.02), &"over"], [0.76, &"bolt", Vector3(-0.03, 0.1, 0.0), &"over"],
 				[0.8, &"bolt", Vector3(-0.02, -0.03, 0.02), &"over"], [0.93, &"grip"], [1.0, &"grip"]],
 		"old": 0.31, "old_in_hand": 0.265, "fresh": [0.42, 0.575], "bolt": [0.075, 0.135, 0.8], "hold_bolt": true,
 		"sounds": [[0.08, &"bolt_back"], [0.265, &"mag_out"], [0.575, &"mag_in"], [0.8, &"bolt_slap"]],
@@ -45,7 +45,7 @@ const GUN := {
 				[0.5, Vector3(0.05, 0.09, 0.12), Vector3(0.6, 0.35, 0.42)], [0.54, Vector3(0.05, 0.16, 0.1), Vector3(0.8, 0.3, 0.36)], [0.62, Vector3(0.04, 0.1, 0.1), Vector3(0.3, 0.35, 0.5)], [0.75, Vector3(0.04, 0.08, 0.1), Vector3(0.35, 0.4, 0.6)],
 				[0.8, Vector3(0.03, 0.11, -0.03), Vector3(0.05, 0.25, 0.2)], [1.0, Z, Z]],
 		"left": [[0.0, &"grip"], [0.05, &"grip"], [0.2, &"belt"], [0.29, &"belt"], [0.46, &"mag", Vector3(-0.01, -0.11, 0.02), &"side"], [0.535, &"mag", Vector3(0, -0.02, 0.0), &"cup"], [0.58, &"mag", Vector3(0, -0.02, 0.0), &"cup"],
-				[0.67, &"bolt", Vector3(0, 0.0, 0.0), &"over"], [0.755, &"bolt", Vector3(0, 0.0, 0.0), &"over"], [0.81, &"bolt", Vector3(-0.03, 0.05, 0.12), &"over"], [0.95, &"grip"], [1.0, &"grip"]],
+				[0.67, &"bolt", Vector3(0, 0.0, 0.0), &"over"], [0.755, &"bolt", Vector3(0, 0.0, 0.0), &"over"], [0.8, &"bolt", Vector3(0.0, 0.03, 0.045), &"over"], [0.95, &"grip"], [1.0, &"grip"]],
 		"old": 0.14, "fresh": [0.27, 0.535], "bolt": [0.68, 0.755, 0.775],
 		"sounds": [[0.13, &"mag_out"], [0.535, &"mag_in"], [0.68, &"bolt_back"], [0.76, &"bolt_home"]],
 	},
@@ -77,7 +77,7 @@ const GUN := {
 	&"quad_end": {
 		"gun": [[0.0, Vector3(0.05, 0.08, 0.05), Vector3(0.22, 0.42, 2.35)], [0.3, Vector3(0.05, 0.12, 0.02), Vector3(0.3, 0.3, 1.0)], [0.45, Vector3(0.04, 0.08, 0.0), Vector3(0.22, 0.32, 1.05)], [0.6, Vector3(0.07, 0.03, 0.13), Vector3(0.45, 0.2, 1.15)],
 				[0.68, Vector3(0.03, 0.1, -0.05), Vector3(0.08, 0.28, 0.6)], [1.0, Z, Z]],
-		"left": [[0.0, &"belt"], [0.42, &"bolt", Vector3(0, 0.012, 0), &"over"], [0.6, &"bolt", Vector3(0, 0.012, 0), &"over"], [0.7, &"bolt", Vector3(0.05, 0.09, 0.15), &"over"], [0.95, &"grip"], [1.0, &"grip"]],
+		"left": [[0.0, &"belt"], [0.42, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.6, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.68, &"bolt", Vector3(0.01, 0.035, 0.06), &"over"], [0.95, &"grip"], [1.0, &"grip"]],
 		"bolt": [0.44, 0.6, 0.65], "sounds": [[0.46, &"pump_back"], [0.62, &"bolt_home"]],
 	},
 	&"sniper": {
@@ -92,7 +92,7 @@ const GUN := {
 	# Empties rain out of the cylinder, speedloader in, wrist snap, and a twirl because why not.
 	&"cylinder": {
 		"gun": [[0.0, Z, Z], [0.08, Vector3(0.05, 0.08, 0.1), Vector3(0.4, 0.3, 0.55)], [0.18, Vector3(0.05, 0.14, 0.1), Vector3(1.35, 0.25, 0.2)], [0.23, Vector3(0.05, 0.1, 0.1), Vector3(1.45, 0.25, 0.2)], [0.27, Vector3(0.05, 0.14, 0.1), Vector3(1.3, 0.25, 0.2)],
-				[0.42, Vector3(0.04, 0.08, 0.1), Vector3(-0.6, 0.45, 0.4)], [0.58, Vector3(0.04, 0.06, 0.08), Vector3(-0.65, 0.45, 0.42)], [0.68, Vector3(0.06, 0.1, 0.1), Vector3(0.1, 0.3, 0.7)], [0.72, Vector3(0.03, 0.1, 0.06), Vector3(0.1, 0.1, -0.35)],
+				[0.42, Vector3(0.04, 0.08, 0.1), Vector3(-0.3, 0.45, 0.4)], [0.58, Vector3(0.04, 0.06, 0.08), Vector3(-0.34, 0.45, 0.42)], [0.68, Vector3(0.06, 0.1, 0.1), Vector3(0.1, 0.3, 0.7)], [0.72, Vector3(0.03, 0.1, 0.06), Vector3(0.1, 0.1, -0.35)],
 				[0.78, Vector3(0.04, 0.12, 0.08), Vector3(0.2, 0.1, 0.0)], [0.92, Vector3(0.03, 0.08, 0.05), Vector3(0.15, 0.05, 0.0)], [1.0, Z, Z]],
 		"left": [[0.0, &"grip"], [0.08, &"mag", Vector3(-0.03, 0.0, 0.0), &"side"], [0.14, &"mag", Vector3(-0.05, -0.02, 0.0), &"side"], [0.2, &"mag", Vector3(-0.04, 0.0, -0.11), &"pinch"], [0.24, &"mag", Vector3(-0.04, 0.0, -0.075), &"pinch"], [0.34, &"belt"], [0.4, &"belt"],
 				[0.52, &"mag", Vector3(-0.034, 0.0, 0.1), &"pinch"], [0.6, &"mag", Vector3(-0.034, 0.0, 0.045), &"pinch"], [0.66, &"mag", Vector3(-0.1, -0.06, 0.06), &"pinch"], [0.8, &"grip", Vector3(-0.1, -0.08, 0.0)], [0.96, &"grip"], [1.0, &"grip"]],
@@ -109,8 +109,8 @@ const GUN := {
 	&"box": {
 		"gun": [[0.0, Z, Z], [0.08, Vector3(0.04, 0.05, 0.03), Vector3(0.2, 0.25, 0.8)], [0.15, Vector3(0.06, 0.02, 0.1), Vector3(0.35, 0.2, 0.9)], [0.27, Vector3(0.05, 0.06, 0.05), Vector3(0.35, 0.2, 0.35)], [0.34, Vector3(0.07, 0.12, 0.06), Vector3(0.55, 0.0, 0.15)],
 				[0.55, Vector3(0.05, 0.06, 0.05), Vector3(0.4, 0.2, 0.4)], [0.64, Vector3(0.05, 0.13, 0.04), Vector3(0.52, 0.18, 0.35)], [0.75, Vector3(0.04, 0.1, 0.03), Vector3(0.25, 0.25, 0.25)], [0.79, Vector3(0.04, 0.02, 0.03), Vector3(0.1, 0.25, 0.2)], [0.88, Vector3(0.03, 0.05, 0.05), Vector3(0.2, 0.2, 0.2)], [1.0, Z, Z]],
-		"left": [[0.0, &"grip"], [0.08, &"bolt", Vector3(0, 0.012, 0), &"over"], [0.16, &"bolt", Vector3(0, 0.012, 0), &"over"], [0.26, &"mag", Vector3(-0.03, 0.0, 0), &"side"], [0.31, &"mag", Vector3(-0.03, 0.0, 0), &"side"], [0.37, &"mag", Vector3(-0.2, -0.2, -0.05), &"side"], [0.45, &"belt"], [0.5, &"belt"],
-				[0.59, &"mag", Vector3(-0.04, -0.12, 0), &"cup"], [0.64, &"mag", Vector3(0, 0.0, 0), &"cup"], [0.68, &"mag", Vector3(0, 0.0, 0), &"cup"], [0.75, &"gun", Vector3(-0.02, 0.2, -0.03), &"over"], [0.79, &"gun", Vector3(-0.01, 0.075, -0.03), &"over"], [0.94, &"grip"], [1.0, &"grip"]],
+		"left": [[0.0, &"grip"], [0.08, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.16, &"bolt", Vector3(0, -0.012, 0.0), &"over"], [0.26, &"mag", Vector3(-0.03, 0.0, 0), &"side"], [0.31, &"mag", Vector3(-0.03, 0.0, 0), &"side"], [0.37, &"mag", Vector3(-0.2, -0.2, -0.05), &"side"], [0.45, &"belt"], [0.5, &"belt"],
+				[0.59, &"mag", Vector3(-0.04, -0.12, 0), &"cup"], [0.64, &"mag", Vector3(0, 0.0, 0), &"cup"], [0.68, &"mag", Vector3(0, 0.0, 0), &"cup"], [0.75, &"gun", Vector3(-0.02, 0.15, -0.03), &"over"], [0.79, &"gun", Vector3(-0.01, 0.075, -0.03), &"over"], [0.94, &"grip"], [1.0, &"grip"]],
 		"old": 0.37, "old_in_hand": 0.3, "fresh": [0.47, 0.64], "bolt": [0.09, 0.16, 0.2],
 		"sounds": [[0.1, &"bolt_back"], [0.19, &"bolt_home"], [0.3, &"mag_out"], [0.64, &"mag_in"], [0.79, &"bolt_slap"]],
 	},

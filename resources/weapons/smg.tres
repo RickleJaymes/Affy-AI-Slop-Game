@@ -14,6 +14,7 @@ id = &"smg"
 display_name = "Rattler SMG"
 kind = 0
 hold = 0
+grip_slack = 0.03
 damage = 21.0
 headshot_multiplier = 2.2
 range = 80.0
