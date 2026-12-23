@@ -430,6 +430,9 @@ func _test_escape() -> void:
 	for i in 8:
 		sides += int(await _stand_at(out._door, i * PI / 4.0, 3.8))
 	_check(sides >= 6, "the helicopter can be boarded from all around (%d of 8 sides)" % sides)
+	_spawner.stop()                            # chargers and gasbags would knock the player off the step
+	_manager.despawn_all()
+	await _wait(0.5)
 	await _stand_at(out._door, PI * 0.5, 3.8)
 	await _hold_key(out._door)
 	await _wait(6.0)

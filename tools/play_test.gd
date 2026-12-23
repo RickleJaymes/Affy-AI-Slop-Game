@@ -102,17 +102,17 @@ func _escape() -> void:
 	_check(ok, "it lands (%d killed meanwhile, %.0f damage taken)" % [_kills, _hurt])
 	_playing = false
 	_release()
-	_player.global_position = out._pad + Vector3(3.8, 0.1, 0)
-	await _look_until_offered(out._door)
-	_send("interact", true)
-	for i in 15:
+	# A charger or a bursting gasbag may knock it away from the door: step back in and try again.
+	var tries := 0
+	while out.state == Extraction.State.LANDED and tries < 6:
+		tries += 1
+		_player.global_position = out._pad + Vector3(3.8, 0.1, 0)
+		await _look_until_offered(out._door)
+		_send("interact", true)
+		await _wait(1.2)
+		_send("interact", false)
 		await _wait(0.1)
-		if out.state != Extraction.State.LANDED:
-			break
-		if i % 5 == 4:
-			var f := _player.interactor.focused
-			print("  info boarding: looks at '%s', %.0f%%, %.1f m from the pad, busy %s, health %.0f" % [f.prompt if f else "nothing", _player.interactor.hold_progress() * 100.0, _player.global_position.distance_to(out._pad), _player.item_use.is_active() or _player.builder.is_active() or not _player.has_control(), _player.health.health])
-	_send("interact", false)
+	print("  info boarded after %d tries" % tries)
 	await _wait(6.0)
 	var screen := _game.get_node_or_null("GameOver") as CanvasLayer
 	_check(out.state == Extraction.State.GONE and screen != null and screen.visible, "and flies out")
