@@ -31,13 +31,19 @@ Building: R turns the piece, left mouse places it, right mouse cancels.
 At something you built: hold F to repair it, hold X to take it apart, E opens doors.
 
 
+WHO YOU ARE
+Pick one of seven: Big Moist rages, Bunny Lady takes a beating, Affy scavenges and crafts, BD isn't noticed,
+Rick gets out of the jam, This Old Man builds, TDOG carries everything.
+
+
 HOW TO LAST TEN NIGHTS
 - You have a few minutes before the first night. Search houses and shops, each kind of shop has its own loot.
 - Craft barricades and spikes before 20:00, and pick a spot with a way out behind you.
 - Aim for the head. Noise draws them in, a crouched walk doesn't.
 - After each night you pick one of three finds. They last for the whole run.
 - After night ten, call the helicopter at the landing zone and hold out until it is there.
-- The townspeople are worth a visit. Coffee and BBQ are free.
+- The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
+- If a phone rings, pick it up.
 
 
 IF IT DOESN'T RUN WELL

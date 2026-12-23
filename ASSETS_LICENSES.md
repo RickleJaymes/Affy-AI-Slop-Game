@@ -23,10 +23,11 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Skill and perk symbols | `assets/ui/glyphs/*.png` | `tools/art/glyphs.py` |
 | Character portraits | `assets/ui/characters/*.jpg` | Photographed from our own models (`tools/make_portraits.sh`) |
 | UI theme and HUD | `assets/ui/`, `scenes/ui/` | Hand-written; font variations of the engine's default font |
-| Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py` |
+| Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py`; the music box, wheel, projector and shop radios `tools/art/world_sounds.py` |
+| Bell, phone, swing, wings, failing lamp | `assets/audio/generated/{bell,phone_ring,swing,wings,lamp_out}.wav` | `tools/art/world_sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
 | Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
-| Voices of Affy, This Old Man, Big Moist, Bunny Lady and TDOG; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
+| Voices of Affy, This Old Man, Big Moist, Bunny Lady, TDOG and Rick; the callers on the phones; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
 | Effect textures (bullet hole, flash, smoke) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at run time |
 
 Godot Engine is MIT licensed (https://godotengine.org/license). Its default font, Open Sans, is under the SIL Open Font License 1.1.

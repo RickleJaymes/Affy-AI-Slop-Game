@@ -17,6 +17,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 7 – Meta & polish | ✅ done |
 | "More of everything" (asked for after Milestone 7) | ✅ done |
 | 8 – Ship it | ✅ done |
+| "Characters, crafting and a town with secrets" (asked for after 1.0.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -288,7 +289,26 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Export**: one portable .exe with the data embedded. `tools/export_windows.sh` checks that, its size, its libraries and its icon,
   play-tests the packed data, and only then makes `build/AFFY-AI-SLOP.zip` with `release/README.txt` for players.
 
+## Characters, crafting and a town with secrets, 1.1.0 (done)
+- **The four classes are gone, seven characters took their place** (`resources/characters/`): Big Moist, Bunny Lady, Affy, BD, Rick, This Old Man
+  and TDOG. Each has a signature ability, a second passive, four skills, fourteen perks and a kit of their own, and looks like the one in town.
+  Whoever is picked still stands in their usual place. Old saves carry over: Gunner is Big Moist, Bruiser Bunny Lady, Mechanic This Old Man,
+  Drifter BD; perks that no longer exist give their points back.
+- **Rick is new**: Jheri curl, purple suit, gold, round shades. He stands by his purple car in the traffic jam on the southern road.
+- **New choice screen** with the character as a live 3D figure that can be turned, and everybody's face below.
+- **New crafting screen**: tabs by kind, a picture and a "how many" for every recipe, costs as have / need, an amount with MAX, and the work in
+  hand with progress (click to cancel). Everything fits, nothing scrolls; the wheel changes the amount.
+- **Fixed: the mouse vanished in the inventory.** The pause menu took any mouse button, the wheel included, as "back to the game".
+- **New places** (`tools/town/places.gd`): Hollow Fair, whose big wheel turns with no power and can be seen from afar; the Moonlite Drive-In;
+  the jam; the wall of the missing; a birthday table on Elm Street; shoes by the swamp; a ring of scarecrows; candles in the chapel.
+- **Things that move by themselves** (`scenes/world/haunts/`): five phones that ring when somebody walks by, crows that burst up (later for
+  those who creep), a swing in use, people at the bus stop who only move when nobody looks, somebody below a street lamp at night, lamps
+  that fail overhead, and a chapel bell that tolls once for every night.
+- **And warm spots**: string lights, a radio with its own tune and a board outside for the taco shop, Big Bunny Bar and TDOGS BBQ, a shelf of
+  "take what you need, leave what you can", and white rabbits on the road that lead to the coffee.
+
 ## Known issues
+- The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.
 - The .exe isn't signed, so Windows warns before the first start.
 - In one of some forty nights the bot played, the horde never got to it. That was before falls were caught and hasn't happened since; the bot
   now raises an alarm when it does.
@@ -315,8 +335,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Fire / melee swing | Left mouse |
 | Reload | R |
 | Quick-use slots | 1-8 (draws a weapon, uses an item or starts building) · mouse wheel cycles weapons |
-| Class skills | G and V |
-| Class overview and perks | K |
+| Skills | G and V |
+| Skills, level and perks | K |
 | Flashlight | T |
 | Map | M |
 | Journal | J |
@@ -354,6 +374,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Voices are synthetic** (Flite), so the townspeople and the radio have no recorded actors.
 - **Skipping costs daylight, not danger**: the horde is the same size, there is just less time to prepare.
 - **A car roof is safe from claws, not from everything**: a Retcher can still spit at you and a Gasbag can still burst next to it.
+- **Playing somebody doesn't take them out of town**: the owner asked for duplicates.
+- **Phones ring again after loading a save**; what was said isn't kept.
 - **Bunny Lady is a working name**: the owner described her but didn't name her (`resources/npcs/bunny.tres`).
 - **Reading a page or picking a find stops the game**; the radio and the opening titles don't.
 - **The story never blocks the escape**: ten nights are enough to leave, it only changes the ending.

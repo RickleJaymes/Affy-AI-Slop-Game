@@ -340,6 +340,18 @@ func _test_haunts() -> void:
 	await _wait(1.0)
 	_check(wheel._turn > turned + 0.03, "the wheel turns")
 
+	# All of it together, had it to run every frame
+	var things := get_tree().get_first_node_in_group("haunts").get_children()
+	var from := Time.get_ticks_usec()
+	for i in 200:
+		for t: Node in things:
+			if t.has_method("_process"):
+				t._process(0.0)
+			if t.has_method("_physics_process"):
+				t._physics_process(0.0)
+	var cost := (Time.get_ticks_usec() - from) / 200000.0
+	_check(cost < 0.6, "they cost %.3f ms a frame" % cost)
+
 	# Crows
 	var flock: CrowFlock = _haunt(CrowFlock)[0]
 	_put(flock.global_position + Vector3(12, 0, 0))

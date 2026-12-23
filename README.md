@@ -2,7 +2,7 @@
 
 A third-person zombie survival game made with Godot 4.8 (GDScript).
 Scavenge a dead town by day, fortify, and hold out against a bigger horde every night.
-Last ten nights and a helicopter can get you out. Find out what happened to your sister, if you dare.
+Last ten nights and a helicopter can get you out. Find out what happened to your sister, if you dare. Whatever you do, don't look at the wheel.
 
 ## Play
 Unzip `AFFY-AI-SLOP.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
@@ -11,9 +11,18 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
-## Classes
-Pick one before each run: **Gunner** (guns and grenades), **Bruiser** (melee and staying alive), **Mechanic** (sentry gun and
-buildings) or **Drifter** (stealth and decoys). Kills, searches and survived nights give levels, levels give perks.
+## Characters
+Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks.
+
+| Who | Known for |
+|---|---|
+| **Big Moist** | Only Child Rage: getting hurt and killing make him angry; a full meter is 50% more gun damage and less pain |
+| **Bunny Lady** | Big Bunny Energy: 60 more health and a quarter less damage |
+| **Affy** | I Know What's Wrong With It: crafts and repairs faster, finds more in everything |
+| **BD** | Not a Word: hard to see, hard to hear, and his stare stops the dead |
+| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd |
+| **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
+| **TDOG** | The Whole Rack: carries 20 kg more in taller stacks |
 
 ## Run from source
 1. Install Godot **4.8 stable** (standard build, not .NET).
@@ -35,6 +44,8 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
+- `tools/make_portraits.sh` — photograph the characters again for the choice screen (needs a display).
+- `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).
 - `python3 tools/art/radio.py` — speak the radio lines of the story that are missing (needs `flite` and `sox`).
 - `tools/make_icons.sh` — redo the item pictures after adding an item (needs a display).
