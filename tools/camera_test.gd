@@ -79,7 +79,7 @@ func _test_room(id: String) -> void:
 	# And it can still fight.
 	rig.yaw = _yaw
 	var z := _manager.spawn(WALKER, _spot + Basis(Vector3.UP, _yaw) * Vector3(0, 0, -5), true)
-	z.set_physics_process(false)
+	z.freeze(60.0)          # the manager would walk it on otherwise
 	await _wait(0.2)
 	var w := _player.weapons
 	_player.inventory.slots[0] = Items.stack(&"rifle", 1)
@@ -129,7 +129,7 @@ func _test_corner() -> void:
 	var wall := build(get_parent(), _spot + face * Vector3(-3.7, 0, -1.4), _yaw, ["back"])
 	var rig := _player.camera_rig
 	var z := _manager.spawn(WALKER, _spot + face * Vector3(1.5, 0, -8), true)
-	z.set_physics_process(false)
+	z.freeze(60.0)          # the manager would walk it on otherwise
 	await _wait(0.8)
 	var from := _player.get_shoulder_position()
 	await _aim_at(z.global_position + Vector3.UP * 1.2, 30)

@@ -96,10 +96,10 @@ def pine(seed, h=10.5, spread=2.3, bare=0.16):
             d = np.array([np.cos(a), r.uniform(-0.02, 0.2) + 0.5 * t, np.sin(a)])
             tilt = r.uniform(0.25, 0.65) * (1 if (k + i) % 2 else -1)
             long = reach * r.uniform(0.78, 1.18)
-            p.card((c[0], y + r.uniform(-0.18, 0.18), c[2]), d, (-np.sin(a) * tilt, 1, np.cos(a) * tilt), long, long * 0.9 + 0.1, 0, c, h, droop=0.42 * (1 - t) + 0.06, shade=0.72 + 0.4 * t)
+            p.card((c[0], y + r.uniform(-0.18, 0.18), c[2]), d, (-np.sin(a) * tilt, 1, np.cos(a) * tilt), long, long * 0.96 + 0.12, 0, c, h, droop=0.42 * (1 - t) + 0.06, shade=0.76 + 0.18 * t)
     for k in range(3):
         a = k * np.pi / 3
-        p.card((lean[0] * 0.92, h * 0.93, lean[1] * 0.92), (0.01, 1, 0), (np.cos(a), 0, np.sin(a)), 1.1, 0.75, 0, np.array([lean[0], h * 0.9, lean[1]]), h, segs=1)
+        p.card((lean[0] * 0.92, h * 0.93, lean[1] * 0.92), (0.01, 1, 0), (np.cos(a), 0, np.sin(a)), 1.1, 0.75, 0, np.array([lean[0], h * 0.9, lean[1]]), h, segs=1, shade=0.8)
     return p
 
 

@@ -35,12 +35,13 @@ void sky() {
 			vec2 uv = d.xz * (sqrt(y * y + 15.0) - y) * 1.6;
 			float n = billow(uv);
 			float edge = 0.83 - cover * 0.8;
-			float amount = smoothstep(edge - 0.05, edge + 0.1, n);
+			float amount = smoothstep(edge - 0.07, edge + 0.12, n);
 			float thick = smoothstep(edge, edge + 0.36, n);
 			vec2 toward = normalize(sun_dir.xz + vec2(0.001)) * 0.32;
 			float lit = clamp(0.62 + (n - billow(uv + toward)) * 4.2 - thick * 0.4, 0.0, 1.0);
 			vec3 c = mix(cloud_dark, cloud_lit, lit);
 			c += sun_color * pow(max(dot(d, sun_dir), 0.0), 24.0) * (1.0 - amount) * sun_glow;
+			c = mix(horizon * mix(0.9, 1.25, night), c, smoothstep(0.0, mix(0.22, 0.4, night), d.y));       // lost in the haze far off
 			cloud = vec4(c, amount * smoothstep(0.01, 0.13, d.y) * 0.95);
 		}
 		COLOR = cloud.rgb;

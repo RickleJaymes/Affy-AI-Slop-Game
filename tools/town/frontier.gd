@@ -421,7 +421,7 @@ func _fort(c: Vector3) -> void:
 	for x: float in [-0.35, 0.0, 0.35]:
 		k.box(Vector3(0.28, 0.22, 0.12), g + Vector3(0.5 + x, 5.6, 0.1), "painted", DARK)
 		k.box(Vector3(0.22, 0.16, 0.01), g + Vector3(0.5 + x, 5.6, 0.165), "neon", Color(0.85, 0.82, 0.7))
-	_light(g + Vector3(0.5, 5.2, 1.4), Color(1.0, 0.9, 0.72), 1.5, 15.0, true)
+	_light(g + Vector3(0.5, 5.2, 1.4), Color(1.0, 0.9, 0.72), 3.6, 19.0, true)
 	# Flag that nobody took down
 	k.pipe(Vector3(-2.0, 0, 0), Vector3(-2.0, 8.0, 0), 0.05, "painted", Color(0.7, 0.7, 0.68), 7)
 	k.collide(Vector3(0.2, 4, 0.2), Vector3(-2.0, 2.0, 0), &"metal")

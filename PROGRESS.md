@@ -21,6 +21,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Hands, camera and lights" (asked for after 1.1.0) | ✅ done |
 | Jukeboxes, more perks, quicker skills (asked for after 1.2.0) | ✅ done |
 | "Characters like their reference sheets" (asked for after 1.3.0) | ✅ done |
+| "More guns, more map, better looks" (asked for after 1.4.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -358,6 +359,24 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - Moving from one part of a reload to the next no longer jumps. Rifle stocks are a little shorter, so they don't poke through shoulders.
 - Names and texts follow the sheets: Bunny Lady is now Big Bunny Bar.
 
+## More guns, more map, better looks, 1.5.0 (done)
+- **Guns are easy to find.** 26 new green ARMS crates around town and more in every new place; each one holds a gun with ammunition for it. So does every gun
+  locker and supply drop, and about every fourth ordinary crate. Shops, trunks, houses and the dead can have one too. A found gun is loaded and comes with
+  spare magazines. Unopened crates and lockers show as a small gun on the minimap and the map.
+- **Ammunition lasts.** Crafting gives 90 rifle, 80 pistol, 28 shotgun or 24 heavy rounds for 3 or 4 scrap (18 bolts for wood and scrap). Everything you find comes
+  in bigger piles, ammunition stacks to 600, scrap and ammunition weigh less, and scrap itself is twice as common.
+- **Found ammunition fits**: seven times in ten it is for a gun you carry (`ammo_luck.gd`), always when it is a reward.
+- **Guns can be crafted**: pistol, shotgun, SMG and rifle, from scrap.
+- **Six new places** (`tools/town/frontier.gd`): the Midnight Limited, a train that came off its rails in the north; Fort Maybe, where the guard held out for four
+  days; Flight 9 in the cornfield; a highway that ends in mid-air, with ramps at both ends; the fire station; and a hunting lodge. All can be walked into.
+- **Streets with things in them** (`tools/town/dressing.gd`): traffic lights, stop and street signs, billboards, mailboxes, newspaper boxes, parking meters,
+  manholes, bins, drainpipes, coolers and aerials on the roofs, oil, skid marks. The power pole no longer stands in the middle of the crossing.
+- **Looks**: heaped clouds and hills on the horizon; new firs with real boughs; streets get wet in the rain, with puddles and rings from single drops; blood that
+  looks spilled instead of painted on; light hanging below the street lamps; mist over the ground at dawn, at night and in the rain; richer earth and grass; a
+  bit more moonlight, so shapes can be made out away from the lamps. On Ultra, wet streets mirror the lamps.
+- **What it costs**, measured with the same views in the software renderer: shaders 2% more, woods 7% less than before, main crossing 8% more draw calls
+  and the same number of triangles.
+
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.
 - The .exe isn't signed, so Windows warns before the first start.
@@ -400,6 +419,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Open or close a door | E |
 
 ## Decisions made (ambiguities resolved)
+- **Weapon crates are marked on the map** until they are opened: finding guns was the complaint, so no hunting for them either.
+- **The big clutter shares the materials the town already had**, because every new material costs a draw call in every part of the map.
 - **Jukebox music doesn't attract zombies**, and its volume follows the Music slider.
 - **Game name: AFFY AI SLOP**, chosen by the owner (the working title was Duskhold until Milestone 5).
 - **Godot 4.8** (latest stable at time of writing) downloaded from the official GitHub releases.

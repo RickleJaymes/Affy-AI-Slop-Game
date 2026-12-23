@@ -37,7 +37,7 @@ affy-ai-slop-game/
 │  ├─ npcs/                  # npc (talk, stare, point, host), npc_model; data in resources/npcs/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
 │  ├─ story/                 # story_line (chapters, pages, endings), radio, journal, page, intro_card
-│  ├─ inventory/             # interactable, loot_container, pickup, loot_director     (M4)
+│  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
@@ -46,6 +46,7 @@ affy-ai-slop-game/
 ├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/, motion/ (posture and walk), shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
+│  └─ town/                  # the town, by script: layout (streets), buildings/homes/shops, outskirts, places, frontier (big places), dressing (clutter), litter, land
 └─ build/windows/            # export output (M8, git-ignored)
 ```
 
