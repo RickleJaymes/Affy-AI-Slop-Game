@@ -55,6 +55,10 @@ func _test_flow() -> void:
 	await _click("RECORDS")
 	_check(_find("BACK") != null and _find("QUIT") == null, "the records page opens")
 	await _click("BACK")
+	await _click("CREDITS")
+	var text: String = get_tree().current_scene._credits.text
+	_check(_find("BACK") != null and "Permission is hereby granted" in text and "FreeType" in text, "the credits show the engine's licenses (%d characters)" % text.length())
+	await _click("BACK")
 	await _start_run()
 	_check(_game() != null and GameState.running and not get_tree().paused, "a new game starts after picking a class")
 	_check(Records.values.runs == 1, "the run is counted")
@@ -242,7 +246,7 @@ func _shots(dir: String) -> void:
 	SaveSystem.write(SaveSystem.RUN, {"clock": {"day": 4}, "stats": {"kills": 212}, "player": {"role": {"id": &"gunner", "level": 3}}})
 	await _to_menu()
 	await _shot(dir, "main", 36)
-	for id in ["records", "settings"]:
+	for id in ["records", "credits", "settings"]:
 		await _click(id.to_upper())
 		await _shot(dir, id)
 		if id == "settings":

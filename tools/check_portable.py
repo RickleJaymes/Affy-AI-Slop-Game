@@ -1,5 +1,5 @@
-"""Checks that an exported .exe is portable: game data embedded, and only Windows' own DLLs needed.
-Usage: python3 tools/check_portable.py <file.exe>"""
+"""Checks that an exported .exe is portable: game data embedded, only Windows' own DLLs needed, a sensible size,
+and the right icon in it. Usage: python3 tools/check_portable.py <file.exe> <icon.ico>"""
 import pathlib
 import struct
 import sys
@@ -49,6 +49,16 @@ def main():
     problems = []
     if data[-4:] != b"GDPC":
         problems.append("the game data is not embedded")
+    if not 80e6 < len(data) < 400e6:
+        problems.append("odd size")
+    if len(sys.argv) > 2:
+        ico = pathlib.Path(sys.argv[2]).read_bytes()
+        missing = 0
+        for i in range(struct.unpack_from("<H", ico, 4)[0]):
+            size, at = struct.unpack_from("<II", ico, 6 + i * 16 + 8)
+            missing += ico[at:at + size] not in data
+        if missing:
+            problems.append("%d sizes of the icon are missing" % missing)
     others = [p.name for p in exe.parent.iterdir() if p != exe]
     if others:
         problems.append("other files next to it: %s" % others)

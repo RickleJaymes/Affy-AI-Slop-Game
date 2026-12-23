@@ -16,7 +16,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Darker, bigger, harder" (asked for after the classes) | ✅ done |
 | 7 – Meta & polish | ✅ done |
 | "More of everything" (asked for after Milestone 7) | ✅ done |
-| 8 – Ship it | ⏭ next |
+| 8 – Ship it | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -276,7 +276,23 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   - Automatic quality first renders at 85 % resolution with sharpening before it drops a preset, still has two steps left on Low, and
     no longer mistakes a frame limit for a slow machine.
 
+## Milestone 8 – Ship it, 1.0.0 (done)
+- **Fixed: the game couldn't be won.** The radio at the landing zone stands on a solid table, and the table always counted as in
+  the way, so "Call the helicopter" never showed. The same for the water valve at the end of the story. The old tests called both from
+  code; now every place that can be used is used with the real key, from several sides.
+- **A bot plays the whole game** (`tools/play_test.gd`, `--play-test=1-10`): real keys, real horde, jobs and story, ten nights, saving each
+  morning, calling the helicopter, holding out and flying off. It also watches that nothing piles up in memory.
+- **Fixed: falling out of the world.** Nothing caught a player who got squeezed through the ground; now they are put back where they stood.
+- **App icon**: one of the game's own zombies, in six sizes (`tools/make_app_icon.sh`), in the .exe, the window and the taskbar.
+- **Credits** in the main menu, with the licenses of the engine and its parts.
+- **Export**: one portable .exe with the data embedded. `tools/export_windows.sh` checks that, its size, its libraries and its icon,
+  play-tests the packed data, and only then makes `build/AFFY-AI-SLOP.zip` with `release/README.txt` for players.
+
 ## Known issues
+- The .exe isn't signed, so Windows warns before the first start.
+- In one of some forty nights the bot played, the horde never got to it. That was before falls were caught and hasn't happened since; the bot
+  now raises an alarm when it does.
+- The real .exe can't be started where it is built (Wine 9 crashes with Godot 4.8's own empty template as well), only its data is tested there.
 - Resolution and full screen haven't been tried on a real Windows monitor.
 - Frame rate on a real graphics card is unmeasured; lower the preset in Settings if it stutters.
 - Zombie hands poke through a wall while they hit it.
@@ -354,5 +370,6 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Portable build**: one .exe with everything inside. Settings, logs and (from M7) saves go to
   `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.
 
-## Next (Milestone 8 – Ship it)
-Game icon, final export settings, README for players, last round of checks. Needs a go from the user.
+## Next
+All eight milestones are done. Stretch goals from the brief that are still open, when asked for: a car to drive, generator and lights for the
+base, survivors who fight along, co-op.

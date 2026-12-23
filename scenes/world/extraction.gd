@@ -49,6 +49,7 @@ func open() -> void:
 	var at := box.global_position if box else _pad + Vector3(8, 0, 0)
 	_radio = Interactable.create(Vector3(1.2, 1.6, 1.2), at + Vector3.UP * 0.8, "Call the helicopter")
 	_radio.hold_time = 1.5
+	_radio.around_solid = true       # the table it stands on
 	_radio.interacted.connect(func(_p: Player) -> void: call_helicopter())
 	add_child(_radio)
 	Events.extraction_open.emit()
@@ -85,6 +86,7 @@ func _on_landed() -> void:
 	_way.label = "GET ON BOARD"
 	_door = Interactable.create(Vector3(5.0, 2.6, 5.0), _pad + Vector3.UP * 1.3, "Get on board")
 	_door.hold_time = 0.7
+	_door.around_solid = true
 	_door.interacted.connect(func(_p: Player) -> void: board())
 	add_child(_door)
 

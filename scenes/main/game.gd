@@ -19,10 +19,14 @@ const TOOLS := {
 	"--weapon-test": ["res://tools/weapon_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
 	"--story-test": ["res://tools/story_test.gd", TOWN],
+	"--play-test": ["res://tools/play_test.gd", TOWN],
 	"--roam-test": ["res://tools/roam_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
+
+## This tool plays the real thing: horde, jobs and story run as they do for a player.
+const UNSCRIPTED := "res://tools/play_test.gd"
 
 var world: Node3D
 var clock: DayNight          ## null on the test range, which has fixed light
@@ -55,7 +59,7 @@ func _enter_tree() -> void:
 			_tool = TOOLS[flag][0]
 			_tool_argument = arg.get_slice("=", 1) if "=" in arg else ""
 			map = TOOLS[flag][1]
-			$WaveSpawner.autostart = false
+			$WaveSpawner.autostart = _tool == UNSCRIPTED
 	if map == TOWN:
 		clock = DayNight.new()
 		clock.name = "DayNight"
@@ -90,13 +94,13 @@ func _ready() -> void:
 	$BoonScreen.automatic = _tool != "" or _class != ""
 	jobs = JobBoard.new()
 	jobs.name = "Jobs"
-	jobs.automatic = _tool == "" and clock != null
+	jobs.automatic = _tool in ["", UNSCRIPTED] and clock != null
 	add_child(jobs)
 	extraction = Extraction.create(self, spawner)
 	if clock:
 		story = StoryLine.new()
 		story.name = "Story"
-		story.automatic = _tool == ""
+		story.automatic = _tool in ["", UNSCRIPTED]
 		add_child(story)
 		var journal := Journal.new()
 		journal.name = "Journal"
@@ -104,7 +108,7 @@ func _ready() -> void:
 		add_child(journal)
 		if _tool == "" and _class == "":
 			Events.run_started.connect(func() -> void: add_child(IntroCard.new()))
-		story.unattended = _class != ""
+		story.unattended = _class != "" or _tool == UNSCRIPTED
 	SaveSystem.enabled = _tool == "" and _class == ""
 	Records.enabled = _tool == "" and _class == ""
 	var saved := SaveSystem.pending

@@ -37,6 +37,10 @@ func _run() -> void:
 	_check(not _player.is_on_floor() and _player.velocity.y > 0.0, "jump leaves the ground")
 	await _wait(1.0)
 	_check(_player.is_on_floor(), "lands after jumping")
+	var stood := _player.global_position
+	_player.global_position.y = -3.0
+	await _wait(1.5)
+	_check(_player.is_on_floor() and _player.global_position.distance_to(stood) < 0.5, "whoever falls through the ground is put back")
 
 	var rig := _player.camera_rig
 	var base_fov := rig.camera.fov

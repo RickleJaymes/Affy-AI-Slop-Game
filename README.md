@@ -4,7 +4,12 @@ A third-person zombie survival game made with Godot 4.8 (GDScript).
 Scavenge a dead town by day, fortify, and hold out against a bigger horde every night.
 Last ten nights and a helicopter can get you out. Find out what happened to your sister, if you dare.
 
-> Work in progress — see `PROGRESS.md` for the current milestone, controls and known issues.
+## Play
+Unzip `AFFY-AI-SLOP.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
+The first start may show "Windows protected your PC", since the game isn't signed: More info > Run anyway.
+Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
+
+What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
 ## Classes
 Pick one before each run: **Gunner** (guns and grenades), **Bruiser** (melee and staying alive), **Mechanic** (sentry gun and
@@ -36,8 +41,14 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
 - `godot --headless --path . --script tools/generate_sounds.gd` — regenerate weapon and item sounds.
+- `godot --headless --fixed-fps 60 --path . -- --class=gunner --play-test=1-10:70` — a bot plays all ten nights and flies out
+  (70 seconds per night; leave out `:70` for real length).
+- `tools/make_app_icon.sh` — redo the app icon (needs a display and pillow).
 
 ## Windows build
-`tools/export_windows.sh` writes `build/windows/AFFY AI SLOP.exe`. It is portable: one file, no installer, no
-extra DLLs. The script checks that and play-tests the packed data. Settings and saves are kept in
-`%APPDATA%\Godot\app_userdata\AFFY AI SLOP`.
+1. Install Godot 4.8 with its export templates (Editor > Manage Export Templates), and Python 3.
+2. Run `tools/export_windows.sh`. It takes about three minutes.
+
+That writes `build/windows/AFFY AI SLOP.exe`: one file with everything in it, no installer, no extra DLLs. The script checks
+that, plays the packed game's tests, and then makes `build/AFFY-AI-SLOP.zip` for players. For a new version, change the number in
+`project.godot` and `export_presets.cfg`. Settings and saves are kept in `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`.

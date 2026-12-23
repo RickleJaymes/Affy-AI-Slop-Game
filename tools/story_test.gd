@@ -207,13 +207,14 @@ func _test_tale() -> void:
 	Events.zombie_killed.emit(_spawner.config.boss, true, Vector3.ZERO)
 	await _wait(0.2)
 	_check(story.current().id == &"case", "his key opens the saw room")
-	story._spot.interacted.emit(_player)
+	_check(await _stand_at(story._spot), "the case can be reached")
+	await _hold_key(story._spot)
 	await _wait(0.2)
 	_check(story.found.has(&"mill") and story.current().id == &"valve", "June's letter and the case")
 	journal.close()
 	_manager.despawn_all()
-	await _go(story._way.global_position + Vector3(0, 0.1, 2.0))
-	story._spot.interacted.emit(_player)
+	_check(await _stand_at(story._spot), "the valve can be reached")
+	await _hold_key(story._spot)
 	await _wait(20.0)
 	_check(_manager.alive_count >= 6 and story.fraction() > 0.35, "the valve draws them in (%d, %d%%)" % [_manager.alive_count, story.fraction() * 100])
 	await _wait(27.0)
@@ -238,7 +239,10 @@ func _test_shop() -> void:
 	_player.inventory.add(Items.stack(&"scrap", 40))
 	_player.inventory.add(Items.stack(&"rifle_ammo", 150))
 	var ammo := _player.inventory.count(&"rifle_ammo")
-	_check(shop.buy(_player) and _player.inventory.count(&"turret") == 1 and _player.inventory.count(&"scrap") == 22 and _player.inventory.count(&"rifle_ammo") == ammo - 30, "a turret costs 18 scrap and 30 rifle ammo")
+	var counter: Interactable = shop.get_children().filter(func(n: Node) -> bool: return n is Interactable)[0]
+	_check(await _stand_at(counter), "the turret counter can be reached")
+	await _hold_key(counter)
+	_check(_player.inventory.count(&"turret") == 1 and _player.inventory.count(&"scrap") == 22 and _player.inventory.count(&"rifle_ammo") == ammo - 30, "a turret costs 18 scrap and 30 rifle ammo")
 	var root := get_tree().get_first_node_in_group("structure_root") as Node3D
 	await _go(Vector3(0, 0.1, 30))
 	var turret := Structure.spawn(root, Items.get_item(&"turret").structure, Transform3D(Basis.IDENTITY, Vector3(3, 0, 30))) as TurretStructure
@@ -407,17 +411,27 @@ func _test_escape() -> void:
 	_check(_spawner.config.last_wave == 10 and out.state == Extraction.State.CLOSED, "nine nights are not enough")
 	Events.wave_cleared.emit(10)
 	_check(out.state == Extraction.State.OPEN, "after ten nights the landing zone opens")
-	await _go(out._radio.global_position * Vector3(1, 0, 1) + Vector3(1.6, 0.1, 0))
-	out.call_helicopter()
+	var sides := 0
+	for i in 8:
+		sides += int(await _stand_at(out._radio, i * PI / 4.0, 1.9))
+	_check(sides >= 6, "the radio at the landing zone can be used from all around (%d of 8 sides)" % sides)
+	await _stand_at(out._radio)
+	await _hold_key(out._radio)
+	_check(out.state == Extraction.State.CALLED, "holding the key calls the helicopter")
 	await _wait(12.0)
 	_check(_spawner.phase == WaveSpawner.Phase.SIEGE and _manager.alive_count > 15, "calling it brings the horde (%d)" % _manager.alive_count)
 	out.time_left = 17.0
 	await _wait(20.0)
 	_check(out.state == Extraction.State.LANDED, "the helicopter lands")
-	await _go(out._pad + Vector3(3.6, 0.1, 0))
 	var won := [false]
 	Events.extracted.connect(func() -> void: won[0] = true)
-	out.board()
+	_player.health.invulnerable = true          # they are all around by now
+	sides = 0
+	for i in 8:
+		sides += int(await _stand_at(out._door, i * PI / 4.0, 3.8))
+	_check(sides >= 6, "the helicopter can be boarded from all around (%d of 8 sides)" % sides)
+	await _stand_at(out._door, PI * 0.5, 3.8)
+	await _hold_key(out._door)
 	await _wait(6.0)
 	var screen := get_parent().get_node_or_null("GameOver") as CanvasLayer
 	_check(won[0] and not GameState.running and screen != null and screen.visible, "boarding wins the run")

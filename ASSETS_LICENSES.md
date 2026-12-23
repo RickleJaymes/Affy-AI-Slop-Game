@@ -11,7 +11,7 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 
 | Content | Path | Made by |
 |---|---|---|
-| App icon | `icon.svg` | Hand-written SVG |
+| App icon | `icon.png`, `icon.ico` | `tools/make_app_icon.sh`: photographed from the game's own zombie |
 | Characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
 | Surface, foliage and blood textures | `assets/textures/*` | `tools/art/textures.py` |
 | Shaders and materials | `assets/shaders/`, `assets/materials/` | Hand-written |

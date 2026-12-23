@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Exports the game as one portable .exe and checks that it really is self-contained.
+# Exports the game as one portable .exe, checks that it really is self-contained and that the packed game
+# passes the play tests, and only then puts it in a zip together with release/README.txt.
 # Usage: tools/export_windows.sh     (needs `godot` and its export templates installed)
 set -eu
 GODOT="${GODOT:-godot}"
@@ -11,13 +12,19 @@ rm -f "$EXE"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path . --export-release Windows "$EXE" >"$OUT/../export.log" 2>&1 \
   || { cat "$OUT/../export.log"; exit 1; }
-python3 -I tools/check_portable.py "$EXE"
+python3 -I tools/check_portable.py "$EXE" icon.ico
+
+make_zip() {
+  python3 -I tools/make_zip.py "$OUT/../AFFY-AI-SLOP.zip" "AFFY AI SLOP" "$EXE" release/README.txt
+}
+rm -f "$OUT/../AFFY-AI-SLOP.zip"
 
 # Play-test the data inside the .exe with the matching Linux engine, which finds a .pck of its own name.
 # (The Windows program itself can only be tried on Windows.)
 LINUX="$HOME/.local/share/godot/export_templates/$("$GODOT" --version | cut -d. -f1-2).stable/linux_release.x86_64"
 if [ ! -f "$LINUX" ]; then
   echo "no Linux template installed: skipped the play tests on the packed data"
+  make_zip
   exit 0
 fi
 TMP="$(mktemp -d)"
@@ -39,4 +46,5 @@ for t in $TESTS; do
     failed=1; grep -E "SCRIPT ERROR|^ERROR|^  FAIL" "$TMP/$t.log" | head -10
   fi
 done
+[ "$failed" = 0 ] && make_zip
 exit $failed

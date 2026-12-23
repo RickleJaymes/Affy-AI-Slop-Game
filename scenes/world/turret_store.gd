@@ -20,6 +20,7 @@ func _ready() -> void:
 		var it := Interactable.create(Vector3(1.6, 0.9, 0.9), till.global_position + Vector3.UP * 0.5,
 				"Buy an Auto Turret  ·  %d Scrap, %d Rifle Ammo" % [PRICE[&"scrap"], PRICE[&"rifle_ammo"]])
 		it.hold_time = 0.6
+		it.around_solid = true
 		it.interacted.connect(buy)
 		add_child(it)
 

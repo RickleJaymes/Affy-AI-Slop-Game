@@ -7,10 +7,11 @@ const MUSIC := preload("res://assets/audio/loops/music_calm.ogg")
 const LEFT := 110.0
 const WIDTH := 400.0
 
-var _root := Control.new()
+var _root: Control
 var _pages := {}            # name -> Control
 var _page := ""
 var _saved := {}
+var _credits: RichTextLabel
 
 
 func _enter_tree() -> void:
@@ -76,6 +77,7 @@ func _start_over() -> void:
 func _build() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_root = Control.new()
 	_root.theme = THEME
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_root)
@@ -95,6 +97,7 @@ func _build() -> void:
 	_build_confirm()
 	_build_records()
 	_build_settings()
+	_build_credits()
 
 
 func _build_main() -> void:
@@ -107,6 +110,7 @@ func _build_main() -> void:
 	_entry(box, "NEW GAME", _new_game)
 	_entry(box, "RECORDS", show_page.bind("records"))
 	_entry(box, "SETTINGS", show_page.bind("settings"))
+	_entry(box, "CREDITS", _show_credits)
 	_entry(box, "QUIT", func() -> void: App.quit(get_tree()))
 
 
@@ -147,6 +151,26 @@ func _build_settings() -> void:
 	panel.custom_minimum_size.x = 740
 	panel.back_pressed.connect(show_page.bind("main"))
 	box.add_child(panel)
+
+
+func _build_credits() -> void:
+	var box := _add_page("credits", "CREDITS")
+	_credits = RichTextLabel.new()
+	_credits.custom_minimum_size = Vector2(760, 520)
+	_credits.add_theme_font_size_override("normal_font_size", 17)
+	_credits.add_theme_color_override("default_color", HudDraw.BONE)
+	_credits.focus_mode = Control.FOCUS_NONE
+	box.add_child(_credits)
+	_gap(box, 14)
+	_entry(box, "BACK", show_page.bind("main"))
+
+
+## The licenses are long, so they are only laid out once somebody wants to read them.
+func _show_credits() -> void:
+	if _credits.text == "":
+		_credits.text = CreditsText.full()
+	_credits.scroll_to_line(0)
+	show_page("credits")
 
 
 ## A column on the left. Without a title of its own it carries the name of the game.

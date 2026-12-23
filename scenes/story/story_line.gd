@@ -128,6 +128,7 @@ func _begin(quiet: bool) -> void:
 func _offer(c: ChapterData, at: Vector3, run: Callable) -> void:
 	_spot = Interactable.create(Vector3(0.9, 0.9, 0.9), at, c.prompt)
 	_spot.hold_time = 1.5
+	_spot.around_solid = true
 	_spot.interacted.connect(func(_p: Player) -> void: run.call())
 	add_child(_spot)
 

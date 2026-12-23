@@ -1,0 +1,52 @@
+AFFY AI SLOP
+Ten nights. One way out.
+
+A third-person zombie survival game: search a dead town by day, build and hold out at night.
+
+
+START
+1. Unzip the folder anywhere you like, a USB stick works too.
+2. Double-click "AFFY AI SLOP.exe". There is nothing to install.
+
+Windows may say "Windows protected your PC", because the game isn't signed by a registered
+company. Click "More info", then "Run anyway".
+
+
+YOU NEED
+64-bit Windows 10 or 11 and a graphics card that can do Vulkan or DirectX 12. Keep its driver up to date.
+
+
+KEYS (all of them can be changed under Settings > Controls)
+W A S D ............ move                 Shift ............. sprint
+C or Ctrl .......... crouch               Space ............. jump
+Left mouse ......... fire, swing          Right mouse ....... aim
+R .................. reload               1 to 8, wheel ..... quick bar
+E .................. use, search, talk    Tab ............... backpack and crafting
+G and V ............ class skills         K ................. class and perks
+T .................. flashlight           M ................. map
+J .................. journal              X while aiming .... swap shoulder
+Hold N ............. skip the wait        Esc ............... menu
+F1 ................. show the keys        F11 ............... full screen
+Building: R turns the piece, left mouse places it, right mouse cancels.
+At something you built: hold F to repair it, hold X to take it apart, E opens doors.
+
+
+HOW TO LAST TEN NIGHTS
+- You have a few minutes before the first night. Search houses and shops, each kind of shop has its own loot.
+- Craft barricades and spikes before 20:00, and pick a spot with a way out behind you.
+- Aim for the head. Noise draws them in, a crouched walk doesn't.
+- After each night you pick one of three finds. They last for the whole run.
+- After night ten, call the helicopter at the landing zone and hold out until it is there.
+- The townspeople are worth a visit. Coffee and BBQ are free.
+
+
+IF IT DOESN'T RUN WELL
+- Choppy: Settings > Graphics, pick a lower quality or a smaller render scale.
+- Black window or a crash at the start: update the graphics driver. If that doesn't help, start the game
+  with DirectX 12 instead: make a shortcut to the .exe and add  --rendering-driver d3d12  to its target.
+
+The game saves every morning and when you leave. Saves and settings are kept in
+%APPDATA%\Godot\app_userdata\AFFY AI SLOP
+Delete that folder to start from scratch.
+
+Credits and licenses are in the main menu.

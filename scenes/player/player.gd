@@ -83,6 +83,8 @@ var _jump_buffer := 0.0
 var _was_on_floor := true
 var _noise_timer := 0.0
 var _last_vertical_speed := 0.0
+var _safe_spot := Vector3.INF
+var rescues := 0               ## times it had to be put back on the ground
 var _capsule: CapsuleShape3D
 
 
@@ -109,10 +111,22 @@ func _physics_process(delta: float) -> void:
 	_last_vertical_speed = velocity.y
 	move_and_slide()
 	_check_landing()
+	_catch_fall()
 	_update_facing(delta)
 	_emit_footstep_noise(delta)
 	model.animate(delta, self)
 	RenderingServer.global_shader_parameter_set("player_position", global_position)
+
+
+## The town is flat. Whoever is below it was squeezed through the ground by something big, and goes back up.
+func _catch_fall() -> void:
+	if is_on_floor() and global_position.y > -0.5:
+		_safe_spot = global_position
+	elif global_position.y < -4.0 and _safe_spot.is_finite():
+		rescues += 1
+		global_position = _safe_spot + Vector3.UP * 0.3
+		velocity = Vector3.ZERO
+		reset_physics_interpolation()
 
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
