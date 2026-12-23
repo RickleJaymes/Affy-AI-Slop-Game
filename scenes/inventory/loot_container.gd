@@ -56,7 +56,9 @@ func _on_interacted(player: Player) -> void:
 	_is_open = true
 	if not searched:
 		searched = true
-		for stack in _table().roll() + _class_finds(player.role):
+		for stack in _table().roll() + _role_finds(player.role):
+			if stack.item.max_stack > 1:
+				stack.count = roundi(stack.count * player.role.mult(&"haul"))
 			inventory.add(stack)
 		Events.container_searched.emit()
 	_update_prompt()
@@ -69,8 +71,8 @@ func _table() -> LootTable:
 	return loot if loot else data.loot
 
 
-## What some classes find on top of the usual loot.
-func _class_finds(role: PlayerClass) -> Array[ItemStack]:
+## What some people find on top of the usual loot.
+func _role_finds(role: PlayerRole) -> Array[ItemStack]:
 	var extra: Array[ItemStack] = []
 	if randf() < role.bonus(&"loot_chance"):
 		extra = _table().roll()

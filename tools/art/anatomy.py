@@ -253,6 +253,34 @@ def face(s, h, m):
     return d, ball, teeth
 
 
+def ringlets(h):
+    """A wet Jheri curl: three layers of corkscrews from the crown to the collar, short ones over the forehead."""
+    d = np.full(len(h), 9.0, f32)
+    for layer, count, tip_y in ((0, 9, .128), (1, 12, .062), (2, 13, .0)):
+        for i in range(count):
+            for side in (-1, 1):
+                az = .2 + (i + .5 * (layer % 2) + .25) / count * 2.95        # 0 = over the nose, pi = back of the head
+                jig = np.sin(i * 5.1 + layer * 2.7 + side * 1.3)
+                sx, cz = np.sin(az) * side, -np.cos(az)
+                brow = np.clip((1.15 - az) / .4, 0, 1)                   # keeps the face free
+                r = .087 + layer * .0075 * (1 - brow)
+                root = v(sx * .05, .272 - layer * .012 + jig * .003, .014 + cz * .062)
+                edge = v(sx * r * 1.05, .216 - layer * .008 + jig * .005, .018 + cz * r * 1.14)
+                low = max(tip_y + jig * .012, .196 + layer * .004) if brow > .5 else max(tip_y + jig * .014, .13 * brow)
+                side_ = v(sx * (r + .021), (edge[1] + low) / 2, .02 + cz * (r + .025))
+                tip = v(sx * (r + .016 + .008 * jig), low, .022 + cz * (r + .022 + .006 * jig))
+                w = .0124 + .001 * jig
+                pts = [root, edge, side_, tip]
+                for k in range(3):
+                    a, b = pts[k], pts[k + 1]
+                    t = np.clip(((h - a) @ (b - a)) / max((b - a) @ (b - a), 1e-9), 0, 1)
+                    q = h - a - (b - a) * t[:, None]
+                    turn = np.arctan2(q[:, 0], q[:, 2]) + h[:, 1] * 380 * side + h[:, 0] * 90 + i
+                    fat = w * (.85 if k == 0 else 1.0) * (1 - .3 * t * (k == 2))
+                    d = np.minimum(d, (length(q) - fat * (1 + .2 * np.cos(turn))) * .85)
+    return d
+
+
 def dreadlocks(h):
     """Long rope-like locks: from a parting on the crown over the edge of the skull, some down the front, most down the back."""
     d = np.full(len(h), 9.0, f32)
@@ -300,6 +328,8 @@ def hair(s, h, m):
     if style == "dreads":
         rows = np.abs(np.mod(around / .42, 1) - .5) * .42 * length(h[:, [0, 2]])               # parted scalp; the locks are a mesh of their own
         d = smax(ellipsoid(h, (0, .174, .019), (.0815, .1035, .1)) + np.exp(-(rows / .003) ** 2) * .003, -(line + .024), .005)
+    if style == "jheri":
+        d = smax(ellipsoid(h, (0, .176, .02), (.086, .108, .1035)) + lock * .8, -(line + .012), .005)
     if style == "mohawk":
         crest = np.maximum(np.abs(h[:, 0]) - .013 - np.clip(.3 - h[:, 1], 0, .1) * .06, ellipsoid(h, (0, .19, .02), (.2, .125, .115)))
         crest = smax(crest, -(length((h - v(0, .165, .02)) * v(1, 1, 1)) - .085), .004) + crease(h[:, 2] * 75 + h[:, 1] * 60, 3) * -.006

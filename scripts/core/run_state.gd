@@ -56,8 +56,7 @@ static func apply(game: Game, state: Dictionary) -> void:
 
 ## One line for the menu.
 static func describe(state: Dictionary) -> String:
-	var id: StringName = state.player.role.id
-	for data in ClassData.all():
-		if data.id == id:
-			return "Day %d   ·   %s, level %d   ·   %d kills" % [state.clock.day, data.display_name, state.player.role.level, state.stats.kills]
+	var who := CharacterData.find(state.player.role.id)
+	if who:
+		return "Day %d   ·   %s, level %d   ·   %d kills" % [state.clock.day, who.display_name, state.player.role.level, state.stats.kills]
 	return "Day %d" % state.clock.day

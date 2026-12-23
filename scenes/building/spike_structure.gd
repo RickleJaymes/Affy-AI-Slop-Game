@@ -26,7 +26,7 @@ func _ready() -> void:
 			body.slow(data.spike_interval * 1.5))
 
 
-func strengthen(role: PlayerClass) -> void:
+func strengthen(role: PlayerRole) -> void:
 	super(role)
 	_damage = data.spike_damage * role.mult(&"trap_damage")
 	_wear = data.spike_wear * role.mult(&"trap_wear")

@@ -48,7 +48,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var model: SurvivorModel = $Model
 @onready var stats: PlayerStats = $Stats
 @onready var needs: PlayerNeeds = $Needs
-@onready var role: PlayerClass = $Class
+@onready var role: PlayerRole = $Role
 @onready var boons: RunBoons = $Boons
 @onready var health: HealthComponent = $Health
 @onready var item_use: ItemUse = $ItemUse
@@ -198,7 +198,7 @@ func _read_input() -> void:
 	is_sprinting = wants_sprint and not stats.exhausted and is_on_floor()
 	if is_sprinting and crouching and not _try_stand():
 		is_sprinting = false
-	if is_sprinting and not stats.drain(sprint_cost * get_physics_process_delta_time()):
+	if is_sprinting and not stats.drain(sprint_cost * role.mult(&"sprint_cost") * get_physics_process_delta_time()):
 		is_sprinting = false
 
 

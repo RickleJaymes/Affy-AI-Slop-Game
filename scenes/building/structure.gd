@@ -15,7 +15,7 @@ var health := HealthComponent.new()
 var model: StructureModel
 
 var _interactable: Interactable
-var _repair_cost := 0        # what one repair takes, less for some classes
+var _repair_cost := 0        # what one repair takes, less for some characters
 var _shape := CollisionShape3D.new()
 
 
@@ -60,8 +60,8 @@ func _ready() -> void:
 	_update_options()
 
 
-## Applies what the builder's class does for buildings.
-func strengthen(role: PlayerClass) -> void:
+## Applies what the builder is good at does for buildings.
+func strengthen(role: PlayerRole) -> void:
 	health.max_health = data.max_health * role.mult(&"structure_health")
 	_repair_cost = maxi(1, roundi(data.repair_amount * role.mult(&"repair_cost")))
 	health.reset()
@@ -141,7 +141,7 @@ func save_state() -> Dictionary:
 	return {"id": data.id, "at": transform, "health": health_ratio()}
 
 
-func load_state(s: Dictionary, role: PlayerClass) -> void:
+func load_state(s: Dictionary, role: PlayerRole) -> void:
 	strengthen(role)
 	health.health = health.max_health * s.health
 	_on_health_changed()

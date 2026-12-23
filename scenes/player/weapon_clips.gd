@@ -1,5 +1,5 @@
 ## Choreography of everything hands do with a weapon: reloads, working a pump or bolt, melee swings.
-## Times are shares of the clip (0..1), so the moves always fit the weapon and the class.
+## Times are shares of the clip (0..1), so the moves always fit the weapon and the character.
 ## Played by WeaponRig; WeaponHolder decides which clip runs and plays its sounds.
 ##
 ## Gun clips:  gun    [time, offset, rotation (pitch, yaw, roll)] added to the held pose, chest space

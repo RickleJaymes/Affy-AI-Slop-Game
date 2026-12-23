@@ -175,30 +175,3 @@ text = "Take all  [E]"
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2")
-
-[node name="Box" type="VBoxContainer" parent="Root/Center/Row/CraftingPanel"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Root/Center/Row/CraftingPanel/Box"]
-layout_mode = 2
-theme_type_variation = &"Title"
-text = "CRAFTING"
-
-[node name="Scroll" type="ScrollContainer" parent="Root/Center/Row/CraftingPanel/Box"]
-custom_minimum_size = Vector2(440, 0)
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="RecipeList" type="VBoxContainer" parent="Root/Center/Row/CraftingPanel/Box/Scroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 7
-
-[node name="Help" type="Label" parent="Root/Center/Row/CraftingPanel/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.4)
-theme_override_font_sizes/font_size = 12
-text = "Shift+click makes five. Crafting goes on after you close this."

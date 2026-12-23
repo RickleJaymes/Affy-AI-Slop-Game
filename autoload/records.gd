@@ -1,7 +1,7 @@
 ## Lifetime statistics over all runs, kept in user://records.cfg.
 extends Node
 
-const DEFAULTS := {"runs": 0, "escapes": 0, "deaths": 0, "best_night": 0, "best_class": "", "kills": 0, "headshots": 0,
+const DEFAULTS := {"runs": 0, "escapes": 0, "deaths": 0, "best_night": 0, "best_character": "", "kills": 0, "headshots": 0,
 		"jobs": 0, "built": 0, "seconds": 0.0, "fastest_escape": 0.0}
 
 ## Off while a test tool drives the game.
@@ -41,7 +41,7 @@ func _on_night_survived(wave: int) -> void:
 		return
 	values.best_night = wave
 	var player := get_tree().get_first_node_in_group("player") as Player
-	values.best_class = player.role.data.display_name if player and player.role.data else ""
+	values.best_character = player.role.data.display_name if player and player.role.data else ""
 
 
 func _on_escaped() -> void:
@@ -60,6 +60,8 @@ func load_file() -> void:
 			var v: Variant = cfg.get_value("lifetime", key, DEFAULTS[key])
 			if typeof(v) == typeof(DEFAULTS[key]):
 				values[key] = v
+		if values.best_character == "":        # called something else before 1.1
+			values.best_character = str(cfg.get_value("lifetime", "best_class", ""))
 
 
 func flush() -> void:

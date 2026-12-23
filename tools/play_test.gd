@@ -1,7 +1,7 @@
 ## Plays the real game from one night to the next with the real keys: shoots what it sees, backs off, uses its
 ## skills, holds N by day and flies out after the last night. It never runs out of ammo or health, but keeps
 ## count of what a player would have lost.
-## Run: godot --headless --fixed-fps 60 --path . -- --class=gunner --play-test=1-10[:90]
+## Run: godot --headless --fixed-fps 60 --path . -- --character=moist --play-test=1-10[:90]
 ## (nights 1 to 10, here squeezed into 90 seconds each; without it a night is as long as in the game)
 extends "res://tools/test_base.gd"
 

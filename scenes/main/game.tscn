@@ -11,7 +11,7 @@
 [ext_resource type="Script" path="res://scenes/inventory/loot_director.gd" id="11_loot"]
 [ext_resource type="Resource" path="res://resources/loot/ground.tres" id="12_ground"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_screen.tscn" id="13_inv"]
-[ext_resource type="Script" path="res://scenes/ui/class_select.gd" id="14_select"]
+[ext_resource type="Script" path="res://scenes/ui/character_select.gd" id="14_select"]
 [ext_resource type="Script" path="res://scenes/ui/skill_screen.gd" id="15_skills"]
 [ext_resource type="Script" path="res://scenes/ui/boon_screen.gd" id="16_boons"]
 
@@ -38,7 +38,7 @@ script = ExtResource("16_boons")
 
 [node name="GameOver" parent="." instance=ExtResource("7_over")]
 
-[node name="ClassSelect" type="CanvasLayer" parent="."]
+[node name="CharacterSelect" type="CanvasLayer" parent="."]
 layer = 6
 script = ExtResource("14_select")
 

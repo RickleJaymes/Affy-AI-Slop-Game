@@ -1,0 +1,389 @@
+## Who the player is: passive abilities, perks bought with levels, and two active skills.
+## Everything that changes a number is a modifier; other systems ask mult() or bonus() for it,
+## so weapons, items and buildings never need to know which character is playing.
+class_name PlayerRole
+extends Node
+
+signal changed
+
+## What modifiers may change. Fractions are read with mult(), plain amounts with bonus().
+## Skills add their own: "<skill id>_time", "_power", "_reach" and "_rest", all fractions, and "_count".
+const STATS: Array[StringName] = [
+	&"gun_damage", &"headshot", &"fire_rate", &"reload_speed", &"draw_speed", &"spread", &"recoil", &"aim_move",
+	&"melee_damage", &"melee_speed", &"melee_stamina", &"ambush", &"last_stand", &"skill_rest", &"xp_gain",
+	&"damage_taken", &"stamina_regen", &"sprint_cost", &"move_speed", &"nourish", &"hunger",
+	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
+	&"structure_health", &"turret_damage", &"stacks", &"haul", &"trap_damage", &"trap_wear",
+	&"rage_gain", &"rage_time",
+	# plain amounts
+	&"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
+	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
+	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast",
+	# chances
+	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
+]
+const SLOTS := 2                     ## skills that can be carried at once
+const MAX_LEVEL := 15
+const NIGHT_XP := 60
+const SEARCH_XP := 4
+const HEADSHOT_XP := 3
+const LEVEL_SOUND := preload("res://assets/audio/generated/level_up.wav")
+const READY_SOUND := preload("res://assets/audio/generated/skill_ready.wav")
+const DENIED_SOUND := preload("res://assets/audio/generated/dry_fire.wav")
+
+var data: CharacterData                  ## null = nobody in particular (automated tests)
+var level := 1
+var xp := 0                          ## towards the next level
+var points := 0                      ## perks waiting to be picked
+var owned: Array[StringName] = []
+var hidden := false                  ## zombies can't see the player at all (Vanish)
+
+var habit: RoleHabit                 ## a passive that does something by itself, or null
+
+var _sums := {}
+var equipped: Array[int] = [0, 1]    ## which of the skills are on the two keys
+
+var _cooldown: Array[float] = []     # per skill
+var _active: Array[float] = []
+var _effects: Array[SkillEffect] = []
+var _base_health := 0.0
+var _base_stamina := 0.0
+var _night := false
+var _cheated := false                # death was refused since the last dawn
+
+@onready var _player := get_parent() as Player
+
+
+func _ready() -> void:
+	(func() -> void: _player.boons.changed.connect(_recompute)).call_deferred()
+	Events.zombie_killed.connect(func(z: ZombieData, headshot: bool, _pos: Vector3) -> void:
+		add_xp(z.xp + (HEADSHOT_XP if headshot else 0)))
+	Events.container_searched.connect(add_xp.bind(SEARCH_XP))
+	Events.day_started.connect(func(_day: int) -> void:
+		_cheated = false
+		add_xp(NIGHT_XP))
+	Events.job_finished.connect(func(job: Job) -> void: add_xp(job.xp))
+	Events.wait_skipped.connect(func(seconds: float) -> void:
+		var gain := clampi(int(seconds / 6.0), 0, 40)
+		add_xp(gain)
+		Events.notice.emit("No time to waste: +%d XP" % gain, Events.NOTICE_INFO))
+
+
+## Starts the run as this character: gear, clothes and passives.
+func choose(p_data: CharacterData) -> void:
+	if data == null:
+		_base_health = _player.health.max_health
+		_base_stamina = _player.stats.max_stamina
+	data = p_data
+	_effects.clear()
+	if habit:
+		habit.stop(_player)
+	habit = null
+	equipped = [0, 1]
+	_cooldown.resize(data.skills.size())
+	_cooldown.fill(0.0)
+	_active.resize(data.skills.size())
+	_active.fill(0.0)
+	for skill in data.skills:
+		_effects.append(skill.effect.new() if skill.effect else SkillEffect.new())
+	for passive in data.passives:
+		if passive.habit:
+			habit = passive.habit.new()
+			habit.start(_player)
+	_player.health.refuse_death = _refuse_death
+	_player.health.filter = func(info: DamageInfo) -> float: return CombatProcs.defend(_player, info)
+	_recompute()
+	_player.health.reset()
+	_player.stats.restore(1000.0)
+	_player.model.dress(data.looks)
+	_player.weapons.unequip()
+	_player.inventory.clear()
+	for id: StringName in data.kit:
+		_player.inventory.add(Items.stack(id, data.kit[id]))
+	_player.weapons.equip(0)
+
+
+# ---------------------------------------------------------------- numbers
+
+## Factor for a fractional stat: 1.0 = unchanged.
+func mult(stat: StringName) -> float:
+	return maxf(1.0 + _sums.get(stat, 0.0), 0.0)
+
+
+## Total of a plain stat: 0 = nothing.
+func bonus(stat: StringName) -> float:
+	return _sums.get(stat, 0.0)
+
+
+func power(skill: SkillData) -> float:
+	return skill.power * mult(StringName(skill.id + "_power"))
+
+
+func reach(skill: SkillData) -> float:
+	return skill.reach * mult(StringName(skill.id + "_reach"))
+
+
+## How many more of whatever it throws or hits.
+func extra(skill: SkillData) -> int:
+	return int(bonus(StringName(skill.id + "_count")))
+
+
+func duration(skill: SkillData) -> float:
+	return skill.duration * mult(StringName(skill.id + "_time"))
+
+
+func rest(skill: SkillData) -> float:
+	return skill.cooldown * maxf(mult(StringName(skill.id + "_rest")) * mult(&"skill_rest"), 0.3)
+
+
+func _recompute() -> void:
+	_sums.clear()
+	if data == null:
+		return
+	for perk in data.passives:
+		_add(perk)
+	for perk in data.perks:
+		if owned.has(perk.id):
+			_add(perk)
+	for boon in _player.boons.list():
+		for n in int(_player.boons.owned[boon.id]):
+			_add(boon)
+	for i in data.skills.size():
+		if _active[i] > 0.0:
+			_add_all(data.skills[i].modifiers)
+	if habit and habit.active():
+		_add_all(habit.modifiers)
+	_player.stats.max_stamina = _base_stamina + bonus(&"max_stamina")
+	_player.inventory.max_weight = _player.carry_weight + bonus(&"carry")
+	_player.inventory.stack_factor = mult(&"stacks")
+	_player.health.damage_scale = mult(&"damage_taken")
+	var max_health := _base_health + bonus(&"max_health")
+	var gained := max_health - _player.health.max_health
+	_player.health.max_health = max_health
+	if gained > 0.0:
+		_player.health.heal(gained)
+	changed.emit()
+
+
+## Counts everything together again, after something changed.
+func refresh() -> void:
+	_recompute()
+
+
+func _add(perk: PerkData) -> void:
+	if perk.when == PerkData.When.ALWAYS or _night:
+		_add_all(perk.modifiers)
+
+
+func _add_all(modifiers: Dictionary) -> void:
+	for stat: StringName in modifiers:
+		_sums[stat] = _sums.get(stat, 0.0) + modifiers[stat]
+
+
+# ---------------------------------------------------------------- levels and perks
+
+func xp_needed() -> int:
+	return 140 + 55 * (level - 1)
+
+
+func add_xp(amount: int) -> void:
+	if data == null or level >= MAX_LEVEL or _player.health.is_dead():
+		return
+	xp += roundi(amount * mult(&"xp_gain"))
+	while level < MAX_LEVEL and xp >= xp_needed():
+		xp -= xp_needed()
+		level += 1
+		points += 1
+		AudioManager.play_2d(LEVEL_SOUND, -4.0)
+		Events.notice.emit("Level %d: press %s to pick a perk" % [level, Controls.key_name(&"skills")], data.color)
+		for skill in data.skills:
+			if skill.level == level:
+				Events.notice.emit("New skill: %s" % skill.display_name, data.color)
+	if level >= MAX_LEVEL:
+		xp = 0
+	changed.emit()
+
+
+## Why a perk can't be taken right now; empty = it can.
+func perk_problem(perk: PerkData) -> String:
+	if owned.has(perk.id):
+		return "Owned"
+	if owned.size() < perk.needs:
+		return "Needs %d perk%s" % [perk.needs, "" if perk.needs == 1 else "s"]
+	return "" if points > 0 else "Next level"
+
+
+func take_perk(perk: PerkData) -> bool:
+	if perk_problem(perk) != "":
+		return false
+	points -= 1
+	owned.append(perk.id)
+	AudioManager.play_2d(LEVEL_SOUND, -8.0, 0.0)
+	_recompute()
+	return true
+
+
+# ---------------------------------------------------------------- active skills
+
+func _unhandled_input(event: InputEvent) -> void:
+	if data == null or not _player.has_control():
+		return
+	for slot in SLOTS:
+		if event.is_action_pressed("skill_%d" % (slot + 1)):
+			use(slot)
+
+
+func skill_in(slot: int) -> SkillData:
+	return data.skills[equipped[slot]]
+
+
+func is_unlocked(skill: SkillData) -> bool:
+	return level >= skill.level
+
+
+## Puts a skill on a key. If it was on the other key, the two trade places.
+func equip(skill: SkillData, slot: int) -> bool:
+	var index := data.skills.find(skill)
+	if index < 0 or not is_unlocked(skill) or equipped[slot] == index:
+		return false
+	var other := equipped.find(index)
+	if other >= 0:
+		equipped[other] = equipped[slot]
+	elif _active[equipped[slot]] > 0.0:
+		_end(equipped[slot])
+	equipped[slot] = index
+	AudioManager.play_2d(READY_SOUND, -10.0)
+	changed.emit()
+	return true
+
+
+func use(slot: int) -> bool:
+	var index := equipped[slot]
+	var skill := data.skills[index]
+	if _cooldown[index] > 0.0 or not _effects[index].start(_player, skill):
+		AudioManager.play_2d(DENIED_SOUND, -10.0)
+		return false
+	_cooldown[index] = rest(skill)
+	_active[index] = duration(skill)
+	if skill.shout:
+		_say_line()
+	if _active[index] > 0.0:
+		_recompute()
+	return true
+
+
+## Out loud, in their own voice. BD says nothing.
+func _say_line() -> void:
+	var voice := data.looks.voice
+	if voice:
+		AudioManager.play_2d(voice, 1.0, 0.0)
+		Events.spoken.emit(data.display_name, data.looks.line, voice.get_length() + 0.4)
+
+
+## Seconds until a skill can be used again.
+func cooldown_left(slot: int) -> float:
+	return _cooldown[equipped[slot]]
+
+
+func hurry_skills(seconds: float) -> void:
+	for i in _cooldown.size():
+		if _cooldown[i] > seconds:
+			_cooldown[i] -= seconds
+
+
+## 1 at the start of a lasting skill, down to 0 when it ends.
+func active_ratio(slot: int) -> float:
+	var index := equipped[slot]
+	return clampf(_active[index] / maxf(duration(data.skills[index]), 0.01), 0.0, 1.0)
+
+
+func _physics_process(delta: float) -> void:
+	if data == null:
+		return
+	for i in data.skills.size():
+		if _cooldown[i] > 0.0:
+			_cooldown[i] -= delta
+			if _cooldown[i] <= 0.0 and equipped.has(i):
+				AudioManager.play_2d(READY_SOUND, -12.0)
+		if _active[i] > 0.0:
+			_active[i] -= delta
+			_effects[i].tick(_player, data.skills[i], delta)
+			if _active[i] <= 0.0 or _player.health.is_dead():
+				_end(i)
+	if habit:
+		habit.tick(_player, delta)
+	if bonus(&"regen") > 0.0 and not _player.health.is_dead():
+		_player.health.heal(bonus(&"regen") * delta)
+	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
+	if clock and clock.is_night != _night:
+		_night = clock.is_night
+		_recompute()
+
+
+func _end(index: int) -> void:
+	_active[index] = 0.0
+	_effects[index].stop(_player)
+	_recompute()
+
+
+# ---------------------------------------------------------------- what happens in a fight
+
+## The weapon was used. Ends skills that don't survive it.
+func on_attack() -> void:
+	if data == null:
+		return
+	for i in data.skills.size():
+		if _active[i] > 0.0 and data.skills[i].ends_on_attack:
+			_end(i)
+
+
+## Extra damage on zombies that have no idea the player is there.
+func ambush_mult(target: Node) -> float:
+	var z := target as Zombie
+	return mult(&"ambush") if z and z.is_unaware() else 1.0
+
+
+## The player's own weapon hurt something.
+func on_hit(type: DamageInfo.Type, headshot: bool, killed: bool, target: Zombie = null, at := Vector3.ZERO) -> void:
+	if target:
+		CombatProcs.on_hit(_player, target, type, killed, at)
+	if type == DamageInfo.Type.MELEE:
+		_player.health.heal(bonus(&"melee_leech") + (bonus(&"melee_kill_heal") if killed else 0.0))
+	elif headshot and killed:
+		_player.weapons.refund(int(bonus(&"refund_rounds")))
+
+
+## Called when a blow would kill. Returns the health to go on with, 0 = die.
+func _refuse_death() -> float:
+	if bonus(&"cheat_death") > 0.0 and not _cheated:
+		_cheated = true
+	elif bonus(&"spare_life") > 0.0:
+		_player.boons.spend(&"second_wind")
+	else:
+		return 0.0
+	Events.notice.emit("Too stubborn to die", data.color)
+	AudioManager.play_2d(LEVEL_SOUND, -2.0)
+	return 30.0
+
+
+# ---------------------------------------------------------------- saving
+
+func save_state() -> Dictionary:
+	return {"id": data.id, "level": level, "xp": xp, "points": points, "owned": owned.duplicate(),
+			"cooldown": _cooldown.duplicate(), "equipped": equipped.duplicate(), "cheated": _cheated}
+
+
+func load_state(s: Dictionary) -> void:
+	var who := CharacterData.find(s.id)
+	if who:
+		choose(who)
+	level = s.level
+	xp = s.xp
+	# Perks that no longer exist can be picked again.
+	owned.assign(s.owned.filter(func(id: StringName) -> bool: return data.perks.any(func(p: PerkData) -> bool: return p.id == id)))
+	points = s.points + s.owned.size() - owned.size()
+	for i in mini(s.cooldown.size(), _cooldown.size()):
+		_cooldown[i] = s.cooldown[i]
+	equipped.assign(s.get("equipped", [0, 1]))
+	_cheated = s.cheated
+	_recompute()

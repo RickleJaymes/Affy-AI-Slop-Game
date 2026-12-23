@@ -23,9 +23,9 @@ func _ready() -> void:
 			Events.notice.emit("A turret is out of ammo", Events.NOTICE_WARN))
 
 
-func strengthen(role: PlayerClass) -> void:
+func strengthen(role: PlayerRole) -> void:
 	super(role)
-	gun.damage = data.turret_damage * role.mult(&"trap_damage")
+	gun.damage = data.turret_damage * role.mult(&"turret_damage")
 
 
 func reload(player: Player) -> void:
@@ -58,6 +58,6 @@ func save_state() -> Dictionary:
 	return super().merged({"rounds": gun.rounds})
 
 
-func load_state(s: Dictionary, role: PlayerClass) -> void:
+func load_state(s: Dictionary, role: PlayerRole) -> void:
 	gun.rounds = s.rounds
 	super(s, role)

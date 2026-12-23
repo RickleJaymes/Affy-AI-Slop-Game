@@ -1,99 +1,218 @@
-## Crafting list shown next to the backpack. One row per RecipeData, built automatically.
+## Crafting menu next to the backpack: kinds on top, a picture for every recipe, below it what the
+## chosen one costs and how many to make, and the work in hand. Fits without scrolling; the mouse
+## wheel changes the amount.
 class_name CraftingPanel
 extends PanelContainer
 
-const HAVE := Color(0.7, 0.85, 0.6)
-const MISSING := Color(0.95, 0.45, 0.38)
+const WIDTH := 510.0
+const COLUMNS := 6
+const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemData.Category.AMMO], "Weapons": [ItemData.Category.WEAPON], "Medical": [ItemData.Category.MEDICAL]}
 
-@onready var list: VBoxContainer = %RecipeList
+var chosen: RecipeData
+var amount := 1
+var craft_button: Button
+var tiles: Array[RecipeTile] = []
 
 var _player: Player
-var _rows: Array[Dictionary] = []
+var _tabs: Array[Button] = []
+var _detail: Control
+var _amount_label: Label
+var _queue: CraftQueue
 
 
 func setup(player: Player) -> void:
 	_player = player
-	for recipe in Items.recipes:
-		_rows.append(_make_row(recipe))
-	_player.inventory.changed.connect(refresh)
+	_build()
+	_queue.setup(player.crafter)
+	player.inventory.changed.connect(refresh)
+	_show_kind("All")
+
+
+## Brings every number up to date.
+func refresh() -> void:
+	if not is_visible_in_tree() or _player == null:
+		return
+	for tile in tiles:
+		tile.can_make = tile.recipe.times(_player.inventory)
+	_update()
+
+
+func choose(recipe: RecipeData) -> void:
+	if recipe != chosen:
+		chosen = recipe
+		amount = 1
+	for tile in tiles:
+		tile.selected = tile.recipe == chosen
+	_update()
+
+
+func change_amount(step: int) -> void:
+	amount += step
+	_update()
+
+
+## Starts making `count` of the chosen thing.
+func craft(count := amount) -> void:
+	if _player.crafter.enqueue(chosen, count) > 0:
+		amount = 1
+	_update()
 
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or _player == null:
+	if _player and is_visible_in_tree() and not _player.crafter.queue.is_empty():
+		_update()      # what is on the list already isn't free for more
+
+
+func _update() -> void:
+	if chosen == null:
 		return
-	for row in _rows:
-		var recipe: RecipeData = row.recipe
-		var waiting := _player.crafter.queued(recipe)
-		var current: bool = waiting > 0 and _player.crafter.queue[0] == recipe
-		row.bar.value = _player.crafter.progress() if current else 0.0
-		row.button.text = "Craft" if waiting == 0 else "Making %d" % waiting
+	var most := _player.crafter.affordable(chosen)
+	amount = clampi(amount, 1, maxi(most, 1))
+	_amount_label.text = str(amount)
+	craft_button.disabled = most == 0
+	craft_button.text = "CRAFT" if amount == 1 else "CRAFT %d" % amount
+	if most == 0:
+		craft_button.text = "NOT ENOUGH" if _player.crafter.queue.is_empty() or not chosen.can_craft(_player.inventory) else "ALL PLANNED"
+	_detail.queue_redraw()
 
 
-func refresh() -> void:
-	if not is_visible_in_tree():
-		return
-	for row in _rows:
-		var recipe: RecipeData = row.recipe
-		row.button.disabled = not recipe.can_craft(_player.inventory)
-		row.icon.modulate.a = 0.45 if row.button.disabled else 1.0
-		for id: StringName in row.costs:
-			var label: Label = row.costs[id]
-			var have := _player.inventory.count(id)
-			label.text = "%s %d/%d" % [Items.get_item(id).display_name, have, recipe.ingredients[id]]
-			label.add_theme_color_override("font_color", HAVE if have >= recipe.ingredients[id] else MISSING)
+func _show_kind(kind: String) -> void:
+	for tab in _tabs:
+		tab.button_pressed = tab.text == kind.to_upper()
+	var first: RecipeTile = null
+	for tile in tiles:
+		tile.visible = TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category)
+		if tile.visible and first == null:
+			first = tile
+	if chosen == null or not _tile(chosen).visible:
+		choose(first.recipe)
 
 
-## Shift+click makes five.
-func _craft(recipe: RecipeData) -> void:
-	_player.crafter.enqueue(recipe, 5 if Input.is_key_pressed(KEY_SHIFT) else 1)
+func _tile(recipe: RecipeData) -> RecipeTile:
+	return tiles[tiles.find_custom(func(t: RecipeTile) -> bool: return t.recipe == recipe)]
 
 
-func _make_row(recipe: RecipeData) -> Dictionary:
-	var item := recipe.result
+# ---------------------------------------------------------------- building it
+
+func _build() -> void:
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = WIDTH
+	box.add_theme_constant_override("separation", 10)
+	add_child(box)
+	var title := Label.new()
+	title.theme_type_variation = &"Title"
+	title.text = "CRAFTING"
+	box.add_child(title)
+
+	var tab_row := _row(box, 5)
+	for kind: String in TABS:
+		var tab := _button(tab_row, kind.to_upper(), _show_kind.bind(kind), 15)
+		tab.toggle_mode = true
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
+		_tabs.append(tab)
+
+	var grid := GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.custom_minimum_size.y = ceilf(Items.recipes.size() / float(COLUMNS)) * (RecipeTile.SIDE + 6) - 6
+	box.add_child(grid)
+	for recipe in Items.recipes:
+		var tile := RecipeTile.new(recipe)
+		tile.picked.connect(choose.bind(recipe))
+		tile.quick.connect(func() -> void: craft(1))
+		tile.scrolled.connect(change_amount)
+		grid.add_child(tile)
+		tiles.append(tile)
+
+	_detail = Control.new()
+	_detail.custom_minimum_size = Vector2(WIDTH, 172)
+	_detail.draw.connect(_draw_detail)
+	_detail.gui_input.connect(_on_wheel)
+	box.add_child(_detail)
+
+	var row := _row(box, 6)
+	_button(row, "-", func() -> void: change_amount(-1), 22).custom_minimum_size.x = 46
+	_amount_label = Label.new()
+	_amount_label.custom_minimum_size.x = 46
+	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_amount_label.add_theme_font_override("font", HudDraw.HEAD)
+	_amount_label.add_theme_font_size_override("font_size", 26)
+	row.add_child(_amount_label)
+	_button(row, "+", func() -> void: change_amount(1), 22).custom_minimum_size.x = 46
+	_button(row, "MAX", func() -> void: change_amount(Crafter.MAX_QUEUE), 16).custom_minimum_size.x = 66
+	craft_button = _button(row, "CRAFT", func() -> void: craft(), 22)
+	craft_button.size_flags_horizontal = SIZE_EXPAND_FILL
+	craft_button.custom_minimum_size.y = 50
+	craft_button.add_theme_stylebox_override("normal", get_theme_stylebox("pressed", "Button"))
+
+	_queue = CraftQueue.new()
+	box.add_child(_queue)
+
+
+func _row(parent: Control, gap: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.tooltip_text = item.description
-	list.add_child(row)
-
-	var icon := Control.new()
-	icon.custom_minimum_size = Vector2(52, 52)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.draw.connect(func() -> void: ItemIcon.paint(icon, item, Rect2(Vector2.ZERO, icon.size)))
-	row.add_child(icon)
-
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 0)
-	row.add_child(text)
-	text.add_child(_label(item.display_name + (" x%d" % recipe.amount if recipe.amount > 1 else ""), 17))
-	var cost_row := HBoxContainer.new()
-	cost_row.add_theme_constant_override("separation", 14)
-	text.add_child(cost_row)
-	var costs := {}
-	for id: StringName in recipe.ingredients:
-		costs[id] = _label("", 13)
-		cost_row.add_child(costs[id])
-	var bar := ProgressBar.new()
-	bar.max_value = 1.0
-	bar.step = 0.0
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 3)
-	bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
-	text.add_child(bar)
-
-	var button := Button.new()
-	button.text = "Craft"
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(112, 0)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 15)
-	button.pressed.connect(_craft.bind(recipe))
-	row.add_child(button)
-	return {"recipe": recipe, "button": button, "icon": icon, "costs": costs, "bar": bar}
+	row.add_theme_constant_override("separation", gap)
+	parent.add_child(row)
+	return row
 
 
-func _label(text: String, font_size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", font_size)
-	return l
+func _button(parent: Control, text: String, action: Callable, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", font_size)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _on_wheel(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			change_amount(1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			change_amount(-1)
+
+
+# ---------------------------------------------------------------- what it is and what it takes
+
+func _draw_detail() -> void:
+	if chosen == null:
+		return
+	var item := chosen.result
+	HudDraw.plate(_detail, Rect2(Vector2.ZERO, _detail.size), Color(HudDraw.PLATE, 0.5), 10)
+	ItemIcon.paint(_detail, item, Rect2(12, 10, 92, 92))
+	var x := 118.0
+	var title := item.display_name.to_upper() + (" x%d" % (chosen.amount * amount) if chosen.amount * amount > 1 else "")
+	HudDraw.text(_detail, Vector2(x, 32), title, 24, HudDraw.BONE)
+	HudDraw.text(_detail, Vector2(WIDTH - 14, 31), "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17, HudDraw.MUTED, 1)
+	HudDraw.paragraph(_detail, Vector2(x, 40), item.description, WIDTH - x - 14, 14, HudDraw.MUTED)
+	HudDraw.text(_detail, Vector2(x, 100), _facts(item), 16, HudDraw.AMBER)
+	var w := (WIDTH - 24.0 - 8.0) / 2.0
+	var i := 0
+	for id: StringName in chosen.ingredients:
+		_draw_cost(Rect2(12 + i * (w + 8), 116, w, 46), Items.get_item(id), chosen.ingredients[id] * amount)
+		i += 1
+
+
+func _draw_cost(r: Rect2, item: ItemData, need: int) -> void:
+	var have := _player.inventory.count(item.id)
+	var tone := HudDraw.GREEN if have >= need else HudDraw.RED.lightened(0.15)
+	HudDraw.plate(_detail, r, Color(tone, 0.1), 7)
+	ItemIcon.paint(_detail, item, Rect2(r.position + Vector2(5, 4), Vector2(38, 38)))
+	HudDraw.text(_detail, r.position + Vector2(52, 29), item.display_name, 16, HudDraw.BONE)
+	var end := r.position + Vector2(r.size.x - 10, 30)
+	end.x -= HudDraw.text(_detail, end, " / %d" % need, 16, HudDraw.MUTED, 1)
+	HudDraw.text(_detail, end, str(have), 21, tone, 1)
+
+
+func _facts(item: ItemData) -> String:
+	var facts: Array[String] = ["You have %d" % _player.inventory.count(item.id)]
+	if item.is_structure():
+		facts.append("%d strength" % item.structure.max_health)
+	elif item.is_weapon():
+		facts.append("%d damage" % item.weapon.damage)
+	elif item.effect_text() != "":
+		facts.append(item.effect_text())
+	return "   ·   ".join(facts)

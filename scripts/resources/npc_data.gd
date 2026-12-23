@@ -22,10 +22,22 @@ enum Manner { LOITER, STARE, POINT, HOST }
 @export var accent := Color(0.62, 0.5, 0.26)    ## straw hat
 @export_range(0, 1) var hair_shade := 0.3       ## 0 black, 1 white
 @export_range(0, 1) var craze := 0.0            ## how wild the eyes look
+@export_range(0, 1) var gloss := 0.0            ## wet curls, polished gold
+
+
+## Puts skin, clothes and colours on a mesh made from `body`.
+func paint(mesh: MeshInstance3D) -> void:
+	mesh.set_instance_shader_parameter("skin_color", skin)
+	mesh.set_instance_shader_parameter("top_color", top)
+	mesh.set_instance_shader_parameter("bottom_color", bottom)
+	mesh.set_instance_shader_parameter("accent_color", accent)
+	mesh.set_instance_shader_parameter("look", Vector4(7.0, 0.0, hair_shade, 0.0))
+	mesh.set_instance_shader_parameter("craze", craze)
+	mesh.set_instance_shader_parameter("gloss", gloss)
 
 
 static func all() -> Array[NpcData]:
 	var list: Array[NpcData] = []
-	for id in ["bd", "affy", "old_man", "moist", "bunny", "tdog"]:
+	for id in ["bd", "affy", "old_man", "moist", "bunny", "tdog", "rick"]:
 		list.append(load("res://resources/npcs/%s.tres" % id))
 	return list

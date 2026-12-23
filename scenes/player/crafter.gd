@@ -13,10 +13,9 @@ var _time := 0.0
 
 ## Adds up to `times` crafts, as far as the materials reach. Returns how many were added.
 func enqueue(recipe: RecipeData, times := 1) -> int:
-	var added := 0
-	while added < times and queue.size() < MAX_QUEUE and _can_afford_with_queue(recipe):
+	var added := mini(times, affordable(recipe))
+	for i in added:
 		queue.append(recipe)
-		added += 1
 	return added
 
 
@@ -30,8 +29,26 @@ func progress() -> float:
 	return clampf(_time / _craft_time(), 0.0, 1.0) if queue else 0.0
 
 
-func queued(recipe: RecipeData) -> int:
-	return queue.count(recipe)
+## The queue with equal things in a row put together: [{recipe, count, from}].
+func batches() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in queue.size():
+		if out.is_empty() or out[-1].recipe != queue[i]:
+			out.append({"recipe": queue[i], "count": 0, "from": i})
+		out[-1].count += 1
+	return out
+
+
+func cancel_batch(index: int) -> void:
+	var batch := batches()[index]
+	for i in batch.count:
+		queue.remove_at(batch.from)
+	if index == 0:
+		_time = 0.0
+
+
+func time_for(recipe: RecipeData) -> float:
+	return recipe.craft_time / _player.role.mult(&"craft_speed")
 
 
 func _physics_process(delta: float) -> void:
@@ -62,15 +79,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _craft_time() -> float:
-	return queue[0].craft_time / _player.role.mult(&"craft_speed")
+	return time_for(queue[0])
 
 
-## Counts what the queue is already going to use.
-func _can_afford_with_queue(recipe: RecipeData) -> bool:
+## How many more of these the materials reach for, after everything that is already on the list.
+func affordable(recipe: RecipeData) -> int:
+	var most := MAX_QUEUE - queue.size()
 	for id: StringName in recipe.ingredients:
-		var needed: int = recipe.ingredients[id]
+		var left := _player.inventory.count(id)
 		for q in queue:
-			needed += q.ingredients.get(id, 0)
-		if _player.inventory.count(id) < needed:
-			return false
-	return true
+			left -= q.ingredients.get(id, 0)
+		most = mini(most, left / int(recipe.ingredients[id]))
+	return maxi(most, 0)

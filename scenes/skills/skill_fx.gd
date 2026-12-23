@@ -1,4 +1,4 @@
-## One-off effects of the class skills. They are rare, so nodes are made when needed and free
+## One-off effects of the skills. They are rare, so nodes are made when needed and free
 ## themselves; materials and meshes are shared.
 class_name SkillFx
 

@@ -23,7 +23,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	AudioManager.play_2d(SOUND, -5.0)
 	player.weapons.combat_timer = 1.5
 	var chain := player.create_tween()
-	for z in seen.slice(0, TARGETS + int(player.role.bonus(&"dead_eye_count"))):
+	for z in seen.slice(0, TARGETS + player.role.extra(skill)):
 		chain.tween_callback(_shoot.bind(player, z, player.role.power(skill)))
 		chain.tween_interval(PACE)
 	return true

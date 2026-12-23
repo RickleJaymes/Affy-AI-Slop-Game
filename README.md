@@ -21,7 +21,7 @@ buildings) or **Drifter** (stealth and decoys). Kills, searches and survived nig
 
 ## Controls
 WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
-1-8 quick use · E interact/search · Tab inventory and crafting · G / V class skills · K class and perks ·
+1-8 quick use · E interact/search · Tab inventory and crafting · G / V skills · K level and perks ·
 T flashlight · M map · J journal · Q (or X while aiming) swap shoulder · hold N skip the wait ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 
@@ -41,7 +41,7 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
 - `godot --headless --path . --script tools/generate_sounds.gd` — regenerate weapon and item sounds.
-- `godot --headless --fixed-fps 60 --path . -- --class=gunner --play-test=1-10:70` — a bot plays all ten nights and flies out
+- `godot --headless --fixed-fps 60 --path . -- --character=moist --play-test=1-10:70` — a bot plays all ten nights and flies out
   (70 seconds per night; leave out `:70` for real length).
 - `tools/make_app_icon.sh` — redo the app icon (needs a display and pillow).
 

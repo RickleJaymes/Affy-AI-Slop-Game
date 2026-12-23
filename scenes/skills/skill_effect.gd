@@ -1,5 +1,5 @@
 ## What an active skill does. One instance per skill and run; numbers come from SkillData through
-## PlayerClass, so perks can change them.
+## PlayerRole, so perks can change them.
 class_name SkillEffect
 extends RefCounted
 
@@ -7,6 +7,11 @@ extends RefCounted
 ## Returns false if the skill can't be used here (nothing is spent then).
 func start(_player: Player, _skill: SkillData) -> bool:
 	return true
+
+
+## Every physics tick while the skill lasts.
+func tick(_player: Player, _skill: SkillData, _delta: float) -> void:
+	pass
 
 
 ## The skill ran out, or was cut short.

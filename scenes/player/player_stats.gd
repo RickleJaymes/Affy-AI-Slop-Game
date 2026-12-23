@@ -16,7 +16,7 @@ var exhausted := false
 var regen_multiplier := 1.0
 var _regen_timer := 0.0
 
-@onready var _role := $"../Class" as PlayerClass
+@onready var _role := $"../Role" as PlayerRole
 
 
 func _ready() -> void:

@@ -7,7 +7,7 @@ const ARMED := preload("res://assets/audio/generated/decoy_beep.wav")
 
 
 func start(player: Player, skill: SkillData) -> bool:
-	var count := 3 + int(player.role.bonus(&"mines_count"))
+	var count := 3 + player.role.extra(skill)
 	var from := throw_from(player, 9.0)
 	for i in count:
 		var side := (i - (count - 1) * 0.5) * 0.34

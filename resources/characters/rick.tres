@@ -1,0 +1,221 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/character_data.gd" id="character"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/npcs/rick.tres" id="looks"]
+[ext_resource type="Texture2D" path="res://assets/ui/characters/rick.jpg" id="portrait"]
+[ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="dash"]
+[ext_resource type="Script" path="res://scenes/skills/dead_eye_effect.gd" id="dead_eye"]
+[ext_resource type="Script" path="res://scenes/skills/jam_effect.gd" id="jam"]
+[ext_resource type="Script" path="res://scenes/skills/war_cry_effect.gd" id="war_cry"]
+
+[sub_resource type="Resource" id="too_smooth"]
+script = ExtResource("perk")
+id = &"too_smooth"
+display_name = "Too Smooth"
+description = "Moves 10% faster, sprints for 30% less stamina, and one attack in eight slides right off him."
+icon = &"curl"
+modifiers = {&"move_speed": 0.1, &"sprint_cost": -0.3, &"dodge": 0.125}
+
+[sub_resource type="Resource" id="pinky_ring"]
+script = ExtResource("perk")
+id = &"pinky_ring"
+display_name = "Pinky Rings"
+description = "Draws 40% faster and reloads 20% faster."
+icon = &"ring"
+modifiers = {&"draw_speed": 0.4, &"reload_speed": 0.2}
+
+[sub_resource type="Resource" id="hollow_points"]
+script = ExtResource("perk")
+id = &"hollow_points"
+display_name = "Gold Tips"
+description = "Guns do 15% more damage."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.15}
+
+[sub_resource type="Resource" id="long_legs"]
+script = ExtResource("perk")
+id = &"long_legs"
+display_name = "Platform Shoes"
+description = "30 more stamina, and it comes back 25% faster."
+icon = &"boot"
+modifiers = {&"max_stamina": 30.0, &"stamina_regen": 0.25}
+
+[sub_resource type="Resource" id="sharp_eye"]
+script = ExtResource("perk")
+id = &"sharp_eye"
+display_name = "Over the Shades"
+description = "Headshots do 25% more damage."
+icon = &"target"
+modifiers = {&"headshot": 0.25}
+
+[sub_resource type="Resource" id="bandolier"]
+script = ExtResource("perk")
+id = &"bandolier"
+display_name = "Trunk Space"
+description = "Carry 9 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 9.0}
+
+[sub_resource type="Resource" id="walking_fire"]
+script = ExtResource("perk")
+id = &"walking_fire"
+display_name = "Strut and Shoot"
+description = "Move 60% faster while aiming, with 10% less spread."
+icon = &"boot"
+modifiers = {&"aim_move": 0.6, &"spread": -0.1}
+needs = 1
+
+[sub_resource type="Resource" id="hit_and_run"]
+script = ExtResource("perk")
+id = &"hit_and_run"
+display_name = "Keep It Moving"
+description = "Every kill gives back 10 stamina."
+icon = &"rush"
+modifiers = {&"kill_stamina": 10.0}
+needs = 1
+
+[sub_resource type="Resource" id="lucky_find"]
+script = ExtResource("perk")
+id = &"lucky_find"
+display_name = "Friends Everywhere"
+description = "One container in three holds something extra."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.34}
+needs = 1
+
+[sub_resource type="Resource" id="long_jam"]
+script = ExtResource("perk")
+id = &"long_jam"
+display_name = "Open Road"
+description = "Get Out the Jam lasts 45% longer."
+icon = &"clock"
+modifiers = {&"jam_time": 0.45}
+needs = 3
+
+[sub_resource type="Resource" id="elbows"]
+script = ExtResource("perk")
+id = &"elbows"
+display_name = "Elbows Out"
+description = "Whoever is in the way of the Jam takes three times the damage."
+icon = &"fist"
+modifiers = {&"jam_power": 2.0}
+needs = 3
+
+[sub_resource type="Resource" id="slippery"]
+script = ExtResource("perk")
+id = &"slippery"
+display_name = "Extra Activator"
+description = "Another attack in ten slides off."
+icon = &"drop"
+modifiers = {&"dodge": 0.1}
+needs = 3
+
+[sub_resource type="Resource" id="sweet_spot"]
+script = ExtResource("perk")
+id = &"sweet_spot"
+display_name = "Sweet Spot"
+description = "One hit in ten does double damage."
+icon = &"star5"
+modifiers = {&"crit": 0.1}
+needs = 4
+
+[sub_resource type="Resource" id="second_breath"]
+script = ExtResource("perk")
+id = &"second_breath"
+display_name = "Good Living"
+description = "Every gun kill gives back 1 health and 4 stamina."
+icon = &"heart"
+modifiers = {&"gun_kill_heal": 1.0, &"kill_stamina": 4.0}
+needs = 5
+
+[sub_resource type="Resource" id="big_spender"]
+script = ExtResource("perk")
+id = &"big_spender"
+display_name = "Big Spender"
+description = "Money Shot hits 4 more heads."
+icon = &"crosshead"
+modifiers = {&"money_shot_count": 4.0}
+needs = 7
+
+[sub_resource type="Resource" id="no_traffic"]
+script = ExtResource("perk")
+id = &"no_traffic"
+display_name = "No Traffic"
+description = "All skills are ready 25% sooner."
+icon = &"clock"
+modifiers = {&"skill_rest": -0.25}
+needs = 9
+
+[sub_resource type="Resource" id="jam"]
+script = ExtResource("skill")
+id = &"jam"
+display_name = "Get Out the Jam"
+description = "For 7 seconds he runs 60% faster, never tires, and goes straight through the crowd. Whoever he brushes past goes flying."
+icon = &"rush"
+level = 1
+effect = ExtResource("jam")
+cooldown = 38.0
+duration = 7.0
+modifiers = {&"move_speed": 0.6, &"sprint_cost": -1.0, &"dodge": 0.3}
+power = 30.0
+reach = 0.0
+shout = true
+
+[sub_resource type="Resource" id="money_shot"]
+script = ExtResource("skill")
+id = &"money_shot"
+display_name = "Money Shot"
+description = "Six shots from the hip, six heads."
+icon = &"crosshead"
+level = 1
+effect = ExtResource("dead_eye")
+cooldown = 55.0
+duration = 0.0
+modifiers = {}
+power = 150.0
+reach = 26.0
+
+[sub_resource type="Resource" id="side_step"]
+script = ExtResource("skill")
+id = &"side_step"
+display_name = "Side Step"
+description = "Slides 8 metres through the crowd. They lose track of him for a moment."
+icon = &"boot"
+level = 3
+effect = ExtResource("dash")
+cooldown = 16.0
+duration = 1.5
+modifiers = {&"noise": -1.0}
+power = 0.0
+reach = 8.0
+
+[sub_resource type="Resource" id="the_suit"]
+script = ExtResource("skill")
+id = &"the_suit"
+display_name = "Look at This Suit"
+description = "The dead stop and stare. Heals 25, stops everyone close by, and nothing sticks to him for 6 seconds."
+icon = &"suit"
+level = 6
+effect = ExtResource("war_cry")
+cooldown = 50.0
+duration = 6.0
+modifiers = {&"dodge": 0.4}
+power = 25.0
+reach = 12.0
+
+[resource]
+script = ExtResource("character")
+id = &"rick"
+display_name = "Rick"
+tagline = "Best dressed man at the end of the world."
+color = Color(0.7, 0.46, 0.95, 1)
+order = 4
+passives = Array[ExtResource("perk")]([SubResource("too_smooth"), SubResource("pinky_ring")])
+skills = Array[ExtResource("skill")]([SubResource("jam"), SubResource("money_shot"), SubResource("side_step"), SubResource("the_suit")])
+perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("bandolier"), SubResource("walking_fire"), SubResource("hit_and_run"), SubResource("lucky_find"), SubResource("long_jam"), SubResource("elbows"), SubResource("slippery"), SubResource("sweet_spot"), SubResource("second_breath"), SubResource("big_spender"), SubResource("no_traffic")])
+kit = {&"dual_pistols": 1, &"revolver": 1, &"bat": 1, &"bandage": 2, &"energy_bar": 2, &"soda": 2, &"canned_food": 1, &"pistol_ammo": 168, &"heavy_ammo": 36}
+looks = ExtResource("looks")
+known_for_skill = true
+portrait = ExtResource("portrait")

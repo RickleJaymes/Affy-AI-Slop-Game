@@ -30,7 +30,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$LINUX" "$TMP/game" && chmod +x "$TMP/game"
-TESTS="smoke-test zombie-test loot-test build-test class-test town-test menu-test story-test=people story-test=jobs story-test=escape story-test=tale story-test=cafe story-test=bbq weapon-test"
+TESTS="smoke-test zombie-test loot-test build-test character-test=guns character-test=build character-test=sneak character-test=extra character-test=new town-test menu-test story-test=people story-test=jobs story-test=escape story-test=tale story-test=cafe story-test=bbq weapon-test"
 ln -s "$PWD/$EXE" "$TMP/game.pck"
 n=0
 for t in $TESTS; do

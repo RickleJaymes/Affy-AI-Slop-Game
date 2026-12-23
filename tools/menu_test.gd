@@ -60,7 +60,7 @@ func _test_flow() -> void:
 	_check(_find("BACK") != null and "Permission is hereby granted" in text and "FreeType" in text, "the credits show the engine's licenses (%d characters)" % text.length())
 	await _click("BACK")
 	await _start_run()
-	_check(_game() != null and GameState.running and not get_tree().paused, "a new game starts after picking a class")
+	_check(_game() != null and GameState.running and not get_tree().paused, "a new game starts after picking a character")
 	_check(Records.values.runs == 1, "the run is counted")
 	_game().get_node("PauseMenu").set_paused(true)
 	await _wait(0.1)
@@ -134,7 +134,7 @@ func _test_state() -> void:
 	p = game.player
 	p.health.invulnerable = true
 	await _wait(0.6)
-	_check(p.role.level == before.player.role.level and p.role.owned.size() == 1, "class, level and perks are back")
+	_check(p.role.level == before.player.role.level and p.role.owned.size() == 1, "character, level and perks are back")
 	_check(p.inventory.count(&"wood") == 7 and p.inventory.count(&"rifle") == 1 and p.inventory.count(&"rifle_ammo") == 0, "the backpack is back, without a new kit")
 	_check(p.weapons.current != null and p.inventory.slots[p.weapons.active_slot].rounds == 3, "the same weapon is in hand with 3 rounds in it")
 	_check(absf(p.needs.food - 41.0) < 1.0 and p.flashlight.on, "hunger and flashlight are back")
@@ -242,7 +242,7 @@ func _test_keys() -> void:
 
 ## Pictures of every page, with made-up records and save.
 func _shots(dir: String) -> void:
-	Records.values.merge({"runs": 9, "escapes": 1, "deaths": 7, "best_night": 10, "best_class": "Mechanic", "kills": 1843, "headshots": 512, "jobs": 14, "built": 96, "seconds": 31400.0, "fastest_escape": 5100.0}, true)
+	Records.values.merge({"runs": 9, "escapes": 1, "deaths": 7, "best_night": 10, "best_character": "Mechanic", "kills": 1843, "headshots": 512, "jobs": 14, "built": 96, "seconds": 31400.0, "fastest_escape": 5100.0}, true)
 	SaveSystem.write(SaveSystem.RUN, {"clock": {"day": 4}, "stats": {"kills": 212}, "player": {"role": {"id": &"gunner", "level": 3}}})
 	await _to_menu()
 	await _shot(dir, "main", 36)
@@ -268,14 +268,14 @@ func _shot(dir: String, id: String, frames := 6) -> void:
 
 func _start_run() -> void:
 	await _click("NEW GAME", _is_game)
-	await _until(func() -> bool: return _all("ClassCard").size() == 4, 5.0)
-	if _all("ClassCard").size() != 4:
-		_check(false, "the class screen comes up")
+	await _until(func() -> bool: return _all("CharacterCard").size() == 7, 5.0)
+	if _all("CharacterCard").size() != 7:
+		_check(false, "the choice screen comes up")
 		print("SMOKE TEST FAILED")
 		get_tree().quit(1)
 		await _wait(60.0)
-	_all("ClassCard")[1].grab_focus()
-	_game().get_node("ClassSelect").start()
+	_all("CharacterCard")[1].grab_focus()
+	_game().get_node("CharacterSelect").start()
 	await _wait(0.3)
 
 

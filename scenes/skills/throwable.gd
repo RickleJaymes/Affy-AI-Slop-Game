@@ -81,6 +81,15 @@ func dress(material: Material, offset: Vector3, turn: Basis) -> void:
 	_body.add_child(inner)
 
 
+func body() -> Node3D:
+	return _body
+
+
+## Animals land on their feet.
+func stand_up() -> void:
+	_body.rotation = Vector3(0, _body.rotation.y, 0)
+
+
 static func grenade_mesh() -> Mesh:
 	if not _meshes.has("grenade"):
 		var kit := MeshKit.new()

@@ -2,7 +2,7 @@
 extends Control
 
 const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"],
-		[["reload"], "Reload"], [["interact"], "Use / search"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Class skills"], [["skills"], "Class & perks"], [["flashlight"], "Flashlight"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["skip_wait"], "Hold: skip the wait"], [["pause"], "Menu"]]
+		[["reload"], "Reload"], [["interact"], "Use / search"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["flashlight"], "Flashlight"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["skip_wait"], "Hold: skip the wait"], [["pause"], "Menu"]]
 const FIRST_SHOW := 16.0
 
 var _time := 0.0

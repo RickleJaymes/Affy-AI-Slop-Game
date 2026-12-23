@@ -13,6 +13,7 @@ instance uniform vec4 bottom_color : source_color = vec4(0.18, 0.19, 0.24, 1.0);
 instance uniform vec4 accent_color : source_color = vec4(0.44, 0.235, 0.19, 1.0);   // the colourful bits of an outfit
 instance uniform vec4 look = vec4(0.0, 0.5, 0.0, 0.0);                // seed, blood, hair shade, hit flash
 
+instance uniform float gloss = 0.0;                                      // wet curls and polished gold
 instance uniform float craze = 0.0;                                      // wide bloodshot eyes with pinprick pupils
 
 varying vec3 bind_pos;
@@ -59,7 +60,7 @@ void fragment() {
 	skin = mix(skin, skin * vec3(1.18, 0.82, 0.76), (1.0 - bake.x) * 0.8);
 	vec3 top = top_color.rgb * mix(0.72, 1.16, fine.r);
 	vec3 bottom = bottom_color.rgb * mix(0.7, 1.25, fine.r);
-	vec3 hair = mix(mix(vec3(0.045, 0.035, 0.03), vec3(0.3, 0.24, 0.16), min(look.z * 1.6, 1.0)), vec3(0.62, 0.61, 0.58), smoothstep(0.75, 1.0, look.z)) * mix(0.6, 1.4, fine.r);
+	vec3 hair = mix(mix(vec3(0.045, 0.035, 0.03), vec3(0.3, 0.24, 0.16), min(look.z * 1.6, 1.0)), vec3(0.62, 0.61, 0.58), smoothstep(0.75, 1.0, look.z)) * mix(0.6, 1.4, fine.r) * mix(1.0, 0.45, gloss);
 	// Gear: leather, nylon, canvas, accent colour, steel; or bone.
 	float shade = (kit_code - 0.2) * 5.0;
 	vec3 kit = mix(vec3(0.1, 0.06, 0.036), vec3(0.03, 0.031, 0.034), smoothstep(0.3, 0.7, shade));
@@ -103,8 +104,10 @@ void fragment() {
 	AO = bake.x;
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = mix(mix(mix(0.92, 0.55 + fine.g * 0.15, r.x), 0.46 + fine.g * 0.3, steel), 0.28, max(gore * 0.75, eye));
-	METALLIC = steel * 0.55;
-	SPECULAR = 0.35;
+	float shine = gloss * max(r.w, smoothstep(2.3, 2.7, shade) * (1.0 - smoothstep(3.3, 3.7, shade)) * gear);
+	ROUGHNESS = mix(ROUGHNESS, 0.42, shine);
+	METALLIC = max(steel * 0.55, shine * (1.0 - r.w) * 0.6);
+	SPECULAR = mix(0.35, 0.4, shine * r.w);
 	EMISSION = mad * eye * craze * mix(0.05, 0.12, night) + vec3(1.0, 0.62, 0.18) * eye * mix(0.05, 3.2, night) * undead * (1.0 - bake.w * 0.7);
 
 	// Fine relief from the weave, without tangents (surface gradient from screen derivatives).

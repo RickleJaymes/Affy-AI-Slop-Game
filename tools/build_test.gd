@@ -56,10 +56,36 @@ func _test_crafting() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check(_screen.crafting_panel.visible, "the crafting list shows next to the backpack")
-	var row: Dictionary = _screen.crafting_panel._rows.filter(func(r: Dictionary) -> bool: return r.recipe == wall)[0]
-	_check(not row.button.disabled, "a recipe with enough materials can be crafted")
-	row.button.pressed.emit()
+	var panel := _screen.crafting_panel
+	var tile := panel.tiles[panel.tiles.find_custom(func(t: RecipeTile) -> bool: return t.recipe == wall)]
+	_check(panel.tiles.size() == Items.recipes.size() and get_viewport().get_visible_rect().encloses(panel.get_global_rect()), "every recipe is in view without scrolling (%s)" % panel.get_global_rect())
+	# The mouse wheel used to grab the mouse back (the tests run without a window, so it is checked by the question asked).
+	var pause := get_parent().get_node("PauseMenu")
+	for button: MouseButton in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		var turn := InputEventMouseButton.new()
+		turn.button_index = button
+		turn.pressed = true
+		_check(not pause._wants_mouse_back(turn), "mouse button %d never hides the pointer in a menu" % button)
+	_check(tile.can_make == 2 and not panel.chosen == wall, "a tile tells how many the materials reach for")
+	_click(tile, MOUSE_BUTTON_LEFT)
+	_check(panel.chosen == wall and not panel.craft_button.disabled, "a recipe with enough materials can be crafted")
+	_click(tile, MOUSE_BUTTON_WHEEL_UP)
+	_click(tile, MOUSE_BUTTON_WHEEL_UP)
+	_check(panel.amount == 2, "the wheel changes the amount, up to what is possible")
+	panel.craft_button.pressed.emit()
+	_check(_player.crafter.queue.size() == 2 and _player.crafter.batches().size() == 1 and panel.craft_button.disabled, "and two are on the list")
+	_player.crafter.cancel_batch(0)
+	_check(_player.crafter.queue.is_empty(), "a click takes them off again")
+	panel._show_kind("Medical")
+	_check(panel.chosen.result.id == &"medkit" and not tile.visible, "kinds show only their own")
+	panel._show_kind("All")
+	panel.choose(wall)
+	panel.craft()
 	_screen.close()
+	var back := InputEventMouseButton.new()
+	back.button_index = MOUSE_BUTTON_LEFT
+	back.pressed = true
+	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or pause._wants_mouse_back(back), "but a click into the game does")
 	_check(_inv.count(&"wood_wall") == 0, "crafting takes time")
 	await _wait(1.8)
 	_check(_inv.count(&"wood_wall") == 1 and _inv.count(&"wood") == 7, "crafting uses materials and makes the item")
@@ -67,6 +93,14 @@ func _test_crafting() -> void:
 	await _wait(1.8)
 	_check(_inv.count(&"wood_wall") == 2 and _inv.count(&"wood") == 2, "the queue finishes with the menu closed")
 	_check(_player.crafter.enqueue(wall) == 0, "no materials, no crafting")
+
+
+func _click(on: Control, button: MouseButton) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = button
+	click.pressed = true
+	click.position = on.size * 0.5
+	on._gui_input(click)
 
 
 func _test_placement() -> void:

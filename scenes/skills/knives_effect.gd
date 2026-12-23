@@ -9,7 +9,7 @@ static var _mesh: Mesh
 
 
 func start(player: Player, skill: SkillData) -> bool:
-	var count := 7 + int(player.role.bonus(&"knives_count"))
+	var count := 7 + player.role.extra(skill)
 	var aim := player.camera_rig.get_aim_ray()
 	var from := player.get_shoulder_position() - Vector3(0, 0.2, 0)
 	var hit := {}

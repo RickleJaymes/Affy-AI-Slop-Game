@@ -1,0 +1,62 @@
+## One recipe in the crafting menu: its picture and how many the materials reach for.
+class_name RecipeTile
+extends Control
+
+signal picked
+signal quick                    ## double click or right click: make one at once
+signal scrolled(step: int)
+
+const SIDE := 80.0
+
+var recipe: RecipeData
+var can_make := 0:
+	set(value):
+		can_make = value
+		queue_redraw()
+var selected := false:
+	set(value):
+		selected = value
+		queue_redraw()
+var _hover := false
+
+
+func _init(p_recipe: RecipeData) -> void:
+	recipe = p_recipe
+	custom_minimum_size = Vector2(SIDE, SIDE)
+	mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	mouse_entered.connect(func() -> void:
+		_hover = true
+		queue_redraw())
+	mouse_exited.connect(func() -> void:
+		_hover = false
+		queue_redraw())
+
+
+func _gui_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed:
+		return
+	match click.button_index:
+		MOUSE_BUTTON_LEFT:
+			picked.emit()
+			if click.double_click:
+				quick.emit()
+		MOUSE_BUTTON_RIGHT:
+			picked.emit()
+			quick.emit()
+		MOUSE_BUTTON_WHEEL_UP: scrolled.emit(1)
+		MOUSE_BUTTON_WHEEL_DOWN: scrolled.emit(-1)
+	accept_event()
+
+
+func _draw() -> void:
+	var box := Rect2(Vector2.ZERO, size)
+	var ready := can_make > 0
+	HudDraw.plate(self, box, Color(HudDraw.AMBER, 0.2) if selected else Color(0.13, 0.135, 0.14, 0.9) if _hover else Color(HudDraw.PLATE, 0.66), 9)
+	ItemIcon.paint(self, recipe.result, box.grow(-10), 1.0 if ready else 0.3)
+	if recipe.amount > 1:
+		HudDraw.text(self, Vector2(7, 19), "x%d" % recipe.amount, 15, HudDraw.MUTED)
+	if ready:
+		HudDraw.text(self, size - Vector2(7, 7), str(can_make), 18, HudDraw.GREEN, 1)
+	if selected:
+		draw_rect(Rect2(0, size.y - 3, size.x - 9, 3), HudDraw.AMBER)

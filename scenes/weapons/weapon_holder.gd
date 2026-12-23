@@ -172,7 +172,7 @@ func get_spread_degrees() -> float:
 	return s * _player.role.mult(&"spread")
 
 
-## How long things take for this player's class. Shell by shell it depends on how many are missing.
+## How long things take for this player's character. Shell by shell it depends on how many are missing.
 func reload_time() -> float:
 	if current.loads_singly():
 		return RAISE / _reload_speed() + _load_time() * _loads_left(mini(current.mag_size - get_mag(), get_reserve())) + LOWER / _reload_speed()
@@ -283,7 +283,7 @@ func _fire() -> void:
 	if data.cycle:
 		_play_clip(data.cycle, data.fire_interval() / role.mult(&"fire_rate") * 0.96)
 	AudioManager.play_2d(data.fire_sound, data.fire_volume_db, 0.04)
-	Events.noise_emitted.emit(_player.global_position, data.noise_radius, _player)
+	Events.noise_emitted.emit(_player.global_position, data.noise_radius * _player.role.mult(&"noise"), _player)
 	role.on_attack()
 	_emit_ammo()
 

@@ -79,6 +79,7 @@ var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
 var _slow_time := 0.0
+var _frozen := 0.0                        # seconds left of standing there, stared at
 var _frenzy := 0.0                        # seconds left of running faster
 var _burning := 0.0                       # seconds left on fire
 var _lured := 0.0                         # seconds left of chasing a decoy instead of the player
@@ -126,6 +127,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_slow_time = 0.0
 	_burning = 0.0
 	_frenzy = 0.0
+	_frozen = 0.0
 	leap = Vector3.ZERO
 	special_wait = randf_range(0.5, 3.0)
 	_lured = 0.0
@@ -181,6 +183,8 @@ func think(delta: float) -> void:
 	if can_see_player and data.tip and distance_to_player() < 26.0:
 		manager.introduce(data)
 	_detour_cooldown -= delta
+	if _frozen > 0.0:
+		return
 	_state.think(self, delta)
 	_handle_blocked()
 	if not _direct_goal.is_finite() and nav.needs_path(global_position):
@@ -195,6 +199,9 @@ func think(delta: float) -> void:
 
 
 func tick(delta: float) -> void:
+	_frozen -= delta
+	if _frozen > 0.0 and state_id != &"dead":
+		return
 	state_time += delta
 	_state.tick(self, delta)
 	if active and state_id != &"dead":
@@ -272,6 +279,19 @@ func ignite(seconds := 3.0) -> void:
 	if is_alive():
 		_burning = maxf(_burning, seconds)
 		model.set_burning(true)
+
+
+## Stops in the middle of whatever it is doing.
+func freeze(seconds: float) -> void:
+	if is_alive():
+		change_state(&"chase")
+		stop()
+		velocity = Vector3.ZERO
+		_frozen = maxf(_frozen, seconds)
+
+
+func is_frozen() -> bool:
+	return _frozen > 0.0
 
 
 ## Whipped up by a wailer.

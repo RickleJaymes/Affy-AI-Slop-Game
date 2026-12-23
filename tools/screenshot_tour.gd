@@ -25,23 +25,21 @@ const SHOTS := {
 	"pause": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["pause"]],
 	"settings": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["settings"]],
 	"hurt": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "hurt"]],
-	"classes": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["classes"]],
-	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["class:mechanic", "perks"]],
-	"sentry": [18.8, Vector3(4, 0, -6), 0.0, -7.0, ["class:mechanic", "skill:0", "zombies:10:7", "wait:16"]],
-	"frag": [10.0, Vector3(-12, 0, 2.6), 75.0, -5.0, ["class:gunner", "zombies:9:8", "boom:9"]],
-	"slam": [17.0, Vector3(-30, 0, 4), 60.0, -12.0, ["class:bruiser", "zombies:5:2.4", "skill:0", "wait:3"]],
-	"vanish": [15.0, Vector3(20, 0, -50), -80.0, -6.0, ["class:drifter", "skill:0", "zombies:4:6", "wait:4"]],
-	"portrait_gunner": [17.0, Vector3(3.6, 0.1, 12.5), 200.0, -2.0, ["class:gunner", "portrait:0"]],
-	"portrait_bruiser": [18.6, Vector3(-30, 0, 4), 60.0, -2.0, ["class:bruiser", "portrait:0"]],
-	"portrait_mechanic": [15.5, Vector3(-9, 0, 47), 170.0, -2.0, ["class:mechanic", "base", "portrait:0"]],
-	"portrait_drifter": [9.5, Vector3(-92, 0, -46), 10.0, 0.0, ["class:drifter", "portrait:0"]],
+	"choose": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:bunny"]],
+	"choose_rick": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:rick"]],
+	"choose_moist": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:moist"]],
+	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:old_man", "perks"]],
+	"sentry": [18.8, Vector3(4, 0, -6), 0.0, -7.0, ["as:old_man", "skill:0", "zombies:10:7", "wait:16"]],
+	"frag": [10.0, Vector3(-12, 0, 2.6), 75.0, -5.0, ["as:moist", "zombies:9:8", "boom:9"]],
+	"slam": [17.0, Vector3(-30, 0, 4), 60.0, -12.0, ["as:bunny", "zombies:5:2.4", "skill:0", "wait:3"]],
+	"vanish": [15.0, Vector3(20, 0, -50), -80.0, -6.0, ["as:bd", "skill:0", "zombies:4:6", "wait:4"]],
 	"reload_rifle": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["reel:reload"]],
 	"reload_pistol": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["slot:1", "reel:reload"]],
-	"gun": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["class:gunner", "gun"]],              # --screenshots=dir:gun:rifle+spas
+	"gun": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["as:moist", "gun"]],              # --screenshots=dir:gun:rifle+spas
 	"deaths": [10.0, Vector3(-9, 0, 47), 170.0, -2.0, ["deaths"]],
-	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "finds"]],
-	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:mechanic", "tree"]],
-	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
+	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:bd", "finds"]],
+	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:old_man", "tree"]],
+	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:bd", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
 	"bbq": [13.0, Vector3(14.2, 0.05, 32.8), -90.0, -4.0, ["talk:tdog"]],
 	"bbq_face": [13.0, Vector3(14.8, 0.05, 32.6), -90.0, -4.0, ["talk:tdog:0.4"]],
 	"cafe": [13.0, Vector3(-14.3, 0.05, 37.2), 90.0, -4.0, ["talk:bunny"]],
@@ -49,17 +47,17 @@ const SHOTS := {
 	"cafe_floor": [13.0, Vector3(-15.8, 0.05, 40.2), 50.0, 2.0, ["wait:1"]],
 	"moist": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist"]],
 	"moist_face": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist:0.3"]],
-	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "journal"]],
-	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["class:drifter", "page"]],
-	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "intro"]],
-	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:drifter", "ending", "wait:150"]],
-	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["class:gunner", "radio"]],
-	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["class:mechanic", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
-	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["class:mechanic", "special:retcher:0:-9", "wait:34"]],
-	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["class:gunner", "zombies:9:7", "burn", "wait:14"]],
+	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "journal"]],
+	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "page"]],
+	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "intro"]],
+	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "ending", "wait:150"]],
+	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:moist", "radio"]],
+	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["as:old_man", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
+	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["as:old_man", "special:retcher:0:-9", "wait:34"]],
+	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["as:moist", "zombies:9:7", "burn", "wait:14"]],
 	"scope": [12.0, Vector3(4, 0, -6), 0.0, 1.0, ["give:sniper", "aim", "zombies:14:26", "wait:10"]],
-	"ads": [12.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["class:gunner", "aim", "zombies:8:9", "wait:8"]],
-	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["class:bruiser", "give:spas", "zombies:8:9", "wait:8"]],
+	"ads": [12.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "aim", "zombies:8:9", "wait:8"]],
+	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["as:bunny", "give:spas", "zombies:8:9", "wait:8"]],
 	"walk": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:walk"]],
 	"sprint": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:sprint"]],
 	"affy": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy"]],
@@ -80,6 +78,27 @@ const SHOTS := {
 	"bright": [23.0, Vector3(6, 0, 3), -88.0, 0.0, ["light", "zombies:12:9"]],
 	"jobs": [14.0, Vector3(3.6, 0.1, 12.5), 20.0, -3.0, ["job:headshots", "job:supply", "wait:14"]],
 	"won": [18.0, Vector3(166, 0, 40), 25.0, 2.0, ["won"]],
+	"walk_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "wait:4"]],
+	"aim_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "aim", "wait:10"]],
+	"side_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "side:loose", "wait:4"]],
+	"walk_bunny": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bunny", "wait:4"]],
+	"aim_bunny": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bunny", "aim", "wait:10"]],
+	"side_bunny": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bunny", "side", "wait:4"]],
+	"walk_affy": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:affy", "wait:4"]],
+	"aim_affy": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:affy", "aim", "wait:10"]],
+	"side_affy": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:affy", "side", "wait:4"]],
+	"walk_bd": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bd", "wait:4"]],
+	"aim_bd": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bd", "aim", "wait:10"]],
+	"side_bd": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:bd", "side", "wait:4"]],
+	"walk_rick": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:rick", "wait:4"]],
+	"aim_rick": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:rick", "aim", "wait:10"]],
+	"side_rick": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:rick", "side", "wait:4"]],
+	"walk_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "wait:4"]],
+	"aim_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "aim", "wait:10"]],
+	"side_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "side", "wait:4"]],
+	"walk_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "wait:4"]],
+	"aim_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "aim", "wait:10"]],
+	"side_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "side", "wait:4"]],
 	"death": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "die"]],
 }
 
@@ -130,10 +149,8 @@ func _do(what: String) -> void:
 	var parts := what.split(":")
 	var screen := _game.get_node("InventoryScreen") as InventoryScreen
 	match parts[0]:
-		"class":
-			for c in ClassData.all():
-				if c.id == parts[1]:
-					_player.role.choose(c)
+		"as":
+			_player.role.choose(CharacterData.find(StringName(parts[1])))
 			await _frames(12)
 		"give":
 			_player.inventory.slots[0] = Items.stack(StringName(parts[1]), 1)
@@ -197,8 +214,10 @@ func _do(what: String) -> void:
 			await _death_reel()
 		"gun":
 			await _gun_reel(argument.get_slice(":", 2))
-		"classes":
-			_game.get_node("ClassSelect").open(_player)
+		"choose":
+			var screen_ := _game.get_node("CharacterSelect")
+			Settings.set_value("last_character", parts[1], false)
+			screen_.open(_player)
 			await _frames(12)
 		"perks":
 			_player.role.add_xp(280)
@@ -212,6 +231,16 @@ func _do(what: String) -> void:
 						await _frames(24)
 						_close_up(n, float(parts[2]))
 			await _frames(26)
+		"side":                                        # how the gun is held, seen from the front
+			_player.weapons.combat_timer = 0.0 if parts.size() > 1 else 9.0
+			await _frames(12)
+			var cam := Camera3D.new()
+			cam.fov = 30.0
+			_game.add_child(cam)
+			var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
+			cam.look_at_from_position(_player.global_position + turn * Vector3(-2.6, 1.5, -3.2), _player.global_position + Vector3.UP)
+			cam.make_current()
+			_extra = [cam]
 		"heli":
 			var h := Helicopter.new()
 			_game.add_child(h)
@@ -243,8 +272,6 @@ func _do(what: String) -> void:
 		"boom":
 			Blast.explode(_player, _player.global_position + Basis(Vector3.UP, _player.camera_rig.yaw) * Vector3(0, 0, -float(parts[1])), 6.5, 170.0)
 			await _frames(2)
-		"portrait":
-			await _portrait(parts[1] == "1")
 		"slot":
 			_player.weapons.equip(int(parts[1]))
 			await _frames(8)
@@ -289,7 +316,12 @@ func _do(what: String) -> void:
 			_give_loot()
 		"inventory":
 			screen.open()
-			_player.crafter.enqueue(Items.recipes[0], 2)
+			_player.inventory.add(Items.stack(&"scrap", 60))
+			_player.inventory.add(Items.stack(&"wood", 40))
+			_player.crafter.enqueue(Items.recipes[0], 3)
+			_player.crafter.enqueue(Items.recipes[5], 2)
+			screen.crafting_panel.choose(Items.recipes[2])
+			screen.crafting_panel.change_amount(1)
 		"open":
 			await _frames(6)
 			if _player.interactor.focused:
@@ -513,27 +545,6 @@ func _close_up(n: Npc, side: float) -> void:
 	cam.look_at_from_position(n.global_position + face * Vector3(side, 1.6, -2.4), n.global_position + Vector3.UP * 1.35)
 	cam.make_current()
 	_extra = [cam]
-
-
-func _portrait(light: bool) -> void:
-	_game.get_node("HUD").visible = false
-	var yaw := _player.camera_rig.yaw
-	var cam := Camera3D.new()
-	cam.fov = 21.0
-	_game.add_child(cam)
-	var turn := Basis(Vector3.UP, yaw)
-	cam.look_at_from_position(_player.global_position + turn * Vector3(-0.75, 1.5, -2.7), _player.global_position + turn * Vector3(0.0, 1.5, 0))
-	cam.make_current()
-	var fill := OmniLight3D.new()
-	fill.light_energy = 6.0 if light else 1.3
-	fill.light_color = Color(1.0, 0.86, 0.7) if not light else Color(0.65, 0.8, 1.0)
-	fill.omni_range = 6.0
-	fill.position = _player.global_position + turn * Vector3(-1.9, 2.1, -1.7)
-	_game.add_child(fill)
-	_extra = [cam, fill]
-	for i in 14:
-		_player.model.rotation.y = yaw + 0.25
-		await _frames(1)
 
 
 func _spawn(count: int, closest: float) -> void:

@@ -3,7 +3,7 @@
 class_name InventoryScreen
 extends CanvasLayer
 
-const SLOT := 66.0
+const SLOT := 78.0
 const COLUMNS := 8
 
 @onready var root_control: Control = $Root

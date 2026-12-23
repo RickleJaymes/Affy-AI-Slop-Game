@@ -7,6 +7,7 @@ signal changed
 
 var slots: Array[ItemStack] = []
 var max_weight := 0.0          ## 0 = unlimited
+var stack_factor := 1.0        ## how much taller than usual the stacks get
 var hotbar_size := 0
 
 
@@ -45,6 +46,11 @@ func weight_room(item: ItemData) -> int:
 	return maxi(floori((max_weight - total_weight()) / item.weight + 0.001), 0)
 
 
+## How many of an item fit into one slot here.
+func stack_limit(item: ItemData) -> int:
+	return item.max_stack if item.max_stack <= 1 else floori(item.max_stack * stack_factor + 0.001)
+
+
 # ---------------------------------------------------------------- changes
 
 ## Moves as much of `stack` as fits into this inventory. `stack.count` is what's left over.
@@ -55,14 +61,14 @@ func add(stack: ItemStack) -> int:
 	if to_add > 0 and stack.item.max_stack > 1:
 		for s in slots:
 			if s and s.item == stack.item and to_add > 0:
-				var n := mini(to_add, s.item.max_stack - s.count)
+				var n := mini(to_add, stack_limit(s.item) - s.count)
 				s.count += n
 				stack.count -= n
 				to_add -= n
 	for i in _empty_slots_for(stack.item):
 		if to_add <= 0:
 			break
-		slots[i] = stack.split(mini(to_add, stack.item.max_stack))
+		slots[i] = stack.split(mini(to_add, stack_limit(stack.item)))
 		to_add -= slots[i].count
 	if stack.count != before:
 		changed.emit()
@@ -115,7 +121,7 @@ func move_to(from: int, target: Inventory, to: int, amount := -1) -> bool:
 		return want == src.count and _swap(from, target, to)
 	if target != self:
 		want = mini(want, target.weight_room(src.item))
-	want = mini(want, src.item.max_stack - (dst.count if dst else 0))
+	want = mini(want, target.stack_limit(src.item) - (dst.count if dst else 0))
 	if want <= 0:
 		return false
 	if dst:

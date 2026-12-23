@@ -1,4 +1,4 @@
-## Class screen (K): perks to pick as tiles, one line about the selected one, and below it the
+## Skill screen (K): perks to pick as tiles, one line about the selected one, and below it the
 ## skills to put on the two keys, the passives, and what was found on this run.
 ## Like the backpack, the game keeps running behind it.
 class_name SkillScreen
@@ -51,7 +51,7 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if is_open():
-		for slot in PlayerClass.SLOTS:
+		for slot in PlayerRole.SLOTS:
 			if event.is_action_pressed("skill_%d" % (slot + 1)) and _current.is_skill():
 				_player.role.equip(_current.item, slot)
 				get_viewport().set_input_as_handled()
@@ -176,10 +176,10 @@ func _draw_found() -> void:
 		x += step
 
 
-## Class, level and a thin experience bar.
+## Name, level and a thin experience bar.
 func _draw_head() -> void:
 	var role := _player.role
-	var top := role.level >= PlayerClass.MAX_LEVEL
+	var top := role.level >= PlayerRole.MAX_LEVEL
 	HudDraw.text(_head, Vector2(0, 40), role.data.display_name.to_upper(), 44, role.data.color)
 	HudDraw.text(_head, Vector2(WIDTH, 40), "LEVEL %d" % role.level, 26, HudDraw.BONE, 1)
 	_head.draw_rect(Rect2(0, 56, WIDTH, 3), Color(1, 1, 1, 0.1))

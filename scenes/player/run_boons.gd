@@ -1,5 +1,5 @@
 ## Boons collected in this run, and the hand of three offered after each night survived.
-## Their numbers join the class perks in PlayerClass.
+## Their numbers join the perks in PlayerRole.
 class_name RunBoons
 extends Node
 

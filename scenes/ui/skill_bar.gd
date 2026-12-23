@@ -1,5 +1,5 @@
-## Next to the quick bar: the two class skills with their keys and cooldowns, and above the bar
-## the level with progress towards the next one. Empty without a class.
+## Next to the quick bar: the two skills with their keys and cooldowns, and above the bar
+## the level with progress towards the next one, with the rage meter over it for those who have one.
 extends Control
 
 const SLOT := 62.0
@@ -19,7 +19,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_shown_xp = lerpf(_shown_xp, _xp_ratio(role), 1.0 - exp(-6.0 * delta))
-	for i in PlayerClass.SLOTS:
+	for i in PlayerRole.SLOTS:
 		var is_ready := role.cooldown_left(i) <= 0.0
 		if is_ready and not _was_ready[i]:
 			_ready_glow[i] = 1.0
@@ -28,8 +28,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _xp_ratio(role: PlayerClass) -> float:
-	return 1.0 if role.level >= PlayerClass.MAX_LEVEL else float(role.xp) / role.xp_needed()
+func _xp_ratio(role: PlayerRole) -> float:
+	return 1.0 if role.level >= PlayerRole.MAX_LEVEL else float(role.xp) / role.xp_needed()
 
 
 func _draw() -> void:
@@ -37,11 +37,13 @@ func _draw() -> void:
 		return
 	var role := _player.role
 	_draw_level(role)
-	for i in PlayerClass.SLOTS:
+	if role.habit:
+		_draw_habit(role)
+	for i in PlayerRole.SLOTS:
 		_draw_skill(role, i, Rect2(500.0 + i * (SLOT + 12.0), 20, SLOT, SLOT))
 
 
-func _draw_level(role: PlayerClass) -> void:
+func _draw_level(role: PlayerRole) -> void:
 	var color := role.data.color
 	var w := HudDraw.text(self, Vector2(4, 10), "%s  %d" % [role.data.display_name.to_upper(), role.level], 15, color)
 	var bar := Rect2(16 + w, 3, 456 - w, 5)
@@ -57,7 +59,20 @@ func _draw_level(role: PlayerClass) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _shown_xp, bar.size.y)), Color(color, 0.9))
 
 
-func _draw_skill(role: PlayerClass, i: int, r: Rect2) -> void:
+## Rage: fills up quietly, then shakes and burns down.
+func _draw_habit(role: PlayerRole) -> void:
+	var habit := role.habit
+	var hot := habit.active()
+	var red := Color(1.0, 0.2, 0.1)
+	var shake := Vector2(randf_range(-1.5, 1.5), randf_range(-1.0, 1.0)) if hot else Vector2.ZERO
+	var at := Vector2(4, -26) + shake
+	HudDraw.glyph(self, Rect2(at, Vector2(24, 24)), &"rage", red if hot else HudDraw.BONE.lerp(red, habit.ratio()))
+	HudDraw.bar(self, Rect2(at + Vector2(32, 9), Vector2(200, 9)), habit.ratio(), red.lightened(0.15) if hot else HudDraw.AMBER.lerp(red, habit.ratio()), 0.0, 10, 4.0)
+	if hot:
+		HudDraw.text(self, at + Vector2(246, 19), habit.title(), 18, red)
+
+
+func _draw_skill(role: PlayerRole, i: int, r: Rect2) -> void:
 	var skill := role.skill_in(i)
 	var color := role.data.color
 	var left := role.cooldown_left(i)

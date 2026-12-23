@@ -1,5 +1,5 @@
 ## Things that happen on top of the player's hits: fire, lightning, bursting corpses, healing.
-## Chances and amounts come from perks and boons through PlayerClass.
+## Chances and amounts come from perks and boons through PlayerRole.
 class_name CombatProcs
 
 const ZAP := preload("res://assets/audio/generated/zap.wav")

@@ -1,4 +1,4 @@
-"""Draws the white symbols for class skills and perks into assets/ui/glyphs/.
+"""Draws the white symbols for skills and perks into assets/ui/glyphs/.
 Run: python3 tools/art/glyphs.py   (needs pillow)"""
 import math, os
 from PIL import Image, ImageDraw
@@ -133,16 +133,47 @@ def dice(q):
     for x, y in ((32, 32), (68, 32), (50, 50), (32, 68), (68, 68)): q.disc(x, y, 7, 0)
 
 
+def rage(q):
+    q.disc(50, 54, 38); q.poly((22, 36), (46, 48), (44, 56), (24, 48), v=0); q.poly((78, 36), (54, 48), (56, 56), (76, 48), v=0)
+    q.box(30, 66, 70, 82, 4, 0)
+    for x in (40, 50, 60): q.line((x, 66), (x, 82), w=3)
+    for x, y in ((14, 14), (50, 2), (86, 14)): q.line((x, y), (x + (50 - x) * .2, y + 11), w=6)
+def controller(q):
+    q.box(16, 32, 84, 60, 14); q.poly((16, 46), (36, 58), (20, 84), (6, 80)); q.poly((84, 46), (64, 58), (80, 84), (94, 80)); q.disc(13, 78, 8); q.disc(87, 78, 8)
+    q.box(26, 43, 42, 48, 1, 0); q.box(31.5, 37.5, 36.5, 53.5, 1, 0); q.disc(64, 50, 4, 0); q.disc(73, 42, 4, 0); q.arc(50, 34, 16, 200, 340, 5)
+def bunny(q):
+    q.oval(28, 2, 46, 52); q.oval(54, 2, 72, 52); q.oval(33, 10, 41, 44, 0); q.oval(59, 10, 67, 44, 0); q.disc(50, 66, 29); q.disc(39, 60, 4.5, 0); q.disc(61, 60, 4.5, 0); q.poly((45, 71), (55, 71), (50, 77), v=0); q.line((50, 77), (50, 84), w=3, v=0)
+def gas(q):
+    q.box(16, 28, 76, 92, 8); q.line((28, 28), (28, 14), (60, 14), (60, 28), w=8); q.line((72, 32), (92, 12), w=10); q.line((28, 42), (64, 80), w=6, v=0); q.line((64, 42), (28, 80), w=6, v=0)
+def eye(q):
+    q.poly((2, 50), (26, 26), (50, 18), (74, 26), (98, 50), (74, 74), (50, 82), (26, 74)); q.disc(50, 50, 23, 0); q.disc(50, 50, 9)
+def mute(q):
+    q.disc(50, 48, 38); q.disc(37, 38, 5, 0); q.disc(63, 38, 5, 0); q.line((30, 62), (70, 62), w=5, v=0)
+    for x in (36, 45.5, 55, 64): q.line((x, 55), (x, 69), w=3.5, v=0)
+def curl(q):
+    q.disc(50, 30, 24)
+    for i, x in enumerate((20, 32, 68, 80)):
+        for k in range(5 - (i in (1, 2))): q.disc(x + (3 if k % 2 else -3), 30 + k * 13, 8.5)
+    q.oval(33, 24, 67, 74); q.oval(37, 32, 63, 72, 0); q.line((38, 46), (62, 46), w=9)
+def ring(q):
+    q.arc(50, 62, 26, 0, 360, 9); q.poly((50, 40), (30, 20), (38, 8), (62, 8), (70, 20)); q.line((30, 20), (70, 20), w=3, v=0); q.line((50, 38), (42, 20), (50, 9), w=2.5, v=0)
+def suit(q):
+    q.poly((30, 8), (70, 8), (94, 24), (86, 94), (14, 94), (6, 24)); q.poly((40, 8), (60, 8), (50, 58), v=0); q.poly((46, 12), (54, 12), (56, 38), (50, 50), (44, 38)); q.line((38, 8), (30, 30), (50, 62), (50, 92), w=3, v=0); q.line((62, 8), (70, 30), (50, 62), w=3, v=0); q.disc(57, 72, 3, 0); q.disc(57, 82, 3, 0)
+def plate(q):
+    q.box(6, 74, 94, 84, 4); q.poly(*[(50 + 38 * math.cos(math.radians(a)), 70 + 42 * math.sin(math.radians(a))) for a in range(180, 361, 6)]); q.disc(50, 24, 6)
+    for x in (34, 66): q.line((x, 18), (x - 4, 10), (x + 2, 2), w=4)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = []
-    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon, crosshead, horn, rush, mine, knives, plus, crate, drop, star5, book, dice):
+    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon, crosshead, horn, rush, mine, knives, plus, crate, drop, star5, book, dice, rage, controller, bunny, gas, eye, mute, curl, ring, suit, plate):
         q = Pen(); f(q)
         a = q.im.resize((N, N), Image.LANCZOS)
         im = Image.new("RGBA", (N, N), (255, 255, 255, 0)); im.putalpha(a)
         im.save(os.path.join(OUT, f.__name__ + ".png")); tiles.append(a)
     if os.environ.get("SHEET"):
-        s = Image.new("L", (10 * 104, 4 * 104), 30)
+        s = Image.new("L", (10 * 104, 5 * 104), 30)
         for i, t in enumerate(tiles): s.paste(255, (i % 10 * 104 + 4, i // 10 * 104 + 4), t)
         s.save(os.environ["SHEET"])
 

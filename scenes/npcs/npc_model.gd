@@ -36,12 +36,7 @@ func setup(data: NpcData) -> void:
 	mesh.skin = data.body.skin
 	mesh.material_override = MATERIAL
 	mesh.visibility_range_end = 90.0
-	mesh.set_instance_shader_parameter("skin_color", data.skin)
-	mesh.set_instance_shader_parameter("top_color", data.top)
-	mesh.set_instance_shader_parameter("bottom_color", data.bottom)
-	mesh.set_instance_shader_parameter("accent_color", data.accent)
-	mesh.set_instance_shader_parameter("look", Vector4(7.0, 0.0, data.hair_shade, 0.0))
-	mesh.set_instance_shader_parameter("craze", data.craze)
+	data.paint(mesh)
 	_skeleton.add_child(mesh)
 	mesh.skeleton = NodePath("..")
 	if data.manner == NpcData.Manner.HOST:

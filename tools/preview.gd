@@ -1,5 +1,5 @@
 ## Art preview: puts baked models on a lit stage and saves screenshots.
-## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: classes, npcs, infected, specials, props, guns, cafe
+## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: npcs, infected, specials, props, guns, cafe
 extends SceneTree
 
 var stage: Node3D
@@ -69,6 +69,7 @@ func _person(id: String, at: Vector3, yaw := 0.0) -> void:
 	for k in 4:
 		mi.set_instance_shader_parameter(["skin_color", "top_color", "bottom_color", "accent_color"][k], look[k])
 	mi.set_instance_shader_parameter("look", Vector4(at.x * 1.3 + 7.0, 0.0 if living else 0.6, look[4], 0))
+	mi.set_instance_shader_parameter("gloss", float(id == "npc_rick"))
 	for side in ["l", "r"]:
 		var s := 1.0 if side == "l" else -1.0
 		sk.set_bone_pose_rotation(sk.find_bone("arm_" + side), Quaternion.from_euler(Vector3(0.2, 0, -s * 0.22)))
@@ -76,12 +77,9 @@ func _person(id: String, at: Vector3, yaw := 0.0) -> void:
 
 
 const LOOKS := {
-	"class_gunner": [Color(0.62, 0.43, 0.33), Color(0.17, 0.2, 0.13), Color(0.16, 0.16, 0.12), Color(0.3, 0.1, 0.07), 0.3],
-	"class_bruiser": [Color(0.5, 0.33, 0.24), Color(0.12, 0.12, 0.13), Color(0.1, 0.12, 0.17), Color(0.33, 0.05, 0.035), 0.05],
-	"class_mechanic": [Color(0.66, 0.48, 0.38), Color(0.1, 0.17, 0.25), Color(0.1, 0.17, 0.25), Color(0.62, 0.3, 0.04), 0.5],
-	"class_drifter": [Color(0.55, 0.38, 0.28), Color(0.15, 0.14, 0.13), Color(0.11, 0.1, 0.1), Color(0.13, 0.17, 0.15), 0.0],
 	"npc_bunny": [Color(0.36, 0.215, 0.145), Color(0.74, 0.68, 0.58), Color(0.12, 0.15, 0.22), Color(0.62, 0.27, 0.36), 0.0],
 	"npc_tdog": [Color(0.8, 0.58, 0.48), Color(0.4, 0.03, 0.03), Color(0.36, 0.03, 0.03), Color(0.8, 0.78, 0.74), 1.0],
+	"npc_rick": [Color(0.55, 0.36, 0.25), Color(0.15, 0.035, 0.27), Color(0.13, 0.03, 0.24), Color(0.72, 0.47, 0.1), 0.02],
 	"npc_moist": [Color(0.66, 0.46, 0.35), Color(0.5, 0.14, 0.06), Color(0.09, 0.1, 0.13), Color(0.55, 0.5, 0.4), 0.0],
 }
 
@@ -98,12 +96,13 @@ func _row(ids: Array, name: String) -> void:
 		await _shoot("%s_face%d" % [name, i], Vector3(x + 0.35, 1.68, -1.35), Vector3(x, 1.52, 0))
 
 
-func _classes() -> void:
-	await _row(["class_gunner", "class_bruiser", "class_mechanic", "class_drifter"], "classes")
-
-
 func _npcs() -> void:
-	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog"], "npcs")
+	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog", "npc_rick"], "npcs")
+
+
+func _rick() -> void:
+	await _row(["npc_rick"], "cafe")
+	await _shoot("cafe_side", Vector3(1.5, 1.6, -0.5), Vector3(0, 1.5, 0))
 
 
 func _bbq() -> void:

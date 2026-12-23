@@ -15,7 +15,7 @@ signal magazine_dropped(magazine: MeshInstance3D, grip: Vector3)
 
 const MATERIAL := preload("res://assets/materials/character_alive.tres")
 const FADED := preload("res://assets/materials/character_faded.tres")
-const DEFAULT := preload("res://assets/models/class_gunner.res")
+const DEFAULT := preload("res://assets/models/npc_moist.res")
 
 var weapon: WeaponRig                 ## the held weapon and what the hands do with it
 
@@ -52,19 +52,16 @@ func clear_weapon() -> void:
 	weapon.clear()
 
 
-## Body, clothes and colours of the chosen class.
-func dress(data: ClassData) -> void:
-	if data.body:
-		_body = data.body
-		_arms.fit(_body)
-		_body.apply_rest(_skeleton)
-		_mesh.mesh = _body.mesh
-		_mesh.skin = _body.skin
-		for i in _pivots.size():
-			_pivots[i].position = _body.offset(CharacterBody.BONES[_bones[i]])
-	for pair: Array in [["skin_color", data.skin_color], ["top_color", data.jacket_color], ["bottom_color", data.pants_color], ["accent_color", data.accent_color]]:
-		_mesh.set_instance_shader_parameter(pair[0], pair[1])
-	_mesh.set_instance_shader_parameter("look", Vector4(data.order * 2.7 + 1.0, 0.0, data.hair_shade, 0.0))
+## Body, clothes and colours of the chosen character.
+func dress(looks: NpcData) -> void:
+	_body = looks.body
+	_arms.fit(_body)
+	_body.apply_rest(_skeleton)
+	_mesh.mesh = _body.mesh
+	_mesh.skin = _body.skin
+	for i in _pivots.size():
+		_pivots[i].position = _body.offset(CharacterBody.BONES[_bones[i]])
+	looks.paint(_mesh)
 
 
 ## Ghostly look while hidden from zombies.

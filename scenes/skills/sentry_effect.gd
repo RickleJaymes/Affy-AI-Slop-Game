@@ -14,7 +14,7 @@ func start(player: Player, skill: SkillData) -> bool:
 		Events.notice.emit("No room for the sentry gun here", Events.NOTICE_WARN)
 		return false
 	var gun := SentryGun.new()
-	gun.damage = player.role.power(skill)
+	gun.damage = player.role.power(skill) * player.role.mult(&"turret_damage")
 	gun.reach = player.role.reach(skill)
 	gun.time_left = player.role.duration(skill)
 	gun.position = ground.position

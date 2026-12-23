@@ -174,7 +174,7 @@ func _test_people() -> void:
 func _test_tale() -> void:
 	var story := get_parent().story as StoryLine
 	var journal := get_parent().get_node("Journal") as Journal
-	_player.role.choose(ClassData.all()[0])
+	_player.role.choose(CharacterData.all()[0])
 	var pages := get_tree().get_nodes_in_group("page")
 	_check(pages.size() == NoteData.ORDER.size() - 1, "every page lies somewhere (%d)" % pages.size())
 	for c in story.chapters:
@@ -306,7 +306,7 @@ func _hold_key(it: Interactable) -> void:
 
 
 func _test_jobs() -> void:
-	_player.role.choose(ClassData.all()[0])
+	_player.role.choose(CharacterData.all()[0])
 	await _go(Vector3(0, 0.1, 30))
 	for kind: StringName in JobBoard.KINDS:
 		var job := _board.start(kind)

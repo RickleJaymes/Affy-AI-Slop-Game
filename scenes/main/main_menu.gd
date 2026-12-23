@@ -132,7 +132,7 @@ func _build_records() -> void:
 	grid.add_theme_constant_override("h_separation", 40)
 	grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(grid)
-	var best := "%d%s" % [v.best_night, "  (%s)" % v.best_class if v.best_class != "" else ""] if v.best_night > 0 else "-"
+	var best := "%d%s" % [v.best_night, "  (%s)" % v.best_character if v.best_character != "" else ""] if v.best_night > 0 else "-"
 	for row: Array in [["Most nights survived", best], ["Made it out", "%d of %d runs" % [v.escapes, v.runs]],
 			["Quickest way out", Records.duration(v.fastest_escape) if v.fastest_escape > 0.0 else "-"],
 			["Zombies killed", str(v.kills)], ["Headshots", "%d%s" % [v.headshots, "  (%d%%)" % (100 * v.headshots / v.kills) if v.kills > 0 else ""]],

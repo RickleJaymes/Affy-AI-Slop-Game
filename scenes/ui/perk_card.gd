@@ -1,4 +1,4 @@
-## A tile on the class screen (K): just a picture and a name. What it does is told in one place,
+## A tile on the skill screen (K): just a picture and a name. What it does is told in one place,
 ## below the tiles, for the one the mouse is on. Perks can be picked with a click; passives and
 ## skills (`fixed`) are only there to look at.
 class_name PerkCard
@@ -8,7 +8,7 @@ signal pressed
 signal focused_on(card: PerkCard)
 
 var item: Resource               ## PerkData or SkillData
-var role: PlayerClass
+var role: PlayerRole
 var fixed := false
 var key := ""                    ## key cap in the corner (skills)
 var selected := false:
@@ -17,7 +17,7 @@ var selected := false:
 		queue_redraw()
 
 
-func _init(p_item: Resource, p_role: PlayerClass, p_fixed := false, p_key := "") -> void:
+func _init(p_item: Resource, p_role: PlayerRole, p_fixed := false, p_key := "") -> void:
 	item = p_item
 	role = p_role
 	fixed = p_fixed
@@ -38,7 +38,7 @@ func is_skill() -> bool:
 	return item is SkillData
 
 
-## One of the class's skills: on a key, ready to be put on one, or still locked.
+## A skill: on a key, ready to be put on one, or still locked.
 func _draw_skill(color: Color, mid: float) -> void:
 	var skill := item as SkillData
 	var slot := role.equipped.find(role.data.skills.find(skill))

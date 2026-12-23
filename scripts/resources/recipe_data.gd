@@ -11,7 +11,12 @@ extends Resource
 
 
 func can_craft(inventory: Inventory) -> bool:
+	return times(inventory) > 0
+
+
+## How often the materials in `inventory` are enough.
+func times(inventory: Inventory) -> int:
+	var most := 999
 	for id: StringName in ingredients:
-		if inventory.count(id) < ingredients[id]:
-			return false
-	return true
+		most = mini(most, inventory.count(id) / int(ingredients[id]))
+	return most

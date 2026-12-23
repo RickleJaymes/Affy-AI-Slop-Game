@@ -1,4 +1,4 @@
-"""Sculpts everybody: the four classes, townspeople and the infected. One skinned mesh each, coloured by
+"""Sculpts everybody: the townspeople you can play as and the infected. One skinned mesh each, coloured by
 region in the shader. Vertex colour = weights for skin, top, bottoms, hair (the rest is boots and gear).
 Custom data = ambient occlusion, gore, eyes, iris (on gear: which material, see outfits.py).
 Body, head and hands are meshed separately, so faces and fingers get finer detail."""
@@ -154,7 +154,7 @@ class Body:
                 foot = smin(foot, cone(q, (x, 0.013, -0.14), (x, 0.01, -0.172 - 0.008 * i + 0.002 * i * i), r, r * 0.85), 0.004)
             shin = smin(shin, foot, 0.02)
         else:
-            gear.append((boot(s, g, sole, 0.26 if s.outfit == "santa" else 0.17 if s.outfit in outfits.BODY else 0.125), outfits.NYLON if s.outfit == "santa" else outfits.LEATHER))
+            gear.append((boot(s, g, sole, 0.26 if s.outfit == "santa" else 0.17 if s.outfit in outfits.BODY else 0.125), outfits.NYLON if s.outfit in ("santa", "suit") else outfits.LEATHER))
         shin = np.maximum(shin, g[:, 1] + (0.12 if not s.skirt else -0.05))
         flesh = np.minimum(smin(flesh, neck, 0.03), smin(np.maximum(bare, -(a[:, 1] + 0.05)), palm, 0.012))
         flesh = np.minimum(flesh, np.where(side < 0, shin, shin) if s.tear or s.skirt or s.barefoot else np.maximum(shin, g[:, 1] + s.thigh + 0.2))
@@ -270,6 +270,8 @@ class Body:
         parts = [("body", mesh(rest, (-reach, -0.02, -0.3 - s.belly * 1.7), (reach, tall, 0.4), 0.0074), s.tris[0], 0.07),
                  ("head", mesh(lambda p: np.maximum(s.field(p), inside(p, head)), head[0] - 0.01, head[1] + 0.01, 0.0042), s.tris[1], 0.07),
                  ("hand", mesh(lambda p: np.maximum(s.field(p), inside(p, palm)), palm[0] - 0.006, palm[1] + 0.006, 0.0024 * s.hands), s.tris[2], 0.011)]
+        if s.hair == "jheri":
+            parts.append(("locks", mesh(lambda p: ringlets(s.head_local(p)) * s.head, v(-.15, s.head_y - .07, -.15) * v(s.head, 1, s.head), v(.15, s.head_y + .32, .17) * v(s.head, 1, s.head), 0.0032), 13000, 0.07))
         if s.hair == "dreads":
             reach = v(.2, 0, .2) * s.head
             parts.append(("locks", mesh(lambda p: dreadlocks(s.head_local(p)) * s.head, v(0, s.head_y - .47, 0) - reach, v(0, s.head_y + .31, .02) + reach, 0.0046), 9500, 0.07))
@@ -352,20 +354,16 @@ def shell_(d, inner, outer):
 
 Z = dict(hip=0.9, neck=0.6, shoulder=(0.18, 0.495), thigh_at=(0.095, -0.04), thigh=0.42, gaunt=0.7, jaw=0.05, tear=0.8)
 HERO = dict(living=True, tris=(12500, 5200, 1500))
-FOLK = dict(living=True, tris=(8500, 4200, 900))
 BODIES = [
-    Body("class_gunner", **HERO, outfit="gunner", hair="crew", beard="short", fat=1.04, chest=1.04, scars=True),
-    Body("class_bruiser", **HERO, outfit="bruiser", hair="mohawk", beard="full", sleeve="none", fat=1.16, chest=1.12, limb=1.26, hands=1.1, scars=True, belly=0.02),
-    Body("class_mechanic", **HERO, outfit="mechanic", hair="crew", sleeve="rolled", stache=True, fat=1.03),
-    Body("class_drifter", **HERO, outfit="drifter", hair="slick", fat=0.93, limb=0.92),
-    Body("npc_bd", **FOLK, eye=1.55, hair="wild", sleeve="short", fat=0.93, jaw=0.02, gaunt=0.35, limb=0.94),
-    Body("npc_affy", **FOLK, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
-    Body("npc_old_man", **FOLK, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
-    Body("npc_moist", **FOLK, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
-    Body("npc_tdog", **FOLK, outfit="santa", hat="santa_hat", hair="slick", beard="santa", stache=True, sleeve="long", belly=0.275, fat=1.42, chest=1.06, limb=1.26, head=1.08, jowls=0.8, nose=1.2, hands=1.12,
+    Body("npc_bd", **HERO, eye=1.55, hair="wild", sleeve="short", fat=0.93, jaw=0.02, gaunt=0.35, limb=0.94),
+    Body("npc_affy", **HERO, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
+    Body("npc_old_man", **HERO, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
+    Body("npc_moist", **HERO, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
+    Body("npc_tdog", **HERO, outfit="santa", hat="santa_hat", hair="slick", beard="santa", stache=True, sleeve="long", belly=0.275, fat=1.42, chest=1.06, limb=1.26, head=1.08, jowls=0.8, nose=1.2, hands=1.12,
          shoulder=(0.232, 0.49), thigh_at=(0.118, -0.05)),
-    Body("npc_bunny", **{**FOLK, "tris": (9500, 5600, 900)}, hair="dreads", hat="bunny_ears", apron=True, sleeve="rolled", female=True, fat=0.97, limb=0.9, head=0.96, hands=0.92,
+    Body("npc_bunny", **{**HERO, "tris": (12500, 5600, 1500)}, hair="dreads", hat="bunny_ears", apron=True, sleeve="rolled", female=True, fat=0.97, limb=0.9, head=0.96, hands=0.92,
          shoulder=(0.168, 0.5), neck=0.61, lips=1.7, nose=1.2, soft=1.0),
+    Body("npc_rick", **{**HERO, "tris": (12500, 5000, 1500)}, outfit="suit", hair="jheri", stache=True, sleeve="long", fat=1.0, chest=1.05, limb=1.02, lips=1.35, nose=1.12),
     Body("zombie_man", **Z, sleeve="torn", hair="patchy", gash=True, collar=True),
     Body("zombie_woman", **{**Z, "shoulder": (0.165, 0.485), "tear": 0.6}, sleeve="short", hair="long", female=True, fat=0.92, limb=0.86, head=0.95, lipless=True),
     Body("zombie_hoodie", **{**Z, "tear": 0.4}, sleeve="long", hood=True, fat=1.08, belly=0.03, limb=1.05, noseless=True),

@@ -7,7 +7,7 @@ const MENU := "res://scenes/main/main_menu.tscn"
 static var _changing := false
 
 
-## A fresh run; the class screen comes first.
+## A fresh run; the choice of character comes first.
 static func new_run(tree: SceneTree) -> void:
 	SaveSystem.pending = {}
 	await _change(tree, GAME)

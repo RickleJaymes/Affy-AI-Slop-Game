@@ -25,10 +25,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
-	elif not get_tree().paused and event is InputEventMouseButton and event.pressed \
-			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif _wants_mouse_back(event):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
+
+
+## A click into the game, never the wheel and never while a screen needs the cursor.
+func _wants_mouse_back(event: InputEvent) -> bool:
+	if get_tree().paused or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not event is InputEventMouseButton:
+		return false
+	var player := get_tree().get_first_node_in_group("player") as Player
+	return event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not (player and player.menu_open)
 
 
 func _notification(what: int) -> void:

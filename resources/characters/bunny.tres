@@ -1,0 +1,219 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/character_data.gd" id="character"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/npcs/bunny.tres" id="looks"]
+[ext_resource type="Texture2D" path="res://assets/ui/characters/bunny.jpg" id="portrait"]
+[ext_resource type="Script" path="res://scenes/skills/bunny_effect.gd" id="bunny"]
+[ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="dash"]
+[ext_resource type="Script" path="res://scenes/skills/slam_effect.gd" id="slam"]
+[ext_resource type="Script" path="res://scenes/skills/war_cry_effect.gd" id="war_cry"]
+
+[sub_resource type="Resource" id="big_bunny_energy"]
+script = ExtResource("perk")
+id = &"big_bunny_energy"
+display_name = "Big Bunny Energy"
+description = "60 more health and 25% less damage taken. Nobody in town takes a beating like her."
+icon = &"bunny"
+modifiers = {&"max_health": 60.0, &"damage_taken": -0.25}
+
+[sub_resource type="Resource" id="heavy_swing"]
+script = ExtResource("perk")
+id = &"heavy_swing"
+display_name = "House Rules"
+description = "Melee does 30% more damage for 25% less stamina."
+icon = &"fist"
+modifiers = {&"melee_damage": 0.3, &"melee_stamina": -0.25}
+
+[sub_resource type="Resource" id="bloodsport"]
+script = ExtResource("perk")
+id = &"bloodsport"
+display_name = "Bloodsport"
+description = "Melee kills heal 5 health."
+icon = &"heart"
+modifiers = {&"melee_kill_heal": 5.0}
+
+[sub_resource type="Resource" id="wide_arc"]
+script = ExtResource("perk")
+id = &"wide_arc"
+display_name = "Wide Arc"
+description = "Swings reach further and hit 2 more zombies."
+icon = &"arc"
+modifiers = {&"cleave": 2.0, &"melee_reach": 0.4}
+
+[sub_resource type="Resource" id="hard_head"]
+script = ExtResource("perk")
+id = &"hard_head"
+display_name = "Hard Head"
+description = "30 more health."
+icon = &"shield"
+modifiers = {&"max_health": 30.0}
+
+[sub_resource type="Resource" id="big_lungs"]
+script = ExtResource("perk")
+id = &"big_lungs"
+display_name = "Double Espresso"
+description = "35 more stamina, and it comes back 20% faster."
+icon = &"boot"
+modifiers = {&"max_stamina": 35.0, &"stamina_regen": 0.2}
+
+[sub_resource type="Resource" id="iron_gut"]
+script = ExtResource("perk")
+id = &"iron_gut"
+display_name = "Iron Gut"
+description = "Food, drink and medicine work 30% better. She gets hungry 30% slower."
+icon = &"leaf"
+modifiers = {&"nourish": 0.3, &"hunger": -0.3}
+needs = 1
+
+[sub_resource type="Resource" id="quick_wrists"]
+script = ExtResource("perk")
+id = &"quick_wrists"
+display_name = "Quick Wrists"
+description = "Swing 20% faster."
+icon = &"fist"
+modifiers = {&"melee_speed": 0.2}
+needs = 1
+
+[sub_resource type="Resource" id="barbed"]
+script = ExtResource("perk")
+id = &"barbed"
+display_name = "Hands Off the Fur"
+description = "Whoever claws at her takes 35 damage back."
+icon = &"spikes"
+modifiers = {&"thorns": 35.0}
+needs = 1
+
+[sub_resource type="Resource" id="aftershock"]
+script = ExtResource("perk")
+id = &"aftershock"
+display_name = "Aftershock"
+description = "Thump does 50% more damage over a wider area."
+icon = &"slam"
+modifiers = {&"slam_power": 0.5, &"slam_reach": 0.35}
+needs = 3
+
+[sub_resource type="Resource" id="too_stubborn"]
+script = ExtResource("perk")
+id = &"too_stubborn"
+display_name = "Too Stubborn to Die"
+description = "Once a day, a blow that would kill her leaves 30 health."
+icon = &"skull"
+modifiers = {&"cheat_death": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="home_run"]
+script = ExtResource("perk")
+id = &"home_run"
+display_name = "Home Run"
+description = "One hit in eight does double damage."
+icon = &"star5"
+modifiers = {&"crit": 0.125}
+needs = 3
+
+[sub_resource type="Resource" id="scar_tissue"]
+script = ExtResource("perk")
+id = &"scar_tissue"
+display_name = "Scar Tissue"
+description = "Take 12% less damage."
+icon = &"shield"
+modifiers = {&"damage_taken": -0.12}
+needs = 4
+
+[sub_resource type="Resource" id="freight_train"]
+script = ExtResource("perk")
+id = &"freight_train"
+display_name = "Down the Rabbit Hole"
+description = "Stampede goes 40% further and hits 60% harder."
+icon = &"rush"
+modifiers = {&"rush_reach": 0.4, &"rush_power": 0.6}
+needs = 5
+
+[sub_resource type="Resource" id="chocolate_egg"]
+script = ExtResource("perk")
+id = &"chocolate_egg"
+display_name = "Chocolate Egg"
+description = "Bait Bunny leaves something behind that explodes."
+icon = &"grenade"
+modifiers = {&"decoy_blast": 1.0}
+needs = 7
+
+[sub_resource type="Resource" id="back_to_the_wall"]
+script = ExtResource("perk")
+id = &"back_to_the_wall"
+display_name = "Back to the Wall"
+description = "Below a third of her health she does 50% more damage. Skills are ready 15% sooner."
+icon = &"fist"
+modifiers = {&"last_stand": 0.5, &"skill_rest": -0.15}
+needs = 9
+
+[sub_resource type="Resource" id="slam"]
+script = ExtResource("skill")
+id = &"slam"
+display_name = "Thump"
+description = "Stamps the ground like an angry rabbit: every zombie close by is hurt and thrown back."
+icon = &"slam"
+level = 1
+effect = ExtResource("slam")
+cooldown = 25.0
+duration = 0.0
+modifiers = {}
+power = 65.0
+reach = 4.5
+
+[sub_resource type="Resource" id="bait"]
+script = ExtResource("skill")
+id = &"bait"
+display_name = "Bait Bunny"
+description = "Sends out a rabbit. For 9 seconds zombies go for it instead of her. The rabbit is fine."
+icon = &"bunny"
+level = 1
+effect = ExtResource("bunny")
+cooldown = 40.0
+duration = 9.0
+modifiers = {}
+power = 150.0
+reach = 32.0
+
+[sub_resource type="Resource" id="rush"]
+script = ExtResource("skill")
+id = &"rush"
+display_name = "Stampede"
+description = "Charges 10 metres through anything in the way."
+icon = &"rush"
+level = 3
+effect = ExtResource("dash")
+cooldown = 22.0
+duration = 0.0
+modifiers = {}
+power = 85.0
+reach = 10.0
+
+[sub_resource type="Resource" id="war_cry"]
+script = ExtResource("skill")
+id = &"war_cry"
+display_name = "Last Call"
+description = "Heals 45, stops every zombie close by, and shrugs off another 30% of damage for 8 seconds."
+icon = &"horn"
+level = 6
+effect = ExtResource("war_cry")
+cooldown = 55.0
+duration = 8.0
+modifiers = {&"damage_taken": -0.3}
+power = 45.0
+reach = 11.0
+
+[resource]
+script = ExtResource("character")
+id = &"bunny"
+display_name = "Bunny Lady"
+tagline = "Runs the Big Bunny Bar. Nothing knocks her down."
+color = Color(0.95, 0.5, 0.62, 1)
+order = 1
+passives = Array[ExtResource("perk")]([SubResource("big_bunny_energy"), SubResource("heavy_swing")])
+skills = Array[ExtResource("skill")]([SubResource("slam"), SubResource("bait"), SubResource("rush"), SubResource("war_cry")])
+perks = Array[ExtResource("perk")]([SubResource("bloodsport"), SubResource("wide_arc"), SubResource("hard_head"), SubResource("big_lungs"), SubResource("iron_gut"), SubResource("quick_wrists"), SubResource("barbed"), SubResource("aftershock"), SubResource("too_stubborn"), SubResource("home_run"), SubResource("scar_tissue"), SubResource("freight_train"), SubResource("chocolate_egg"), SubResource("back_to_the_wall")])
+kit = {&"shotgun": 1, &"sledge": 1, &"pistol": 1, &"medkit": 1, &"bandage": 1, &"water": 1, &"canned_food": 2, &"shells": 42, &"pistol_ammo": 48}
+looks = ExtResource("looks")
+portrait = ExtResource("portrait")

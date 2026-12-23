@@ -20,13 +20,14 @@ run zombies -- --zombie-test &
 run survival -- --loot-test &
 run building -- --build-test &
 wait
-run classes_guns -- --class-test=guns &
-run classes_build -- --class-test=build &
-run classes_sneak -- --class-test=sneak &
+run people_guns -- --character-test=guns &
+run people_build -- --character-test=build &
+run people_sneak -- --character-test=sneak &
 run weapons_guns -- --weapon-test=guns &
 run specials -- --zombie-test=special &
-run classes_extra -- --class-test=extra &
 wait
+run people_extra -- --character-test=extra &
+run people_new -- --character-test=new &
 run weapons_gear -- --weapon-test=gear &
 run town_map -- --town-test=map &
 run town_walk -- --town-test=walk &
@@ -44,11 +45,11 @@ run menu_keys -- --menu-test=keys &
 wait
 run story_cafe -- --story-test=cafe &
 run story_bbq -- --story-test=bbq &
-run play_night -- --class=gunner --play-test=1:50 &
+run play_night -- --character=moist --play-test=1:50 &
 run town_routes -- --town-test=routes &
 wait
 
-for name in scripts movement_combat zombies survival building classes_guns classes_build classes_sneak classes_extra weapons_guns specials weapons_gear town_map town_walk town_routes town_night story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
+for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear town_map town_walk town_routes town_night story_people story_jobs story_escape story_tale story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" "$LOGS/$name"; then

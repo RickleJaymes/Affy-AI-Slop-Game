@@ -22,7 +22,7 @@ C or Ctrl .......... crouch               Space ............. jump
 Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack and crafting
-G and V ............ class skills         K ................. class and perks
+G and V ............ your two skills      K ................. level and perks
 T .................. flashlight           M ................. map
 J .................. journal              X while aiming .... swap shoulder
 Hold N ............. skip the wait        Esc ............... menu

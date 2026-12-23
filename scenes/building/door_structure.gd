@@ -34,7 +34,7 @@ func save_state() -> Dictionary:
 	return super().merged({"open": is_open})
 
 
-func load_state(s: Dictionary, role: PlayerClass) -> void:
+func load_state(s: Dictionary, role: PlayerRole) -> void:
 	_set_open(s.open)
 	model.hinge.rotation.y = -1.75 if is_open else 0.0
 	super(s, role)

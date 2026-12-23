@@ -15,7 +15,7 @@ const TOOLS := {
 	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
-	"--class-test": ["res://tools/class_test.gd", TEST_RANGE],
+	"--character-test": ["res://tools/character_test.gd", TEST_RANGE],
 	"--weapon-test": ["res://tools/weapon_test.gd", TEST_RANGE],
 	"--town-test": ["res://tools/town_test.gd", TOWN],
 	"--story-test": ["res://tools/story_test.gd", TOWN],
@@ -38,14 +38,14 @@ var story: StoryLine         ## null on the test range
 @onready var spawner: WaveSpawner = $WaveSpawner
 
 var _tool := ""
-var _class := ""             # --class=<id> skips the class screen
+var _character := ""             # --character=<id> skips the choice
 var _tool_argument := ""
 
 
-## True if the command line asks for the game itself: a tool, or a class to play.
+## True if the command line asks for the game itself: a tool, or a character to play.
 static func is_requested() -> bool:
 	return Array(OS.get_cmdline_user_args()).any(func(arg: String) -> bool:
-		return TOOLS.has(arg.get_slice("=", 0)) or arg.begins_with("--class="))
+		return TOOLS.has(arg.get_slice("=", 0)) or arg.begins_with("--character="))
 
 
 func _enter_tree() -> void:
@@ -53,8 +53,8 @@ func _enter_tree() -> void:
 	var map := TOWN
 	for arg in OS.get_cmdline_user_args():
 		var flag := arg.get_slice("=", 0)
-		if flag == "--class":
-			_class = arg.get_slice("=", 1)
+		if flag == "--character":
+			_character = arg.get_slice("=", 1)
 		if TOOLS.has(flag):
 			_tool = TOOLS[flag][0]
 			_tool_argument = arg.get_slice("=", 1) if "=" in arg else ""
@@ -88,10 +88,9 @@ func _ready() -> void:
 	if spawn:
 		player.global_position = spawn.global_position
 		player.reset_physics_interpolation()
-	for data in ClassData.all():
-		if data.id == _class:
-			player.role.choose(data)
-	$BoonScreen.automatic = _tool != "" or _class != ""
+	if _character != "":
+		player.role.choose(CharacterData.find(_character))
+	$BoonScreen.automatic = _tool != "" or _character != ""
 	jobs = JobBoard.new()
 	jobs.name = "Jobs"
 	jobs.automatic = _tool in ["", UNSCRIPTED] and clock != null
@@ -106,18 +105,18 @@ func _ready() -> void:
 		journal.name = "Journal"
 		journal.story = story
 		add_child(journal)
-		if _tool == "" and _class == "":
+		if _tool == "" and _character == "":
 			Events.run_started.connect(func() -> void: add_child(IntroCard.new()))
-		story.unattended = _class != "" or _tool == UNSCRIPTED
-	SaveSystem.enabled = _tool == "" and _class == ""
-	Records.enabled = _tool == "" and _class == ""
+		story.unattended = _character != "" or _tool == UNSCRIPTED
+	SaveSystem.enabled = _tool == "" and _character == ""
+	Records.enabled = _tool == "" and _character == ""
 	var saved := SaveSystem.pending
 	SaveSystem.pending = {}
 	if not saved.is_empty() and clock:
 		RunState.apply(self, saved)
 	if _tool == "":
 		if player.role.data == null:
-			$ClassSelect.open(player)
+			$CharacterSelect.open(player)
 		return
 	var script := load(_tool) as GDScript
 	if script == null or not script.can_instantiate():

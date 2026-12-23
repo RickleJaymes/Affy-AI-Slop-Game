@@ -24,4 +24,8 @@ sox "$T/b.wav" -r 44100 "$OUT/bunny.wav" pitch -150 bass 4 equalizer 2600 1q 3 n
 flite -voice rms --setf duration_stretch=1.16 --setf int_f0_target_mean=112 --setf int_f0_target_stddev=40 \
 	-t "I got beans! Greens! Potato! Tomato!" -o "$T/t.wav"
 sox "$T/t.wav" -r 44100 "$OUT/tdog.wav" pitch -210 bass 6 equalizer 700 1q 3 overdrive 3 8 norm -2 pad 0 0.1
+# Rick: smooth, loud, already leaving.
+flite -voice rms --setf duration_stretch=1.05 --setf int_f0_target_mean=122 --setf int_f0_target_stddev=48 \
+	-t "Get out! The jam!" -o "$T/r.wav"
+sox "$T/r.wav" -r 44100 "$OUT/rick.wav" pitch -60 bass 4 equalizer 1800 1q 4 overdrive 5 10 reverb 12 norm -2 pad 0 0.15
 rm -r "$T"
