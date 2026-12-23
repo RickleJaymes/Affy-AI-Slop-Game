@@ -16,4 +16,4 @@ calls = Array[String]([])
 done_calls = Array[String](["That is it. The water is off. Listen, even the pipes went quiet.", "No more of it gets into them. They should get weaker from now on."])
 summary = "The water is off. The horde grows weaker."
 xp = 500
-reward = {&"turret": 1, &"rifle_ammo": 90}
+reward = {&"turret": 1, &"rifle_ammo": 150}

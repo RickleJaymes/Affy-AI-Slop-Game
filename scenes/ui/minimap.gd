@@ -61,6 +61,10 @@ func _draw_overlay() -> void:
 		var p := Vector2(to.x, to.z).rotated(yaw) * scale_px
 		if p.length() < radius - 5.0:
 			_overlay.draw_circle(c + p, 6.0 if z.data.boss else (4.0 if z.data.elite else 2.6), Color((Color(1.0, 0.6, 0.15) if z.data.elite else HudDraw.RED) if hunting else Color(0.9, 0.6, 0.4), 0.95))
+	for box: LootContainer in get_tree().get_nodes_in_group("marked_loot"):
+		var to := box.global_position - _player.global_position
+		if not box.searched and to.length() < SPAN * 0.47:
+			HudDraw.gun_mark(_overlay, c + Vector2(to.x, to.z).rotated(yaw) * scale_px, 8.0)
 	for w in Waypoint.all(get_tree()):
 		var to := w.global_position - _player.global_position
 		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 8.0)

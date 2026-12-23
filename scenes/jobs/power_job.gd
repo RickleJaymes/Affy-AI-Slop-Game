@@ -9,7 +9,7 @@ func _init() -> void:
 	title = "Lights on"
 	hint = "Repair the substation  ·  %d scrap" % SCRAP
 	xp = 200
-	reward = {&"rifle_ammo": 40}
+	reward = {&"rifle_ammo": 90}
 	once = true
 
 

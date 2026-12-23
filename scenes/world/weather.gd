@@ -14,6 +14,8 @@ var clock: DayNight
 var _drops: GPUParticles3D
 var _roofs: GPUParticlesCollisionHeightField3D
 var _drop_look: StandardMaterial3D
+var _mist: GPUParticles3D
+var _mist_look: StandardMaterial3D
 var _sound: AudioStreamPlayer
 var _birds: MultiMeshInstance3D
 var _flock := Vector3(30, 34, -20)
@@ -33,12 +35,14 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	_make_rain()
+	_make_mist()
 	_make_birds()
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_fall()
+	_roll_in()
 	_strike(delta)
 	_far_away(delta)
 	if _birds:
@@ -66,6 +70,21 @@ func _fall() -> void:
 		_roofs.global_position = at
 	var light := lerpf(0.9, 0.2, clock.darkness) + clock.flash * 0.6
 	_drop_look.albedo_color = Color(light, light * 1.04, light * 1.1, 0.3)
+
+
+## Banks of ground mist drift through at dawn, in the rain and at night.
+func _roll_in() -> void:
+	if _mist == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var dawn := clampf(1.0 - absf(clock.hour - 6.5) / 2.5, 0.0, 1.0)
+	var amount := maxf(maxf(clock.darkness * 0.75, dawn), clock.rain * 0.6)
+	_mist.emitting = amount > 0.08 and Graphics.level() > 0
+	if cam == null or not _mist.emitting:
+		return
+	_mist.global_position = Vector3(cam.global_position.x, 0.9, cam.global_position.z)
+	var tone := clock.environment.fog_light_color.lerp(Color.WHITE, 0.12) * lerpf(1.3, 1.9, clock.darkness)
+	_mist_look.albedo_color = Color(tone, 0.2 * amount)
 
 
 ## Lightning in rain or at night: a double flash, and thunder after it.
@@ -134,6 +153,61 @@ func _make_rain() -> void:
 	_roofs.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	_roofs.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_roofs)
+
+
+func _make_mist() -> void:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_axis = Vector3.UP
+	pm.emission_ring_radius = 34.0
+	pm.emission_ring_inner_radius = 9.0
+	pm.emission_ring_height = 0.6
+	pm.direction = Vector3(0.8, 0.0, 0.6)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.6
+	pm.gravity = Vector3.ZERO
+	pm.scale_min = 0.7
+	pm.scale_max = 1.3
+	var fade := Gradient.new()
+	fade.offsets = [0.0, 0.25, 0.75, 1.0]
+	fade.colors = [Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	var puff := GradientTexture2D.new()
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	puff.gradient = Gradient.new()
+	puff.gradient.offsets = [0.0, 0.45, 1.0]
+	puff.gradient.colors = [Color.WHITE, Color(1, 1, 1, 0.42), Color(1, 1, 1, 0)]
+	var quad := QuadMesh.new()
+	quad.size = Vector2(15.0, 2.8)
+	_mist_look = StandardMaterial3D.new()
+	_mist_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mist_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mist_look.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	_mist_look.billboard_keep_scale = true
+	_mist_look.vertex_color_use_as_albedo = true
+	_mist_look.albedo_texture = puff
+	_mist_look.proximity_fade_enabled = true         # no hard line where it touches the ground
+	_mist_look.proximity_fade_distance = 1.4
+	_mist_look.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	_mist_look.distance_fade_min_distance = 3.0
+	_mist_look.distance_fade_max_distance = 11.0
+	quad.material = _mist_look
+	_mist = GPUParticles3D.new()
+	_mist.amount = 22
+	_mist.lifetime = 16.0
+	_mist.preprocess = 10.0
+	_mist.process_material = pm
+	_mist.draw_pass_1 = quad
+	_mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mist.visibility_aabb = AABB(Vector3(-50, -3, -50), Vector3(100, 8, 100))
+	_mist.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_mist.emitting = false
+	add_child(_mist)
 
 
 func _make_birds() -> void:

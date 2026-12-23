@@ -47,14 +47,18 @@ func _fill_spots(chance: float) -> void:
 		var table := ground_table
 		if m.has_meta("loot") and randf() < 0.7:         # things from the shop itself
 			table = load("res://resources/loot/%s.tres" % m.get_meta("loot"))
+		var beside := Vector3.ZERO
 		for stack in table.roll():
-			_spots[m] = Pickup.spawn(self, stack, m.global_position)
+			_spots[m] = Pickup.spawn(self, stack, m.global_position + beside)
+			beside += Vector3(0.32, 0, 0.12)
 
 
 func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
 	if data.loot == null or randf() > data.loot_chance:
 		return
+	var player := get_tree().get_first_node_in_group("player") as Player
 	for stack in data.loot.roll():
+		AmmoLuck.fit(stack, player)
 		var offset := Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
 		_drops.append(Pickup.spawn(self, stack, pos + offset, drop_lifetime))
 	_drops = _drops.filter(func(p: Variant) -> bool: return is_instance_valid(p))

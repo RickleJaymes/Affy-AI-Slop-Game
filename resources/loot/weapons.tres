@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
+[ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
+[ext_resource type="Resource" path="res://resources/items/shells.tres" id="i_shells"]
+[ext_resource type="Resource" path="res://resources/items/heavy_ammo.tres" id="i_heavy_ammo"]
+[ext_resource type="Resource" path="res://resources/items/crossbow_bolts.tres" id="i_crossbow_bolts"]
+[ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
+[ext_resource type="Resource" path="res://resources/items/molotov.tres" id="i_molotov"]
+[ext_resource type="Resource" path="res://resources/loot/arsenal.tres" id="guns"]
+
+[sub_resource type="Resource" id="e_rifle_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_rifle_ammo")
+weight = 4
+min_count = 60
+max_count = 110
+
+[sub_resource type="Resource" id="e_pistol_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_pistol_ammo")
+weight = 3.4
+min_count = 50
+max_count = 90
+
+[sub_resource type="Resource" id="e_shells"]
+script = ExtResource("2")
+item = ExtResource("i_shells")
+weight = 3
+min_count = 20
+max_count = 36
+
+[sub_resource type="Resource" id="e_heavy_ammo"]
+script = ExtResource("2")
+item = ExtResource("i_heavy_ammo")
+weight = 2.2
+min_count = 14
+max_count = 26
+
+[sub_resource type="Resource" id="e_crossbow_bolts"]
+script = ExtResource("2")
+item = ExtResource("i_crossbow_bolts")
+weight = 0.8
+min_count = 10
+max_count = 18
+
+[sub_resource type="Resource" id="e_pipe_bomb"]
+script = ExtResource("2")
+item = ExtResource("i_pipe_bomb")
+weight = 1.0
+min_count = 1
+max_count = 3
+
+[sub_resource type="Resource" id="e_molotov"]
+script = ExtResource("2")
+item = ExtResource("i_molotov")
+weight = 0.8
+min_count = 1
+max_count = 2
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_crossbow_bolts"), SubResource("e_pipe_bomb"), SubResource("e_molotov")])
+min_rolls = 2
+max_rolls = 3
+nothing_weight = 0.0
+guns = ExtResource("guns")
+gun_chance = 1.0

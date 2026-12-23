@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
 [ext_resource type="Resource" path="res://resources/items/bat.tres" id="i_bat"]
 [ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_energy_bar"]
 script = ExtResource("2")
@@ -48,8 +49,8 @@ max_count = 1
 script = ExtResource("2")
 item = ExtResource("i_scrap")
 weight = 2.0
-min_count = 2
-max_count = 5
+min_count = 4
+max_count = 10
 
 [resource]
 script = ExtResource("1")
@@ -57,3 +58,5 @@ entries = Array[ExtResource("2")]([SubResource("e_energy_bar"), SubResource("e_w
 min_rolls = 1
 max_rolls = 3
 nothing_weight = 0.8
+guns = ExtResource("guns")
+gun_chance = 0.08

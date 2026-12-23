@@ -25,6 +25,8 @@ func _ready() -> void:
 	collision_mask = 0
 	set_meta(&"surface", data.surface)
 	add_to_group("loot_container")
+	if data.marked:
+		add_to_group("marked_loot")
 	inventory = Inventory.new(data.slots)
 	inventory.changed.connect(_update_prompt)
 	_build()
@@ -56,7 +58,10 @@ func _on_interacted(player: Player) -> void:
 	_is_open = true
 	if not searched:
 		searched = true
+		var had_gun := false
 		for stack in _table().roll() + _role_finds(player.role):
+			AmmoLuck.fit(stack, player, 0.0 if had_gun else AmmoLuck.CHANCE)
+			had_gun = stack.item.is_weapon()        # what follows a gun is made for it
 			if stack.item.max_stack > 1:
 				stack.count = roundi(stack.count * player.role.mult(&"haul"))
 			inventory.add(stack)
@@ -77,8 +82,8 @@ func _role_finds(role: PlayerRole) -> Array[ItemStack]:
 	if randf() < role.bonus(&"loot_chance"):
 		extra = _table().roll()
 	if role.bonus(&"salvage") > 0.0:
-		extra.append(Items.stack(&"scrap", randi_range(2, 4)))
-		extra.append(Items.stack(&"wood", randi_range(2, 4)))
+		extra.append(Items.stack(&"scrap", randi_range(4, 8)))
+		extra.append(Items.stack(&"wood", randi_range(3, 6)))
 	return extra
 
 
@@ -137,6 +142,22 @@ func _build() -> void:
 		mi.mesh = _meshes[data][i]
 		mi.visibility_range_end = 75.0
 		(self if i == 0 else _hinge).add_child(mi)
+	if data.stencil != "":
+		_paint_stencil()
+
+
+func _paint_stencil() -> void:
+	var t := Label3D.new()
+	t.text = data.stencil
+	t.font_size = 64
+	t.pixel_size = 0.0042
+	t.modulate = Color(0.78, 0.72, 0.5)
+	t.outline_size = 0
+	t.shaded = true
+	t.double_sided = false
+	t.visibility_range_end = 25.0
+	t.position = Vector3(0, (data.size.y - _lid_height()) * 0.48, data.size.z * 0.5 + 0.006)
+	add_child(t)
 
 
 func _lid_height() -> float:

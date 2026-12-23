@@ -9,13 +9,14 @@
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
 [ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
 [ext_resource type="Resource" path="res://resources/items/metal_wall.tres" id="i_metal_wall"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
 item = ExtResource("i_scrap")
 weight = 7.0
-min_count = 6
-max_count = 14
+min_count = 12
+max_count = 28
 
 [sub_resource type="Resource" id="e_crowbar"]
 script = ExtResource("2")
@@ -65,3 +66,5 @@ entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_crowba
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.4
+guns = ExtResource("guns")
+gun_chance = 0.14

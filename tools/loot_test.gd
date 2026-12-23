@@ -22,21 +22,22 @@ func _run() -> void:
 	await _test_consumables()
 	await _test_needs()
 	await _test_restock_and_drops()
+	_test_guns()
 	_test_economy()
 
 
 func _test_inventory_rules() -> void:
 	var a := Inventory.new(8, 10.0, 2)
 	var fits := floori(10.0 / Items.get_item(&"scrap").weight)
-	_check(a.add(Items.stack(&"scrap", 90)) == fits, "weight limit caps how much can be added")
+	_check(a.add(Items.stack(&"scrap", 900)) == fits, "weight limit caps how much can be added")
 	_check(absf(a.total_weight() - 10.0) < 0.15 and a.count(&"scrap") == fits, "weight is summed")
 	_check(a.slots[0] == null and a.slots[2] != null, "materials skip the quick bar")
 	_check(a.add(Items.stack(&"medkit")) == 0, "a full load refuses more")
 	_check(a.take(&"scrap", 30) == 30 and a.count(&"scrap") == fits - 30, "take removes items")
-	_check(a.take(&"scrap", 99) == fits - 30 and a.is_empty(), "take stops at what is there")
+	_check(a.take(&"scrap", 999) == fits - 30 and a.is_empty(), "take stops at what is there")
 
 	var b := Inventory.new(3)
-	_check(b.add(Items.stack(&"rifle_ammo", 1000)) == 900, "slots and stack size cap an unlimited container")
+	_check(b.add(Items.stack(&"rifle_ammo", 9000)) == 3 * Items.get_item(&"rifle_ammo").max_stack, "slots and stack size cap an unlimited container")
 	b.clear()
 	b.add(Items.stack(&"wood", 30))
 	_check(b.move_to(0, b, 1, 10) and b.slots[0].count == 20 and b.slots[1].count == 10, "splitting a stack")
@@ -321,7 +322,32 @@ func _test_restock_and_drops() -> void:
 	var z := manager.spawn(load("res://resources/zombies/tank.tres"), Vector3(50, 0, 40))
 	z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
 	await _wait(0.2)
-	_check(get_tree().get_nodes_in_group("pickup").size() == before + 3, "tanks always drop loot")
+	_check(get_tree().get_nodes_in_group("pickup").size() >= before + 3, "tanks always drop loot")
+
+
+## Guns are easy to come by, never without ammunition, and ammunition fits what is carried.
+func _test_guns() -> void:
+	var is_gun := func(s: ItemStack) -> bool: return s.item.is_weapon() and not s.item.weapon.is_melee()
+	for kind: String in ["locker", "weapon_crate", "supply"]:
+		var table: LootTable = load("res://resources/containers/%s.tres" % kind).loot
+		var good := range(60).all(func(_i: int) -> bool:
+			var found := table.roll()
+			return found.any(is_gun) and found.filter(is_gun).all(func(g: ItemStack) -> bool:
+				return found.any(func(s: ItemStack) -> bool: return s.item.id == g.item.weapon.ammo_type and s.count >= mini(g.item.weapon.mag_size * 2, 6))))
+		_check(good, "every %s has a gun and something to load it with" % kind)
+	var crate: LootTable = load("res://resources/containers/crate.tres").loot
+	var guns := 0
+	for i in 400:
+		guns += crate.roll().filter(is_gun).size()
+	_check(guns > 60 and guns < 160, "and so has about every fourth ordinary crate (%d of 400)" % guns)
+	var stack := Items.stack(&"rifle_ammo", 60)
+	_inv.clear()
+	_inv.add(Items.stack(&"shotgun"))
+	AmmoLuck.fit(stack, _player, 1.0)
+	_check(stack.item.id == &"shells" and stack.count == 22, "found ammunition fits the gun in the backpack")
+	for id: StringName in [&"rifle_ammo", &"pistol_ammo", &"shells", &"heavy_ammo"]:
+		var recipe: RecipeData = load("res://resources/recipes/%s.tres" % id)
+		_check(recipe.amount >= 24 and recipe.ingredients[&"scrap"] <= 4, "%d %s from %d scrap" % [recipe.amount, id, recipe.ingredients[&"scrap"]])
 
 
 ## Rough balance check: does looting give enough ammo to keep fighting waves?

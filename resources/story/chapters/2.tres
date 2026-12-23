@@ -18,4 +18,4 @@ calls = Array[String]([])
 done_calls = Array[String](["Eleven men in one night. And nobody rang the bell.", "The pharmacy is on the same street, a few doors west. See what the Foreman was buying."])
 summary = "Eleven men of the night shift vanished. The Foreman lied about it."
 xp = 240
-reward = {&"shells": 16, &"rifle_ammo": 60}
+reward = {&"rifle_ammo": 120, &"scrap": 15}

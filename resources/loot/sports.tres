@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
 [ext_resource type="Resource" path="res://resources/items/water.tres" id="i_water"]
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_bat"]
 script = ExtResource("2")
@@ -27,8 +28,8 @@ max_count = 1
 script = ExtResource("2")
 item = ExtResource("i_crossbow_bolts")
 weight = 4.0
-min_count = 5
-max_count = 12
+min_count = 8
+max_count = 20
 
 [sub_resource type="Resource" id="e_energy_bar"]
 script = ExtResource("2")
@@ -57,3 +58,5 @@ entries = Array[ExtResource("2")]([SubResource("e_bat"), SubResource("e_crossbow
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.5
+guns = ExtResource("guns")
+gun_chance = 0.25

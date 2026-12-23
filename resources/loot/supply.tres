@@ -16,34 +16,35 @@
 [ext_resource type="Resource" path="res://resources/items/lmg.tres" id="i_lmg"]
 [ext_resource type="Resource" path="res://resources/items/dual_pistols.tres" id="i_dual_pistols"]
 [ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
+[ext_resource type="Resource" path="res://resources/loot/arsenal.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_rifle_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_rifle_ammo")
 weight = 5.0
-min_count = 60
-max_count = 90
+min_count = 102
+max_count = 153
 
 [sub_resource type="Resource" id="e_pistol_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_pistol_ammo")
 weight = 3.0
-min_count = 40
-max_count = 72
+min_count = 68
+max_count = 122
 
 [sub_resource type="Resource" id="e_shells"]
 script = ExtResource("2")
 item = ExtResource("i_shells")
 weight = 3.0
-min_count = 16
-max_count = 30
+min_count = 29
+max_count = 54
 
 [sub_resource type="Resource" id="e_heavy_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_heavy_ammo")
 weight = 2.4
-min_count = 10
-max_count = 20
+min_count = 19
+max_count = 38
 
 [sub_resource type="Resource" id="e_medkit"]
 script = ExtResource("2")
@@ -77,8 +78,8 @@ max_count = 3
 script = ExtResource("2")
 item = ExtResource("i_scrap")
 weight = 2.0
-min_count = 10
-max_count = 18
+min_count = 20
+max_count = 36
 
 [sub_resource type="Resource" id="e_spas"]
 script = ExtResource("2")
@@ -121,3 +122,5 @@ entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_p
 min_rolls = 5
 max_rolls = 6
 nothing_weight = 0.0
+guns = ExtResource("guns")
+gun_chance = 1.0

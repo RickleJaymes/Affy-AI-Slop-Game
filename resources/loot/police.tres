@@ -12,27 +12,28 @@
 [ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
 [ext_resource type="Resource" path="res://resources/items/medkit.tres" id="i_medkit"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_pistol_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_pistol_ammo")
 weight = 4.0
-min_count = 24
-max_count = 48
+min_count = 41
+max_count = 82
 
 [sub_resource type="Resource" id="e_rifle_ammo"]
 script = ExtResource("2")
 item = ExtResource("i_rifle_ammo")
 weight = 4.0
-min_count = 30
-max_count = 60
+min_count = 51
+max_count = 102
 
 [sub_resource type="Resource" id="e_shells"]
 script = ExtResource("2")
 item = ExtResource("i_shells")
 weight = 4.0
-min_count = 8
-max_count = 18
+min_count = 14
+max_count = 32
 
 [sub_resource type="Resource" id="e_pistol"]
 script = ExtResource("2")
@@ -89,3 +90,5 @@ entries = Array[ExtResource("2")]([SubResource("e_pistol_ammo"), SubResource("e_
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.3
+guns = ExtResource("guns")
+gun_chance = 0.75

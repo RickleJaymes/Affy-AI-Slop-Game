@@ -6,6 +6,8 @@ const Homes := preload("res://tools/town/homes.gd")
 const Shops := preload("res://tools/town/shops.gd")
 const Litter := preload("res://tools/town/litter.gd")
 const Outskirts := preload("res://tools/town/outskirts.gd")
+const Dressing := preload("res://tools/town/dressing.gd")
+const Frontier := preload("res://tools/town/frontier.gd")
 const Places := preload("res://tools/town/places.gd")
 const PAINT := Color(0.85, 0.84, 0.8)
 const YELLOW := Color(0.85, 0.64, 0.18)
@@ -16,6 +18,7 @@ var b: RefCounted
 var markers: Node3D
 ## Shapes painted into the ground mask: {rect: Rect2, yaw, kind: "road"/"dirt"/"clear"/"field"}
 var areas: Array[Dictionary] = []
+var no_spawn: Array[Rect2] = []       ## where zombies must not appear out of thin air
 
 
 func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
@@ -35,6 +38,8 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	_checkpoint()
 	_landmarks()
 	_wild_loot()
+	Frontier.new().build(self)
+	Dressing.new().build(self)
 	_spawns()
 	Places.new().build(self)
 	Litter.new().build(self)
@@ -209,7 +214,7 @@ func _street_furniture() -> void:
 	# Power line along Main Street and the northern road.
 	var last := Vector3.INF
 	for x in range(-196, 197, 28):
-		last = _pole(Vector3(x, 0, 8.4 if absf(x) < 80 else 6.5), last)
+		last = _pole(Vector3(x if x != 0 else 8, 0, 8.4 if absf(x) < 80 else 6.5), last)
 	last = Vector3.INF
 	for x in range(-84, 85, 28):
 		last = _pole(Vector3(x, 0, -56.4), last)
@@ -439,7 +444,7 @@ func _spawns() -> void:
 	for gx in 11:
 		for gz in 11:
 			var at := Vector3(-185 + gx * 37.0 + k.rng.randf_range(-7, 7), 0.1, -185 + gz * 37.0 + k.rng.randf_range(-7, 7))
-			if maxf(absf(at.x), absf(at.z)) > 100.0 and _is_open(at):
+			if maxf(absf(at.x), absf(at.z)) > 100.0 and _is_open(at) and not no_spawn.any(func(r: Rect2) -> bool: return r.has_point(Vector2(at.x, at.z))):
 				k.marker("zombie_spawn", at, markers)
 	for q: Array in [[-70, 14], [70, 34], [0, 70], [0, -72], [-88, -26], [88, -26], [10, 62], [-46, 56], [74, -40], [-10, -28.5], [70, 6]]:
 		k.marker("zombie_spawn", Vector3(q[0], 0.1, q[1]), markers)

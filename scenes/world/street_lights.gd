@@ -10,6 +10,7 @@ const SWEEP := 45.0             ## metres per second at which the light spreads 
 ## What mains power does for a lamp, and for the town as a whole.
 const POWERED := {"energy": 42.0, "reach": 30.0, "angle": 76.0, "attenuation": 0.7, "fade": 95.0}
 const TOWN_GLOW := 3.0
+const HAZE := preload("res://assets/shaders/lamp_glow.gdshader")
 
 ## True once the substation works.
 var powered := false
@@ -19,6 +20,7 @@ var _lamps: Array[SpotLight3D] = []
 var _flicker: Array[SpotLight3D] = []
 var _fires: Array[OmniLight3D] = []
 var _bulb: StandardMaterial3D
+var _haze: Mesh
 var _broken: Array[Node3D] = []
 var _out := {}                  # lamp -> when it comes back on
 var _time := 0.0
@@ -30,6 +32,7 @@ func _ready() -> void:
 	_bulb = StandardMaterial3D.new()
 	_bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_bulb.albedo_color = Color(1.0, 0.72, 0.4) * 1.6
+	_haze = _make_haze()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for m: Node3D in get_tree().get_nodes_in_group("street_lamp"):
@@ -95,6 +98,7 @@ func _process(delta: float) -> void:
 		for l in _flicker:
 			var buzz := sin(_time * 21.0 + l.position.x) * sin(_time * 3.7 + l.position.z) * sin(_time * 0.9)
 			l.light_energy = ENERGY if buzz < 0.32 else 0.4
+			l.get_child(1).visible = buzz < 0.32
 	for f in _fires:
 		f.light_energy = 2.0 + sin(_time * 11.0) * 0.25 + sin(_time * 17.3) * 0.2
 
@@ -124,9 +128,33 @@ func _add_lamp(at: Node3D, flickers: bool) -> void:
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glow.basis = Basis(Vector3.RIGHT, 0) 
 	l.add_child(glow)
+	var haze := MeshInstance3D.new()          # the lamp looks down its own -Z
+	haze.mesh = _haze
+	haze.basis = Basis(Vector3.RIGHT, PI * 0.5)
+	haze.position.z = -3.1
+	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	haze.visibility_range_end = 75.0
+	l.add_child(haze)
 	_lamps.append(l)
 	if flickers:
 		_flicker.append(l)
+
+
+## The cone of light hanging in the damp air. Where fog is lit for real it only helps a little.
+func _make_haze() -> Mesh:
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.2
+	cone.bottom_radius = 3.4
+	cone.height = 6.1
+	cone.radial_segments = 20
+	cone.rings = 0
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var look := ShaderMaterial.new()
+	look.shader = HAZE
+	look.set_shader_parameter("clouds", preload("res://assets/textures/detail.png"))
+	cone.material = look
+	return cone
 
 
 func _add_fire(at: Node3D) -> void:
@@ -173,6 +201,7 @@ func _add_fire(at: Node3D) -> void:
 
 
 func _apply_quality() -> void:
+	(_haze as CylinderMesh).material.set_shader_parameter("strength", 0.03 if Graphics.preset.volumetric else 0.055)
 	for i in _lamps.size():
 		_lamps[i].light_volumetric_fog_energy = (0.6 if powered else 2.5) if Graphics.preset.volumetric else 0.0
 		if powered:

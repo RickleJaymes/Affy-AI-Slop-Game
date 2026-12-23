@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/pistol.tres" id="i_pistol"]
+[ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
+[ext_resource type="Resource" path="res://resources/items/shotgun.tres" id="i_shotgun"]
+[ext_resource type="Resource" path="res://resources/items/smg.tres" id="i_smg"]
+[ext_resource type="Resource" path="res://resources/items/rifle.tres" id="i_rifle"]
+[ext_resource type="Resource" path="res://resources/items/dual_pistols.tres" id="i_dual_pistols"]
+[ext_resource type="Resource" path="res://resources/items/crossbow.tres" id="i_crossbow"]
+[ext_resource type="Resource" path="res://resources/items/spas.tres" id="i_spas"]
+[ext_resource type="Resource" path="res://resources/items/sniper.tres" id="i_sniper"]
+[ext_resource type="Resource" path="res://resources/items/lmg.tres" id="i_lmg"]
+
+[sub_resource type="Resource" id="e_pistol"]
+script = ExtResource("2")
+item = ExtResource("i_pistol")
+weight = 1.0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_revolver"]
+script = ExtResource("2")
+item = ExtResource("i_revolver")
+weight = 1.0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_shotgun"]
+script = ExtResource("2")
+item = ExtResource("i_shotgun")
+weight = 1.3
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_smg"]
+script = ExtResource("2")
+item = ExtResource("i_smg")
+weight = 1.2
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_rifle"]
+script = ExtResource("2")
+item = ExtResource("i_rifle")
+weight = 1.2
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_dual_pistols"]
+script = ExtResource("2")
+item = ExtResource("i_dual_pistols")
+weight = 0.8
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_crossbow"]
+script = ExtResource("2")
+item = ExtResource("i_crossbow")
+weight = 0.6
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_spas"]
+script = ExtResource("2")
+item = ExtResource("i_spas")
+weight = 0.45
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_sniper"]
+script = ExtResource("2")
+item = ExtResource("i_sniper")
+weight = 0.5
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e_lmg"]
+script = ExtResource("2")
+item = ExtResource("i_lmg")
+weight = 0.2
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_pistol"), SubResource("e_revolver"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_rifle"), SubResource("e_dual_pistols"), SubResource("e_crossbow"), SubResource("e_spas"), SubResource("e_sniper"), SubResource("e_lmg")])
+min_rolls = 1
+max_rolls = 1
+nothing_weight = 0.0

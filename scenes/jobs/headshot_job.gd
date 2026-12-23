@@ -11,7 +11,7 @@ func _init() -> void:
 	title = "Aim for the head"
 	hint = "Kill %d with headshots" % GOAL
 	xp = 110
-	reward = {&"rifle_ammo": 40, &"pistol_ammo": 40}
+	reward = {&"rifle_ammo": 90, &"scrap": 12}
 
 
 func _begin() -> bool:

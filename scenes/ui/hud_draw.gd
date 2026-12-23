@@ -90,6 +90,17 @@ static func clock(seconds: float) -> String:
 
 
 ## Symbol of a skill or perk from assets/ui/glyphs/.
+## Small gun on a dark spot: somewhere with a weapon in it that nobody has opened yet.
+static func gun_mark(ci: CanvasItem, c: Vector2, radius: float) -> void:
+	ci.draw_circle(c, radius, Color(0.02, 0.025, 0.02, 0.8))
+	ci.draw_arc(c, radius, 0, TAU, 24, Color(GREEN, 0.8), 1.5, true)
+	var u := radius / 9.0
+	var gun := PackedVector2Array()
+	for v: Vector2 in [Vector2(-6, -2.5), Vector2(6, -2.5), Vector2(6, -0.5), Vector2(1.5, -0.5), Vector2(1, 1), Vector2(-1.8, 1), Vector2(-3, 4.5), Vector2(-5.6, 4.5), Vector2(-4.6, 0)]:
+		gun.append(c + v * u)
+	ci.draw_colored_polygon(gun, GREEN)
+
+
 static func glyph(ci: CanvasItem, r: Rect2, id: StringName, color: Color) -> void:
 	if not _glyphs.has(id):
 		_glyphs[id] = load("res://assets/ui/glyphs/%s.png" % id)

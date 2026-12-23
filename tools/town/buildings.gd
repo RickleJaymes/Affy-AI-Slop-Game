@@ -27,7 +27,7 @@ func shell(s: Dictionary) -> void:
 	goods.assign(s.get("goods", []))
 	flip = -1.0 if s.get("flip", false) else 1.0
 	k.begin(s.id, Transform3D(Basis(Vector3.UP, deg_to_rad(s.get("yaw", 0.0))), s.pos))
-	footprints.append({"id": s.id, "pos": s.pos, "yaw": deg_to_rad(s.get("yaw", 0.0)), "size": size, "height": h, "wood": s.get("floor", "planks") == "planks"})
+	footprints.append({"id": s.id, "pos": s.pos, "yaw": deg_to_rad(s.get("yaw", 0.0)), "size": size, "height": h, "wood": s.get("floor", "planks") == "planks", "flat": s.get("roof", "gable") == "flat"})
 	var wall: String = s.wall
 	var tint: Color = s.get("wall_tint", WHITE)
 	var inner: Color = s.get("inner_tint", Color(0.85, 0.8, 0.7))

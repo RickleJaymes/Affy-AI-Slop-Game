@@ -179,6 +179,7 @@ func finish() -> void:
 	_clear_place()
 	for item: StringName in c.reward:
 		var stack := Items.stack(item, c.reward[item])
+		AmmoLuck.fit(stack, _player, 1.0)
 		_player.pick_up(stack)
 		if stack.count > 0:
 			Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, stack, _player.global_position)

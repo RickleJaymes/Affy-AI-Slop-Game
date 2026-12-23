@@ -81,17 +81,16 @@ func _flat(at: Vector3, size: Vector2, tint: Color, curl: float) -> void:
 ## A dried pool with a few drops around it, worn like the road paint.
 func _blood(at: Vector3) -> void:
 	var c := Vector3(at.x, _ground(at) - 0.006, at.z)
-	for blot in 4:
-		var r := rng.randf_range(0.35, 0.8) if blot == 0 else rng.randf_range(0.05, 0.16)
-		var o := c + (Vector3.ZERO if blot == 0 else Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)))
-		var pts: Array[Vector3] = []
-		var uvs: Array[Vector2] = []
-		var shades := []
-		var phase := rng.randf() * TAU
-		for i in 14:
-			var a := -TAU * i / 14.0
-			var w := r * (1.0 + 0.25 * sin(a * 3.0 + phase) + 0.14 * sin(a * 5.0 - phase))
-			pts.append(o + Vector3(cos(a) * w, 0, sin(a) * w))
-			uvs.append(Vector2.ZERO)
-			shades.append(1.0)
-		k.polygon(pts, uvs, "paint", Color(0.07, 0.008, 0.006), shades, Vector3.UP, Vector3.RIGHT)
+	var red := Color(0.05, 0.007, 0.005, 0.92)
+	var yaw := rng.randf() * TAU
+	k.stain(c, Vector2.ONE * rng.randf_range(1.3, 2.7), yaw, rng.randi() % 4, red)
+	match rng.randi() % 3:
+		0:                      # somebody crawled, or was dragged
+			var way := Vector3(cos(yaw), 0, -sin(yaw))
+			for i in rng.randi_range(3, 7):
+				var p := c + way * (0.7 + i * 0.75)
+				k.stain(Vector3(p.x, _ground(p) - 0.006, p.z), Vector2(1.5, rng.randf_range(0.35, 0.6)), yaw + rng.randf_range(-0.15, 0.15), rng.randi() % 4, Color(red, 0.85 - i * 0.09))
+		1:
+			for i in 3:
+				var p := c + Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
+				k.stain(Vector3(p.x, _ground(p) - 0.006, p.z), Vector2.ONE * rng.randf_range(0.4, 0.9), rng.randf() * TAU, rng.randi() % 4, red)

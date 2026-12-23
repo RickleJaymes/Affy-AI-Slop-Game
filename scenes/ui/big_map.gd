@@ -6,6 +6,7 @@ const PLACES := {
 	"TOWN CENTRE": Vector2(0, -26), "TURRETS": Vector2(-52, 26), "GAS": Vector2(-24, 38), "FREIGHT": Vector2(38, 44), "CHAPEL": Vector2(-60, 46), "TRAILERS": Vector2(41, 92), "BARN": Vector2(-66, 92),
 	"ELM STREET": Vector2(0, -52), "OAK AVENUE": Vector2(-60, -132), "LUMBER MILL": Vector2(102, -168), "RADIO MAST": Vector2(-168, -178), "SUBSTATION": Vector2(172, -98), "SWAMP": Vector2(-176, -54),
 	"MOTEL": Vector2(-118, 4), "SCHOOL": Vector2(-42, 166), "CLINIC": Vector2(36, 164), "AIRSTRIP": Vector2(174, 28), "SCRAPYARD": Vector2(166, 172), "FARMLAND": Vector2(-170, 112), "WATER TOWER": Vector2(86, -72),
+	"FORT MAYBE": Vector2(112, -46), "FLIGHT 9": Vector2(112, 30), "NIGHT TRAIN": Vector2(8, -200), "HIGHWAY": Vector2(-3, 194), "FIRE STATION": Vector2(30, 106), "THE LODGE": Vector2(-116, -96),
 	"CAMP": Vector2(-94, -34),
 }
 const WORLD := Town.GROUND
@@ -53,6 +54,9 @@ func _draw() -> void:
 		draw_line(r.position + Vector2(0, o), r.position + Vector2(side, o), Color(1, 1, 1, 0.05))
 	for label: String in PLACES:
 		HudDraw.text(self, _at(r, PLACES[label]) + Vector2(0, 5), label, 15, HudDraw.BONE, 0)
+	for c: LootContainer in get_tree().get_nodes_in_group("marked_loot"):
+		if not c.searched:
+			HudDraw.gun_mark(self, _at(r, Vector2(c.global_position.x, c.global_position.z)), 8.0)
 	for w in Waypoint.all(get_tree()):
 		var c := _at(r, Vector2(w.global_position.x, w.global_position.z))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12), c + Vector2(10, 0), c + Vector2(0, 12), c + Vector2(-10, 0)]), Color(0, 0, 0, 0.7))

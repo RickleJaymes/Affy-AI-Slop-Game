@@ -4,9 +4,9 @@ extends RefCounted
 
 const CHUNK := 40.0
 ## Texture tile size in metres.
-const TILE := {"brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
+const TILE := {"stain": 1.0, "painted": 2.0, "brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
 		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0}
-const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal"}
+const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal", "painted": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
 var geo: Node3D             ## parent of colliders; the navmesh is baked from it
@@ -108,6 +108,17 @@ func ground(size: Vector2, pos: Vector3, mat: String, tint := Color.WHITE, yaw :
 			for p in pts:
 				uvs.append(Vector2(p.z, p.x) if turn_uv else Vector2(p.x, p.z))
 			polygon(pts, uvs, mat, tint, [1.0, 1.0, 1.0, 1.0], Vector3.UP, Vector3.BACK if turn_uv else Vector3.RIGHT)
+
+
+## Something spilled: a splat lying flat, or against a wall with `basis`.
+func stain(pos: Vector3, size: Vector2, yaw: float, cell: int, tint: Color, basis := Basis.IDENTITY) -> void:
+	var r := basis * Basis(Vector3.UP, yaw)
+	var pts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for c: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)]:
+		pts.append(pos + r * Vector3((c.x - 0.5) * size.x, 0, (c.y - 0.5) * size.y))
+		uvs.append((Vector2(cell % 2, cell / 2) + c * 0.98 + Vector2(0.01, 0.01)) * 0.5)
+	polygon(pts, uvs, "stain", Color(tint, 1.0), [tint.a, tint.a, tint.a, tint.a], r.y, r.x)
 
 
 ## Round post or pipe from a to b.
@@ -219,7 +230,7 @@ func _shadow_mesh(by_material: Dictionary) -> ArrayMesh:
 	var indices := PackedInt32Array()
 	var known := {}
 	for mat: String in by_material:
-		if mat in ["glass", "paint", "water", "neon", "litter"]:
+		if mat in ["glass", "paint", "stain", "water", "neon", "litter"]:
 			continue
 		var g: Dictionary = by_material[mat]
 		for i in range(0, g.indices.size(), 3):
@@ -261,7 +272,7 @@ func commit() -> void:
 			a[Mesh.ARRAY_TEX_UV] = g.uvs
 			a[Mesh.ARRAY_INDEX] = g.indices
 			tris += g.indices.size() / 3
-			var target := litter if mat == "litter" else glass if mat in ["glass", "paint", "water", "neon"] else mesh
+			var target := litter if mat == "litter" else glass if mat in ["glass", "paint", "stain", "water", "neon"] else mesh
 			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
 		for m: ArrayMesh in [mesh, glass, litter]:

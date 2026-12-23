@@ -13,13 +13,14 @@
 [ext_resource type="Resource" path="res://resources/items/metal_wall.tres" id="i_metal_wall"]
 [ext_resource type="Resource" path="res://resources/items/door.tres" id="i_door"]
 [ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
 item = ExtResource("i_scrap")
 weight = 6.0
-min_count = 6
-max_count = 14
+min_count = 12
+max_count = 28
 
 [sub_resource type="Resource" id="e_wood"]
 script = ExtResource("2")
@@ -97,3 +98,5 @@ entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood")
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.2
+guns = ExtResource("guns")
+gun_chance = 0.15

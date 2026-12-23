@@ -7,4 +7,4 @@
 render_priority = 0
 shader = ExtResource("1_e2suy")
 shader_parameter/leaves = ExtResource("2_bdm0d")
-shader_parameter/tint = Color(1.15, 1.3, 1.1, 1)
+shader_parameter/tint = Color(1.45, 1.6, 1.4, 1)

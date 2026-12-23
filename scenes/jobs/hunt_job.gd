@@ -11,7 +11,7 @@ func _init() -> void:
 	title = "Big game"
 	hint = "Bring down the giant"
 	xp = 200
-	reward = {&"medkit": 2, &"rifle_ammo": 60}
+	reward = {&"medkit": 2, &"rifle_ammo": 140}
 
 
 func _begin() -> bool:

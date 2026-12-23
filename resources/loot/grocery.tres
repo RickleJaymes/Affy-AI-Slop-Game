@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/items/water.tres" id="i_water"]
 [ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
+[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
 
 [sub_resource type="Resource" id="e_canned_food"]
 script = ExtResource("2")
@@ -41,3 +42,5 @@ entries = Array[ExtResource("2")]([SubResource("e_canned_food"), SubResource("e_
 min_rolls = 2
 max_rolls = 4
 nothing_weight = 0.6
+guns = ExtResource("guns")
+gun_chance = 0.08

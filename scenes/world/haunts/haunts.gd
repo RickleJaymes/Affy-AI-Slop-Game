@@ -28,6 +28,8 @@ func _ready() -> void:
 		var booth := PhoneBooth.new()
 		_put(booth, m)
 		phones.append(booth)
+	for m in _marks("crossing_lamps"):
+		_put(CrossingLamps.create(m.get_meta("lamps", [Vector3(-0.42, 0, 0), Vector3(0.42, 0, 0)]), m.get_meta("color", Color(0.9, 0.05, 0.02))), m)
 	for m in _marks("music_box"):
 		var box := speaker(MUSIC_BOX, AudioManager.AMBIENCE, 9.0, 95.0, -4.0)
 		box.add_to_group(Jukebox.TUNES)

@@ -37,6 +37,14 @@ const VIEWS := {
 	"scare": [Vector3(-79, 2.4, 40), Vector3(-90, 1.4, 47)], "vigil": [Vector3(-60, 1.8, 17), Vector3(-60, 2.0, 30)], "phone": [Vector3(27.5, 1.7, -3.2), Vector3(25.4, 1.3, -6.5)], "stop": [Vector3(-61, 1.7, 2.2), Vector3(-65, 1.2, 6.4)],
 	"shelf": [Vector3(4.6, 1.8, 25.6), Vector3(8.8, 1.1, 23.4)], "taco_night": [Vector3(-7.4, 1.9, 4.4), Vector3(-13, 2.4, 9)], "skyline": [Vector3(-3, 1.8, -3), Vector3(60, 10, 45)], "road": [Vector3(0, 2.4, 6), Vector3(-1.6, 0.6, 30)],
 	"write": [Vector3(54.2, 1.7, 38), Vector3(60, 1.3, 32)],
+	"train": [Vector3(6, 2.2, -172), Vector3(-20, 1.6, -186)], "train_e": [Vector3(4, 2.4, -174), Vector3(34, 1.6, -187)], "coach": [Vector3(-11.6, 2.55, -186), Vector3(-30, 2.0, -186)], "flatcar": [Vector3(46, 2.4, -178), Vector3(60, 1.2, -187)],
+	"tunnel": [Vector3(-168, 2.2, -181), Vector3(-196, 3, -186)], "boxcar": [Vector3(-63, 2.2, -177), Vector3(-65, 1.6, -186)],
+	"fort_gate": [Vector3(140, 2.2, -49), Vector3(118, 2.4, -45)], "fort": [Vector3(129, 2.2, -45), Vector3(104, 1.4, -50)], "fort_tent": [Vector3(110.5, 1.8, -58), Vector3(98, 1.0, -58.6)], "fort_yard": [Vector3(100, 2.4, -46), Vector3(126, 1.6, -58)],
+	"flight": [Vector3(92, 2.4, 46), Vector3(114, 1.8, 29)], "flight_n": [Vector3(128, 2.4, 16), Vector3(110, 1.8, 30)], "flight_in": [Vector3(111, 2.0, 28.2), Vector3(98, 1.4, 29.6)], "flight_tail": [Vector3(134, 2.4, 22), Vector3(124, 3.0, 32)],
+	"highway": [Vector3(-3, 2.2, 150), Vector3(-1, 4.0, 178)], "highway_up": [Vector3(20, 7.6, 180), Vector3(-20, 7.0, 177.5)], "highway_s": [Vector3(-20, 2.4, 198), Vector3(-3, 3.4, 180)], "ramp": [Vector3(52, 2.4, 172), Vector3(28, 4, 179)],
+	"fire": [Vector3(38, 2.4, 137), Vector3(28, 2.4, 122)], "fire_in": [Vector3(33.4, 1.8, 121), Vector3(24, 1.4, 113)], "lodge": [Vector3(-106, 2.2, -73), Vector3(-117, 2.2, -86)], "lodge_in": [Vector3(-112, 1.8, -84.6), Vector3(-119.6, 1.4, -91)],
+	"bb1": [Vector3(132, 2, -1), Vector3(148, 4, -9)], "bb2": [Vector3(1, 2, 94), Vector3(9, 4.5, 108)], "roofs": [Vector3(8, 11, 6), Vector3(-34, 3, -16)], "bb3": [Vector3(-104, 2, 1), Vector3(-120, 4.6, 11)],
+	"pole": [Vector3(0, 2.4, -8), Vector3(0, 2.4, 20)],
 	"top": [Vector3(0, 175, 0.1), Vector3(0, 0, 0)],
 }
 
@@ -57,6 +65,10 @@ func _ready() -> void:
 		if v == "power":              # the substation has been mended
 			await get_tree().process_frame
 			get_tree().call_group("street_lights", "restore_power")
+		if v.begins_with("rain="):
+			clock.rain = float(v.substr(5))
+			clock._cover = 0.82
+			clock.refresh()
 		if v.begins_with("t="):
 			clock.set_time(1, float(v.substr(2)))
 	for a: String in (args.slice(1) if args.size() > 1 else PackedStringArray(VIEWS.keys())):
@@ -66,9 +78,12 @@ func _ready() -> void:
 		if "@" in a:
 			clock.set_time(1, float(a.get_slice("@", 1)))
 		cam.look_at_from_position(VIEWS[v][0], VIEWS[v][1], Vector3.UP if v != "top" else Vector3.FORWARD)
-		for i in 4:
+		for i in 3:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
+		var before := Time.get_ticks_usec()
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		var ms := (Time.get_ticks_usec() - before) / 2000.0
 		get_viewport().get_texture().get_image().save_jpg("%s/%s%s.jpg" % [args[0], v, int(clock.hour)], 0.9)
-		print(v, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		print(v, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " ms ", int(ms))
 	get_tree().quit()

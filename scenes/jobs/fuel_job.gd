@@ -15,7 +15,7 @@ func _init() -> void:
 	title = "Affy's truck"
 	hint = "Talk to Affy"
 	xp = 260
-	reward = {&"turret": 1, &"medkit": 1, &"rifle_ammo": 60}
+	reward = {&"turret": 1, &"medkit": 1, &"rifle_ammo": 120}
 	once = true
 
 

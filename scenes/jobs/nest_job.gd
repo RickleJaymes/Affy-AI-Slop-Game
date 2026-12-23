@@ -10,7 +10,7 @@ func _init() -> void:
 	title = "Clear the nest"
 	hint = "Kill every one of them"
 	xp = 160
-	reward = {&"rifle_ammo": 60, &"scrap": 8}
+	reward = {&"rifle_ammo": 150, &"scrap": 16}
 
 
 func _begin() -> bool:

@@ -196,6 +196,7 @@ func refresh() -> void:
 	environment.volumetric_fog_density = lerpf(0.011, 0.018, darkness)
 	environment.volumetric_fog_albedo = Color(0.85, 0.82, 0.78)
 	RenderingServer.global_shader_parameter_set("night", darkness)
+	RenderingServer.global_shader_parameter_set("wet", smoothstep(0.05, 0.7, rain))
 	for p: ReflectionProbe in get_tree().get_nodes_in_group("interior_probe"):
 		p.ambient_color_energy = lerpf(1.9, 0.08, darkness)
 

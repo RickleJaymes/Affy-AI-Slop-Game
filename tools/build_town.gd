@@ -120,11 +120,21 @@ func _make_materials() -> void:
 		m.set_shader_parameter("grime", e[2])
 		m.set_shader_parameter("patchwork", 1.0 if e[0] in ["plaster", "concrete", "asphalt", "metal"] else 0.0)
 		m.set_shader_parameter("wetness", 1.0 if e[0] == "asphalt" else 0.0)
+		if e[0] == "asphalt":
+			m.set_shader_parameter("gain", 1.35)
 		ResourceSaver.save(m, "res://assets/materials/town_%s.tres" % e[0])
+		if e[0] == "metal":              # the same, looked after a little longer
+			m.set_shader_parameter("wear", 0.45)
+			ResourceSaver.save(m, "res://assets/materials/town_painted.tres")
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://assets/shaders/paint.gdshader")
 	paint.set_shader_parameter("clouds", load(clouds))
 	ResourceSaver.save(paint, "res://assets/materials/town_paint.tres")
+	var stain := ShaderMaterial.new()
+	stain.shader = load("res://assets/shaders/stain.gdshader")
+	stain.set_shader_parameter("splats", load("res://assets/textures/blood.png"))
+	stain.set_shader_parameter("clouds", load(clouds))
+	ResourceSaver.save(stain, "res://assets/materials/town_stain.tres")
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.albedo_color = Color(0.32, 0.38, 0.38, 0.32)
@@ -151,7 +161,7 @@ func _make_materials() -> void:
 	water.normal_texture = load("res://assets/textures/dirt_normal.jpg")
 	water.normal_scale = 0.12
 	ResourceSaver.save(water, "res://assets/materials/town_water.tres")
-	for e: Array in [["leaves_pine", Color(1.15, 1.3, 1.1)], ["leaves_oak", Color(1.4, 1.35, 1.1)]]:
+	for e: Array in [["leaves_pine", Color(1.45, 1.6, 1.4)], ["leaves_oak", Color(1.4, 1.35, 1.1)]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/foliage.gdshader")
 		m.set_shader_parameter("leaves", load("res://assets/textures/leaves.png"))

@@ -82,6 +82,10 @@ night={
 "type": "float",
 "value": 0.0
 }
+wet={
+"type": "float",
+"value": 0.0
+}
 player_position={
 "type": "vec3",
 "value": Vector3(0, -100, 0)

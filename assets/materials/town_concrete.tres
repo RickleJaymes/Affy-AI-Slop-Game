@@ -18,3 +18,4 @@ shader_parameter/gain = null
 shader_parameter/grime = 0.5
 shader_parameter/patchwork = 1.0
 shader_parameter/wetness = 0.0
+shader_parameter/wear = null

@@ -89,12 +89,14 @@ def pine(seed, h=10.5, spread=2.3, bare=0.16):
         t = i / (rows - 1)
         y = h * (bare + (0.97 - bare) * t)
         reach = spread * (1 - t) ** 0.8 * r.uniform(0.85, 1.1) + 0.35
-        n = max(4, int(8 - t * 4))
+        n = max(4, int(8.2 - t * 4.4))
         c = np.array([lean[0] * (y / h) ** 2, y - reach * 0.25, lean[1] * (y / h) ** 2])
-        for k in range(n):
-            a = (k + r.uniform(-0.2, 0.2)) / n * 2 * np.pi + i * 1.3
-            d = np.array([np.cos(a), 0.12 + 0.55 * t, np.sin(a)])
-            p.card((c[0], y, c[2]), d, (0, 1, 0), reach, reach * 0.95, 0, c, h, droop=0.32 * (1 - t), shade=0.75 + 0.35 * t)
+        for k in range(n):               # boughs of uneven length, each rolled a little so none is seen edge-on
+            a = (k + r.uniform(-0.28, 0.28)) / n * 2 * np.pi + i * 1.3
+            d = np.array([np.cos(a), r.uniform(-0.02, 0.2) + 0.5 * t, np.sin(a)])
+            tilt = r.uniform(0.25, 0.65) * (1 if (k + i) % 2 else -1)
+            long = reach * r.uniform(0.78, 1.18)
+            p.card((c[0], y + r.uniform(-0.18, 0.18), c[2]), d, (-np.sin(a) * tilt, 1, np.cos(a) * tilt), long, long * 0.9 + 0.1, 0, c, h, droop=0.42 * (1 - t) + 0.06, shade=0.72 + 0.4 * t)
     for k in range(3):
         a = k * np.pi / 3
         p.card((lean[0] * 0.92, h * 0.93, lean[1] * 0.92), (0.01, 1, 0), (np.cos(a), 0, np.sin(a)), 1.1, 0.75, 0, np.array([lean[0], h * 0.9, lean[1]]), h, segs=1)

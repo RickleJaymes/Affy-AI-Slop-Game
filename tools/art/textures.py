@@ -295,27 +295,41 @@ def leaf_cards(r):
     d = ImageDraw.Draw(im)
     half = s // 2
 
-    def needles(x0, y0, x1, y1, depth):
-        n = int(np.hypot(x1 - x0, y1 - y0) / 2.6)
+    def twig(x0, y0, x1, y1, size, tone):
+        """A thin shoot with needles all along it, darker below and pale at the young tip."""
+        length = np.hypot(x1 - x0, y1 - y0)
         ang = np.arctan2(y1 - y0, x1 - x0)
-        d.line([x0, y0, x1, y1], fill=(64, 46, 30, 255), width=5 if depth == 0 else 3)
-        for k in range(n):
+        d.line([x0, y0, x1, y1], fill=(58, 42, 28, 255), width=2 if size < 15 else 3)
+        n = max(5, int(length / 1.9))
+        for k in range(n + 1):
             t = k / n
             px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
             for side in (-1, 1):
-                a = ang + side * r.uniform(0.55, 1.0)
-                l = r.uniform(18, 34) * (1 - 0.45 * t)
-                g = r.uniform(0.6, 1.25)
-                d.line([px, py, px + np.cos(a) * l, py + np.sin(a) * l], fill=(int(48 * g), int(72 * g), int(34 * g), 255), width=3)
-        if depth == 0:
-            for t in np.linspace(0.1, 0.92, 13):
-                for side in (-1, 1):
-                    a, l = ang + side * r.uniform(0.75, 1.0), (1 - t) * 215 + 30
-                    px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-                    ex, ey = px + np.cos(a) * l, py + np.sin(a) * l
-                    needles(px, py, np.clip(ex, 14, half - 14), np.clip(ey, 14, half - 14), 1)
+                a = ang + side * r.uniform(0.35, 0.85) * (1.1 - 0.5 * t)
+                l = size * r.uniform(0.75, 1.2) * (1 - 0.35 * t)
+                g = tone * r.uniform(0.62, 1.1) * (0.75 + 0.5 * t)
+                d.line([px, py, px + np.cos(a) * l, py + np.sin(a) * l], fill=(int(42 * g), int(66 * g), int(36 * g), 255), width=2)
 
-    needles(half / 2, half - 6, half / 2, 40, 0)
+    # A bough: one stem, side shoots that sag and split, daylight between them.
+    root, tip = np.array([half / 2, half - 4.0]), np.array([half / 2 + 6, 26.0])
+    d.line([*root, *tip], fill=(60, 44, 30, 255), width=6)
+    for i, t in enumerate(np.linspace(0.07, 0.97, 17)):
+        side = 1 if i % 2 else -1
+        p = root + (tip - root) * t
+        out = (205 * np.sin(min(t * 2.6 + 0.35, np.pi * 0.5)) * (1.03 - t) + 16) * r.uniform(0.82, 1.1)
+        a = -np.pi / 2 + side * r.uniform(0.82, 1.06)
+        e = p + np.array([np.cos(a), np.sin(a)]) * out
+        e = np.clip(e, 12, half - 12)
+        tone = 0.42 if r.random() < 0.07 else r.uniform(0.85, 1.2)
+        twig(*p, *e, 15, tone)
+        for u in (0.35, 0.58, 0.78):
+            if out > 60:
+                q = p + (e - p) * u
+                for s2 in (-1, 1):
+                    b = a + s2 * r.uniform(0.6, 0.9)
+                    f = np.clip(q + np.array([np.cos(b), np.sin(b)]) * out * (0.42 * (1.15 - u)), 10, half - 10)
+                    twig(*q, *f, 12, tone * r.uniform(0.85, 1.15))
+    twig(*(root + (tip - root) * 0.15), *tip, 15, 1.05)
     leaves = []
     for _ in range(520):
         a, rad = r.uniform(0, 2 * np.pi), 225 * np.sqrt(r.random())
