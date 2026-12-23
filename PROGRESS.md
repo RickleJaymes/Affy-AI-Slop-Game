@@ -19,6 +19,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 8 – Ship it | ✅ done |
 | "Characters, crafting and a town with secrets" (asked for after 1.0.0) | ✅ done |
 | "Hands, camera and lights" (asked for after 1.1.0) | ✅ done |
+| Jukeboxes, more perks, quicker skills (asked for after 1.2.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -330,6 +331,13 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   a song and it plays to its end. If the other one is on, it waits its turn, so the two never play over each other.
 - **The song replaces the game's music** and goes along wherever the player does; when it ends, the game's music fades back in. Radios and the
   music box in town are quiet meanwhile. The lights and the bars on the front follow the song.
+
+## More perks, quicker skills, 1.3.0 (done)
+- **Every skill of every character is ready in half the time**, Rick's once more as well. Some can now be kept up nearly all the time, like TDOG's
+  Grease Fire (12 seconds long, every 12 seconds); using it again replaces the ring instead of adding a second one.
+- **A third row of seven perks for everybody**, 49 new ones, open after eight perks. The highest level went from 15 to 22, so there is a point
+  for each of the 21. A bot reached level 14 after night 5 and 17 after night 6. Old saves carry on from where they are.
+- Fixed: the sound of fire ignored the Effects slider.
 
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.

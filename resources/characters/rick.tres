@@ -148,6 +148,69 @@ icon = &"clock"
 modifiers = {&"skill_rest": -0.25}
 needs = 9
 
+[sub_resource type="Resource" id="fur_coat"]
+script = ExtResource("perk")
+id = &"fur_coat"
+display_name = "Fur Coat"
+description = "35 more health."
+icon = &"shield"
+modifiers = {&"max_health": 35.0}
+needs = 8
+
+[sub_resource type="Resource" id="fast_hands"]
+script = ExtResource("perk")
+id = &"fast_hands"
+display_name = "Fast Hands"
+description = "Guns fire 12% faster."
+icon = &"bullet"
+modifiers = {&"fire_rate": 0.12}
+needs = 8
+
+[sub_resource type="Resource" id="gold_chain"]
+script = ExtResource("perk")
+id = &"gold_chain"
+display_name = "Gold Chain"
+description = "One hit in eight jumps to 3 more zombies."
+icon = &"ring"
+modifiers = {&"chain": 0.125}
+needs = 9
+
+[sub_resource type="Resource" id="sharp_dresser"]
+script = ExtResource("perk")
+id = &"sharp_dresser"
+display_name = "Sharp Dresser"
+description = "Look at This Suit heals twice as much and reaches 40% further."
+icon = &"suit"
+modifiers = {&"the_suit_power": 1.0, &"the_suit_reach": 0.4}
+needs = 10
+
+[sub_resource type="Resource" id="cha_ching"]
+script = ExtResource("perk")
+id = &"cha_ching"
+display_name = "Cha-Ching"
+description = "A headshot kill puts 2 rounds back in the magazine. Finds 30% more ammo and materials."
+icon = &"star5"
+modifiers = {&"refund_rounds": 2.0, &"haul": 0.3}
+needs = 11
+
+[sub_resource type="Resource" id="backslide"]
+script = ExtResource("perk")
+id = &"backslide"
+display_name = "Backslide"
+description = "Side Step goes 40% further, and he always moves 6% faster."
+icon = &"boot"
+modifiers = {&"side_step_reach": 0.4, &"move_speed": 0.06}
+needs = 12
+
+[sub_resource type="Resource" id="man_of_the_year"]
+script = ExtResource("perk")
+id = &"man_of_the_year"
+display_name = "Man of the Year"
+description = "Guns do 20% more damage, headshots another 20%."
+icon = &"crosshead"
+modifiers = {&"gun_damage": 0.2, &"headshot": 0.2}
+needs = 14
+
 [sub_resource type="Resource" id="jam"]
 script = ExtResource("skill")
 id = &"jam"
@@ -156,7 +219,7 @@ description = "For 7 seconds he runs 60% faster, never tires, and goes straight 
 icon = &"rush"
 level = 1
 effect = ExtResource("jam")
-cooldown = 19.0
+cooldown = 9.5
 duration = 7.0
 modifiers = {&"move_speed": 0.6, &"sprint_cost": -1.0, &"dodge": 0.3}
 power = 30.0
@@ -171,7 +234,7 @@ description = "Six shots from the hip, six heads."
 icon = &"crosshead"
 level = 1
 effect = ExtResource("dead_eye")
-cooldown = 27.5
+cooldown = 13.75
 duration = 0.0
 modifiers = {}
 power = 150.0
@@ -185,7 +248,7 @@ description = "Slides 8 metres through the crowd. They lose track of him for a m
 icon = &"boot"
 level = 3
 effect = ExtResource("dash")
-cooldown = 8.0
+cooldown = 4.0
 duration = 1.5
 modifiers = {&"noise": -1.0}
 power = 0.0
@@ -199,7 +262,7 @@ description = "The dead stop and stare. Heals 25, stops everyone close by, and n
 icon = &"suit"
 level = 6
 effect = ExtResource("war_cry")
-cooldown = 25.0
+cooldown = 12.5
 duration = 6.0
 modifiers = {&"dodge": 0.4}
 power = 25.0
@@ -214,7 +277,7 @@ color = Color(0.7, 0.46, 0.95, 1)
 order = 4
 passives = Array[ExtResource("perk")]([SubResource("too_smooth"), SubResource("pinky_ring")])
 skills = Array[ExtResource("skill")]([SubResource("jam"), SubResource("money_shot"), SubResource("side_step"), SubResource("the_suit")])
-perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("bandolier"), SubResource("walking_fire"), SubResource("hit_and_run"), SubResource("lucky_find"), SubResource("long_jam"), SubResource("elbows"), SubResource("slippery"), SubResource("sweet_spot"), SubResource("second_breath"), SubResource("big_spender"), SubResource("no_traffic")])
+perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("bandolier"), SubResource("walking_fire"), SubResource("hit_and_run"), SubResource("lucky_find"), SubResource("long_jam"), SubResource("elbows"), SubResource("slippery"), SubResource("sweet_spot"), SubResource("second_breath"), SubResource("big_spender"), SubResource("no_traffic"), SubResource("fur_coat"), SubResource("fast_hands"), SubResource("gold_chain"), SubResource("sharp_dresser"), SubResource("cha_ching"), SubResource("backslide"), SubResource("man_of_the_year")])
 kit = {&"dual_pistols": 1, &"revolver": 1, &"bat": 1, &"bandage": 2, &"energy_bar": 2, &"soda": 2, &"canned_food": 1, &"pistol_ammo": 168, &"heavy_ammo": 36}
 looks = ExtResource("looks")
 known_for_skill = true

@@ -23,7 +23,7 @@ const STATS: Array[StringName] = [
 	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
 ]
 const SLOTS := 2                     ## skills that can be carried at once
-const MAX_LEVEL := 15
+const MAX_LEVEL := 22
 const NIGHT_XP := 60
 const SEARCH_XP := 4
 const HEADSHOT_XP := 3

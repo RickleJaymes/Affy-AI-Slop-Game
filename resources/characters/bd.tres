@@ -149,6 +149,70 @@ icon = &"clock"
 modifiers = {&"kill_cooldown": 0.5}
 needs = 9
 
+[sub_resource type="Resource" id="doesnt_flinch"]
+script = ExtResource("perk")
+id = &"doesnt_flinch"
+display_name = "Doesn't Flinch"
+description = "35 more health."
+icon = &"shield"
+modifiers = {&"max_health": 35.0}
+needs = 8
+
+[sub_resource type="Resource" id="cold_blooded"]
+script = ExtResource("perk")
+id = &"cold_blooded"
+display_name = "Cold Blooded"
+description = "Guns do 20% more damage, noticed or not."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.2}
+needs = 8
+
+[sub_resource type="Resource" id="fresh_edge"]
+script = ExtResource("perk")
+id = &"fresh_edge"
+display_name = "Fresh Edge"
+description = "Melee does 35% more damage, and the knives fly 40% further."
+icon = &"dagger"
+modifiers = {&"melee_damage": 0.35, &"knives_reach": 0.4}
+needs = 9
+
+[sub_resource type="Resource" id="quiet_hands"]
+script = ExtResource("perk")
+id = &"quiet_hands"
+display_name = "Quiet Hands"
+description = "Searches 50% faster and reloads 20% faster."
+icon = &"hand"
+modifiers = {&"interact_speed": 0.5, &"reload_speed": 0.2}
+needs = 10
+
+[sub_resource type="Resource" id="stares_back"]
+script = ExtResource("perk")
+id = &"stares_back"
+display_name = "It Stares Back"
+description = "Whoever claws at him takes 50 damage."
+icon = &"eye"
+modifiers = {&"thorns": 50.0}
+needs = 11
+
+[sub_resource type="Resource" id="bad_dream"]
+script = ExtResource("perk")
+id = &"bad_dream"
+display_name = "Bad Dream"
+description = "At night, one hit in six does double damage."
+icon = &"moon"
+modifiers = {&"crit": 0.17}
+needs = 12
+when = 1
+
+[sub_resource type="Resource" id="already_gone"]
+script = ExtResource("perk")
+id = &"already_gone"
+display_name = "Already Gone"
+description = "Another attack in eight misses him. Below a third of his health he does 50% more damage."
+icon = &"hood"
+modifiers = {&"dodge": 0.125, &"last_stand": 0.5}
+needs = 14
+
 [sub_resource type="Resource" id="stare"]
 script = ExtResource("skill")
 id = &"stare"
@@ -157,7 +221,7 @@ description = "He looks at them. Every zombie he can see stands still for 5 seco
 icon = &"eye"
 level = 1
 effect = ExtResource("stare")
-cooldown = 38.0
+cooldown = 19.0
 duration = 5.0
 modifiers = {}
 power = 0.0
@@ -171,7 +235,7 @@ description = "For 7 seconds zombies lose him completely. Attacking ends it."
 icon = &"hood"
 level = 1
 effect = ExtResource("vanish")
-cooldown = 50.0
+cooldown = 25.0
 duration = 7.0
 modifiers = {&"move_speed": 0.15, &"noise": -1.0}
 power = 0.0
@@ -186,7 +250,7 @@ description = "Dashes 9 metres through the crowd. They lose track of him for 2 s
 icon = &"rush"
 level = 3
 effect = ExtResource("dash")
-cooldown = 18.0
+cooldown = 9.0
 duration = 2.0
 modifiers = {&"noise": -1.0}
 power = 0.0
@@ -200,7 +264,7 @@ description = "Throws 7 knives at once, through everyone in the way. Counts as a
 icon = &"knives"
 level = 6
 effect = ExtResource("knives")
-cooldown = 20.0
+cooldown = 10.0
 duration = 0.0
 modifiers = {}
 power = 75.0
@@ -215,7 +279,7 @@ color = Color(0.62, 0.84, 0.5, 1)
 order = 3
 passives = Array[ExtResource("perk")]([SubResource("not_a_word"), SubResource("ambush")])
 skills = Array[ExtResource("skill")]([SubResource("stare"), SubResource("vanish"), SubResource("step"), SubResource("knives")])
-perks = Array[ExtResource("perk")]([SubResource("assassin"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("light_pack"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("hit_and_run"), SubResource("staring_contest"), SubResource("long_gone"), SubResource("slippery"), SubResource("full_drawer"), SubResource("blink"), SubResource("dead_quiet"), SubResource("ghost_story")])
+perks = Array[ExtResource("perk")]([SubResource("assassin"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("light_pack"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("hit_and_run"), SubResource("staring_contest"), SubResource("long_gone"), SubResource("slippery"), SubResource("full_drawer"), SubResource("blink"), SubResource("dead_quiet"), SubResource("ghost_story"), SubResource("doesnt_flinch"), SubResource("cold_blooded"), SubResource("fresh_edge"), SubResource("quiet_hands"), SubResource("stares_back"), SubResource("bad_dream"), SubResource("already_gone")])
 kit = {&"crossbow": 1, &"dual_pistols": 1, &"machete": 1, &"bandage": 2, &"energy_bar": 1, &"soda": 1, &"water": 1, &"canned_food": 1, &"crossbow_bolts": 16, &"pistol_ammo": 120, &"molotov": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

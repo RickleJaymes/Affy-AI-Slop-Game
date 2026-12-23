@@ -148,6 +148,69 @@ icon = &"clock"
 modifiers = {&"skill_rest": -0.25}
 needs = 9
 
+[sub_resource type="Resource" id="steel_toes"]
+script = ExtResource("perk")
+id = &"steel_toes"
+display_name = "Steel Toes"
+description = "40 more health."
+icon = &"boot"
+modifiers = {&"max_health": 40.0}
+needs = 8
+
+[sub_resource type="Resource" id="measure_twice"]
+script = ExtResource("perk")
+id = &"measure_twice"
+display_name = "Measure Twice"
+description = "Headshots do 25% more damage."
+icon = &"target"
+modifiers = {&"headshot": 0.25}
+needs = 8
+
+[sub_resource type="Resource" id="bigger_charge"]
+script = ExtResource("perk")
+id = &"bigger_charge"
+display_name = "Keep Off the Grass"
+description = "The mines do 50% more damage over a wider area."
+icon = &"mine"
+modifiers = {&"mines_power": 0.5, &"mines_reach": 0.25}
+needs = 9
+
+[sub_resource type="Resource" id="steady_hands"]
+script = ExtResource("perk")
+id = &"steady_hands"
+display_name = "Steady Hands"
+description = "20% less recoil and spread, and reloads 20% faster."
+icon = &"hand"
+modifiers = {&"recoil": -0.2, &"spread": -0.2, &"reload_speed": 0.2}
+needs = 10
+
+[sub_resource type="Resource" id="anniversary"]
+script = ExtResource("perk")
+id = &"anniversary"
+display_name = "Anniversary Gift"
+description = "Meet My Wife does 60% more damage and sees 30% further."
+icon = &"sentry"
+modifiers = {&"sentry_power": 0.6, &"sentry_reach": 0.3}
+needs = 11
+
+[sub_resource type="Resource" id="thicker_plates"]
+script = ExtResource("perk")
+id = &"thicker_plates"
+display_name = "Thicker Plates"
+description = "Scrap Plating lasts half as long again, and he always takes 10% less damage."
+icon = &"shield"
+modifiers = {&"plating_time": 0.5, &"damage_taken": -0.1}
+needs = 12
+
+[sub_resource type="Resource" id="landmark"]
+script = ExtResource("perk")
+id = &"landmark"
+display_name = "Local Landmark"
+description = "Everything he builds has another 50% more health, his guns and traps do 30% more damage."
+icon = &"wall"
+modifiers = {&"structure_health": 0.5, &"turret_damage": 0.3, &"trap_damage": 0.3}
+needs = 14
+
 [sub_resource type="Resource" id="sentry"]
 script = ExtResource("skill")
 id = &"sentry"
@@ -156,7 +219,7 @@ description = "Sets down a gun that shoots zombies by itself for 25 seconds. He 
 icon = &"sentry"
 level = 1
 effect = ExtResource("sentry")
-cooldown = 75.0
+cooldown = 37.5
 duration = 25.0
 modifiers = {}
 power = 16.0
@@ -171,7 +234,7 @@ description = "Everything he built close by is repaired, and shocks the zombies 
 icon = &"bolt"
 level = 1
 effect = ExtResource("live_wire")
-cooldown = 40.0
+cooldown = 20.0
 duration = 0.0
 modifiers = {}
 power = 35.0
@@ -185,7 +248,7 @@ description = "Throws 3 mines ahead. They go off when a zombie steps close."
 icon = &"mine"
 level = 3
 effect = ExtResource("mines")
-cooldown = 38.0
+cooldown = 19.0
 duration = 0.0
 modifiers = {}
 power = 140.0
@@ -199,7 +262,7 @@ description = "For 12 seconds he takes 50% less damage, and attackers are shocke
 icon = &"shield"
 level = 6
 effect = ExtResource("surge")
-cooldown = 55.0
+cooldown = 27.5
 duration = 12.0
 modifiers = {&"damage_taken": -0.5, &"thorns": 60.0}
 power = 0.0
@@ -214,7 +277,7 @@ color = Color(0.4, 0.74, 0.9, 1)
 order = 5
 passives = Array[ExtResource("perk")]([SubResource("old_hands"), SubResource("built_to_last")])
 skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire"), SubResource("mines"), SubResource("plating")])
-perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("quick_fix"), SubResource("tuned_barrels"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("double_studs"), SubResource("spare_battery"), SubResource("overclocked"), SubResource("cluster"), SubResource("high_voltage"), SubResource("hand_crank"), SubResource("tesla"), SubResource("perpetual")])
+perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("quick_fix"), SubResource("tuned_barrels"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("double_studs"), SubResource("spare_battery"), SubResource("overclocked"), SubResource("cluster"), SubResource("high_voltage"), SubResource("hand_crank"), SubResource("tesla"), SubResource("perpetual"), SubResource("steel_toes"), SubResource("measure_twice"), SubResource("bigger_charge"), SubResource("steady_hands"), SubResource("anniversary"), SubResource("thicker_plates"), SubResource("landmark")])
 kit = {&"smg": 1, &"crowbar": 1, &"pistol": 1, &"wood_wall": 2, &"spikes": 2, &"bandage": 2, &"water": 1, &"canned_food": 1, &"pistol_ammo": 216, &"scrap": 14, &"wood": 16}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

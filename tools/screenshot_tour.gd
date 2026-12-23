@@ -29,6 +29,8 @@ const SHOTS := {
 	"choose_rick": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:rick"]],
 	"choose_moist": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:moist"]],
 	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:old_man", "perks"]],
+	"perks_tdog": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:tdog", "perks"]],
+	"perks_rick": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:rick", "perks"]],
 	"sentry": [18.8, Vector3(4, 0, -6), 0.0, -7.0, ["as:old_man", "skill:0", "zombies:10:7", "wait:16"]],
 	"frag": [10.0, Vector3(-12, 0, 2.6), 75.0, -5.0, ["as:moist", "zombies:9:8", "boom:9"]],
 	"slam": [17.0, Vector3(-30, 0, 4), 60.0, -12.0, ["as:bunny", "zombies:5:2.4", "skill:0", "wait:3"]],

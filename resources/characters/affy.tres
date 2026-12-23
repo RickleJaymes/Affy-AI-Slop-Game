@@ -148,6 +148,69 @@ icon = &"clock"
 modifiers = {&"skill_rest": -0.25}
 needs = 9
 
+[sub_resource type="Resource" id="duct_tape"]
+script = ExtResource("perk")
+id = &"duct_tape"
+display_name = "Duct Tape"
+description = "Everything he builds has 40% more health."
+icon = &"wall"
+modifiers = {&"structure_health": 0.4}
+needs = 8
+
+[sub_resource type="Resource" id="spare_parts"]
+script = ExtResource("perk")
+id = &"spare_parts"
+display_name = "Spare Parts"
+description = "Carry 12 kg more, and stacks are 40% bigger."
+icon = &"crate"
+modifiers = {&"carry": 12.0, &"stacks": 0.4}
+needs = 8
+
+[sub_resource type="Resource" id="road_trip"]
+script = ExtResource("perk")
+id = &"road_trip"
+display_name = "Road Trip"
+description = "Moves 8% faster and sprints for 25% less stamina."
+icon = &"boot"
+modifiers = {&"move_speed": 0.08, &"sprint_cost": -0.25}
+needs = 9
+
+[sub_resource type="Resource" id="stereo"]
+script = ExtResource("perk")
+id = &"stereo"
+display_name = "Stereo"
+description = "Throws two noisemakers."
+icon = &"speaker"
+modifiers = {&"decoy_count": 1.0}
+needs = 10
+
+[sub_resource type="Resource" id="gasoline_rounds"]
+script = ExtResource("perk")
+id = &"gasoline_rounds"
+display_name = "Gasoline Rounds"
+description = "One hit in six sets the target on fire."
+icon = &"flame"
+modifiers = {&"burn_chance": 0.17}
+needs = 11
+
+[sub_resource type="Resource" id="extra_tank"]
+script = ExtResource("perk")
+id = &"extra_tank"
+display_name = "Extra Tank"
+description = "Full Tank lasts half as long again, and he always reloads 20% faster."
+icon = &"bolt"
+modifiers = {&"full_tank_time": 0.5, &"reload_speed": 0.2}
+needs = 12
+
+[sub_resource type="Resource" id="junkyard_dog"]
+script = ExtResource("perk")
+id = &"junkyard_dog"
+display_name = "Junkyard Dog"
+description = "40 more health, and 20% more damage with everything."
+icon = &"skull"
+modifiers = {&"max_health": 40.0, &"gun_damage": 0.2, &"melee_damage": 0.2}
+needs = 14
+
 [sub_resource type="Resource" id="gas_can"]
 script = ExtResource("skill")
 id = &"gas_can"
@@ -156,7 +219,7 @@ description = "Throws a full gas can. Where it lands, everything burns."
 icon = &"gas"
 level = 1
 effect = ExtResource("gas_can")
-cooldown = 34.0
+cooldown = 17.0
 duration = 0.0
 modifiers = {}
 power = 42.0
@@ -171,7 +234,7 @@ description = "Throws a screaming gadget. For 9 seconds zombies go for it instea
 icon = &"speaker"
 level = 1
 effect = ExtResource("decoy")
-cooldown = 40.0
+cooldown = 20.0
 duration = 9.0
 modifiers = {}
 power = 150.0
@@ -185,7 +248,7 @@ description = "Dashes 11 metres and leaves the road on fire behind him."
 icon = &"flame"
 level = 3
 effect = ExtResource("burn_rubber")
-cooldown = 24.0
+cooldown = 12.0
 duration = 0.0
 modifiers = {}
 power = 60.0
@@ -199,7 +262,7 @@ description = "For 12 seconds he runs 25% faster without getting tired, reloads 
 icon = &"bolt"
 level = 6
 effect = ExtResource("surge")
-cooldown = 55.0
+cooldown = 27.5
 duration = 12.0
 modifiers = {&"move_speed": 0.25, &"sprint_cost": -1.0, &"reload_speed": 0.4, &"fire_rate": 0.2}
 power = 0.0
@@ -214,7 +277,7 @@ color = Color(0.88, 0.44, 0.26, 1)
 order = 2
 passives = Array[ExtResource("perk")]([SubResource("whats_wrong_with_it"), SubResource("quick_fingers")])
 skills = Array[ExtResource("skill")]([SubResource("gas_can"), SubResource("decoy"), SubResource("burn_rubber"), SubResource("full_tank")])
-perks = Array[ExtResource("perk")]([SubResource("lucky_find"), SubResource("waste_nothing"), SubResource("truck_bed"), SubResource("birdshot"), SubResource("elbow_grease"), SubResource("farm_strong"), SubResource("high_octane"), SubResource("party_popper"), SubResource("finders_keepers"), SubResource("fence_wire"), SubResource("scarecrow"), SubResource("skid_marks"), SubResource("second_can"), SubResource("never_runs_dry")])
+perks = Array[ExtResource("perk")]([SubResource("lucky_find"), SubResource("waste_nothing"), SubResource("truck_bed"), SubResource("birdshot"), SubResource("elbow_grease"), SubResource("farm_strong"), SubResource("high_octane"), SubResource("party_popper"), SubResource("finders_keepers"), SubResource("fence_wire"), SubResource("scarecrow"), SubResource("skid_marks"), SubResource("second_can"), SubResource("never_runs_dry"), SubResource("duct_tape"), SubResource("spare_parts"), SubResource("road_trip"), SubResource("stereo"), SubResource("gasoline_rounds"), SubResource("extra_tank"), SubResource("junkyard_dog")])
 kit = {&"shotgun": 1, &"crowbar": 1, &"pistol": 1, &"molotov": 1, &"bandage": 2, &"soda": 2, &"canned_food": 1, &"shells": 36, &"pistol_ammo": 60, &"scrap": 16, &"wood": 16}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

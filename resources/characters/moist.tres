@@ -149,6 +149,69 @@ icon = &"crosshead"
 modifiers = {&"dead_eye_count": 4.0, &"skill_rest": -0.2}
 needs = 9
 
+[sub_resource type="Resource" id="snack_break"]
+script = ExtResource("perk")
+id = &"snack_break"
+display_name = "Snack Break"
+description = "Every gun kill heals 2 health."
+icon = &"heart"
+modifiers = {&"gun_kill_heal": 2.0}
+needs = 8
+
+[sub_resource type="Resource" id="big_boned"]
+script = ExtResource("perk")
+id = &"big_boned"
+display_name = "Big Boned"
+description = "40 more health."
+icon = &"shield"
+modifiers = {&"max_health": 40.0}
+needs = 8
+
+[sub_resource type="Resource" id="aim_assist"]
+script = ExtResource("perk")
+id = &"aim_assist"
+display_name = "Aim Assist"
+description = "One hit in ten does double damage."
+icon = &"target"
+modifiers = {&"crit": 0.1}
+needs = 9
+
+[sub_resource type="Resource" id="overheating"]
+script = ExtResource("perk")
+id = &"overheating"
+display_name = "Overheating"
+description = "Heating Up lasts half as long again, and guns always do 10% more damage."
+icon = &"flame"
+modifiers = {&"hot_rounds_time": 0.5, &"gun_damage": 0.1}
+needs = 10
+
+[sub_resource type="Resource" id="multi_kill"]
+script = ExtResource("perk")
+id = &"multi_kill"
+display_name = "Multi Kill"
+description = "One kill in eight blows the body up."
+icon = &"skull"
+modifiers = {&"kill_blast": 0.125}
+needs = 11
+
+[sub_resource type="Resource" id="speedrun"]
+script = ExtResource("perk")
+id = &"speedrun"
+display_name = "Speedrun"
+description = "Every kill brings all skills half a second closer."
+icon = &"clock"
+modifiers = {&"kill_cooldown": 0.5}
+needs = 12
+
+[sub_resource type="Resource" id="final_boss"]
+script = ExtResource("perk")
+id = &"final_boss"
+display_name = "Final Boss"
+description = "20% more gun damage, 10% faster shots and 10% less damage taken."
+icon = &"controller"
+modifiers = {&"gun_damage": 0.2, &"fire_rate": 0.1, &"damage_taken": -0.1}
+needs = 14
+
 [sub_resource type="Resource" id="cheat_codes"]
 script = ExtResource("skill")
 id = &"cheat_codes"
@@ -157,7 +220,7 @@ description = "For 8 seconds he fires 35% faster and shots use no ammo."
 icon = &"bolt"
 level = 1
 effect = ExtResource("surge")
-cooldown = 60.0
+cooldown = 30.0
 duration = 8.0
 modifiers = {&"fire_rate": 0.35, &"free_shots": 1.0, &"recoil": -0.4}
 power = 0.0
@@ -171,7 +234,7 @@ description = "Throws his controller. It blows up. It hurts zombies, not him."
 icon = &"controller"
 level = 1
 effect = ExtResource("controller")
-cooldown = 35.0
+cooldown = 17.5
 duration = 0.0
 modifiers = {}
 power = 170.0
@@ -185,7 +248,7 @@ description = "For 12 seconds every bullet sets its target on fire."
 icon = &"flame"
 level = 3
 effect = ExtResource("surge")
-cooldown = 55.0
+cooldown = 27.5
 duration = 12.0
 modifiers = {&"burn_chance": 1.0, &"gun_damage": 0.1}
 power = 0.0
@@ -199,7 +262,7 @@ description = "A headshot for up to 6 zombies in view, faster than they can blin
 icon = &"crosshead"
 level = 6
 effect = ExtResource("dead_eye")
-cooldown = 70.0
+cooldown = 35.0
 duration = 0.0
 modifiers = {}
 power = 190.0
@@ -214,7 +277,7 @@ color = Color(0.96, 0.62, 0.24, 1)
 order = 0
 passives = Array[ExtResource("perk")]([SubResource("only_child_rage"), SubResource("gamer_hands")])
 skills = Array[ExtResource("skill")]([SubResource("cheat_codes"), SubResource("frag"), SubResource("hot_rounds"), SubResource("dead_eye")])
-perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("headhunter"), SubResource("fast_feed"), SubResource("short_fuse"), SubResource("clean_kills"), SubResource("walking_fire"), SubResource("heavy_trigger"), SubResource("packed_tight"), SubResource("cant_stop"), SubResource("through_and_through"), SubResource("never_shares"), SubResource("rage_quit"), SubResource("two_for_one"), SubResource("no_witnesses")])
+perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("headhunter"), SubResource("fast_feed"), SubResource("short_fuse"), SubResource("clean_kills"), SubResource("walking_fire"), SubResource("heavy_trigger"), SubResource("packed_tight"), SubResource("cant_stop"), SubResource("through_and_through"), SubResource("never_shares"), SubResource("rage_quit"), SubResource("two_for_one"), SubResource("no_witnesses"), SubResource("snack_break"), SubResource("big_boned"), SubResource("aim_assist"), SubResource("overheating"), SubResource("multi_kill"), SubResource("speedrun"), SubResource("final_boss")])
 kit = {&"rifle": 1, &"revolver": 1, &"machete": 1, &"bandage": 2, &"soda": 1, &"canned_food": 1, &"rifle_ammo": 180, &"heavy_ammo": 18, &"pipe_bomb": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

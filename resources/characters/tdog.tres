@@ -150,6 +150,69 @@ icon = &"clock"
 modifiers = {&"skill_rest": -0.25}
 needs = 9
 
+[sub_resource type="Resource" id="santa_belly"]
+script = ExtResource("perk")
+id = &"santa_belly"
+display_name = "Santa Belly"
+description = "50 more health."
+icon = &"shield"
+modifiers = {&"max_health": 50.0}
+needs = 8
+
+[sub_resource type="Resource" id="burnt_ends"]
+script = ExtResource("perk")
+id = &"burnt_ends"
+display_name = "Burnt Ends"
+description = "Grease Fire burns 40% hotter and reaches 20% further."
+icon = &"flame"
+modifiers = {&"grease_fire_power": 0.4, &"grease_fire_reach": 0.2}
+needs = 8
+
+[sub_resource type="Resource" id="tenderizer"]
+script = ExtResource("perk")
+id = &"tenderizer"
+display_name = "Tenderizer"
+description = "Melee does 40% more damage, and every swing that hits heals 2 health."
+icon = &"fist"
+modifiers = {&"melee_damage": 0.4, &"melee_leech": 2.0}
+needs = 9
+
+[sub_resource type="Resource" id="doggy_bag"]
+script = ExtResource("perk")
+id = &"doggy_bag"
+display_name = "Doggy Bag"
+description = "Finds 50% more ammo and materials."
+icon = &"crate"
+modifiers = {&"haul": 0.5}
+needs = 10
+
+[sub_resource type="Resource" id="pressure_cooker"]
+script = ExtResource("perk")
+id = &"pressure_cooker"
+display_name = "Pressure Cooker"
+description = "One kill in eight blows the body up."
+icon = &"grenade"
+modifiers = {&"kill_blast": 0.125}
+needs = 11
+
+[sub_resource type="Resource" id="dinner_bell"]
+script = ExtResource("perk")
+id = &"dinner_bell"
+display_name = "Dinner Bell"
+description = "The Smoker burns 50% hotter, and its blast is half as strong again."
+icon = &"horn"
+modifiers = {&"smoker_power": 0.5, &"smoker_blast": 0.5}
+needs = 12
+
+[sub_resource type="Resource" id="family_recipe"]
+script = ExtResource("perk")
+id = &"family_recipe"
+display_name = "Family Recipe"
+description = "20% more damage with everything, and 10% less damage taken."
+icon = &"book"
+modifiers = {&"gun_damage": 0.2, &"melee_damage": 0.2, &"damage_taken": -0.1}
+needs = 14
+
 [sub_resource type="Resource" id="order_up"]
 script = ExtResource("skill")
 id = &"order_up"
@@ -158,7 +221,7 @@ description = "A full plate: heals 80 and feeds him. For 12 seconds he hits 50% 
 icon = &"plate"
 level = 1
 effect = ExtResource("order_up")
-cooldown = 26.0
+cooldown = 13.0
 duration = 12.0
 modifiers = {&"gun_damage": 0.5, &"melee_damage": 0.5, &"reload_speed": 0.3, &"damage_taken": -0.35, &"regen": 3.0}
 power = 80.0
@@ -172,7 +235,7 @@ description = "Three of them, straight from the coals, with something extra insi
 icon = &"grenade"
 level = 1
 effect = ExtResource("potato")
-cooldown = 16.0
+cooldown = 8.0
 duration = 0.0
 modifiers = {}
 power = 180.0
@@ -186,7 +249,7 @@ description = "A ring of fire that walks along with him for 12 seconds and burns
 icon = &"flame"
 level = 3
 effect = ExtResource("grease_fire")
-cooldown = 24.0
+cooldown = 12.0
 duration = 12.0
 modifiers = {}
 power = 75.0
@@ -200,7 +263,7 @@ description = "Sets down a smoker full of ribs. For 10 seconds zombies from all 
 icon = &"leaf"
 level = 6
 effect = ExtResource("smoker")
-cooldown = 38.0
+cooldown = 19.0
 duration = 10.0
 modifiers = {}
 power = 60.0
@@ -215,7 +278,7 @@ color = Color(0.94, 0.33, 0.24, 1)
 order = 6
 passives = Array[ExtResource("perk")]([SubResource("whole_rack"), SubResource("second_plate")])
 skills = Array[ExtResource("skill")]([SubResource("order_up"), SubResource("potato"), SubResource("grease_fire"), SubResource("smoker")])
-perks = Array[ExtResource("perk")]([SubResource("wide_arc"), SubResource("hard_head"), SubResource("hollow_points"), SubResource("quick_fingers"), SubResource("cooler"), SubResource("quick_wrists"), SubResource("leftovers"), SubResource("hot_sauce"), SubResource("loaded_potato"), SubResource("slow_cooked"), SubResource("all_you_can_eat"), SubResource("bigger_pit"), SubResource("two_potatoes"), SubResource("closing_time")])
+perks = Array[ExtResource("perk")]([SubResource("wide_arc"), SubResource("hard_head"), SubResource("hollow_points"), SubResource("quick_fingers"), SubResource("cooler"), SubResource("quick_wrists"), SubResource("leftovers"), SubResource("hot_sauce"), SubResource("loaded_potato"), SubResource("slow_cooked"), SubResource("all_you_can_eat"), SubResource("bigger_pit"), SubResource("two_potatoes"), SubResource("closing_time"), SubResource("santa_belly"), SubResource("burnt_ends"), SubResource("tenderizer"), SubResource("doggy_bag"), SubResource("pressure_cooker"), SubResource("dinner_bell"), SubResource("family_recipe")])
 kit = {&"spas": 1, &"axe": 1, &"pistol": 1, &"medkit": 1, &"bandage": 2, &"water": 2, &"canned_food": 4, &"shells": 60, &"pistol_ammo": 60, &"wood": 12}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

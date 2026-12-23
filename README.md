@@ -12,7 +12,7 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
 ## Characters
-Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks.
+Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them.
 
 | Who | Known for |
 |---|---|
@@ -20,7 +20,7 @@ Everybody in town can be played, and you can still meet them (or yourself) out t
 | **Bunny Lady** | Big Bunny Energy: 75 more health, a quarter less damage and wounds that close by themselves; her Thump clears the room |
 | **Affy** | I Know What's Wrong With It: crafts and repairs faster, finds more in everything |
 | **BD** | Not a Word: hard to see, hard to hear, and his stare stops the dead |
-| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, every nineteen |
+| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, again and again |
 | **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
 | **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
 

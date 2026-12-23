@@ -85,12 +85,20 @@ func _draw() -> void:
 	HudDraw.plate(self, Rect2(Vector2.ZERO, size), back, 12)
 	var strength := 1.0 if owned else (0.9 if open else 0.3)
 	HudDraw.glyph(self, Rect2(mid - 24, 24, 48, 48), item.icon, Color(color if owned else HudDraw.BONE, strength))
-	HudDraw.text(self, Vector2(mid, 107), item.display_name, 15 if item.display_name.length() < 16 else 12, Color(HudDraw.BONE, maxf(strength, 0.45)), 0)
+	HudDraw.text(self, Vector2(mid, 107), item.display_name, _name_size(), Color(HudDraw.BONE, maxf(strength, 0.45)), 0)
 	if owned:
 		draw_polyline(PackedVector2Array([Vector2(size.x - 24, 15), Vector2(size.x - 19, 20), Vector2(size.x - 10, 10)]), color, 2.5, true)
 	elif open:                                       # this one is yours if you want it
 		var glow := 0.55 + 0.35 * sin(Time.get_ticks_msec() * 0.004)
 		draw_rect(Rect2(mid - 26, size.y - 9, 52, 3), Color(color, 1.0 if selected else glow))
+
+
+## As big as the tile allows.
+func _name_size() -> int:
+	for points: int in [15, 14, 13, 12, 11]:
+		if HudDraw.HEAD.get_string_size(item.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x <= size.x - 14.0:
+			return points
+	return 10
 
 
 func _process(_delta: float) -> void:

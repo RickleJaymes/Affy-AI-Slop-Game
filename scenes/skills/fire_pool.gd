@@ -19,6 +19,9 @@ var _parts: Array[GPUParticles3D] = []
 static func light(parent: Node, at: Vector3, data: ThrownData, follow: Node3D = null) -> FirePool:
 	var f := FirePool.new()
 	f._follow = follow
+	for old in parent.get_children():        # only one of these at a time
+		if follow and old is FirePool and old._follow == follow:
+			old.queue_free()
 	f._data = data
 	f._left = data.burn_time
 	# Spread out on the floor below, also when it broke against a wall.
@@ -45,7 +48,7 @@ func _ready() -> void:
 	var sound := AudioStreamPlayer3D.new()
 	sound.stream = SOUND
 	sound.unit_size = 9.0
-	sound.bus = &"SFX"
+	sound.bus = AudioManager.EFFECTS
 	sound.volume_db = 4.0
 	add_child(sound)
 	sound.play()

@@ -86,7 +86,7 @@ func _test_data() -> void:
 		for s in c.skills:
 			for end: String in ["_time", "_power", "_reach", "_rest", "_count"]:
 				stats.append(StringName(s.id + end))
-			if s.effect == null or s.cooldown <= s.duration or not skills.get_or_add(s.id, c.id) == c.id:
+			if s.effect == null or s.cooldown < s.duration or not skills.get_or_add(s.id, c.id) == c.id:
 				problems.append("%s skill" % s.id)
 			all_modifiers.append(s.modifiers)
 		for p: PerkData in c.passives + c.perks:
@@ -117,7 +117,7 @@ func _test_moist() -> void:
 	_check(is_equal_approx(w.reload_time(), w.current.reload_time / 1.25), "Big Moist reloads 25% faster")
 	_check(is_equal_approx(_role.mult(&"spread"), 0.8), "Big Moist has 20% less spread")
 	await _tap("skill_1")
-	_check(_role.active_ratio(0) > 0.9 and _role.cooldown_left(0) > 59.0, "G starts Cheat Codes")
+	_check(_role.active_ratio(0) > 0.9 and _role.cooldown_left(0) > 29.0, "G starts Cheat Codes")
 	var before := w.get_mag()
 	w._fire()
 	_check(w.get_mag() == before and is_equal_approx(w._cooldown, w.current.fire_interval() / 1.35), "Cheat Codes: free, faster shots")
@@ -291,6 +291,7 @@ func _test_levels() -> void:
 	for p in perks:
 		_role.take_perk(p)
 	_check(_role.owned.size() == perks.size() and _role.points == 0, "every perk can be owned in the end")
+	_check(perks.size() == 21 and perks.slice(14).all(func(p: PerkData) -> bool: return p.needs >= 8), "the third row opens after eight perks")
 	var z := _spawn(Vector3(0, 0, -6), false, TANK)
 	z.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
 	_check(_role.level == PlayerRole.MAX_LEVEL and _role.xp == 0, "nothing breaks past the last level")
@@ -306,7 +307,7 @@ func _test_screens() -> void:
 	_role.add_xp(_role.xp_needed())
 	var cards := screen.find_children("*", "PerkCard", true, false).filter(func(c: PerkCard) -> bool: return not c.fixed)
 	(cards[1] as PerkCard).pressed.emit()
-	_check(cards.size() == 18 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
+	_check(cards.size() == 25 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
 	await _tap("skills")
 	_check(not screen.is_open() and _player.has_control(), "K closes it")
 
@@ -559,7 +560,7 @@ func _test_bd_and_rick() -> void:
 	await _wait(4.5)
 	_check(crowd.any(func(z: Zombie) -> bool: return z.global_position.distance_to(before[crowd.find(z)]) > 0.5), "and come again when it's over (%s)" % [crowd.map(func(z: Zombie) -> String: return "%s %.2f" % [z.state_id, z.global_position.distance_to(before[crowd.find(z)])])])
 
-	var rests := {"jam": 19.0, "money_shot": 27.5, "side_step": 8.0, "the_suit": 25.0}
+	var rests := {"jam": 9.5, "money_shot": 13.75, "side_step": 4.0, "the_suit": 12.5}
 	_check(CharacterData.find(&"rick").skills.all(func(k: SkillData) -> bool: return is_equal_approx(k.cooldown, rests[String(k.id)])), "Rick is ready again in half the time")
 	await _become("rick")
 	crowd = _crowd(5, 4.0, 0.6)
@@ -609,6 +610,10 @@ func _test_tdog() -> void:
 	_role.use(1)
 	await _wait(2.5)
 	_check(_dead(crowd) >= 3 and _player.health.health >= hp - 30.0, "Grease Fire burns them, not him (%d of 4)" % _dead(crowd))
+	_role._cooldown.fill(0.0)
+	_role.use(1)
+	await _wait(0.1)
+	_check(_player.get_parent().get_children().filter(func(n: Node) -> bool: return n is FirePool and n._follow == _player).size() == 1, "a second Grease Fire takes the place of the first")
 	var ring: FirePool = _player.get_parent().get_children().filter(func(n: Node) -> bool: return n is FirePool)[-1]
 	_player.global_position = _spot + Vector3(6, 0, 0)
 	_player.reset_physics_interpolation()
@@ -630,6 +635,9 @@ func _test_tdog() -> void:
 	_player.camera_rig.pitch = 0.0
 
 	_manager.despawn_all()
+	for n in _player.get_parent().get_children():        # the potatoes left the street burning
+		if n is FirePool:
+			n.queue_free()
 	_learn("smoker", 1)
 	_check(_role.use(1), "The Smoker is set down")
 	crowd.clear()

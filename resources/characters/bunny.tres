@@ -148,6 +148,69 @@ icon = &"fist"
 modifiers = {&"last_stand": 0.5, &"skill_rest": -0.15}
 needs = 9
 
+[sub_resource type="Resource" id="bigger_bunny"]
+script = ExtResource("perk")
+id = &"bigger_bunny"
+display_name = "Even Bigger Bunny"
+description = "50 more health."
+icon = &"bunny"
+modifiers = {&"max_health": 50.0}
+needs = 8
+
+[sub_resource type="Resource" id="last_round"]
+script = ExtResource("perk")
+id = &"last_round"
+display_name = "One for the Road"
+description = "Last Call lasts 40% longer and heals half as much again."
+icon = &"horn"
+modifiers = {&"war_cry_time": 0.4, &"war_cry_power": 0.5}
+needs = 8
+
+[sub_resource type="Resource" id="heavy_paws"]
+script = ExtResource("perk")
+id = &"heavy_paws"
+display_name = "Heavy Paws"
+description = "Thump does another 50% more damage, and melee 20% more."
+icon = &"slam"
+modifiers = {&"slam_power": 0.5, &"melee_damage": 0.2}
+needs = 9
+
+[sub_resource type="Resource" id="lucky_foot"]
+script = ExtResource("perk")
+id = &"lucky_foot"
+display_name = "Lucky Foot"
+description = "One attack in eight misses her."
+icon = &"clover"
+modifiers = {&"dodge": 0.125}
+needs = 10
+
+[sub_resource type="Resource" id="buckshot"]
+script = ExtResource("perk")
+id = &"buckshot"
+display_name = "Bouncer's Shotgun"
+description = "Guns do 25% more damage and reload 20% faster."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.25, &"reload_speed": 0.2}
+needs = 11
+
+[sub_resource type="Resource" id="bounce_back"]
+script = ExtResource("perk")
+id = &"bounce_back"
+display_name = "Bounce Back"
+description = "Every swing that hits heals 2 health, and every kill gives back 8 stamina."
+icon = &"heart"
+modifiers = {&"melee_leech": 2.0, &"kill_stamina": 8.0}
+needs = 12
+
+[sub_resource type="Resource" id="bad_hare_day"]
+script = ExtResource("perk")
+id = &"bad_hare_day"
+display_name = "Bad Hare Day"
+description = "One kill in six blows the body up."
+icon = &"grenade"
+modifiers = {&"kill_blast": 0.17}
+needs = 14
+
 [sub_resource type="Resource" id="slam"]
 script = ExtResource("skill")
 id = &"slam"
@@ -156,7 +219,7 @@ description = "Stamps the ground like an angry rabbit: every zombie within 7 met
 icon = &"slam"
 level = 1
 effect = ExtResource("slam")
-cooldown = 12.0
+cooldown = 6.0
 duration = 0.0
 modifiers = {}
 power = 130.0
@@ -170,7 +233,7 @@ description = "Sends out a rabbit. For 8 seconds zombies go for it instead of he
 icon = &"bunny"
 level = 1
 effect = ExtResource("bunny")
-cooldown = 20.0
+cooldown = 10.0
 duration = 8.0
 modifiers = {}
 power = 220.0
@@ -184,7 +247,7 @@ description = "Charges 14 metres through anything in the way. Nothing can hurt h
 icon = &"rush"
 level = 3
 effect = ExtResource("dash")
-cooldown = 11.0
+cooldown = 5.5
 duration = 1.2
 modifiers = {&"damage_taken": -1.0}
 power = 170.0
@@ -198,7 +261,7 @@ description = "Heals 80 and freezes every zombie within 15 metres. For 10 second
 icon = &"horn"
 level = 6
 effect = ExtResource("last_call")
-cooldown = 32.0
+cooldown = 16.0
 duration = 10.0
 modifiers = {&"damage_taken": -0.4, &"melee_damage": 0.5, &"gun_damage": 0.5}
 power = 80.0
@@ -213,7 +276,7 @@ color = Color(0.95, 0.5, 0.62, 1)
 order = 1
 passives = Array[ExtResource("perk")]([SubResource("big_bunny_energy"), SubResource("heavy_swing")])
 skills = Array[ExtResource("skill")]([SubResource("slam"), SubResource("bait"), SubResource("rush"), SubResource("war_cry")])
-perks = Array[ExtResource("perk")]([SubResource("bloodsport"), SubResource("wide_arc"), SubResource("hard_head"), SubResource("big_lungs"), SubResource("iron_gut"), SubResource("quick_wrists"), SubResource("barbed"), SubResource("aftershock"), SubResource("too_stubborn"), SubResource("home_run"), SubResource("scar_tissue"), SubResource("freight_train"), SubResource("chocolate_egg"), SubResource("back_to_the_wall")])
+perks = Array[ExtResource("perk")]([SubResource("bloodsport"), SubResource("wide_arc"), SubResource("hard_head"), SubResource("big_lungs"), SubResource("iron_gut"), SubResource("quick_wrists"), SubResource("barbed"), SubResource("aftershock"), SubResource("too_stubborn"), SubResource("home_run"), SubResource("scar_tissue"), SubResource("freight_train"), SubResource("chocolate_egg"), SubResource("back_to_the_wall"), SubResource("bigger_bunny"), SubResource("last_round"), SubResource("heavy_paws"), SubResource("lucky_foot"), SubResource("buckshot"), SubResource("bounce_back"), SubResource("bad_hare_day")])
 kit = {&"shotgun": 1, &"sledge": 1, &"pistol": 1, &"medkit": 1, &"bandage": 1, &"water": 1, &"canned_food": 2, &"shells": 42, &"pistol_ammo": 48}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")
