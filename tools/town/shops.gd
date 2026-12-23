@@ -667,6 +667,11 @@ func bunny_cafe(pos: Vector3, yaw: float) -> void:
 		_cup(q[0] + 0.15, q[1] - 0.1, 0.77)
 	b.rug(0.0, 1.6, 2.6, 3.0, Color(0.36, 0.13, 0.17))
 	_hutch(-4.75, -0.6)
+	for q: Array in [["bbb", -1.6], ["wher", 1.08]]:      # the machines themselves: scenes/world/jukebox.gd
+		var juke: Marker3D = b.k.marker("jukebox", b.p(4.93, q[1], 0.03), b.spots)
+		juke.rotation.y = b.k.at.basis.get_euler().y + b.yaw(90.0)
+		juke.set_meta("song", q[0])
+		b.k.collide(Vector3(0.52, 1.4, 0.88), b.p(4.93, q[1], 0.72), &"wood")
 	for q: Array in [[-1.6, 3.6], [1.7, 0.4]]:
 		b.k.pipe(b.p(q[0], q[1], 0.03), b.p(q[0], q[1], 0.08), 0.15, "plaster", rose, 12, 0.17)
 		b.k.pipe(b.p(q[0], q[1], 0.08), b.p(q[0], q[1], 0.085), 0.14, "plaster", Color(0.12, 0.2, 0.05), 12)

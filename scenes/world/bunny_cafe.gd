@@ -1,5 +1,5 @@
-## Big Bunny Bar: rabbits on the floor and coffee on the counter.
-## The town map says where (markers cafe_room, cafe_coffee).
+## Big Bunny Bar: rabbits on the floor, coffee on the counter and two jukeboxes on the wall.
+## The town map says where (markers cafe_room, cafe_coffee, jukebox).
 class_name BunnyCafe
 extends Node3D
 
@@ -9,6 +9,7 @@ const COUNT := 14
 
 var bunnies: Array[Bunny] = []
 var coffee: Interactable
+var jukeboxes: Array[Jukebox] = []
 
 
 func _ready() -> void:
@@ -25,6 +26,11 @@ func _ready() -> void:
 		var serving := Serving.create(machine, COFFEE, "Drink a coffee", "Coffee is brewing", BREW)
 		add_child(serving)
 		coffee = serving.spot
+	for m: Node3D in get_tree().get_nodes_in_group("jukebox"):
+		var box := Jukebox.create(m.get_meta("song"))
+		add_child(box)
+		box.global_transform = m.global_transform
+		jukeboxes.append(box)
 
 
 ## Spread over the free floor; the walls exist only once physics has started.

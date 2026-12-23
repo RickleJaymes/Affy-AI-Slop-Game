@@ -109,6 +109,40 @@ func _test_cafe() -> void:
 	_check(not _player.item_use.is_active(), "the next cup takes a moment")
 	await _wait(BunnyCafe.BREW)
 	_check(cafe.coffee.prompt == "Drink a coffee", "and then it's ready")
+	await _test_jukeboxes(cafe)
+
+
+## Two machines, a song each. Sound runs in real time, however fast the test does.
+func _test_jukeboxes(cafe: BunnyCafe) -> void:
+	_check(cafe.jukeboxes.size() == 2 and cafe.jukeboxes[0].title != cafe.jukeboxes[1].title, "two jukeboxes with a song each %s" % [cafe.jukeboxes.map(func(j: Jukebox) -> String: return j.title)])
+	var one := cafe.jukeboxes[0]
+	var two := cafe.jukeboxes[1]
+	var radio := get_tree().get_first_node_in_group(Jukebox.HOUSE_RADIO) as AudioStreamPlayer3D
+	_check([one, two].all(func(j: Jukebox) -> bool: return not j.is_playing() and not (j._voice.stream as AudioStreamMP3).loop), "both are quiet until somebody asks")
+	_check(await _stand_at(one.spot), "the first one can be reached")
+	await _tap("interact")
+	await _wait(0.2)
+	_check(one.is_playing() and one.spot.prompt == "Now playing: BBB" and radio.stream_paused, "the key starts its song and the radio makes room")
+	_check(await _stand_at(two.spot), "the other one can be reached")
+	await _tap("interact")
+	await _wait(0.2)
+	_check(two.queued and not two.is_playing() and one.is_playing(), "its song waits for its turn")
+	await _wait(2.0)
+	_check((get_parent().find_children("*", "Soundscape", true, false).front() as Soundscape)._room < 0.05, "the game's own music makes room too")
+	_check(await _plays_out(one), "the first song plays to its end")
+	_check(two.is_playing() and not two.queued and one.spot.prompt == "Play \"BBB\"", "then the second one starts")
+	_check(await _plays_out(two) and not one.is_playing(), "plays to its end, and that's that")
+	_check(not radio.stream_paused, "the radio is back")
+
+
+## Skips to the last moments of a song and waits for it to stop by itself.
+func _plays_out(box: Jukebox) -> bool:
+	box._voice.seek(box._voice.stream.get_length() - 0.4)
+	var until := Time.get_ticks_msec() + 4000
+	while box.is_playing() and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	await _wait(0.1)
+	return not box.is_playing()
 
 
 ## The cameras of one shop: how many there are, and how many have the player in sight.

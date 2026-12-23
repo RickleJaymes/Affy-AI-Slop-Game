@@ -33,7 +33,9 @@ func _ready() -> void:
 	for m in _marks("projector"):
 		_put(speaker(PROJECTOR, AudioManager.AMBIENCE, 4.0, 45.0, -6.0), m)
 	for m in _marks("radio"):
-		_put(speaker(STATIONS[m.get_meta("station")], AudioManager.EFFECTS, 3.2, 26.0, -7.0), m)
+		var radio := speaker(STATIONS[m.get_meta("station")], AudioManager.EFFECTS, 3.2, 26.0, -7.0)
+		radio.add_to_group(m.get_meta("station"))
+		_put(radio, m)
 	add_child(Stranger.new())
 	Events.night_started.connect(_toll)
 

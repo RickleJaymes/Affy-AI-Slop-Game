@@ -325,6 +325,11 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Rick's skills are ready in half the time.**
 - **Fire looks like flames** (`assets/shaders/flame.gdshader`) instead of glowing balls, everywhere in the game.
 
+## Jukeboxes, 1.2.1 (done)
+- **Two jukeboxes in the Big Bunny Bar** (`scenes/world/jukebox.gd`), with one of the owner's songs each: "BBB" and "WHER TF IS MY BBB". E starts
+  a song and it plays to its end. If the other one is on, it waits its turn, so the two never play over each other.
+- The lights and the bars on the front follow the song. The bar's radio and the game's own music make room while it plays.
+
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.
 - The .exe isn't signed, so Windows warns before the first start.
@@ -367,6 +372,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Open or close a door | E |
 
 ## Decisions made (ambiguities resolved)
+- **Jukebox music doesn't attract zombies**, and its volume follows the Music slider.
 - **Game name: AFFY AI SLOP**, chosen by the owner (the working title was Duskhold until Milestone 5).
 - **Godot 4.8** (latest stable at time of writing) downloaded from the official GitHub releases.
 - **Input actions are registered in code** (`autoload/controls.gd`) instead of `project.godot`, so the

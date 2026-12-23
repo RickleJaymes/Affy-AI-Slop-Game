@@ -43,6 +43,10 @@ const SHOTS := {
 	"bbq": [13.0, Vector3(14.2, 0.05, 32.8), -90.0, -4.0, ["talk:tdog"]],
 	"bbq_face": [13.0, Vector3(14.8, 0.05, 32.6), -90.0, -4.0, ["talk:tdog:0.4"]],
 	"cafe": [13.0, Vector3(-14.3, 0.05, 37.2), 90.0, -4.0, ["talk:bunny"]],
+	"jukebox": [13.0, Vector3(-16.2, 0.05, 37.2), 0.0, -8.0, ["jukebox:bbb", "wait:30"]],
+	"jukeboxes": [21.5, Vector3(-14.2, 0.05, 39.4), 20.0, -6.0, ["jukebox:wher", "wait:30"]],
+	"juke_bbb": [13.0, Vector3(-15.5, 0.05, 33.7), 0.0, -14.0, ["jukebox:bbb", "wait:30"]],
+	"juke_wher": [21.5, Vector3(-13.2, 0.05, 33.7), 0.0, -14.0, ["wait:30"]],
 	"cafe_face": [13.0, Vector3(-15.0, 0.05, 37.4), 90.0, -4.0, ["talk:bunny:0.3"]],
 	"cafe_floor": [13.0, Vector3(-15.8, 0.05, 40.2), 50.0, 2.0, ["wait:1"]],
 	"moist": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist"]],
@@ -232,6 +236,10 @@ func _do(what: String) -> void:
 			_player.role.add_xp(280)
 			_player.role.take_perk(_player.role.data.perks[0])
 			_game.get_node("SkillScreen").open()
+		"jukebox":
+			for j: Jukebox in get_tree().get_nodes_in_group("jukebox_player"):
+				if j.title == Jukebox.SONGS[parts[1]][0]:
+					j.play()
 		"talk":
 			for n: Npc in get_tree().get_nodes_in_group("npc"):
 				if n.data.id == parts[1]:

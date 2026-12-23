@@ -5,6 +5,7 @@ extends Node
 const EFFECTS := &"Effects"
 const AMBIENCE := &"Ambience"
 const MUSIC := &"Music"
+const JUKEBOX := &"Jukebox"       ## goes through Music, and is measured for the lights
 ## Setting that controls each bus.
 const VOLUMES := {"volume_master": &"Master", "volume_effects": EFFECTS, "volume_ambience": AMBIENCE, "volume_music": MUSIC}
 const POOL_3D := 40
@@ -48,6 +49,10 @@ func _make_buses() -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), &"Master")
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(AudioServer.bus_count - 1, JUKEBOX)
+	AudioServer.set_bus_send(AudioServer.get_bus_index(JUKEBOX), MUSIC)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(JUKEBOX), AudioEffectSpectrumAnalyzer.new())
 	# Walls: opened and closed by the soundscape.
 	var walls := AudioEffectLowPassFilter.new()
 	walls.cutoff_hz = 20000.0
@@ -63,6 +68,11 @@ func _make_buses() -> void:
 func _set_volume(key: String, value: Variant) -> void:
 	if VOLUMES.has(key):
 		AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(VOLUMES[key]), pow(value, 1.6))
+
+
+## What the song on the jukebox sounds like right now.
+func jukebox_spectrum() -> AudioEffectSpectrumAnalyzerInstance:
+	return AudioServer.get_bus_effect_instance(AudioServer.get_bus_index(JUKEBOX), 0) as AudioEffectSpectrumAnalyzerInstance
 
 
 ## Muffles outdoor sounds. `cutoff` in Hz.

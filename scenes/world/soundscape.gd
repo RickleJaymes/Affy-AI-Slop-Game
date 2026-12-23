@@ -28,6 +28,8 @@ var _music: AudioStreamPlayer
 var _mix := AudioStreamSynchronized.new()
 var _target := 0.0
 var _shelter := 0.0
+var _room := 1.0                 # how much of the music is left while a jukebox plays close by
+var _room_target := 1.0
 var _timer := 0.0
 
 
@@ -66,9 +68,11 @@ func _process(delta: float) -> void:
 		_timer = 0.3
 		_target = _measure_danger()
 		indoors = _has_roof()
+		_room_target = 1.0 - Jukebox.presence(get_tree(), _player.global_position)
 	# Danger builds quickly and fades slowly.
 	intensity = move_toward(intensity, _target, delta * (0.35 if _target > intensity else 0.07))
 	_shelter = move_toward(_shelter, 1.0 if indoors else 0.0, delta * 2.5)
+	_room = move_toward(_room, _room_target, delta * 0.8)
 	_mix_ambience()
 	_mix_music()
 
@@ -103,7 +107,7 @@ func _mix_ambience() -> void:
 
 
 func _mix_music() -> void:
-	_music.volume_db = -3.0
+	_music.volume_db = _db(0.708 * _room)
 	var night := _clock.darkness if _clock else 0.0
 	_mix.set_sync_stream_volume(0, _db((0.42 + night * 0.2) * (1.0 - smoothstep(0.55, 0.95, intensity) * 0.7)))
 	_mix.set_sync_stream_volume(1, _db(smoothstep(0.12, 0.5, intensity) * 0.85))

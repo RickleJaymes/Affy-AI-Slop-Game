@@ -1,12 +1,15 @@
 ## What the credits page says: who made what, and the licenses the engine asks every game to show.
 class_name CreditsText
 
-const GAME := """AFFY AI SLOP is an original game. The town, the people, the infected, the weapons, the pictures, the sounds and the music were made for it; nothing was taken from other games.
+const GAME := """AFFY AI SLOP is an original game. The town, the people, the infected, the weapons, the pictures, the sounds and the background music were made for it; nothing was taken from other games.
 
 STARRING
 Affy   ·   BD   ·   This Old Man   ·   BIG MOIST   ·   Bunny Lady   ·   TDOG
 June and Wren on the radio
 14 bunny rabbits and 38 flock cameras
+
+ON THE JUKEBOXES
+"BBB"   ·   "WHER TF IS MY BBB"
 
 MADE WITH
 Godot Engine
