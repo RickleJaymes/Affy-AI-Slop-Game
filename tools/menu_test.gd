@@ -114,6 +114,7 @@ func _test_state() -> void:
 				s.toggle()
 			if s is TurretStructure:
 				s.gun.rounds = 21
+				s.gun.process_mode = Node.PROCESS_MODE_DISABLED       # or it shoots at whoever wanders by
 			s.health.health = s.health.max_health * 0.5
 	var box := get_tree().get_first_node_in_group("loot_container") as LootContainer
 	var place := box.place()
@@ -133,6 +134,7 @@ func _test_state() -> void:
 	game = _game()
 	p = game.player
 	p.health.invulnerable = true
+	var loaded := get_tree().get_nodes_in_group("structure").any(func(s: Structure) -> bool: return s is TurretStructure and s.gun.rounds == 21)
 	await _wait(0.6)
 	_check(p.role.level == before.player.role.level and p.role.owned.size() == 1, "character, level and perks are back")
 	_check(p.inventory.count(&"wood") == 7 and p.inventory.count(&"rifle") == 1 and p.inventory.count(&"rifle_ammo") == 0, "the backpack is back, without a new kit")
@@ -145,7 +147,7 @@ func _test_state() -> void:
 	_check(structures.size() == built and built >= 2, "all %d structures stand" % built)
 	_check(structures.all(func(s: Structure) -> bool: return absf(s.health_ratio() - 0.5) < 0.01), "as damaged as before")
 	_check(structures.any(func(s: Structure) -> bool: return s is DoorStructure and s.is_open), "the door is still open")
-	_check(structures.any(func(s: Structure) -> bool: return s is TurretStructure and s.gun.rounds == 21), "the turret has its 21 rounds")
+	_check(loaded, "the turret has its 21 rounds")
 	for c: LootContainer in get_tree().get_nodes_in_group("loot_container"):
 		if c.place() == place:
 			_check(c.searched and c.inventory.count(&"scrap") == 5, "the searched container kept what was in it")
