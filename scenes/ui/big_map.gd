@@ -6,7 +6,7 @@ const PLACES := {
 	"TOWN CENTRE": Vector2(0, -26), "TURRETS": Vector2(-52, 26), "GAS": Vector2(-24, 38), "FREIGHT": Vector2(38, 44), "CHAPEL": Vector2(-60, 46), "TRAILERS": Vector2(41, 92), "BARN": Vector2(-66, 92),
 	"ELM STREET": Vector2(0, -52), "OAK AVENUE": Vector2(-60, -132), "LUMBER MILL": Vector2(102, -168), "RADIO MAST": Vector2(-168, -178), "SUBSTATION": Vector2(172, -98), "SWAMP": Vector2(-176, -54),
 	"MOTEL": Vector2(-118, 4), "SCHOOL": Vector2(-42, 166), "CLINIC": Vector2(36, 164), "AIRSTRIP": Vector2(174, 28), "SCRAPYARD": Vector2(166, 172), "FARMLAND": Vector2(-170, 112), "WATER TOWER": Vector2(86, -72),
-	"FORT MAYBE": Vector2(112, -46), "FLIGHT 9": Vector2(112, 30), "NIGHT TRAIN": Vector2(8, -200), "HIGHWAY": Vector2(-3, 194), "FIRE STATION": Vector2(30, 106), "THE LODGE": Vector2(-116, -96),
+	"FORT MAYBE": Vector2(112, -46), "FLIGHT 9": Vector2(108, 46), "NIGHT TRAIN": Vector2(8, -200), "HIGHWAY": Vector2(-3, 194), "FIRE STATION": Vector2(30, 106), "THE LODGE": Vector2(-116, -96),
 	"CAMP": Vector2(-94, -34),
 }
 const WORLD := Town.GROUND
