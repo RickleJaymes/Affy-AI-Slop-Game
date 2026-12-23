@@ -325,10 +325,11 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Rick's skills are ready in half the time.**
 - **Fire looks like flames** (`assets/shaders/flame.gdshader`) instead of glowing balls, everywhere in the game.
 
-## Jukeboxes, 1.2.1 (done)
+## Jukeboxes, 1.2.2 (done)
 - **Two jukeboxes in the Big Bunny Bar** (`scenes/world/jukebox.gd`), with one of the owner's songs each: "BBB" and "WHER TF IS MY BBB". E starts
   a song and it plays to its end. If the other one is on, it waits its turn, so the two never play over each other.
-- The lights and the bars on the front follow the song. The bar's radio and the game's own music make room while it plays.
+- **The song replaces the game's music** and goes along wherever the player does; when it ends, the game's music fades back in. Radios and the
+  music box in town are quiet meanwhile. The lights and the bars on the front follow the song.
 
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.

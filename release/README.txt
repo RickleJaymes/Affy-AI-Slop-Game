@@ -45,7 +45,8 @@ HOW TO LAST TEN NIGHTS
 - After night ten, call the helicopter at the landing zone and hold out until it is there.
 - The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
 - If a phone rings, pick it up.
-- The Big Bunny Bar has two jukeboxes, a song each. Press E at one.
+- The Big Bunny Bar has two jukeboxes, a song each. Press E at one
+  and it plays instead of the game's music, wherever you go, until it ends.
 - Get the substation running and every street lamp in town comes back on.
 
 

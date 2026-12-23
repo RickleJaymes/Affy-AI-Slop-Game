@@ -29,12 +29,14 @@ func _ready() -> void:
 		_put(booth, m)
 		phones.append(booth)
 	for m in _marks("music_box"):
-		_put(speaker(MUSIC_BOX, AudioManager.AMBIENCE, 9.0, 95.0, -4.0), m)
+		var box := speaker(MUSIC_BOX, AudioManager.AMBIENCE, 9.0, 95.0, -4.0)
+		box.add_to_group(Jukebox.TUNES)
+		_put(box, m)
 	for m in _marks("projector"):
 		_put(speaker(PROJECTOR, AudioManager.AMBIENCE, 4.0, 45.0, -6.0), m)
 	for m in _marks("radio"):
 		var radio := speaker(STATIONS[m.get_meta("station")], AudioManager.EFFECTS, 3.2, 26.0, -7.0)
-		radio.add_to_group(m.get_meta("station"))
+		radio.add_to_group(Jukebox.TUNES)
 		_put(radio, m)
 	add_child(Stranger.new())
 	Events.night_started.connect(_toll)

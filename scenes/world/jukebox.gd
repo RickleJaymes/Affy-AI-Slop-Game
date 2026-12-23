@@ -1,5 +1,6 @@
-## A jukebox with a single song in it, played from the first note to the last. They take turns: a song
-## asked for while another one is on comes next. The town map says where (markers jukebox).
+## A jukebox with a single song in it. The song takes the place of the game's own music, wherever the
+## player goes, from its first note to its last. Two of them take turns: a song asked for while another
+## one is on comes next. The town map says where (markers jukebox).
 class_name Jukebox
 extends Node3D
 
@@ -8,17 +9,16 @@ const SONGS := {
 	"wher": ["WHER TF IS MY BBB", preload("res://assets/audio/jukebox/wher_tf_is_my_bbb.mp3"), Color(0.08, 0.68, 0.62)],
 }
 const GROUP := &"jukebox_player"
-const HOUSE_RADIO := &"radio_bunny"       ## keeps quiet while a song is on
+const TUNES := &"town_tune"          ## radios and the music box, quiet while a song is on
 const BARS := 8
-const LOUD := 9.0              ## metres within which the game's own music makes room completely
-const FADES := 24.0
 const IDLE_GLOW := 0.2
+const VOLUME := -5.0           ## leaves room for footsteps and groans
 
 var title := ""
 var queued := false
 var spot: Interactable
 
-var _voice := AudioStreamPlayer3D.new()
+var _voice := AudioStreamPlayer.new()
 var _light := OmniLight3D.new()
 var _glow := StandardMaterial3D.new()
 var _bars: Array[MeshInstance3D] = []
@@ -35,23 +35,15 @@ static func create(song: String) -> Jukebox:
 	return j
 
 
-## 0..1: how much of the room a song has taken over at `at`.
-static func presence(tree: SceneTree, at: Vector3) -> float:
-	var most := 0.0
-	for j: Jukebox in tree.get_nodes_in_group(GROUP):
-		if j.is_playing():
-			most = maxf(most, 1.0 - smoothstep(LOUD, FADES, j.global_position.distance_to(at)))
-	return most
+## Whether a song is on anywhere.
+static func is_on(tree: SceneTree) -> bool:
+	return tree.get_nodes_in_group(GROUP).any(func(j: Jukebox) -> bool: return j.is_playing())
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	_voice.bus = AudioManager.JUKEBOX
-	_voice.position = Vector3(0, 0.9, -0.3)
-	_voice.unit_size = 5.0
-	_voice.max_distance = 42.0
-	_voice.volume_db = -3.0
-	_voice.panning_strength = 0.5
+	_voice.volume_db = VOLUME
 	_voice.add_to_group(&"long_sound")
 	_voice.finished.connect(_on_finished)
 	add_child(_voice)
@@ -69,7 +61,7 @@ func play() -> void:
 	queued = false
 	_peak = 0.0
 	_voice.play()
-	get_tree().set_group(HOUSE_RADIO, "stream_paused", true)
+	get_tree().set_group(TUNES, "stream_paused", true)
 	_refresh()
 
 
@@ -78,7 +70,7 @@ func _on_pressed(_player: Player) -> void:
 	if is_playing():
 		var left := ceili(_voice.stream.get_length() - _voice.get_playback_position())
 		Events.notice.emit("%s  ·  %d:%02d left" % [title, left / 60, left % 60], Events.NOTICE_INFO)
-	elif get_tree().get_nodes_in_group(GROUP).any(func(j: Jukebox) -> bool: return j.is_playing()):
+	elif is_on(get_tree()):
 		queued = true
 		_refresh()
 	else:
@@ -91,7 +83,7 @@ func _on_finished() -> void:
 		if j.queued:
 			j.play()
 			return
-	get_tree().set_group(HOUSE_RADIO, "stream_paused", false)
+	get_tree().set_group(TUNES, "stream_paused", false)
 
 
 func _refresh() -> void:
@@ -118,7 +110,7 @@ func _process(delta: float) -> void:
 		now.append(sqrt(sound.get_magnitude_for_frequency_range(low, low * 2.0).length()) * (1.0 + i * 0.35))
 	for v in now:
 		_peak = maxf(_peak, v)
-	_peak = maxf(_peak * (1.0 - delta * 0.12), 0.0001)      # it's quieter from afar
+	_peak = maxf(_peak * (1.0 - delta * 0.12), 0.0001)
 	for i in BARS:
 		_set_bar(i, maxf(now[i] / _peak, _levels[i] - delta * 2.6))
 		beat = maxf(beat, _levels[i]) if i < 3 else beat

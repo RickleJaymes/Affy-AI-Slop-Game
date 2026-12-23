@@ -4,7 +4,7 @@ Every third-party asset used by the game is listed here with its source and lice
 
 | Asset | Path | Source | License |
 |---|---|---|---|
-| Song "BBB" | `assets/audio/jukebox/bbb.mp3` | Supplied by the project's owner as an MP3 (tagged: Big Orca, "Necessary Hate", 2025) | No license was given with the file; the owner should make sure they hold the rights before the game is shared publicly |
+| Song "BBB" | `assets/audio/jukebox/bbb.mp3` | Supplied by the project's owner as an MP3 (tagged: Big Orca, "Necessary Hate", 2025) | Used with permission: the project's owner states that they own the rights |
 | Song "WHER TF IS MY BBB" | `assets/audio/jukebox/wher_tf_is_my_bbb.mp3` | Supplied by the project's owner as an MP3 | Same as above |
 
 ## Original / generated content (no third-party license)
