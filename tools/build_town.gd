@@ -39,6 +39,7 @@ func _initialize() -> void:
 		town.free()
 		quit(0)
 		return
+	layout.mark_indoors()
 	kit.commit()
 	print("geometry %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
 	await _bake_navigation()

@@ -259,6 +259,23 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - The fuel, power and radio jobs are now tested by walking there and using the real key; the old test skipped that,
   which is how the truck got through. All 12 gas can places are checked every time.
 
+## TDOGS BBQ, 0.9.2 (done)
+- **TDOGS BBQ**, across the avenue from the Big Bunny Bar, with a giant tomato on the roof: trays of beans, greens, potato and
+  tomato, meat over the coals, a Christmas tree and fairy lights. **TDOG** runs it: big belly, white beard, Santa suit, a sausage
+  on a fork, and one thing to say.
+- **22 security cameras** and 4 screens. All cameras in town are now moved by one node (`security_cameras.gd`), only near the player.
+- **Free BBQ plate** at the counter: 55 food, a little water, 20 health. The next one takes 45 seconds (`serving.gd`, shared with the coffee).
+- **Camera further over the right shoulder**: 1.42 m from the hip (was 1.05), 1.0 m aiming (was 0.74). X still swaps while aiming.
+  Things right in front of the player can be used by facing them, since the crosshair can't reach them from out there.
+- **Faster** (measured here on High, software renderer, and CPU time in the zombie bench; not on a real graphics card):
+  - 110 zombies cost 7.2–8.1 ms of CPU per frame instead of 10.8–11.0. Those further than 5 m away check what they bump into
+    every second or third tick, unless something was in their way the last time.
+  - 22–29 % fewer draw calls, and less than half of the ones for sun shadows: each map chunk casts its shadow with one merged mesh,
+    and what stands under a roof is left out of the sun's shadow.
+  - No grass is drawn on tiles that are all road or house. People far away stand still.
+  - Automatic quality first renders at 85 % resolution with sharpening before it drops a preset, still has two steps left on Low, and
+    no longer mistakes a frame limit for a slow machine.
+
 ## Known issues
 - Resolution and full screen haven't been tried on a real Windows monitor.
 - Frame rate on a real graphics card is unmeasured; lower the preset in Settings if it stutters.

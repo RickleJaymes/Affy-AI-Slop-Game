@@ -20,4 +20,8 @@ sox "$T/m.wav" -r 44100 "$OUT/moist.wav" pitch -260 bass 7 equalizer 500 1q 4 ov
 flite -voice slt --setf duration_stretch=1.06 --setf int_f0_target_mean=168 --setf int_f0_target_stddev=38 \
 	-t "Make sure, you get your bunny rabbits! and flock cameras, installed." -o "$T/b.wav"
 sox "$T/b.wav" -r 44100 "$OUT/bunny.wav" pitch -150 bass 4 equalizer 2600 1q 3 norm -2 pad 0 0.1
+# TDOG: big, jolly, selling it.
+flite -voice rms --setf duration_stretch=1.16 --setf int_f0_target_mean=112 --setf int_f0_target_stddev=40 \
+	-t "I got beans! Greens! Potato! Tomato!" -o "$T/t.wav"
+sox "$T/t.wav" -r 44100 "$OUT/tdog.wav" pitch -210 bass 6 equalizer 700 1q 3 overdrive 3 8 norm -2 pad 0 0.1
 rm -r "$T"

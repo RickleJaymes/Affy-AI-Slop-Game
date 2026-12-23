@@ -81,6 +81,7 @@ const LOOKS := {
 	"class_mechanic": [Color(0.66, 0.48, 0.38), Color(0.1, 0.17, 0.25), Color(0.1, 0.17, 0.25), Color(0.62, 0.3, 0.04), 0.5],
 	"class_drifter": [Color(0.55, 0.38, 0.28), Color(0.15, 0.14, 0.13), Color(0.11, 0.1, 0.1), Color(0.13, 0.17, 0.15), 0.0],
 	"npc_bunny": [Color(0.36, 0.215, 0.145), Color(0.74, 0.68, 0.58), Color(0.12, 0.15, 0.22), Color(0.62, 0.27, 0.36), 0.0],
+	"npc_tdog": [Color(0.8, 0.58, 0.48), Color(0.4, 0.03, 0.03), Color(0.36, 0.03, 0.03), Color(0.8, 0.78, 0.74), 1.0],
 	"npc_moist": [Color(0.66, 0.46, 0.35), Color(0.5, 0.14, 0.06), Color(0.09, 0.1, 0.13), Color(0.55, 0.5, 0.4), 0.0],
 }
 
@@ -102,7 +103,11 @@ func _classes() -> void:
 
 
 func _npcs() -> void:
-	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny"], "npcs")
+	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog"], "npcs")
+
+
+func _bbq() -> void:
+	await _row(["npc_tdog"], "cafe")
 
 
 func _cafe() -> void:

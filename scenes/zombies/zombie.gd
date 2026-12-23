@@ -63,6 +63,8 @@ var target_structure: Structure          # what the break state is tearing at
 var target_point := Vector3.ZERO         # where it touched it
 
 var separation := Vector3.ZERO
+var slide_every := 1                      # check for collisions every so many ticks
+var _unchecked := 0
 var speed_factor := 1.0
 
 const BURN_DAMAGE := 16.0      ## per second
@@ -381,12 +383,20 @@ func _move(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 14.0 * delta
 	var push := _knock + separation
 	velocity += Vector3(push.x, 0, push.z)
+	_knock *= exp(-7.0 * delta)
+	_unchecked += 1
+	if _unchecked < slide_every and is_on_floor() and not is_on_wall():
+		# Nothing was in the way last time: one plain step, and the next check pushes it out of anything it touched.
+		global_position += Vector3(velocity.x, 0, velocity.z) * delta
+		velocity.x = flat.x
+		velocity.z = flat.z
+		return
+	_unchecked = 0
 	move_and_slide()
 	if is_on_wall():
 		_note_obstacle()
 	velocity.x = flat.x   # pushes must not leak into its own momentum
 	velocity.z = flat.z
-	_knock *= exp(-7.0 * delta)
 
 
 func _note_obstacle() -> void:

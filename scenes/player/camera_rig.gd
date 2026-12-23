@@ -16,8 +16,8 @@ extends Node3D
 @export_group("Arm")
 @export var arm_length := 2.75
 @export var arm_length_aim := 1.45
-@export var shoulder_offset := 1.05
-@export var shoulder_offset_aim := 0.74
+@export var shoulder_offset := 1.42
+@export var shoulder_offset_aim := 1.0
 @export var arm_sharpness := 10.0
 
 @export_group("FOV")
@@ -44,7 +44,7 @@ var shoulder_side := 1.0   ## +1 right shoulder, -1 left
 var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
-var _shoulder := 0.6       ## signed, smoothed shoulder offset
+var _shoulder := 1.4       ## signed, smoothed shoulder offset
 var _bob_phase := 0.0
 var _bob_weight := 0.0
 var _land_offset := 0.0

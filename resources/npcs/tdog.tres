@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/npc_tdog.res" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/tdog.wav" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"tdog"
+display_name = "TDOG"
+line = "I GOT BEANS, GREENS, POTATO, TOMATO"
+voice = ExtResource("3")
+manner = 3
+lamp = Color(1, 0.74, 0.46, 1)
+holds = &"fork"
+girth = 0.45
+body = ExtResource("2")
+skin = Color(0.8, 0.58, 0.48, 1)
+top = Color(0.4, 0.03, 0.03, 1)
+bottom = Color(0.36, 0.03, 0.03, 1)
+accent = Color(0.8, 0.78, 0.74, 1)
+hair_shade = 1.0

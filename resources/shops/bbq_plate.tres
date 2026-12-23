@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/use_eat.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bbq_plate"
+display_name = "BBQ Plate"
+description = "Beans, greens, potato, tomato."
+category = 3
+icon = 7
+color = Color(0.45, 0.28, 0.16, 1)
+use_time = 2.6
+use_verb = "Eating"
+use_sound = ExtResource("2")
+food = 55.0
+heal = 20.0
+water = 8.0
+stamina = 30.0

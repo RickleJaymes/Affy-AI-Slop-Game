@@ -28,6 +28,9 @@ func _ready() -> void:
 	inventory = Inventory.new(data.slots)
 	inventory.changed.connect(_update_prompt)
 	_build()
+	if has_meta("indoors"):
+		for mesh: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
+			mesh.layers = Graphics.INDOORS
 	_interactable = Interactable.create(data.size + Vector3.ONE * 0.15, Vector3.UP * data.size.y * 0.5, "", self)
 	_interactable.interacted.connect(_on_interacted)
 	add_child(_interactable)

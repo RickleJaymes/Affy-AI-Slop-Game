@@ -19,6 +19,7 @@ const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
 const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
+const CLOSE := 5.0              # metres; full collision checks every tick
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 var player: Player
@@ -36,6 +37,8 @@ var _path_time := 0            # microseconds spent on paths this tick
 var _voice_timer := 0.0
 var _frame := 0
 var _grid := {}
+var _alive: Array[Zombie] = []
+var _alive_known := false      # false = _alive has to be collected again
 
 
 func _ready() -> void:
@@ -72,6 +75,7 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 	z.activate(data, ground, hunting, health_mult)
 	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]
 	alive_count += 1
+	_alive_known = false
 	return z
 
 
@@ -88,8 +92,12 @@ func introduce(data: ZombieData) -> void:
 	Events.special_met.emit(data)
 
 
+## Shared by everybody who asks until somebody spawns or dies: read it, don't change it.
 func alive_zombies() -> Array[Zombie]:
-	return _all.filter(func(z: Zombie) -> bool: return z.is_alive())
+	if not _alive_known:
+		_alive = _all.filter(func(z: Zombie) -> bool: return z.is_alive())      # a new list: somebody may still be going through the old one
+		_alive_known = true
+	return _alive
 
 
 func despawn_all() -> void:
@@ -142,6 +150,7 @@ func _physics_process(delta: float) -> void:
 				_think_timers[z] = 0.0
 				z.tier = _tier_for(z.global_position)
 				z.max_slides = 4 if z.tier == 0 else 2
+				z.slide_every = _slide_rate(z)
 				z.model.set_lod(_lod_for(z.global_position))
 				z.model.pose_every = _pose_rate(z)
 				z.think(elapsed)
@@ -153,6 +162,12 @@ func _physics_process(delta: float) -> void:
 func _tier_for(pos: Vector3) -> int:
 	var d := pos.distance_to(player.global_position)
 	return 0 if d < near_distance else (1 if d < far_distance else 2)
+
+
+## In the open, bodies further off check what they bump into only now and then (see Zombie._move).
+func _slide_rate(z: Zombie) -> int:
+	var d := z.distance_to_player()
+	return 1 if d < CLOSE else (2 if d < near_distance else 3)
 
 
 ## Behind the camera only shadows show how a zombie walks.
@@ -219,10 +234,12 @@ func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 
 func _on_zombie_died(z: Zombie) -> void:
 	alive_count -= 1
+	_alive_known = false
 	_corpses.append(z)
 
 
 func _on_zombie_released(z: Zombie) -> void:
+	_alive_known = false
 	if _corpses.has(z):
 		_corpses.erase(z)
 	else:

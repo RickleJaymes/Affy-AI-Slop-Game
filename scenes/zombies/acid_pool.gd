@@ -35,7 +35,7 @@ func _ready() -> void:
 	_decal.emission_energy = 0.3
 	_decal.size = Vector3(_radius * 2.3, 0.8, _radius * 2.3)
 	_decal.rotation.y = randf() * TAU
-	_decal.cull_mask = 1
+	_decal.cull_mask = 3
 	add_child(_decal)
 	_steam = SkillFx.vapour(_radius * 0.8, 10)
 	add_child(_steam)

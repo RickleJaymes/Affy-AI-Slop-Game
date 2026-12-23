@@ -81,6 +81,11 @@ func _test_every_container() -> void:
 		await _aim_at(c.global_position + Vector3.UP * c.data.size.y * 0.6, 4)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
+		if _player.interactor.focused != c._interactable:      # too close for the crosshair: just face it
+			var to := c.global_position - _player.global_position
+			_player.camera_rig.yaw = atan2(-to.x, -to.z)
+			_player.camera_rig.pitch = -0.35
+			await _wait(0.3)
 		if not reachable or _player.interactor.focused != c._interactable:
 			bad.append("%s at %s (reachable %s)" % [c.name, c.global_position, reachable])
 	_check(containers.size() >= 18 and bad.is_empty(), "all %d containers can be reached and focused %s" % [containers.size(), bad])

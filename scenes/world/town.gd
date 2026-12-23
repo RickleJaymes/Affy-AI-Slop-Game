@@ -24,6 +24,10 @@ func _ready() -> void:
 				npc.point_target = wife.global_position + Vector3.UP * 0.75
 	add_child(TurretStore.new())
 	add_child(BunnyCafe.new())
+	var plates := get_tree().get_first_node_in_group("bbq_plate") as Node3D
+	if plates:
+		add_child(Serving.create(plates, preload("res://resources/shops/bbq_plate.tres"), "Eat a BBQ plate", "The next plate is on the grill", 45.0))
+	add_child(SecurityCameras.new())
 	add_child(StoreLights.new())
 	for m: Node3D in get_tree().get_nodes_in_group("beacon_lamp"):
 		_light_beacon(m)

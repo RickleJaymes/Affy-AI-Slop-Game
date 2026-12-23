@@ -87,13 +87,20 @@ func _find_target() -> Interactable:
 		if it == null:
 			continue
 		var facing: float = (it.global_position - aim.origin).normalized().dot(aim.direction)
-		if facing < min_facing:
+		if maxf(facing, _body_facing(it, eye, aim.direction)) < min_facing:
 			continue
 		var score := facing - it.global_position.distance_to(_player.global_position) * 0.05
 		if score > best_score and not _is_blocked(space, eye, it):
 			best = it
 			best_score = score
 	return best
+
+
+## The camera hangs so far to the side that the crosshair can't be put on things right in front of the player.
+## Standing face to face with them is enough, however low they are.
+func _body_facing(it: Interactable, eye: Vector3, view: Vector3) -> float:
+	const FLAT := Vector3(1, 0, 1)
+	return ((it.global_position - eye) * FLAT).normalized().dot((view * FLAT).normalized())
 
 
 func _is_blocked(space: PhysicsDirectSpaceState3D, eye: Vector3, it: Interactable) -> bool:

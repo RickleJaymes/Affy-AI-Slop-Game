@@ -42,6 +42,8 @@ const SHOTS := {
 	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "finds"]],
 	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:mechanic", "tree"]],
 	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["class:drifter", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
+	"bbq": [13.0, Vector3(14.2, 0.05, 32.8), -90.0, -4.0, ["talk:tdog"]],
+	"bbq_face": [13.0, Vector3(14.8, 0.05, 32.6), -90.0, -4.0, ["talk:tdog:0.4"]],
 	"cafe": [13.0, Vector3(-14.3, 0.05, 37.2), 90.0, -4.0, ["talk:bunny"]],
 	"cafe_face": [13.0, Vector3(-15.0, 0.05, 37.4), 90.0, -4.0, ["talk:bunny:0.3"]],
 	"cafe_floor": [13.0, Vector3(-15.8, 0.05, 40.2), 50.0, 2.0, ["wait:1"]],
@@ -100,6 +102,8 @@ func _run() -> void:
 	var wanted: PackedStringArray = argument.get_slice(":", 1).split(",") if ":" in argument else PackedStringArray(SHOTS.keys())
 	if OS.has_environment("TOUR_MSAA"):             # slow without a graphics card, but shows edge glitches
 		get_viewport().msaa_3d = Viewport.MSAA_4X
+	if OS.has_environment("TOUR_QUALITY"):          # 0 Low .. 3 Ultra; a computer without a graphics card picks Medium
+		Settings.set_value("quality", float(OS.get_environment("TOUR_QUALITY")), false)
 	await _frames(4)
 	var view := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
@@ -114,6 +118,9 @@ func _run() -> void:
 			await _do(what)
 		await _frames(5)
 		get_viewport().get_texture().get_image().save_png(dir.path_join(id + ".png"))
+		var shade := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
+		print("%s: shadows %d draws, %d triangles" % [id, RenderingServer.viewport_get_render_info(view, shade, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(view, shade, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 		print("%s: %.0f ms to draw, %d draws, %d triangles" % [id, RenderingServer.viewport_get_measured_render_time_gpu(view), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		_reset()
 	App.quit(get_tree())

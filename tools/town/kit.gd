@@ -126,7 +126,7 @@ func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHIT
 		var pts: Array[Vector3] = [a + d1 * radius, a + d0 * radius, b + d0 * radius_b, b + d1 * radius_b]
 		var w := TAU * radius / sides
 		var uvs: Array[Vector2] = [Vector2(w * (i + 1), length), Vector2(w * i, length), Vector2(w * i, 0), Vector2(w * (i + 1), 0)]
-		var base_n := ((d0 + d1) * 0.5).normalized()
+		var base_n := ((d0 + d1).normalized() * length + axis * (radius - radius_b)).normalized()      # tilted on a cone
 		polygon(pts, uvs, mat, tint, [1.0, 1.0, 1.0, 1.0], base_n, axis)
 
 
@@ -212,6 +212,38 @@ func _group(world: Vector3, mat: String) -> Dictionary:
 	return _groups[c][mat]
 
 
+## All solid materials of a chunk as one bare surface, so that its shadow takes one draw call instead of
+## one per material. Corners are shared, and what lies flat on the ground is left out.
+func _shadow_mesh(by_material: Dictionary) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var known := {}
+	for mat: String in by_material:
+		if mat in ["glass", "paint", "water", "neon", "litter"]:
+			continue
+		var g: Dictionary = by_material[mat]
+		for i in range(0, g.indices.size(), 3):
+			var corners := [g.verts[g.indices[i]], g.verts[g.indices[i + 1]], g.verts[g.indices[i + 2]]]
+			if corners.all(func(p: Vector3) -> bool: return p.y < 0.06):
+				continue
+			for p: Vector3 in corners:
+				var key := Vector3i((p * 500.0).round())
+				if not known.has(key):
+					known[key] = verts.size()
+					verts.append(p)
+				indices.append(known[key])
+	if indices.is_empty():
+		return null
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = verts
+	a[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.surface_set_material(0, StandardMaterial3D.new())
+	return mesh
+
+
 func commit() -> void:
 	var tris := 0
 	for c: Vector2i in _groups:
@@ -238,15 +270,24 @@ func commit() -> void:
 			var mi := MeshInstance3D.new()
 			mi.name = ("Chunk" if m == mesh else "Overlay" if m == glass else "Litter") + "_%d_%d" % [c.x, c.y]
 			mi.mesh = m
-			if m == glass:
+			if m == mesh:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # see _shadow_mesh
+				mi.visibility_range_end = 280.0        # fog has swallowed it by then
+			elif m == glass:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.visibility_range_end = 110.0
 			elif m == litter:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.visibility_range_end = 62.0
-			else:
-				mi.visibility_range_end = 280.0        # fog has swallowed it by then
 			add(visuals, mi)
+		var bare := _shadow_mesh(_groups[c])
+		if bare == null:
+			continue
+		var shade := MeshInstance3D.new()
+		shade.name = "Shade_%d_%d" % [c.x, c.y]
+		shade.mesh = bare
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add(visuals, shade)
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()
 	for o in _occluders:

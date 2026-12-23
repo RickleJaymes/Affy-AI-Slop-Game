@@ -88,7 +88,8 @@ class Body:
             sleeve = bare - grow - folds
             sleeve = smax(np.maximum(sleeve, a[:, 1] - 0.03), -(a[:, 1] + cuff + jag), 0.004)
             shirt = smin(shirt, sleeve, 0.03)
-            shirt = np.minimum(shirt, np.maximum(shoulder - 0.008, -0.1 - a[:, 1]))          # no bare skin over the seam
+            if s.outfit != "santa":
+                shirt = np.minimum(shirt, np.maximum(shoulder - 0.008, -0.1 - a[:, 1]))          # no bare skin over the seam
             if s.sleeve in ("long", "rolled") and not s.tear:
                 height = 0.013 if s.sleeve == "long" else 0.024
                 shirt = np.minimum(shirt, smax(shell_(bare, 0.004, 0.0165 if s.sleeve == "long" else 0.021), np.abs(a[:, 1] + cuff - height) - height, 0.004))
@@ -99,7 +100,7 @@ class Body:
             flesh = shoulder + 0.002
         rag = crease(ang * 3.5 + 1, 2) * -0.055 * s.tear + wobble(p, 42) * 0.016 * s.tear
         shirt = smax(shirt - cloth, -(y - 0.915 - rag * 0.7), 0.004)
-        if s.belly > 0.12:         # rides up over the gut
+        if s.belly > 0.12 and s.outfit != "santa":         # rides up over the gut
             shirt = smax(shirt, -(y - 1.0 - step(-p[:, 2], 0.0, 0.2) * 0.02), 0.004)
         low = 0.05 if s.tear else 0.0
         neckline = length((p - v(0, 1.625 + y0, -0.05)) * v(1, 0.8 - low, 1)) - (0.09 + low * 0.6 if not s.collar else 0.076)
@@ -153,7 +154,7 @@ class Body:
                 foot = smin(foot, cone(q, (x, 0.013, -0.14), (x, 0.01, -0.172 - 0.008 * i + 0.002 * i * i), r, r * 0.85), 0.004)
             shin = smin(shin, foot, 0.02)
         else:
-            gear.append((boot(s, g, sole, 0.17 if s.outfit in outfits.BODY else 0.125), outfits.LEATHER))
+            gear.append((boot(s, g, sole, 0.26 if s.outfit == "santa" else 0.17 if s.outfit in outfits.BODY else 0.125), outfits.NYLON if s.outfit == "santa" else outfits.LEATHER))
         shin = np.maximum(shin, g[:, 1] + (0.12 if not s.skirt else -0.05))
         flesh = np.minimum(smin(flesh, neck, 0.03), smin(np.maximum(bare, -(a[:, 1] + 0.05)), palm, 0.012))
         flesh = np.minimum(flesh, np.where(side < 0, shin, shin) if s.tear or s.skirt or s.barefoot else np.maximum(shin, g[:, 1] + s.thigh + 0.2))
@@ -183,6 +184,8 @@ class Body:
             gear += outfits.dungarees(s, p, m, y0, out)
         if s.apron:
             gear += outfits.cook(s, p, m, y0, out)
+        if s.hat == "santa_hat":
+            out[TOP] = np.minimum(out[TOP], outfits.santa_cap(h) * s.head)
         for worn in (s.outfit, s.hat):
             if worn in outfits.HEAD:
                 gear += [(d * s.head, shade) for d, shade in outfits.HEAD[worn](s, h, hm)]
@@ -252,7 +255,7 @@ class Body:
         c = (rot("z", ARM_OUT) @ v(0, self.wrist - 0.1 * self.hands, 0)) + self.sh
         r = 0.125 * self.hands
         big = 0.21 if self.hat or self.outfit == "foreman" else 0.16
-        top = 0.47 if self.hat == "bunny_ears" else 0.31
+        top = {"bunny_ears": 0.47, "santa_hat": 0.41}.get(self.hat, 0.31)
         return (v(-big, self.head_y + 0.0, -0.24), v(big, self.head_y + top * self.head, 0.235 if self.hat else 0.175)), (c - v(r, r, r * 0.8), c + v(r, r, r * 0.8))
 
     def build(self):
@@ -359,6 +362,8 @@ BODIES = [
     Body("npc_affy", **FOLK, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
     Body("npc_old_man", **FOLK, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
     Body("npc_moist", **FOLK, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
+    Body("npc_tdog", **FOLK, outfit="santa", hat="santa_hat", hair="slick", beard="santa", stache=True, sleeve="long", belly=0.275, fat=1.42, chest=1.06, limb=1.26, head=1.08, jowls=0.8, nose=1.2, hands=1.12,
+         shoulder=(0.232, 0.49), thigh_at=(0.118, -0.05)),
     Body("npc_bunny", **{**FOLK, "tris": (9500, 5600, 900)}, hair="dreads", hat="bunny_ears", apron=True, sleeve="rolled", female=True, fat=0.97, limb=0.9, head=0.96, hands=0.92,
          shoulder=(0.168, 0.5), neck=0.61, lips=1.7, nose=1.2, soft=1.0),
     Body("zombie_man", **Z, sleeve="torn", hair="patchy", gash=True, collar=True),

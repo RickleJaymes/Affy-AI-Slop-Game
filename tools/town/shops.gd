@@ -706,20 +706,25 @@ func _cup(x: float, z: float, y: float) -> void:
 	b.k.pipe(b.p(x, z, y + 0.07), b.p(x, z, y + 0.087), 0.036, "plaster", Color(0.06, 0.03, 0.015), 10)
 
 
-## One of the monitors: somebody's rabbit, live.
-func _screen(x: float, z: float, y: float, i: int) -> void:
+## One of the monitors: somebody's rabbit, live. Or a customer.
+func _screen(x: float, z: float, y: float, i: int, facing_back := false) -> void:
+	var out := -1.0 if facing_back else 1.0
 	var glow := [Color(0.1, 0.17, 0.16), Color(0.11, 0.15, 0.2)][i % 2] as Color
 	b.k.box(Vector3(0.9, 0.6, 0.06), b.p(x, z, y), "metal", Color(0.05, 0.05, 0.055))
-	b.k.box(Vector3(0.82, 0.52, 0.01), b.p(x, z + 0.034, y), "neon", glow)
-	b.k.box(Vector3(0.82, 0.16, 0.004), b.p(x, z + 0.041, y - 0.18), "neon", glow * 1.7)
+	b.k.box(Vector3(0.82, 0.52, 0.01), b.p(x, z + out * 0.034, y), "neon", glow)
+	b.k.box(Vector3(0.82, 0.16, 0.004), b.p(x, z + out * 0.041, y - 0.18), "neon", glow * 1.7)
 	var bx := x - 0.24 + fmod(i * 0.37, 0.48)
 	var fur := glow * 4.2
-	b.k.box(Vector3(0.13, 0.08, 0.004), b.p(bx, z + 0.045, y - 0.09), "neon", fur)
-	b.k.box(Vector3(0.06, 0.06, 0.004), b.p(bx + 0.07, z + 0.045, y - 0.035), "neon", fur)
-	for e: float in [0.055, 0.085]:
-		b.k.box(Vector3(0.014, 0.075, 0.004), b.p(bx + e, z + 0.045, y + 0.03), "neon", fur)
-	b.k.box(Vector3(0.022, 0.022, 0.004), b.p(x - 0.36, z + 0.045, y + 0.21), "neon", Color(0.8, 0.05, 0.03))
-	f.label("CAM %d" % (i + 1), x - 0.18, y + 0.21, z + 0.045, 0.05, Color(0.6, 0.7, 0.66))
+	if facing_back:          # a customer
+		b.k.box(Vector3(0.07, 0.17, 0.004), b.p(bx, z + out * 0.045, y - 0.06), "neon", fur * 0.7)
+		b.k.box(Vector3(0.055, 0.06, 0.004), b.p(bx, z + out * 0.045, y + 0.065), "neon", fur)
+	else:
+		b.k.box(Vector3(0.13, 0.08, 0.004), b.p(bx, z + out * 0.045, y - 0.09), "neon", fur)
+		b.k.box(Vector3(0.06, 0.06, 0.004), b.p(bx + 0.07, z + out * 0.045, y - 0.035), "neon", fur)
+		for e: float in [0.055, 0.085]:
+			b.k.box(Vector3(0.014, 0.075, 0.004), b.p(bx + e, z + out * 0.045, y + 0.03), "neon", fur)
+	b.k.box(Vector3(0.022, 0.022, 0.004), b.p(x - 0.36 * out, z + out * 0.045, y + 0.21), "neon", Color(0.8, 0.05, 0.03))
+	f.label("CAM %d" % (i + 1), x - 0.18 * out, y + 0.21, z + out * 0.045, 0.05, Color(0.6, 0.7, 0.66), 180.0 if facing_back else 0.0)
 
 
 ## Wooden rabbit house with straw, along the side wall.
@@ -733,6 +738,183 @@ func _hutch(x: float, z: float) -> void:
 	for y: float in [0.11, 0.67]:
 		b.k.box(Vector3(0.6, 0.07, 1.46), b.p(x, z, y), "plaster", Color(0.55, 0.43, 0.2))
 	b.k.collide(Vector3(0.7, 1.2, 1.6), b.p(x, z, 0.6), &"wood")
+
+
+## TDOG's smokehouse: four trays on the counter, meat over the coals, Christmas all year, and cameras in every direction.
+func bbq(pos: Vector3, yaw: float) -> void:
+	var red := Color(0.46, 0.08, 0.05)
+	var wood := Color(0.44, 0.3, 0.2)
+	b.shell({"id": "TdogsBbq", "loot": "kitchen", "goods": [Color(0.42, 0.1, 0.05), Color(0.2, 0.32, 0.1), Color(0.66, 0.5, 0.26), Color(0.6, 0.08, 0.04)], "pos": pos, "yaw": yaw, "size": Vector2(11, 10), "height": 3.4,
+			"roof": "flat", "wall": "planks", "wall_tint": wood, "parapet": 0.7, "floor": "planks", "floor_tint": Color(0.5, 0.38, 0.28), "inner_mat": "planks", "inner_tint": Color(0.62, 0.42, 0.28), "trim": red,
+			"openings": {"front": [_shop(-3.4, 3.4, "clean"), _d(0.0, 80.0, 1.4, red), _shop(3.4, 3.4, "clean")], "right": [_w(1.0, 1.6)]}})
+	b.sign_board("TDOGS BBQ", 0, 3.75, 5.06, 6.4, 0.95, Color(0.3, 0.05, 0.03), Color(1.0, 0.84, 0.5), true)
+	f.frame(0, 3.75, 5.14, 6.6, 1.1, f.AMBER)
+	_tomato(0.0, 3.4, 3.4, 1.35)
+	_awning(-3.4, 5.0, 3.8, red)
+	_awning(3.4, 5.0, 3.8, red)
+	_smoker(-6.5, 3.2, 90)
+	b.k.pipe(b.p(3.2, -4.3, 3.0), b.p(3.2, -4.3, 5.4), 0.17, "metal", f.DARK * 2.0, 10)
+	b.k.pipe(b.p(3.2, -4.3, 5.4), b.p(3.2, -4.3, 5.55), 0.27, "metal", f.DARK * 2.0, 10, 0.08)
+	# Beans, greens, potato, tomato
+	b.counter(-0.3, -2.2, 7.4, false, red, 1.06, 0.8)
+	b.k.box(Vector3(7.0, 0.5, 0.02), b.p(-0.3, -1.76, 0.52), "planks", wood)
+	for i in 4:
+		_tray(-2.9 + i * 0.86, -2.2, 1.09, i)
+	f.till(2.9, -2.2, 1.09)
+	for i in 4:           # sauce
+		b.k.pipe(b.p(2.1 + i * 0.1, -1.95, 1.09), b.p(2.1 + i * 0.1, -1.95, 1.27), 0.034, "plaster", [Color(0.4, 0.05, 0.02), Color(0.65, 0.42, 0.05), Color(0.12, 0.03, 0.02), Color(0.55, 0.12, 0.03)][i], 9)
+		b.k.pipe(b.p(2.1 + i * 0.1, -1.95, 1.27), b.p(2.1 + i * 0.1, -1.95, 1.33), 0.02, "plaster", Color(0.85, 0.82, 0.75), 7, 0.006)
+	for i in 3:
+		_plate(1.0 + i * 0.3, -2.2 + (i % 2) * 0.12, 1.09)
+	b.k.marker("bbq_plate", b.p(1.3, -2.2, 1.1), b.spots)
+	b.k.marker("npc_tdog", b.p(-0.3, -3.3, 0.03), b.spots).rotation.y = b.k.at.basis.get_euler().y + PI
+	f.board(["BEANS", "GREENS", "POTATO", "TOMATO"], 1.25, 2.2, -4.7, 2.0, 1.5, Color(0.07, 0.06, 0.05), Color(1.0, 0.84, 0.55))
+	f.neon("BBQ", 0.0, 2.68, 4.72, 0.4, f.RED, 180.0)
+	# The pit, with what hangs over it
+	b.k.box(Vector3(2.0, 0.9, 0.8), b.p(3.6, -4.35, 0.45), "brick", Color(0.85, 0.6, 0.5), {"solid": true})
+	b.k.box(Vector3(1.7, 0.03, 0.6), b.p(3.6, -4.32, 0.915), "neon", Color(0.75, 0.16, 0.03))
+	for i in 9:
+		b.k.pipe(b.p(2.8 + i * 0.2, -4.65, 1.0), b.p(2.8 + i * 0.2, -4.0, 1.0), 0.01, "metal", f.STEEL * 0.5, 5)
+	for i in 3:
+		_ribs(3.0 + i * 0.6, -4.33, 1.03)
+	b.k.box(Vector3(2.2, 0.55, 1.0), b.p(3.6, -4.3, 2.75), "metal", f.STEEL * 0.55)
+	b.k.pipe(b.p(-4.6, -4.4, 2.5), b.p(-1.0, -4.4, 2.5), 0.02, "metal", f.STEEL * 0.6, 7)
+	for i in 8:
+		var x := -4.4 + i * 0.46
+		if i % 3 == 0:          # hams
+			b.k.pipe(b.p(x, -4.4, 2.48), b.p(x, -4.4, 2.2), 0.02, "plaster", Color(0.7, 0.62, 0.5), 6, 0.05)
+			b.k.pipe(b.p(x, -4.4, 2.2), b.p(x, -4.4, 1.95), 0.05, "plaster", Color(0.36, 0.1, 0.05), 10, 0.14)
+			b.k.pipe(b.p(x, -4.4, 1.95), b.p(x, -4.4, 1.78), 0.14, "plaster", Color(0.36, 0.1, 0.05), 10, 0.05)
+		else:                   # sausages
+			for j in 4:
+				b.k.pipe(b.p(x + (j % 2) * 0.03, -4.4, 2.46 - j * 0.19), b.p(x + 0.03 - (j % 2) * 0.03, -4.4, 2.29 - j * 0.19), 0.026, "plaster", Color(0.34, 0.08, 0.04), 7)
+	b.chest("fridge", -4.7, -4.35)
+	b.chest("cabinet", -4.95, -3.0, 90)
+	for i in 4:
+		_screen(-4.77 + (i % 2) * 0.98, 4.72, 2.72 - (i / 2) * 0.68, i, true)
+	# Tables with red and white cloth
+	for q: Array in [[-3.5, 1.9], [-3.4, -0.2], [3.5, 0.2]]:
+		b.table(q[0], q[1], 1.3, 0.8, 0.76, wood * 1.4)
+		for i in 32:
+			b.k.box(Vector3(0.164, 0.006, 0.2), b.p(q[0] - 0.574 + (i % 8) * 0.164, q[1] - 0.3 + (i / 8) * 0.2, 0.789), "plaster", Color(0.6, 0.07, 0.05) if (i + i / 8) % 2 else Color(0.82, 0.79, 0.72), {"skip": ["y-", "x+", "x-", "z+", "z-"]})
+		b.thing("chair", q[0] - 0.35, q[1] + 0.75, 175)
+		b.thing("chair", q[0] + 0.4, q[1] - 0.72, 10)
+		_plate(q[0] - 0.3, q[1] + 0.15, 0.795)
+	b.rug(0.0, 2.0, 1.8, 3.4, Color(0.3, 0.05, 0.05))
+	_christmas_tree(4.2, 3.3)
+	for q: Array in [[-5.2, -4.7, 5.2, -4.7], [-5.2, 4.7, 5.2, 4.7], [-5.2, -4.7, -5.2, 4.7], [5.2, -4.7, 5.2, 4.7]]:
+		_fairy_lights(b.p(q[0], q[1], 3.3), b.p(q[2], q[3], 3.3))
+	# No blind spots
+	for x: float in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+		_camera(x, -4.74, 180)
+		_camera(x if x != 0.0 else 1.1, 4.74, 0)
+		if x != 0.0:
+			_camera(x, 5.08, 180)
+	for z: float in [-3.4, -1.2, 1.0, 3.2]:
+		_camera(-5.24, z, -90)
+		_camera(5.24, z, 90)
+	f.lamp(0.0, 1.8, 2.9, Color(1.0, 0.66, 0.38), 1.1, 8.5)
+	f.lamp(3.4, -3.6, 1.6, Color(1.0, 0.36, 0.12), 0.9, 5.0, true)
+	for q: Array in [[-1.6, 0.8], [2.2, 3.6]]:
+		b.loot(q[0], q[1])
+
+
+func _camera(x: float, z: float, deg: float) -> void:
+	b.k.marker("cctv", b.p(x, z, 3.05), b.spots).rotation.y = b.k.at.basis.get_euler().y + b.yaw(deg)
+
+
+## Steel pan with one of the four things TDOG has got.
+func _tray(x: float, z: float, y: float, kind: int) -> void:
+	var tone: Color = [Color(0.3, 0.1, 0.04), Color(0.1, 0.26, 0.05), Color(0.72, 0.52, 0.22), Color(0.62, 0.06, 0.03)][kind]
+	b.k.box(Vector3(0.74, 0.1, 0.54), b.p(x, z, y + 0.05), "metal", f.STEEL)
+	b.k.box(Vector3(0.66, 0.012, 0.46), b.p(x, z, y + 0.105), "plaster", tone * 0.6)
+	var big := kind >= 2
+	for i in (12 if big else 40):
+		var at: Vector3 = b.p(x + b.k.rng.randf_range(-0.29, 0.29), z + b.k.rng.randf_range(-0.19, 0.19), y + 0.115)
+		var shade: Color = tone * b.k.rng.randf_range(0.75, 1.2)
+		if kind == 1:         # leaves
+			b.k.box(Vector3(0.09, 0.008, 0.06), at + Vector3.UP * 0.01, "plaster", shade, {"rot": Basis.from_euler(Vector3(b.k.rng.randf_range(-0.5, 0.5), b.k.rng.randf() * TAU, b.k.rng.randf_range(-0.5, 0.5)))})
+			continue
+		var r := 0.05 if big else 0.016
+		_ball(at + Vector3.UP * r * 0.55, r, shade, 10 if big else 6, 5 if big else 3)
+	b.k.box(Vector3(0.4, 0.13, 0.012), b.p(x, z + 0.4, y + 0.09), "plaster", Color(0.8, 0.76, 0.66))
+	f.label(["BEANS", "GREENS", "POTATO", "TOMATO"][kind], x, y + 0.09, z + 0.408, 0.085, Color(0.2, 0.05, 0.03))
+
+
+## A little flat, like a tomato.
+func _ball(c: Vector3, r: float, tint: Color, sides: int, rings: int) -> void:
+	for i in rings:
+		var from := PI * (i / float(rings) - 0.5)
+		var to := PI * ((i + 1) / float(rings) - 0.5)
+		b.k.pipe(c + Vector3.UP * sin(from) * r * 0.86, c + Vector3.UP * sin(to) * r * 0.86, maxf(cos(from) * r, r * 0.01), "plaster", tint, sides, maxf(cos(to) * r, r * 0.01))
+
+
+## One of everything.
+func _plate(x: float, z: float, y: float) -> void:
+	b.k.pipe(b.p(x, z, y), b.p(x, z, y + 0.018), 0.07, "plaster", Color(0.8, 0.78, 0.72), 14, 0.125)
+	b.k.pipe(b.p(x, z, y + 0.017), b.p(x, z, y + 0.019), 0.12, "plaster", Color(0.8, 0.78, 0.72), 14, 0.001)
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		b.k.pipe(b.p(x + cos(a) * 0.055, z + sin(a) * 0.055, y + 0.018), b.p(x + cos(a) * 0.055, z + sin(a) * 0.055, y + 0.05), 0.043, "plaster",
+				[Color(0.3, 0.1, 0.04), Color(0.1, 0.26, 0.05), Color(0.72, 0.52, 0.22), Color(0.62, 0.06, 0.03)][i], 9, 0.018)
+
+
+func _ribs(x: float, z: float, y: float) -> void:
+	b.k.box(Vector3(0.46, 0.05, 0.24), b.p(x, z, y), "plaster", Color(0.26, 0.06, 0.025))
+	for i in 6:
+		b.k.pipe(b.p(x - 0.19 + i * 0.076, z - 0.15, y + 0.02), b.p(x - 0.19 + i * 0.076, z + 0.15, y + 0.02), 0.016, "plaster", Color(0.62, 0.5, 0.36) if i % 2 else Color(0.32, 0.08, 0.03), 6)
+
+
+## The barrel kind, parked outside.
+func _smoker(x: float, z: float, deg: float) -> void:
+	var r := Basis(Vector3.UP, b.yaw(deg))
+	var c: Vector3 = b.p(x, z)
+	var iron := Color(0.1, 0.1, 0.105)
+	b.k.pipe(c + r * Vector3(-0.8, 1.0, 0), c + r * Vector3(0.8, 1.0, 0), 0.36, "metal", iron, 16)
+	for s: float in [-1.0, 1.0]:
+		b.k.pipe(c + r * Vector3(0.8 * s, 1.0, 0), c + r * Vector3(0.84 * s, 1.0, 0), 0.36, "metal", iron, 16, 0.02)
+		for d: float in [-0.26, 0.26]:
+			b.k.pipe(c + r * Vector3(0.6 * s, 0, d), c + r * Vector3(0.6 * s, 0.8, d * 0.8), 0.022, "metal", iron, 6)
+	b.k.pipe(c + r * Vector3(0.62, 1.3, 0), c + r * Vector3(0.62, 2.1, 0), 0.075, "metal", iron, 9)
+	b.k.box(Vector3(1.5, 0.03, 0.3), c + r * Vector3(0, 0.98, 0.5), "planks", Color(0.5, 0.36, 0.24), {"rot": r})
+	b.k.pipe(c + r * Vector3(-0.3, 1.2, 0.36), c + r * Vector3(0.3, 1.2, 0.36), 0.016, "metal", f.STEEL, 7)
+	b.k.collide(Vector3(1.7, 1.4, 0.9), c + Vector3.UP * 0.7, &"metal", r)
+
+
+## A tomato the size of a car, for the roof.
+func _tomato(x: float, z: float, y: float, r: float) -> void:
+	_ball(b.p(x, z, y + r * 0.86), r, Color(0.62, 0.06, 0.035), 20, 9)
+	var top := y + r * 1.72
+	b.k.pipe(b.p(x, z, top - 0.05), b.p(x + 0.08, z, top + 0.4), 0.09, "plaster", Color(0.14, 0.27, 0.06), 8, 0.06)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var out := Vector3(cos(a), 0, sin(a))
+		b.k.pipe(b.p(x, z, top + 0.03), b.p(x, z, top - 0.1) + out * r * 0.62, 0.14, "plaster", Color(0.14, 0.27, 0.06), 6, 0.01)
+
+
+func _christmas_tree(x: float, z: float) -> void:
+	b.k.pipe(b.p(x, z), b.p(x, z, 0.5), 0.07, "bark", Color.WHITE, 8)
+	for i in 5:
+		var y := 0.4 + i * 0.4
+		b.k.pipe(b.p(x, z, y), b.p(x, z, y + 0.62), 0.78 - i * 0.14, "plaster", Color(0.045, 0.13, 0.055) * (1.0 + 0.12 * (i % 2)), 11, 0.06)
+		for j in 6:
+			var a := TAU * j / 6.0 + i * 0.7
+			var c: Vector3 = b.p(x + cos(a) * (0.72 - i * 0.14), z + sin(a) * (0.72 - i * 0.14), y + 0.05)
+			b.k.box(Vector3.ONE * 0.05, c, "neon", [f.RED, f.AMBER, f.GREEN, f.CYAN][(i + j) % 4] * 0.7, {"rot": Basis.from_euler(Vector3(0.7, a, 0.7))})
+	b.k.box(Vector3.ONE * 0.13, b.p(x, z, 2.62), "neon", f.AMBER, {"rot": Basis.from_euler(Vector3(0.78, 0, 0.78))})
+	b.k.collide(Vector3(0.9, 2.2, 0.9), b.p(x, z, 1.1), &"wood")
+	for q: Array in [[-0.75, 0.2, 0.3, Color(0.5, 0.06, 0.05), Color(0.8, 0.7, 0.3)], [-0.35, -0.75, 0.24, Color(0.1, 0.3, 0.14), Color(0.75, 0.1, 0.08)], [0.25, -0.8, 0.34, Color(0.75, 0.72, 0.64), Color(0.5, 0.06, 0.05)]]:
+		b.k.box(Vector3(q[2], q[2] * 0.8, q[2]), b.p(x + q[0], z + q[1], q[2] * 0.4 + 0.03), "plaster", q[3])
+		for turn: Vector3 in [Vector3(1.02, 1.02, 0.16), Vector3(0.16, 1.02, 1.02)]:
+			b.k.box(Vector3(q[2], q[2] * 0.8, q[2]) * turn, b.p(x + q[0], z + q[1], q[2] * 0.4 + 0.03), "plaster", q[4])
+
+
+func _fairy_lights(from: Vector3, to: Vector3) -> void:
+	var n := int(from.distance_to(to) / 0.42)
+	for i in n:
+		var u := (i + 0.5) / n
+		var c := from.lerp(to, u) - Vector3.UP * absf(sin(u * PI * 5.0)) * 0.13
+		b.k.box(Vector3(0.035, 0.05, 0.035), c, "neon", [f.RED, f.AMBER, f.GREEN, f.CYAN][i % 4] * 0.75)
 
 
 func sports_store(pos: Vector3, yaw: float) -> void:

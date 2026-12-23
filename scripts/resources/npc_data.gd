@@ -10,6 +10,8 @@ enum Manner { LOITER, STARE, POINT, HOST }
 @export var voice: AudioStream
 @export var manner := Manner.LOITER
 @export var body: CharacterBody
+@export var holds := &"mug"             ## in the right hand of a host: mug or fork
+@export_range(0, 1) var girth := 0.0    ## how far the arms have to go around the belly
 @export var lamp := Color(0, 0, 0, 0)          ## a lamp hangs over them; transparent = none
 @export var lamp_flickers := false
 
@@ -24,6 +26,6 @@ enum Manner { LOITER, STARE, POINT, HOST }
 
 static func all() -> Array[NpcData]:
 	var list: Array[NpcData] = []
-	for id in ["bd", "affy", "old_man", "moist", "bunny"]:
+	for id in ["bd", "affy", "old_man", "moist", "bunny", "tdog"]:
 		list.append(load("res://resources/npcs/%s.tres" % id))
 	return list

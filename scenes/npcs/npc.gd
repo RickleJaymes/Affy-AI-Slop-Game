@@ -7,6 +7,7 @@ signal talked
 
 const NOTICE_RANGE := 9.0
 const LAMP := 1.1
+const FAR := 60.0          ## nobody sees them move from here
 
 var data: NpcData
 ## What the pointing kind points at (world position).
@@ -100,6 +101,10 @@ func _physics_process(delta: float) -> void:
 		_lamp.light_energy = 0.3 if sin(_time * 1.7) * sin(_time * 2.9) > 0.55 and sin(_time * 47.0) > 0.0 else LAMP
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
+		return
+	var away := global_position.distance_to(_player.global_position)
+	_model.set_process(away < FAR)
+	if away > FAR:
 		return
 	_busy = maxf(_busy - delta, 0.0)
 	var eyes := _player.global_position + Vector3.UP * lerpf(1.62, 1.0, _player.crouch_amount)

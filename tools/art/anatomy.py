@@ -323,10 +323,14 @@ def hair(s, h, m):
     strand = crease(h[:, 0] * 260 + wobble(h, 50) * 2, 2) * -.003
     if s.beard:
         slit = -ellipsoid(h, (0, .0645, -.1), (.0225, .0085, .03))
-        size = {"short": .0, "full": .006, "long": .008}[s.beard]
+        size = {"short": .0, "full": .006, "long": .008, "santa": .013}[s.beard]
         b = smax(ellipsoid(h, (0, .05, -.036), (.0585 + size, .055 + size, .0605 + size)) + strand, h[:, 1] - .081 - np.abs(h[:, 0]) * .5, .006)
         if s.beard == "long":
             b = smin(b, cone(h, (0, .03, -.07), (.008, -.115, -.1), .052, .012, (v(0, 0, 1), .7)) + strand * 1.8, .025)
+        if s.beard == "santa":        # a big soft one that rests on the chest
+            curl = crease(h[:, 0] * 95 + np.sin(h[:, 1] * 60) * 1.4 + wobble(h, 30) * 2, 3) * -.006
+            b = smin(b, ellipsoid(h, (0, -.012, -.077), (.076, .092, .05)) + curl, .03)
+            b = smin(b, cone(h, (0, -.06, -.095), (.006, -.135, -.115), .045, .014, (v(0, 0, 1), .75)) + curl, .025)
         d = np.minimum(d, smax(b, slit, .003))
     if s.stache:
         d = np.minimum(d, smin(cone(m, (0, .0765, -.1005), (.026, .069, -.087), .007, .0045), cone(m, (.026, .069, -.087), (.034, .05, -.078), .0045, .0025), .004) + strand * .6)

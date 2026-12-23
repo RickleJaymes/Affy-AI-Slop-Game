@@ -1,4 +1,4 @@
-## A security camera that can't take its eye off the player.
+## A security camera that can't take its eye off the player. SecurityCameras puts them up and moves them.
 class_name WatchCamera
 extends Node3D
 
@@ -7,8 +7,6 @@ const REST := Vector3(-0.35, 0, 0)
 
 static var _bracket: ArrayMesh
 static var _head_mesh: ArrayMesh
-
-var player: Player
 
 var _head := Node3D.new()
 var _time := randf() * 20.0
@@ -32,16 +30,12 @@ func _show(mesh: ArrayMesh, parent: Node3D) -> void:
 	parent.add_child(mi)
 
 
-func _physics_process(delta: float) -> void:
-	if player == null:
-		return
-	var distance := global_position.distance_to(player.global_position)
-	if distance > 45.0:
-		return
+## `target` = the player's eyes, in world space.
+func watch(target: Vector3, delta: float) -> void:
 	_time += delta
 	var goal := REST + Vector3(0, sin(_time * 0.5) * 0.8, 0)
-	if distance < RANGE:
-		var to := to_local(player.global_position + Vector3.UP * 1.5) - _head.position
+	if global_position.distance_to(target) < RANGE:
+		var to := to_local(target) - _head.position
 		goal = Vector3(clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.2, 0.5), clampf(atan2(-to.x, -to.z), -1.5, 1.5), 0)
 	_head.rotation = _head.rotation.lerp(goal, 1.0 - exp(-5.0 * delta))
 

@@ -20,7 +20,7 @@ var _point := 0.0
 var _talk := 0.0
 var _twitch := 0.0
 var _tilt := 0.0
-var _mug: MeshInstance3D
+var _held: MeshInstance3D
 
 
 func setup(data: NpcData) -> void:
@@ -45,16 +45,26 @@ func setup(data: NpcData) -> void:
 	_skeleton.add_child(mesh)
 	mesh.skeleton = NodePath("..")
 	if data.manner == NpcData.Manner.HOST:
-		_hand_mug()
+		_hand_over(data.holds)
 
 
-## A coffee that is always full.
-func _hand_mug() -> void:
+## A coffee that is always full, or a sausage on a long fork.
+func _hand_over(what: StringName) -> void:
 	CharacterBody.pose_fingers(_skeleton, 1, 0.95, 0.5)
 	var k := MeshKit.new()
-	k.rod(Vector3(0, -0.05, 0), Vector3(0, 0.05, 0), 0.038, Color(0.62, 0.58, 0.52), 0.0, 0.35, 16)
-	k.rod(Vector3(0, 0.045, 0), Vector3(0, 0.0515, 0), 0.032, Color(0.05, 0.025, 0.012), 0.0, 0.15, 14)
-	_mug = k.instance(self, Vector3.ZERO, 40.0)
+	if what == &"fork":
+		var steel := Color(0.55, 0.55, 0.56)
+		k.rod(Vector3(0, -0.09, 0), Vector3(0, 0.08, 0), 0.013, Color(0.16, 0.07, 0.03), 0.0, 0.5, 10)
+		k.rod(Vector3(0, 0.08, 0), Vector3(0, 0.34, -0.03), 0.005, steel, 1.0, 0.35, 6)
+		for x: float in [-0.014, 0.014]:
+			k.rod(Vector3(0, 0.34, -0.03), Vector3(x, 0.46, -0.04), 0.004, steel, 1.0, 0.35, 6)
+		for i in 5:
+			var a := Vector3(-0.08 + i * 0.032, 0.405 - absf(i - 2.0) * 0.006, -0.038)
+			k.rod(a, a + Vector3(0.034, -0.003 if i > 1 else 0.004, 0), 0.021, Color(0.2, 0.055, 0.02) * (1.0 if i % 2 else 0.75), 0.0, 0.35, 12)
+	else:
+		k.rod(Vector3(0, -0.05, 0), Vector3(0, 0.05, 0), 0.038, Color(0.62, 0.58, 0.52), 0.0, 0.35, 16)
+		k.rod(Vector3(0, 0.045, 0), Vector3(0, 0.0515, 0), 0.032, Color(0.05, 0.025, 0.012), 0.0, 0.15, 14)
+	_held = k.instance(self, Vector3.ZERO, 40.0)
 
 
 ## Nods along while speaking.
@@ -104,15 +114,15 @@ func _process(delta: float) -> void:
 		_pose("forearm_l", Vector3(2.05, 0.0, 0))
 		_pose("arm_r", Vector3(0.45 + 0.5 * float(_talk > 0.0) * absf(sin(_time * 3.0)), -0.2, 0.25))
 		_pose("forearm_r", Vector3(0.7 + 0.6 * float(_talk > 0.0), 0, 0))
-	if _mug:                                        # one hand on the counter, the mug goes up with every point made
+	if _held:                                       # one hand on the counter, the other goes up with every point made
 		var lift := float(_talk > 0.0) * (0.5 + 0.5 * sin(_time * 3.4))
-		_pose("arm_l", Vector3(0.42 + lift * 0.1, 0.1, -0.16))
+		_pose("arm_l", Vector3(0.42 + lift * 0.1, 0.1, -0.16 - _data.girth))
 		_pose("forearm_l", Vector3(0.75 + lift * 0.35, 0, 0))
-		_pose("arm_r", Vector3(0.3 + lift * 0.2, 0.15, 0.1))
+		_pose("arm_r", Vector3(0.3 + lift * 0.2, 0.15, 0.1 + _data.girth))
 		_pose("forearm_r", Vector3(1.42 + lift * 0.25, 0, 0))
 		var grip := _skeleton.transform * _skeleton.get_bone_global_pose(_bones.grip_a_r)
 		var arm := _skeleton.transform * _skeleton.get_bone_global_pose(_bones.forearm_r)
-		_mug.position = grip.origin - arm.basis.x * 0.045
+		_held.position = grip.origin - arm.basis.x * 0.045
 	_point = lerpf(_point, float(pointing), smooth)
 	if _point > 0.01:
 		_raise_arm()

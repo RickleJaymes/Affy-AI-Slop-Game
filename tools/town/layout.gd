@@ -146,6 +146,7 @@ func _buildings() -> void:
 	shops.turret_store(Vector3(-52, 0, 13.8), 180)
 	shops.taco_shop(Vector3(-12.6, 0, 14.6), 180)
 	shops.bunny_cafe(Vector3(-14.2, 0, 37), 90)
+	shops.bbq(Vector3(14.2, 0, 33), -90)
 	shops.bar(Vector3(13.2, 0, 14.8), 180)
 	shops.gun_store(Vector3(-65.4, 0, -13.0), 0)
 	shops.sports_store(Vector3(67.4, 0, 14.6), 180)
@@ -452,3 +453,29 @@ func _is_open(at: Vector3) -> bool:
 		if Vector2(at.x - f.pos.x, at.z - f.pos.z).length() < f.size.length() * 0.5 + 2.0:
 			return false
 	return true
+
+
+# ---------------------------------------------------------------- under a roof
+
+## Things standing inside a building go on their own render layer (Graphics.INDOORS).
+func mark_indoors() -> void:
+	var count := 0
+	for n: Node3D in k.visuals.get_children() + k.geo.get_children():
+		var is_box: bool = n.scene_file_path != ""          # containers build their mesh when the game runs
+		if not (n is MeshInstance3D or is_box) or not _is_indoors(n.position):
+			continue
+		count += 1
+		if is_box:
+			n.set_meta("indoors", true)
+		else:
+			n.layers = 2
+			n.visibility_range_end = minf(n.visibility_range_end, 45.0)
+	print("indoors: %d things" % count)
+
+
+func _is_indoors(at: Vector3) -> bool:
+	for f in b.footprints:
+		var local: Vector3 = (at - f.pos).rotated(Vector3.UP, -f.yaw)
+		if absf(local.x) < f.size.x * 0.5 and absf(local.z) < f.size.y * 0.5 and at.y < f.height - 0.2:
+			return true
+	return false

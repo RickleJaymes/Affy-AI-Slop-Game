@@ -203,7 +203,7 @@ func _probe(w: float, d: float, h: float) -> void:
 	p.ambient_color = Color(0.55, 0.52, 0.48)
 	p.ambient_color_energy = 0.35
 	p.max_distance = 30.0
-	p.cull_mask = 1
+	p.cull_mask = 3            # the world, indoors and out
 	k.add(probes, p)
 	p.add_to_group("interior_probe", true)
 

@@ -52,7 +52,7 @@ func _ready() -> void:
 		var d := Decal.new()
 		d.texture_albedo = hole
 		d.size = Vector3(0.14, 0.12, 0.14)
-		d.cull_mask = 1   # only the world render layer
+		d.cull_mask = 3   # the world, indoors and out
 		d.visible = false
 		add_child(d)
 		_decals.append(d)
@@ -256,7 +256,7 @@ func _make_blood() -> void:
 			_splats.append(ImageTexture.create_from_image(part))
 	for i in BLOOD_POOL:
 		var d := Decal.new()
-		d.cull_mask = 1
+		d.cull_mask = 3
 		d.upper_fade = 0.4
 		d.lower_fade = 0.4
 		d.normal_fade = 0.4

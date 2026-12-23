@@ -14,6 +14,7 @@ var _tiles: Array[MultiMeshInstance3D] = []
 var _material: ShaderMaterial
 var _distance := 40.0
 var _center := Vector2i(9999, 9999)
+var _bare := {}                    # tiles without a blade, by cell
 
 
 func _ready() -> void:
@@ -23,8 +24,29 @@ func _ready() -> void:
 	_material.set_shader_parameter("density_map", preload("res://assets/town/ground_mask.png"))
 	_material.set_shader_parameter("world_size", Town.GROUND)
 	_material.set_shader_parameter("clouds", preload("res://assets/textures/detail.png"))
+	_find_bare()
 	Graphics.changed.connect(_rebuild)
 	_rebuild()
+
+
+## Tiles that are all road or house would draw hundreds of tufts for nothing.
+func _find_bare() -> void:
+	var mask := (preload("res://assets/town/ground_mask.png") as Texture2D).get_image()
+	if mask.is_compressed():
+		mask.decompress()
+	var half := ceili(Town.GROUND * 0.5 / TILE)
+	var scale_ := mask.get_width() / Town.GROUND
+	for x in range(-half, half):
+		for z in range(-half, half):
+			var grows := false
+			for i in 121:           # every 0.8 m
+				var p := Vector2(x + (i % 11) * 0.1, z + (i / 11) * 0.1) * TILE + Vector2.ONE * Town.GROUND * 0.5
+				var at := Vector2i(p * scale_).clamp(Vector2i.ZERO, mask.get_size() - Vector2i.ONE)
+				if mask.get_pixelv(at).g > 0.18:
+					grows = true
+					break
+			if not grows:
+				_bare[Vector2i(x, z)] = true
 
 
 func _process(_delta: float) -> void:
@@ -69,7 +91,7 @@ func _arrange() -> void:
 		var cell: Vector2i = _center + mi.get_meta("cell")
 		mi.position = Vector3((cell.x + 0.5) * TILE, 0.0, (cell.y + 0.5) * TILE)
 		mi.rotation.y = (absi(cell.x * 7 + cell.y * 13) % 4) * PI * 0.5
-		mi.visible = maxf(absf(mi.position.x), absf(mi.position.z)) < WORLD_HALF
+		mi.visible = maxf(absf(mi.position.x), absf(mi.position.z)) < WORLD_HALF and not _bare.has(cell)
 
 
 func _make_tile(mesh: Mesh, count: int) -> MultiMesh:

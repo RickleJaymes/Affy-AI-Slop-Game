@@ -1,5 +1,5 @@
 ## Automated test of townspeople, turret shop, side jobs, skipping the wait and the way out.
-## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|escape|tale]
+## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|cafe|bbq|escape|tale]
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -33,6 +33,8 @@ func _run() -> void:
 		await _test_long_jobs()
 	if argument in ["", "cafe"]:
 		await _test_cafe()
+	if argument in ["", "bbq"]:
+		await _test_bbq()
 	if argument in ["", "tale"]:
 		await _test_tale()
 	if argument in ["", "escape"]:
@@ -89,11 +91,9 @@ func _test_cafe() -> void:
 	_check(worst <= 0.01, "none of them leaves the room or the floor (%.2f)" % worst)
 	var moved := range(before.size()).filter(func(i: int) -> bool: return cafe.bunnies[i].global_position.distance_to(before[i]) > 0.3).size()
 	_check(moved >= 7, "and they hop about (%d moved)" % moved)
-	var cams := cafe.get_children().filter(func(n: Node) -> bool: return n is WatchCamera)
 	await _go(room.global_position)
 	await _wait(1.0)
-	var on_player := cams.filter(func(c: WatchCamera) -> bool: return (-c._head.global_basis.z).angle_to(_player.global_position + Vector3.UP * 1.5 - c._head.global_position) < 0.2).size()
-	_check(cams.size() == 16 and on_player >= 10, "%d cameras, %d on the player" % [cams.size(), on_player])
+	_check_cameras(room.global_position, 16, 10)
 	_player.needs.water = 40.0
 	_player.stats.stamina = 5.0
 	var items := _player.inventory.slots.map(func(s: ItemStack) -> int: return s.count if s else 0)
@@ -109,6 +109,36 @@ func _test_cafe() -> void:
 	_check(not _player.item_use.is_active(), "the next cup takes a moment")
 	await _wait(BunnyCafe.BREW)
 	_check(cafe.coffee.prompt == "Drink a coffee", "and then it's ready")
+
+
+## The cameras of one shop: how many there are, and how many have the player in sight.
+func _check_cameras(shop: Vector3, count: int, watching: int) -> void:
+	var all := get_parent().find_children("*", "SecurityCameras", true, false).front() as SecurityCameras
+	var cams := all.cameras.filter(func(c: WatchCamera) -> bool: return c.global_position.distance_to(shop) < 11.5)
+	var on_player := cams.filter(func(c: WatchCamera) -> bool: return (-c._head.global_basis.z).angle_to(_player.global_position + Vector3.UP * 1.5 - c._head.global_position) < 0.2).size()
+	_check(cams.size() == count and on_player >= watching, "%d cameras, %d on the player" % [cams.size(), on_player])
+
+
+## TDOGS BBQ: his line, a wall-to-wall view of the customer, and a plate with the key.
+func _test_bbq() -> void:
+	var him := _npc(&"tdog")
+	_check(him != null, "TDOGS BBQ is open")
+	_said.clear()
+	await _talk(him)
+	_check(_said == ["TDOG: I GOT BEANS, GREENS, POTATO, TOMATO"] and him.data.voice != null, "he says his line %s" % [_said])
+	await _wait(1.0)
+	_check_cameras(him.global_position, 22, 14)
+	_player.needs.food = 20.0
+	_player.health.health = 50.0
+	var items := _player.inventory.slots.map(func(s: ItemStack) -> int: return s.count if s else 0)
+	var plate := (get_parent().find_children("*", "Serving", true, false).filter(func(s: Serving) -> bool: return s._item.id == &"bbq_plate").front() as Serving).spot
+	_check(await _stand_at(plate), "the plates can be reached")
+	await _tap("interact")
+	await _wait(1.0)
+	_check(_player.item_use.is_active() and plate.prompt == "The next plate is on the grill", "a plate is served")
+	await _wait(2.2)
+	_check(_player.needs.food > 70.0 and _player.health.health > 65.0, "it fills you up (food %.0f, health %.0f)" % [_player.needs.food, _player.health.health])
+	_check(items == _player.inventory.slots.map(func(s: ItemStack) -> int: return s.count if s else 0), "and costs nothing from the backpack")
 
 
 func _test_people() -> void:

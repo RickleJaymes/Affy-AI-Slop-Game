@@ -332,6 +332,41 @@ def riot(s, p, m, g, a, out, y0):
     return [(plate, NYLON), (shoulder, NYLON), (fore, NYLON), (thigh, NYLON), (shin, NYLON), (knee, NYLON)] + belt(s, p, np.minimum(top, out[BOTTOM]), .985 + y0, .027, NYLON, STEEL)
 
 
+def fluffy(p):
+    return wobble(p, 60) * .0045 + wobble(p, 120, 3) * .0025
+
+
+def santa(s, p, m, g, a, out, y0):
+    """Red coat with white fur down the front, round the hem and the cuffs, and a wide black belt."""
+    y = p[:, 1] - y0
+    coat = smax(np.minimum(out[TOP], out[BOTTOM]) - .012, np.maximum(y - 1.06, .8 - y), .01)      # skirt of the coat over the hips
+    out[TOP] = smin(out[TOP], coat, .02)
+    top, fur = out[TOP], fluffy(p)
+    front = smax(shell(top, -.004, .016) + fur, np.maximum(np.maximum(np.abs(p[:, 0]) - .034, p[:, 2]), y - 1.5), .008)
+    hem = smax(shell(top, -.012, .024) + fur, band(p, .822 + y0, .034), .012)
+    cuff = smax(shell(out["arm"], .0, .034) + fur, np.maximum(np.abs(a[:, 1] + s.upper + .225) - .032, -.4 - a[:, 1] - s.upper), .012)
+    collar = torus((p - v(0, 1.55 + y0, -.004)) @ rot("x", .12), (0, 0, 0), 1, .102, .029) + fur
+    strap = smax(shell(top, -.004, .02), band(p, 1.0 + y0, .031), .003)
+    q = np.stack([np.abs(p[:, 0]) - .05, np.abs(y - 1.0) - .043], 1)
+    frame = np.maximum(q.max(1), -(q.max(1) + .013))
+    buckle = smax(shell(top, .012, .03), np.maximum(frame, p[:, 2]), .002)
+    return [(front, ACCENT), (hem, ACCENT), (cuff, ACCENT), (collar, ACCENT), (strap, NYLON), (buckle, STEEL)]
+
+
+def santa_cap(h):
+    """The red part: it flops over to one side."""
+    dome = smax(ellipsoid(h, (0, .2, .02), (.094, .118, .108)), .19 - h[:, 1] - h[:, 2] * .14, .004)
+    fold = smin(cone(h, (0, .27, .025), (.06, .345, .05), .068, .045), cone(h, (.06, .345, .05), (.135, .285, .075), .042, .018), .02)
+    return smin(dome, fold, .025) + crease(h[:, 0] * 45 + h[:, 1] * 70 + wobble(h, 20) * 2, 4) * -.004
+
+
+def santa_hat(s, h, m):
+    fur = fluffy(h)
+    line = h[:, 1] + h[:, 2] * .14
+    trim = smax(shell(ellipsoid(h, (0, .186, .019), (.093, .116, .107)), -.004, .019) + fur, np.abs(line - .204) - .021, .012)
+    return [(trim, ACCENT), (ellipsoid(h, (.148, .262, .08), (.031, .031, .031)) + fur * 1.3, ACCENT)]
+
+
 def riot_head(s, h, m):
     dome = smax(ellipsoid(h, (0, .178, .018), (.105, .125, .128)), -np.maximum(h[:, 1] - .19, -h[:, 2] - .03) - 0, .004)
     shellh = smax(ellipsoid(h, (0, .172, .018), (.105, .128, .128)), -(h[:, 1] - .1 + np.clip(-h[:, 2] + .0, 0, .1) * -1.1), .004)
@@ -404,6 +439,6 @@ def bunny_ears(s, h, m):
     return [(band_, NYLON), (smax(ears, -hollow, .003), ACCENT), (hoop, STEEL)]
 
 
-BODY = {"gunner": gunner, "bruiser": bruiser, "mechanic": mechanic, "drifter": drifter, "riot": riot, "foreman": foreman}
+BODY = {"gunner": gunner, "bruiser": bruiser, "mechanic": mechanic, "drifter": drifter, "riot": riot, "foreman": foreman, "santa": santa}
 HEAD = {"gunner": gunner_head, "bruiser": bruiser_head, "mechanic": mechanic_head, "drifter": drifter_head, "riot": riot_head, "foreman": hard_hat,
-        "straw": straw_hat, "glasses": spectacles, "bandana": bandana, "bunny_ears": bunny_ears}
+        "straw": straw_hat, "glasses": spectacles, "bandana": bandana, "bunny_ears": bunny_ears, "santa_hat": santa_hat}
