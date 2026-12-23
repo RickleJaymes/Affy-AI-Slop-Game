@@ -13,7 +13,8 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Content | Path | Made by |
 |---|---|---|
 | App icon | `icon.png`, `icon.ico` | `tools/make_app_icon.sh`: photographed from the game's own zombie |
-| Characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
+| Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/heroes/`, sculpted and painted by script after reference sheets supplied by the owner of the game; the sheets themselves are not in the game |
+| Other characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
 | Surface, foliage and blood textures | `assets/textures/*` | `tools/art/textures.py` |
 | Shaders and materials | `assets/shaders/`, `assets/materials/` | Hand-written |
 | Town, navmesh, ground mask, map picture | `scenes/world/town.scn`, `assets/town/*` | `tools/build_town.gd`, `tools/town/` |
@@ -28,7 +29,7 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Bell, phone, swing, wings, failing lamp | `assets/audio/generated/{bell,phone_ring,swing,wings,lamp_out}.wav` | `tools/art/world_sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
 | Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
-| Voices of Affy, This Old Man, Big Moist, Bunny Lady, TDOG and Rick; the callers on the phones; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
+| Voices of Affy, This Old Man, Big Moist, Big Bunny Bar, TDOG and Rick; the callers on the phones; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
 | Effect textures (bullet hole, flash, smoke) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at run time |
 
 Godot Engine is MIT licensed (https://godotengine.org/license). Its default font, Open Sans, is under the SIL Open Font License 1.1.

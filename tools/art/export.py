@@ -50,8 +50,8 @@ def surface(name, verts, tris, normals, target, colors=None, custom=None, bones=
 def merge(name, parts):
     """Joins surfaces that were simplified on their own into one, LOD by LOD."""
     base = [0] + list(np.cumsum([len(p["verts"]) for p in parts]))
-    s = {k: np.concatenate([p[k] for p in parts]) for k in ("verts", "normals", "colors", "custom", "bones", "weights")}
-    s |= {"name": name, "uvs": None, "indices": np.concatenate([p["indices"] + b for p, b in zip(parts, base)])}
+    s = {k: None if parts[0].get(k) is None else np.concatenate([p[k] for p in parts]) for k in ("verts", "normals", "tangents", "uvs", "colors", "custom", "bones", "weights")}
+    s |= {"name": name, "indices": np.concatenate([p["indices"] + b for p, b in zip(parts, base)])}
     level = lambda p, i: p["lods"][min(i, len(p["lods"]) - 1)] if p["lods"] else p["indices"]
     s["lods"] = [np.concatenate([level(p, i).astype(np.int64) + b for p, b in zip(parts, base)]) for i in range(max(len(p["lods"]) for p in parts))]
     return s
@@ -69,8 +69,8 @@ def write(name, surfaces, meta=None):
 
     for s in surfaces:
         e = {"name": s["name"], "count": len(s["verts"]), "tris": len(s["indices"])}
-        for key in ("verts", "normals", "colors", "custom", "weights", "uvs"):
-            if s[key] is not None:
+        for key in ("verts", "normals", "tangents", "colors", "custom", "weights", "uvs"):
+            if s.get(key) is not None:
                 e[key] = put(s[key], np.float32)
         if s["bones"] is not None:
             e["bones"] = put(s["bones"], np.int32)

@@ -155,7 +155,7 @@ func _test_moist() -> void:
 
 func _test_bunny() -> void:
 	await _become("bunny")
-	_check(_player.health.max_health == 175.0 and _player.health.health == 175.0, "the Bunny Lady has 175 health")
+	_check(_player.health.max_health == 175.0 and _player.health.health == 175.0, "Big Bunny Bar has 175 health")
 	_player.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
 	_check(absf(_player.health.health - 137.5) < 0.1, "and takes 25% less damage")
 	_check(_player.weapons.current.id == &"shotgun" and _player.inventory.count(&"sledge") == 1, "she starts with a shotgun and a sledgehammer")

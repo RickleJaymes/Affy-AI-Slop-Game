@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MotionStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/motion_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+hunch = 0.13
+chin = 0.1
+stance = 0.11
+toes_out = 0.24
+knees = 0.02
+arms_out = 0.08
+cadence = 1.0
+track = 0.09
+sway = 0.07
+twist = 0.08
+swagger = 0.03
+bounce = 0.8
+lift = 0.78
+arm_swing = 0.75
+shift = 0.03
+shift_every = 5.0
+breath = 1.15

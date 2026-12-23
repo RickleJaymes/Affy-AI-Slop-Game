@@ -10,7 +10,8 @@ enum State { READY, EQUIPPING, RELOADING, SWINGING }
 @export var combat_pose_time := 0.9
 ## Shares of the reload time for raising and lowering a gun that is loaded shell by shell.
 const RAISE := 0.35
-const LOWER := 0.6
+const LOWER := 0.75
+const CHAMBER := 0.9                    ## more for a gun that has been run dry
 
 ## Share of the walking and rapid fire spread that is left while aiming down the sights.
 const AIM_STEADY := 0.3
@@ -23,7 +24,8 @@ const SOUNDS := {
 	&"dry_fire": preload("res://assets/audio/generated/dry_fire.wav"),
 }
 ## Sounds that jolt the view a little.
-const HEAVY: Array[StringName] = [&"mag_in", &"mag_slap", &"bolt_home", &"bolt_slap", &"pump_home"]
+## Reload sounds that shake the view a little, degrees.
+const JOLTS := {&"mag_in": 0.35, &"mag_slap": 0.4, &"bolt_home": 0.35, &"bolt_slap": 0.4, &"pump_home": 0.45, &"pump_back": 0.2, &"shell_in": 0.14}
 const GUN_MATERIAL := preload("res://assets/materials/gun.tres")
 const MELEE_HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
 
@@ -45,6 +47,7 @@ var _melee_hit_done := false
 var _clip_time := 0.0
 var _clip_length := 1.0
 var _clip_sounds := 0            ## how many sounds of the clip have played
+var _clip_loads := 0
 var _shots := 0
 var _last_hit := Vector3.ZERO
 var _swings := 0
@@ -135,7 +138,12 @@ func start_reload() -> void:
 	state = State.RELOADING
 	_state_time = 0.0
 	var clips: Array = WeaponData.RELOADS[current.reload]
-	_play_clip(clips[0], RAISE / _reload_speed() if current.loads_singly() else reload_time())
+	if not current.loads_singly():
+		_play_clip(clips[0], reload_time())
+	elif get_mag() == 0:
+		_play_clip(WeaponClips.RUN_DRY[clips[0]], (RAISE + CHAMBER) / _reload_speed())
+	else:
+		_play_clip(clips[0], RAISE / _reload_speed())
 	Events.reload_started.emit(reload_time())
 
 
@@ -175,7 +183,9 @@ func get_spread_degrees() -> float:
 ## How long things take for this player's character. Shell by shell it depends on how many are missing.
 func reload_time() -> float:
 	if current.loads_singly():
-		return RAISE / _reload_speed() + _load_time() * _loads_left(mini(current.mag_size - get_mag(), get_reserve())) + LOWER / _reload_speed()
+		var dry := get_mag() == 0
+		var shells := mini(current.mag_size - get_mag(), get_reserve()) - int(dry)
+		return (RAISE + LOWER + (CHAMBER if dry else 0.0)) / _reload_speed() + _trip_time() * _trips(shells)
 	return current.reload_time / _reload_speed()
 
 
@@ -183,13 +193,19 @@ func _reload_speed() -> float:
 	return _player.role.mult(&"reload_speed")
 
 
-## Seconds for one handful of shells.
-func _load_time() -> float:
-	return (current.reload_time - RAISE - LOWER) / _loads_left(current.mag_size) / _reload_speed()
+## Seconds for one trip to the pouch and back, so that a dry gun takes its reload_time.
+func _trip_time() -> float:
+	return (current.reload_time - RAISE - LOWER - CHAMBER) / _trips(current.mag_size - 1) / _reload_speed()
 
 
-func _loads_left(rounds: int) -> int:
-	return ceili(float(maxi(rounds, 0)) / current.shells_per_load)
+## Trips to the pouch for this many shells; the last one ends when its last shell is in.
+func _trips(shells: int) -> float:
+	if shells <= 0:
+		return 0.0
+	var moments: Array = WeaponClips.GUN[WeaponData.RELOADS[current.reload][1]].loads
+	var last := ceili(float(shells) / current.shells_per_load) - 1
+	@warning_ignore("integer_division")
+	return last / moments.size() + float(moments[last % moments.size()])
 
 
 func draw_time() -> float:
@@ -212,7 +228,7 @@ func reload_progress() -> float:
 	if state != State.RELOADING:
 		return -1.0
 	if current.loads_singly():
-		return clampf((get_mag() + (clip_progress() if clip == WeaponData.RELOADS[current.reload][1] else 0.0)) / current.mag_size, 0.0, 1.0)
+		return float(get_mag()) / current.mag_size
 	return clampf(_state_time / reload_time(), 0.0, 1.0)
 
 
@@ -428,6 +444,7 @@ func _play_clip(id: StringName, length: float) -> void:
 	_clip_time = 0.0
 	_clip_length = maxf(length, 0.05)
 	_clip_sounds = 0
+	_clip_loads = 0
 
 
 ## Moves the hands along, plays each click when they get there, and loads the gun at the end.
@@ -441,15 +458,33 @@ func _run_clip(delta: float) -> void:
 		AudioManager.play_2d(SOUNDS[id], -3.0, 0.05)
 		if id in [&"pump_back", &"bolt_back"] and state != State.RELOADING:
 			_eject(current)
-		if id in HEAVY and state == State.RELOADING:
-			_player.camera_rig.add_recoil(deg_to_rad(0.35), deg_to_rad(randf_range(-0.2, 0.2)), 1.0)
+		if id in JOLTS and state == State.RELOADING:
+			_player.camera_rig.add_recoil(deg_to_rad(JOLTS[id]), deg_to_rad(randf_range(-0.2, 0.2)), 1.0)
 		_clip_sounds += 1
+	if state == State.RELOADING and _shells_go_in():
+		return
 	if _clip_time < _clip_length:
 		return
 	if state == State.RELOADING:
 		_next_reload_clip()
 	else:
 		clip = &""
+
+
+## Counts every shell as it clicks in; true when the last one did and the hands moved on.
+func _shells_go_in() -> bool:
+	var moments: Array = WeaponClips.GUN[clip].get("loads", [])
+	while _clip_loads < moments.size() and clip_progress() >= moments[_clip_loads]:
+		_clip_loads += 1
+		_load(1 if clip in WeaponClips.RUN_DRY.values() else current.shells_per_load)
+		if clip == WeaponData.RELOADS[current.reload][1] and not _wants_more():
+			_next_reload_clip()
+			return true
+	return false
+
+
+func _wants_more() -> bool:
+	return get_mag() < current.mag_size and get_reserve() > 0
 
 
 func _next_reload_clip() -> void:
@@ -459,11 +494,8 @@ func _next_reload_clip() -> void:
 			_load(current.mag_size)
 		state = State.READY
 		clip = &""
-		return
-	if clip == clips[1]:
-		_load(current.shells_per_load)
-	if get_mag() < current.mag_size and get_reserve() > 0:
-		_play_clip(clips[1], _load_time())
+	elif _wants_more():
+		_play_clip(clips[1], _trip_time())
 	else:
 		_play_clip(clips[2], LOWER / _reload_speed())
 

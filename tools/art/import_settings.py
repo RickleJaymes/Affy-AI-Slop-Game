@@ -2,7 +2,7 @@
 import pathlib
 
 root = pathlib.Path(__file__).resolve().parents[2] / "assets/textures"
-for f in sorted(root.glob("*.jpg")) + sorted(root.glob("*.png")):
+for f in sorted(root.rglob("*.jpg")) + sorted(root.glob("*.png")):
     side = pathlib.Path(str(f) + ".import")
     if side.exists():
         continue
@@ -14,7 +14,7 @@ type="CompressedTexture2D"
 
 [deps]
 
-source_file="res://assets/textures/{f.name}"
+source_file="res://assets/textures/{f.relative_to(root).as_posix()}"
 
 [params]
 

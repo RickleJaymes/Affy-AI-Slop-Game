@@ -5,34 +5,46 @@ class_name ArmRig
 extends RefCounted
 
 ## How a hand meets what it holds, as seen from the left hand: [palm direction, finger direction,
-## where the thing sits on the palm]. Directions are in the space of the thing (forward -Z, up +Y).
+## where the thing sits on the palm, how far the hand may turn on the thing to suit the forearm].
+## Directions are in the space of the thing (forward -Z, up +Y).
 const GRIPS := {
-	&"grip": [Vector3(1, 0, 0), Vector3(0, -0.26, -1), Vector3(0.03, -0.074, -0.004)],         # around a pistol grip or handle
-	&"under": [Vector3(0.12, 1, 0.1), Vector3(1, -0.05, -0.75), Vector3(0.017, -0.066, 0.0)],  # fore-end resting in the palm
-	&"side": [Vector3(1, 0.1, 0), Vector3(0.1, 0, -1), Vector3(0.03, -0.078, 0.0)],
-	&"cup": [Vector3(0.1, 1, 0), Vector3(0.35, 0, -1), Vector3(0.018, -0.07, 0.0)],            # heel of the hand from below
-	&"over": [Vector3(0, -1, 0.05), Vector3(1, 0, -0.15), Vector3(0.022, -0.1, 0.0)],          # reaching over the top
-	&"pinch": [Vector3(0.6, 0.8, 0), Vector3(0.45, 0.1, -1), Vector3(0.026, -0.13, -0.01)],     # finger tips
-	&"down": [Vector3(1, 0, 0), Vector3(0, -1, -0.1), Vector3(0.03, -0.08, 0.0)],
+	&"grip": [Vector3(1, 0, 0), Vector3(0, -0.26, -1), Vector3(0.03, -0.074, -0.004), 0.0],    # around a pistol grip or handle
+	&"under": [Vector3(0.12, 1, 0.1), Vector3(1, -0.05, -0.75), Vector3(0.017, -0.066, 0.0), 0.35],  # fore-end resting in the palm
+	&"side": [Vector3(0.5, 0.85, -0.1), Vector3(1, -0.5, -0.8), Vector3(0.03, -0.078, 0.0), 0.8],                 # a magazine lying across the fingers
+	&"cup": [Vector3(0.1, 1, 0), Vector3(1, 0, -0.6), Vector3(0.018, -0.07, 0.0), 1.0],          # heel of the hand from below
+	&"over": [Vector3(0, -1, 0.05), Vector3(1, 0, -0.3), Vector3(0.022, -0.1, 0.0), 0.7],       # reaching over the top
+	&"pinch": [Vector3(0.1, 0.85, -0.5), Vector3(1, 0.1, -0.5), Vector3(0.026, -0.13, -0.01), 0.8],   # finger tips
+	&"top": [Vector3(0.0, 1, -0.3), Vector3(-1, 0.2, -0.4), Vector3(0.026, -0.13, -0.01), 0.8],        # the same on a gun lying on its back
+	&"wrap": [Vector3(0.9, 0.3, 0.3), Vector3(0.45, -0.2, -1), Vector3(0.03, -0.074, -0.004), 0.4],    # around the other hand on a pistol
+	&"feed": [Vector3(0.1, 0.0, -1), Vector3(1, 0.1, 0.0), Vector3(0.034, -0.118, -0.012), 0.9],      # pressing something in from behind
+	&"slap": [Vector3(0.1, 0.0, 1), Vector3(1, 0.0, 0.0), Vector3(0.016, -0.06, 0.0), 0.9],            # flat hand on the front end
+	&"down": [Vector3(1, 0, 0), Vector3(0, -1, -0.1), Vector3(0.03, -0.08, 0.0), 0.8],
 }
 ## Finger curl in radians: [index base, index tip, others base, others tip, thumb].
 const FINGERS := {
 	&"grip": [1.1, 1.15, 1.2, 1.25, 0.55], &"trigger": [0.42, 0.75, 1.2, 1.25, 0.55], &"under": [0.75, 0.8, 0.8, 0.85, 0.25], &"side": [0.85, 0.9, 0.9, 0.95, 0.4],
-	&"cup": [0.12, 0.15, 0.12, 0.15, -0.2], &"over": [0.95, 0.9, 1.0, 0.95, 0.35], &"pinch": [0.75, 0.5, 0.85, 0.7, 0.5], &"down": [0.55, 0.6, 0.6, 0.7, 0.2], &"loose": [0.22, 0.35, 0.32, 0.45, 0.1],
+	&"cup": [0.12, 0.15, 0.12, 0.15, -0.2], &"over": [0.95, 0.9, 1.0, 0.95, 0.35], &"pinch": [0.75, 0.5, 0.85, 0.7, 0.5], &"feed": [0.55, 0.5, 0.65, 0.6, 0.45], &"top": [0.75, 0.5, 0.85, 0.7, 0.5], &"wrap": [1.0, 1.05, 1.1, 1.15, 0.4],
+	&"slap": [0.1, 0.12, 0.12, 0.15, -0.15], &"down": [0.55, 0.6, 0.6, 0.7, 0.2], &"loose": [0.22, 0.35, 0.32, 0.45, 0.1],
 }
 
 var shoulders: Array[Node3D] = []      # [left, right]
 var elbows: Array[Node3D] = []
 var wrists: Array[Node3D] = []
 
+## How far a wrist folds: [toward palm or back, toward thumb or little finger], radians.
+const WRIST: Array[float] = [1.05, 0.62]
+const FIRM := 1.4                       ## a fist around a handle may fold this much further
 const PROTRACTION := 0.055              ## how far a shoulder comes along when the arm is too short
 
 var torso: TorsoShape
+var bent: Array[float] = [0.0, 0.0]       ## share of WRIST each wrist is folded by, for tests
 
 var _rest: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _swivel: Array[float] = [0.0, 0.0]  # how far each elbow is held away from the body, 0..1
 var _upper := 0.3
 var _lower := 0.265
+var _reach := Vector3.ZERO               # shoulder to wrist and direction of the upper arm, as solved last
+var _up := Vector3.DOWN
 var _curl: Array = [[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0]]
 
 
@@ -46,6 +58,10 @@ func fit(body: CharacterBody) -> void:
 
 func reach() -> float:
 	return _upper + _lower - 0.006
+
+
+func shoulder(i: int) -> Vector3:
+	return _rest[i]
 
 
 ## How far a wrist position is out of reach of arm `i`, 0 if it isn't.
@@ -77,8 +93,38 @@ static func palm(i: int, wrist: Transform3D, grip: StringName) -> Vector3:
 
 
 ## Bends arm `i` so its wrist takes `target` (chest space) and returns where the wrist really is.
-## The shoulder follows a little, and the elbow keeps out of the body.
-func take(i: int, target: Transform3D, ease_in := 0.3) -> Transform3D:
+## The shoulder follows a little, and the elbow keeps out of the body. A hand that would have to fold
+## further than a wrist can turns around `pivot` instead, the point of the hand that has to stay put.
+func take(i: int, target: Transform3D, ease_in := 0.3, pivot := Vector3.ZERO, spin := 0.0, give := 1.0) -> Transform3D:
+	var stay := target * pivot
+	if spin > 0.0:
+		var f := _solve(i, target, 0.0)
+		var palm_out := target.basis.x
+		var flat := f - palm_out * palm_out.dot(f)
+		var off := (-target.basis.y).signed_angle_to(flat, palm_out) * smoothstep(0.15, 0.5, flat.length())
+		target.basis = Basis(palm_out, clampf(off, -spin, spin)) * target.basis
+		target.origin = stay - target.basis * pivot
+	bent[i] = 0.0
+	for turn in 4:
+		var f := _solve(i, target, ease_in if turn == 0 else 0.0)
+		var inside := target.basis.inverse() * f               # forearm as the hand sees it
+		var off := Vector2(inside.x, inside.z)
+		var angle := Vector3.DOWN.angle_to(inside)
+		if angle < 0.01:
+			break
+		off = off.normalized()
+		var most := 1.0 / Vector2(off.x / WRIST[0], off.y / WRIST[1]).length() * give
+		bent[i] = angle / most * give
+		if angle <= most + 0.01:
+			break
+		var axis := (-target.basis.y).cross(f).normalized()
+		target.basis = Basis(axis, angle - most) * target.basis
+		target.origin = stay - target.basis * pivot
+	return _bend(i, target)
+
+
+## Finds shoulder and elbow for a wrist at `target` and returns the direction of the forearm.
+func _solve(i: int, target: Transform3D, ease_in: float) -> Vector3:
 	var side := -1.0 if i == 0 else 1.0
 	var full := target.origin - _rest[i]
 	shoulders[i].position = _rest[i] + full.normalized() * clampf(full.length() - reach() * 0.97, 0.0, PROTRACTION)
@@ -87,7 +133,9 @@ func take(i: int, target: Transform3D, ease_in := 0.3) -> Transform3D:
 	var dir := to.normalized()
 	var bend := acos(clampf((_upper * _upper + far * far - _lower * _lower) / (2.0 * _upper * far), -1.0, 1.0))
 	# Elbows point down and outward, and follow the back of the hand a little.
-	var pole := Vector3(side * 0.6, -1.0, 0.25) + target.basis.y * 0.35
+	var pole := Vector3(side * 0.6, -1.0, 0.25) + target.basis.y * 1.6
+	pole.y = minf(pole.y, -1.5)
+	pole.z -= 4.0 * maxf(dir.y, 0.0) * smoothstep(1.0, 0.7, far / reach())        # a hand near the face: elbow in front, not behind the ear
 	var away := Vector3(side, -0.15, -0.15)
 	var wanted := 0.0
 	var least := 1.0
@@ -101,8 +149,15 @@ func take(i: int, target: Transform3D, ease_in := 0.3) -> Transform3D:
 		if deep <= 0.0:
 			break
 	_swivel[i] = lerpf(_swivel[i], wanted, ease_in)
-	var u := _upper_arm(dir, pole.normalized().lerp(away, _swivel[i]), bend)
-	var f := (dir * far - u * _upper).normalized()
+	_reach = dir * far
+	_up = _upper_arm(dir, pole.normalized().lerp(away, _swivel[i]), bend)
+	return (_reach - _up * _upper).normalized()
+
+
+## Writes the solved arm to the joints.
+func _bend(i: int, target: Transform3D) -> Transform3D:
+	var u := _up
+	var f := (_reach - u * _upper).normalized()
 	var x := u.cross(f).normalized()
 	var upper := Basis(x, -u, x.cross(-u)).get_rotation_quaternion()
 	var hinge := Quaternion(Vector3.RIGHT, u.angle_to(f))
@@ -115,7 +170,7 @@ func take(i: int, target: Transform3D, ease_in := 0.3) -> Transform3D:
 	shoulders[i].quaternion = upper
 	elbows[i].quaternion = hinge * half
 	wrists[i].quaternion = (half.inverse() * local).normalized()
-	return Transform3D(target.basis, shoulders[i].position + dir * far)
+	return Transform3D(target.basis, shoulders[i].position + _reach)
 
 
 static func _upper_arm(dir: Vector3, pole: Vector3, bend: float) -> Vector3:

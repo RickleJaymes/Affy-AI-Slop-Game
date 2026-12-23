@@ -24,7 +24,7 @@ class Body:
         d = dict(hip=0.95, spine=0.08, neck=0.62, shoulder=(0.185, 0.505), upper=0.3, thigh_at=(0.095, -0.05), thigh=0.44,
                  fat=1.0, belly=0.0, chest=1.0, limb=1.0, head=1.0, sleeve="long", hair="none", beard=None, stache=False, hump=0.0, gaunt=0.0, jowls=0.0,
                  hood=False, gash=False, female=False, jaw=0.0, tear=0.0, hands=1.0, barefoot=False, collar=False, skirt=False, open_shirt=False,
-                 living=False, eye=1.0, overalls=False, apron=False, outfit=None, hat=None, lipless=False, noseless=False, scars=False, old=False,
+                 living=False, eye=1.0, outfit=None, hat=None, lipless=False, noseless=False, scars=False, old=False,
                  claws=False, throat=0.0, boils=False, lips=1.0, nose=1.0, soft=0.0, tris=(5200, 2400, 480))
         d.update(o)
         self.__dict__.update(d)
@@ -88,8 +88,7 @@ class Body:
             sleeve = bare - grow - folds
             sleeve = smax(np.maximum(sleeve, a[:, 1] - 0.03), -(a[:, 1] + cuff + jag), 0.004)
             shirt = smin(shirt, sleeve, 0.03)
-            if s.outfit != "santa":
-                shirt = np.minimum(shirt, np.maximum(shoulder - 0.008, -0.1 - a[:, 1]))          # no bare skin over the seam
+            shirt = np.minimum(shirt, np.maximum(shoulder - 0.008, -0.1 - a[:, 1]))          # no bare skin over the seam
             if s.sleeve in ("long", "rolled") and not s.tear:
                 height = 0.013 if s.sleeve == "long" else 0.024
                 shirt = np.minimum(shirt, smax(shell_(bare, 0.004, 0.0165 if s.sleeve == "long" else 0.021), np.abs(a[:, 1] + cuff - height) - height, 0.004))
@@ -100,7 +99,7 @@ class Body:
             flesh = shoulder + 0.002
         rag = crease(ang * 3.5 + 1, 2) * -0.055 * s.tear + wobble(p, 42) * 0.016 * s.tear
         shirt = smax(shirt - cloth, -(y - 0.915 - rag * 0.7), 0.004)
-        if s.belly > 0.12 and s.outfit != "santa":         # rides up over the gut
+        if s.belly > 0.12:         # rides up over the gut
             shirt = smax(shirt, -(y - 1.0 - step(-p[:, 2], 0.0, 0.2) * 0.02), 0.004)
         low = 0.05 if s.tear else 0.0
         neckline = length((p - v(0, 1.625 + y0, -0.05)) * v(1, 0.8 - low, 1)) - (0.09 + low * 0.6 if not s.collar else 0.076)
@@ -132,7 +131,7 @@ class Body:
         fly = smax(shell_(trousers, -0.002, 0.003), np.maximum(np.abs(p[:, 0] - 0.008) - 0.014, np.maximum(p[:, 2], 0.88 - y)), 0.001)
         pocket = np.maximum(np.abs(trousers) - 0.0022, np.abs(m[:, 0] - 0.105 - (y - 0.97) * 0.5) - 0.0025 + np.where((y > 0.9) & (y < 1.0) & (p[:, 2] < 0.03), 0, 1))
         trousers = np.minimum(np.minimum(trousers, fly), pocket)
-        hem = 0.105 if s.living and not s.apron else 0.07
+        hem = 0.105 if s.living else 0.07
         if s.tear:
             hem = hem + 0.05 * s.tear * (1 + np.sin(np.arctan2(g[:, 0], g[:, 2]) * 4 + side) * 0.6 + np.sin(np.arctan2(g[:, 0], g[:, 2]) * 11) * 0.25) + (side > 0) * 0.11 * s.tear
             tear_ = ellipsoid(g, (0.01, -s.thigh + 0.03, -0.055), (0.038, 0.05, 0.04)) + wobble(g, 80, 2) * 0.01
@@ -154,7 +153,7 @@ class Body:
                 foot = smin(foot, cone(q, (x, 0.013, -0.14), (x, 0.01, -0.172 - 0.008 * i + 0.002 * i * i), r, r * 0.85), 0.004)
             shin = smin(shin, foot, 0.02)
         else:
-            gear.append((boot(s, g, sole, 0.26 if s.outfit == "santa" else 0.17 if s.outfit in outfits.BODY else 0.125), outfits.NYLON if s.outfit in ("santa", "suit") else outfits.LEATHER))
+            gear.append((boot(s, g, sole, 0.17 if s.outfit in outfits.BODY else 0.125), outfits.LEATHER))
         shin = np.maximum(shin, g[:, 1] + (0.12 if not s.skirt else -0.05))
         flesh = np.minimum(smin(flesh, neck, 0.03), smin(np.maximum(bare, -(a[:, 1] + 0.05)), palm, 0.012))
         flesh = np.minimum(flesh, np.where(side < 0, shin, shin) if s.tear or s.skirt or s.barefoot else np.maximum(shin, g[:, 1] + s.thigh + 0.2))
@@ -180,12 +179,6 @@ class Body:
         # --- everything worn on top
         if s.outfit in outfits.BODY:
             gear += outfits.BODY[s.outfit](s, p, m, g, a, out, y0)
-        if s.overalls:
-            gear += outfits.dungarees(s, p, m, y0, out)
-        if s.apron:
-            gear += outfits.cook(s, p, m, y0, out)
-        if s.hat == "santa_hat":
-            out[TOP] = np.minimum(out[TOP], outfits.santa_cap(h) * s.head)
         for worn in (s.outfit, s.hat):
             if worn in outfits.HEAD:
                 gear += [(d * s.head, shade) for d, shade in outfits.HEAD[worn](s, h, hm)]
@@ -243,9 +236,6 @@ class Body:
         w[(region == GEAR) & (p[:, 1] > 1.1 + y0) & (np.abs(p[:, 0]) < 0.21) & ((p[:, 1] < self.head_y + 0.05) | (p[:, 2] > 0.155))] = spine
         up = p[:, 1] >= self.head_y + 0.05
         w[(region == HAIR) | (region == EYE) | (np.isin(region, (GEAR, TOP)) & up & (np.abs(p[:, 0]) < (0.26 if self.hat or self.outfit == "foreman" else 0.17)) & (p[:, 2] < 0.17 if not self.hat else True))] = head
-        if self.hair == "dreads":          # below the jaw the locks rest on the shoulders
-            t = np.clip((self.head_y + .05 - p[:, 1:2]) / .13, 0, 1)
-            w = np.where((region == HAIR)[:, None], head * (1 - t) + spine * t, w)
         order = np.argsort(-w, 1)[:, :4]
         top = np.take_along_axis(w, order, 1)
         return order.astype(np.int32), (top / top.sum(1, keepdims=True)).astype(f32)
@@ -255,7 +245,7 @@ class Body:
         c = (rot("z", ARM_OUT) @ v(0, self.wrist - 0.1 * self.hands, 0)) + self.sh
         r = 0.125 * self.hands
         big = 0.21 if self.hat or self.outfit == "foreman" else 0.16
-        top = {"bunny_ears": 0.47, "santa_hat": 0.41}.get(self.hat, 0.31)
+        top = 0.31
         return (v(-big, self.head_y + 0.0, -0.24), v(big, self.head_y + top * self.head, 0.235 if self.hat else 0.175)), (c - v(r, r, r * 0.8), c + v(r, r, r * 0.8))
 
     def build(self):
@@ -270,11 +260,6 @@ class Body:
         parts = [("body", mesh(rest, (-reach, -0.02, -0.3 - s.belly * 1.7), (reach, tall, 0.4), 0.0074), s.tris[0], 0.07),
                  ("head", mesh(lambda p: np.maximum(s.field(p), inside(p, head)), head[0] - 0.01, head[1] + 0.01, 0.0042), s.tris[1], 0.07),
                  ("hand", mesh(lambda p: np.maximum(s.field(p), inside(p, palm)), palm[0] - 0.006, palm[1] + 0.006, 0.0024 * s.hands), s.tris[2], 0.011)]
-        if s.hair == "jheri":
-            parts.append(("locks", mesh(lambda p: ringlets(s.head_local(p)) * s.head, v(-.15, s.head_y - .07, -.15) * v(s.head, 1, s.head), v(.15, s.head_y + .32, .17) * v(s.head, 1, s.head), 0.0032), 13000, 0.07))
-        if s.hair == "dreads":
-            reach = v(.2, 0, .2) * s.head
-            parts.append(("locks", mesh(lambda p: dreadlocks(s.head_local(p)) * s.head, v(0, s.head_y - .47, 0) - reach, v(0, s.head_y + .31, .02) + reach, 0.0046), 9500, 0.07))
         surfaces, full = [], []
         for id_, (verts, tris, normals), target, falloff in parts:
             for flip in ((1, -1) if id_ == "hand" else (1,)):
@@ -353,17 +338,8 @@ def shell_(d, inner, outer):
 
 
 Z = dict(hip=0.9, neck=0.6, shoulder=(0.18, 0.495), thigh_at=(0.095, -0.04), thigh=0.42, gaunt=0.7, jaw=0.05, tear=0.8)
-HERO = dict(living=True, tris=(12500, 5200, 1500))
 BODIES = [
-    Body("npc_bd", **HERO, eye=1.55, hair="wild", sleeve="short", fat=0.93, jaw=0.02, gaunt=0.35, limb=0.94),
-    Body("npc_affy", **HERO, hair="patchy", beard="long", hat="straw", overalls=True, sleeve="none", belly=0.075, fat=1.12, limb=1.1, hands=1.06),
-    Body("npc_old_man", **HERO, hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
-    Body("npc_moist", **HERO, hair="slick", hat="bandana", stache=True, beard="short", apron=True, sleeve="short", belly=0.255, fat=1.5, chest=1.08, limb=1.32, head=1.1, jowls=1.0, hands=1.12, shoulder=(0.24, 0.49), thigh_at=(0.12, -0.05)),
-    Body("npc_tdog", **HERO, outfit="santa", hat="santa_hat", hair="slick", beard="santa", stache=True, sleeve="long", belly=0.275, fat=1.42, chest=1.06, limb=1.26, head=1.08, jowls=0.8, nose=1.2, hands=1.12,
-         shoulder=(0.232, 0.49), thigh_at=(0.118, -0.05)),
-    Body("npc_bunny", **{**HERO, "tris": (12500, 5600, 1500)}, hair="dreads", hat="bunny_ears", apron=True, sleeve="rolled", female=True, fat=0.97, limb=0.9, head=0.96, hands=0.92,
-         shoulder=(0.168, 0.5), neck=0.61, lips=1.7, nose=1.2, soft=1.0),
-    Body("npc_rick", **{**HERO, "tris": (12500, 5000, 1500)}, outfit="suit", hair="jheri", stache=True, sleeve="long", fat=1.0, chest=1.05, limb=1.02, lips=1.35, nose=1.12),
+    Body("npc_old_man", living=True, tris=(12500, 5200, 1500), hair="old", beard="long", hat="glasses", old=True, collar=True, hump=0.05, fat=0.98, belly=0.03, limb=0.92, neck=0.59, head=1.03),
     Body("zombie_man", **Z, sleeve="torn", hair="patchy", gash=True, collar=True),
     Body("zombie_woman", **{**Z, "shoulder": (0.165, 0.485), "tear": 0.6}, sleeve="short", hair="long", female=True, fat=0.92, limb=0.86, head=0.95, lipless=True),
     Body("zombie_hoodie", **{**Z, "tear": 0.4}, sleeve="long", hood=True, fat=1.08, belly=0.03, limb=1.05, noseless=True),

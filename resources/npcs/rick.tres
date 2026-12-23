@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
 [ext_resource type="Resource" path="res://assets/models/npc_rick.res" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/rick.wav" id="3"]
+[ext_resource type="Resource" path="res://resources/motion/rick.tres" id="motion"]
 
 [resource]
 script = ExtResource("1")
@@ -13,9 +14,4 @@ voice = ExtResource("3")
 manner = 0
 lamp = Color(0.86, 0.66, 1, 0)
 body = ExtResource("2")
-skin = Color(0.58, 0.38, 0.27, 1)
-top = Color(0.17, 0.04, 0.3, 1)
-bottom = Color(0.145, 0.035, 0.26, 1)
-accent = Color(0.72, 0.47, 0.1, 1)
-hair_shade = 0.02
-gloss = 1.0
+motion = ExtResource("motion")

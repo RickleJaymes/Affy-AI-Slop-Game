@@ -3,7 +3,6 @@
 class_name NpcModel
 extends Node3D
 
-const MATERIAL := preload("res://assets/materials/character_alive.tres")
 const ARM_DOWN := {"arm_l": Vector3(0.12, 0, -0.13), "arm_r": Vector3(0.12, 0, 0.13)}
 
 var look_at_point := Vector3.ZERO      ## world position the eyes are on
@@ -21,20 +20,23 @@ var _talk := 0.0
 var _twitch := 0.0
 var _tilt := 0.0
 var _held: MeshInstance3D
+var _gait := Gait.new()
 
 
 func setup(data: NpcData) -> void:
 	_data = data
 	_skeleton = data.body.make_skeleton()
 	add_child(_skeleton)
-	for b in CharacterBody.BONES:
+	for b in data.body.bones():
 		_bones[b] = _skeleton.find_bone(b)
 	for i in 2:
 		CharacterBody.pose_fingers(_skeleton, i, 0.3, 0.15)
+	_gait.fit(data.body)
+	_gait.style = data.motion if data.motion else MotionStyle.new()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = data.body.mesh
 	mesh.skin = data.body.skin
-	mesh.material_override = MATERIAL
+	mesh.material_override = data.body.material(false)
 	mesh.visibility_range_end = 90.0
 	data.paint(mesh)
 	_skeleton.add_child(mesh)
@@ -92,17 +94,20 @@ func _process(delta: float) -> void:
 	var jaw := absf(sin(_time * 9.0)) * 0.07 * float(_talk > 0.0)
 	var lean := 0.0 if not staring else 0.12
 	var roll := lerpf(_skeleton.get_bone_pose_rotation(_bones.head).get_euler().z, _tilt, 1.0 - exp(-16.0 * delta))
-	_pose("head", Vector3(_head.y + jaw + lean, _head.x * 0.75, roll))
+	_pose("head", Vector3(_head.y + jaw + lean + _gait.style.hunch * 0.8 - _gait.style.chin * 0.5, _head.x * 0.75, roll))
 	# --- body
-	var sway := sin(_time * 0.6) * (0.03 if not staring else 0.006)
-	_skeleton.set_bone_pose_position(_bones.hips, _data.body.offset("hips") + Vector3(sway * 0.8, sin(_time * 1.7) * 0.004, 0))
-	_pose("hips", Vector3(0, 0, sway * 0.5))
-	_pose("spine", Vector3(-lean - 0.03 + sin(_time * 1.7) * 0.012, _head.x * 0.25, -sway))
+	_gait.advance(delta, Vector3.ZERO, 0.0, 1.0, 0.0, true, 0.25 if staring else 1.0)
+	var hips := _gait.hips
+	_skeleton.set_bone_pose_position(_bones.hips, _data.body.offset("hips") + hips.origin)
+	_skeleton.set_bone_pose_rotation(_bones.hips, hips.basis.get_rotation_quaternion())
+	_pose("spine", _gait.chest + Vector3(-lean - 0.03, _head.x * 0.25, 0))
+	for i in 2:
+		_skeleton.set_bone_pose_rotation(_bones["thigh_r" if i else "thigh_l"], _gait.thighs[i])
+		_skeleton.set_bone_pose_rotation(_bones["shin_r" if i else "shin_l"], _gait.knees[i])
+		_skeleton.set_bone_pose_rotation(_bones["foot_r" if i else "foot_l"], _gait.feet[i])
 	for side in ["l", "r"]:
 		var s := -1.0 if side == "l" else 1.0
-		_pose("thigh_" + side, Vector3(0.03 * s, 0, 0.05 * s - sway * 0.5))
-		_pose("shin_" + side, Vector3(-0.05 - 0.03 * s, 0, 0))
-		_pose("arm_" + side, ARM_DOWN["arm_" + side] + Vector3(sin(_time * 0.9 + s) * 0.03, 0, 0))
+		_pose("arm_" + side, ARM_DOWN["arm_" + side] + Vector3(sin(_time * 0.9 + s) * 0.03 + _gait.style.hunch * 0.7, 0, s * _gait.style.arms_out))
 		_pose("forearm_" + side, Vector3(0.3, 0, 0))
 	if _data.manner == NpcData.Manner.LOITER:       # thumbs behind the straps
 		_pose("arm_l", Vector3(0.3, 0.35, -0.42))

@@ -8,6 +8,8 @@ signal magazine_dropped(magazine: MeshInstance3D, grip: Vector3)
 const EYE := Vector3(0.022, 0.128, -0.1)       ## aiming eye, head space
 const LEAN := 0.21                             ## forward bend of the chest while aiming
 const BUTT := 0.06                             ## room a gun part needs in front of the body
+const HEEL := -0.13                      ## lower end of a butt, from the bore
+const POCKET := 0.055                   ## the butt sits this far inside the middle of the upper arm
 ## Ways to carry a long gun, tried in this order: across the front, higher, on top of the belly.
 const CARRY: Array[Array] = [
 	[Vector3(0.12, 0.3, -0.24), Vector3(-0.42, 0.78, 0.12)],
@@ -15,7 +17,8 @@ const CARRY: Array[Array] = [
 	[Vector3(0.18, 0.47, -0.22), Vector3(0.02, 0.95, 0.08)],
 	[Vector3(0.2, 0.52, -0.24), Vector3(0.12, 1.0, 0.08)],
 ]
-const FRESH := {&"shells_load": "shell", &"quad_load": "two_shells", &"cylinder": "speedloader"}
+const PORT := Vector3(0.018, 0.02, -0.05)      ## ejection port of the shotguns
+const FRESH := {&"shells_port": "shell", &"quad_port": "shell", &"shells_load": "shell", &"quad_load": "two_shells", &"cylinder": "speedloader"}
 
 var mounts: Array[Node3D] = []                 ## [right hand, left hand]; the second is for paired guns
 var data: WeaponData
@@ -42,7 +45,10 @@ var _turned := 0.0                             # chest yaw of this frame
 var _blade := 0.46                             # how side-on this body has to stand to reach along this gun
 var _carry: Transform3D                        # carried low
 var _slide := 0.0                              # support hand moved back along the fore-end
-var _held_by: Array[StringName] = [&"grip", &"grip"]
+var _change := 0.0                             # 1..0 while a reload flows from one clip into the next
+var _gun_before: Transform3D
+var _hand_before: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _hand_now: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var missed := [0.0, 0.0]                       # how far each hand is from where it should be, for tests
 var _in_hand := [Transform3D.IDENTITY, Transform3D.IDENTITY]     # what a hand carries sits here, gun space of the moves
 
@@ -135,6 +141,7 @@ func update(delta: float, p: Player, combat: bool) -> void:
 	_busy = move_toward(_busy, 1.0 if w.state == WeaponHolder.State.RELOADING else 0.0, delta * 7.0)
 	_run = lerpf(_run, 1.0 if p.is_sprinting else 0.0, 1.0 - exp(-8.0 * delta))
 	_cycle = move_toward(_cycle, 0.0, delta * 14.0)
+	_change = move_toward(_change, 0.0, delta * 8.0)
 	var k := Spring.step(_kick, _kick_vel, 320.0, 26.0, delta)
 	_kick = k.x
 	_kick_vel = k.y
@@ -154,12 +161,18 @@ func pose(p: Player, spine: Basis, head: Transform3D, bob: Vector2) -> void:
 	var u := w.clip_progress() if clip else 0.0
 	if clip != _last_clip or u < 0.05:
 		_dropped = false
+	if clip != _last_clip and clip and _last_clip and w.state == WeaponHolder.State.RELOADING:
+		_change = 1.0
+		_gun_before = mounts[0].transform
+		_hand_before = _hand_now.duplicate()
 	_last_clip = clip
 	var gun := _held(p, spine, head)
 	if _busy > 0.0:
 		gun = gun.interpolate_with(_reload_base(spine), smoothstep(0.0, 1.0, _busy))
 	var move: Array[Vector3] = WeaponClips.gun_offset(clip, u) if clip else ([Vector3.ZERO, Vector3.ZERO] as Array[Vector3])
 	gun = _shifted(gun, move[0], move[1])
+	if _change > 0.0:
+		gun = gun.interpolate_with(_gun_before, smoothstep(0.0, 1.0, _change))
 	var equip := w.equip_progress()
 	gun.origin += Vector3(bob.x, bob.y - (1.0 - equip) * 0.25, 0.0)
 	gun.basis = gun.basis * Basis(Vector3.RIGHT, -(1.0 - equip) * 0.8)
@@ -277,6 +290,9 @@ func _depth(gun: Transform3D) -> float:
 
 ## Pushes the gun forward and up until no part of it is inside the body.
 func _cleared(gun: Transform3D) -> Transform3D:
+	var stock := float(_info.get("stock", 0.0))
+	if stock > 0.0:
+		gun.origin.x -= _pocket(gun, stock)
 	for turn in 4:
 		var worst := 0.002
 		var push := Vector3.ZERO
@@ -289,7 +305,26 @@ func _cleared(gun: Transform3D) -> Transform3D:
 		if push == Vector3.ZERO:
 			break
 		gun.origin += push
+	if stock > 0.0:
+		# It rests against the front of the shoulder, never behind it.
+		var out := TorsoShape.outward(gun * Vector3(0, -0.03, stock))
+		var along := -gun.basis.z.normalized()
+		var deep := _arms.torso.depth(gun * Vector3(0, -0.03, stock)) + 0.01
+		if deep > 0.0:
+			gun.origin += along * minf(deep / maxf(along.dot(out), 0.45), 0.2)
 	return gun
+
+
+## How far the butt has to come in to sit in the pocket of the shoulder, beside the upper arm: further out
+## it would show through the sleeve.
+func _pocket(gun: Transform3D, stock: float) -> float:
+	var arm := _arms.shoulder(1)
+	var out := 0.0
+	for y in [-0.02, HEEL]:
+		var at := gun * Vector3(0, y, stock)
+		var near := smoothstep(0.26, 0.14, absf(at.y - arm.y + 0.04)) * smoothstep(-0.32, -0.18, at.z)
+		out = maxf(out, clampf(at.x - arm.x + POCKET, 0.0, 0.13) * near)
+	return out
 
 
 func _outline() -> Array[Vector3]:
@@ -393,7 +428,7 @@ func _move_magazines(w: WeaponHolder, clip: StringName, u: float) -> void:
 	for i in _models.size():
 		_place_mag(i, w, clip, c, u)
 	_fresh.visible = false
-	if c.has("fresh") and not c.has("both") and u >= c.fresh[0] and u < c.fresh[1]:
+	if not c.has("both") and clip and WeaponClips.carries(clip, u):
 		_show_fresh(clip, c, u)
 
 
@@ -492,12 +527,25 @@ func _hand(i: int, keys: Array, u: float) -> void:
 	var deep := _arms.torso.depth(ArmRig.palm(i, target, a).lerp(ArmRig.palm(i, target, b), t)) + 0.05
 	if deep > 0.0 and _moving(keys, k):
 		target.origin += TorsoShape.outward(target.origin) * deep
-	var wrist := _arms.take(i, target, _soon(20.0))
-	missed[i] = wrist.origin.distance_to(target.origin)
+	if _change > 0.0:
+		target = target.interpolate_with(_hand_before[i], smoothstep(0.0, 1.0, _change))
+	_hand_now[i] = target
+	var hold := _palm_of(i, a).lerp(_palm_of(i, b), t)
+	var wrist := _arms.take(i, target, _soon(20.0), hold, lerpf(ArmRig.GRIPS[a][3], ArmRig.GRIPS[b][3], t),
+			lerpf(_firm(a), _firm(b), t))
+	missed[i] = (wrist * hold).distance_to(target * hold)
 	_arms.curl(i, _finger_pose(i, keys[k if t < 0.6 else k + 1]), _soon(36.0), _skeleton)
 	# Something in this hand sits in the palm, and turns from lying along the arm to lying along the gun.
 	var lies := _space(i, keys[k], gun).get_rotation_quaternion().slerp(_space(i, keys[k + 1], gun).get_rotation_quaternion(), t)
-	_in_hand[i] = Transform3D(Basis(lies), ArmRig.palm(i, wrist, a).lerp(ArmRig.palm(i, wrist, b), t))
+	_in_hand[i] = Transform3D(Basis(lies), wrist * hold)
+
+
+static func _firm(grip: StringName) -> float:
+	return ArmRig.FIRM if grip == &"grip" else 1.0
+
+
+static func _palm_of(i: int, grip: StringName) -> Vector3:
+	return ArmRig.palm(i, Transform3D.IDENTITY, grip)
 
 
 static func _moving(keys: Array, k: int) -> bool:
@@ -524,7 +572,7 @@ func _grip_of(i: int, key: Array) -> StringName:
 func _grip_name(i: int, key: Array) -> StringName:
 	if key[1] != &"grip":
 		return key[3]
-	return &"grip" if i == 1 or data.hold == WeaponData.Hold.PISTOL else &"under"
+	return &"grip" if i == 1 else (&"wrap" if data.hold == WeaponData.Hold.PISTOL else &"under")
 
 
 func _finger_pose(i: int, key: Array) -> StringName:
@@ -551,6 +599,10 @@ func _spot(key: Array, i: int, gun: Transform3D) -> Vector3:
 			return gun * (bolt + offset)
 		&"gun":
 			return gun * offset
+		&"port":                                             # where the empties come out
+			return gun * (PORT + offset)
+		&"front":                                            # tip of the rod under a revolver's barrel
+			return gun * (_point("mag") + Vector3(0, 0, -0.06) + offset)
 	return _arms.torso.skin(WeaponClips.POUCH_HEIGHT, (-1.0 if i == 0 else 1.0) * WeaponClips.POUCH_ANGLE, 0.05) + offset
 
 

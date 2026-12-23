@@ -17,14 +17,14 @@ func _initialize() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.35, 0.45, 0.6)
-	env.ambient_light_energy = 0.3
+	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var cam := Camera3D.new()
-	cam.fov = 12.5
+	cam.fov = 11.0
 	cam.environment = env
 	view.add_child(cam)
-	var key := _lamp(view, Color(1.0, 0.84, 0.66), 7.0)
-	var rim := _lamp(view, Color.WHITE, 16.0)
+	var key := _lamp(view, Color(1.0, 0.88, 0.74), 3.4)
+	var rim := _lamp(view, Color.WHITE, 6.0)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for data in CharacterData.all():
 		data.looks.manner = NpcData.Manner.STARE if data.id == &"bd" else NpcData.Manner.POINT       # hands down
@@ -53,5 +53,6 @@ func _lamp(parent: Node, color: Color, energy: float) -> SpotLight3D:
 	l.light_energy = energy
 	l.spot_range = 8.0
 	l.spot_angle = 30.0
+	l.shadow_enabled = true
 	parent.add_child(l)
 	return l

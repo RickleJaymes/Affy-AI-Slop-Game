@@ -32,6 +32,7 @@ func _on_damaged(info: DamageInfo) -> void:
 		return   # a slow drain, not a hit
 	AudioManager.play_2d(HURT_SOUND, -2.0, 0.1)
 	_player.camera_rig.add_recoil(deg_to_rad(randf_range(-1.6, 1.6)), deg_to_rad(randf_range(-1.6, 1.6)), 1.0)
+	_player.model.flinch(info.direction, clampf(info.amount / 18.0, 0.4, 1.5))
 	Events.player_damaged.emit(info)
 
 

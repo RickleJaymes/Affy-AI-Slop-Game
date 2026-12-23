@@ -270,9 +270,9 @@ reach = 15.0
 [resource]
 script = ExtResource("character")
 id = &"bunny"
-display_name = "Bunny Lady"
-tagline = "Runs the Big Bunny Bar. Nothing knocks her down."
-color = Color(0.95, 0.5, 0.62, 1)
+display_name = "Big Bunny Bar"
+tagline = "Runs the cafe with her name on it. Nothing knocks her down."
+color = Color(0.8, 0.5, 0.86, 1)
 order = 1
 passives = Array[ExtResource("perk")]([SubResource("big_bunny_energy"), SubResource("heavy_swing")])
 skills = Array[ExtResource("skill")]([SubResource("slam"), SubResource("bait"), SubResource("rush"), SubResource("war_cry")])

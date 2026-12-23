@@ -330,8 +330,26 @@ def piece(f, i):
     return lambda p: f(p)[i]
 
 
+LENGTH_OF_PULL = 0.235      # hand to butt plate; the drawings are longer than anybody here can shoulder
+
+
+def short_stock(f, start, end, wanted):
+    """The same gun with everything behind `start` squeezed so that it ends at `wanted`."""
+    k = (end - start) / (wanted - start)
+
+    def squeezed(p):
+        q = p.copy()
+        q[:, 2] = np.where(q[:, 2] > start, start + (q[:, 2] - start) * k, q[:, 2])
+        return f(q)
+    return squeezed
+
+
 def gun(name, f, lo, hi, cell, tris, info, mag=None, bolt=None):
     """Models of a gun: the body plus boxes for its magazine and bolt."""
+    if info["stock"] > 0.2:
+        end = info["right"][2] + LENGTH_OF_PULL
+        f = short_stock(f, info["right"][2] + 0.05, info["stock"], end)
+        info["stock"] = end
     out = [Prop(name, piece(f, 0), lo, hi, cell, tris, info, 0.03)]
     if mag:
         out.append(Prop(name + "_mag", piece(f, 1), mag[0], mag[1], cell * 0.8, mag[2], None, 0.02))

@@ -253,65 +253,6 @@ def face(s, h, m):
     return d, ball, teeth
 
 
-def ringlets(h):
-    """A wet Jheri curl: three layers of corkscrews from the crown to the collar, short ones over the forehead."""
-    d = np.full(len(h), 9.0, f32)
-    for layer, count, tip_y in ((0, 9, .128), (1, 12, .062), (2, 13, .0)):
-        for i in range(count):
-            for side in (-1, 1):
-                az = .2 + (i + .5 * (layer % 2) + .25) / count * 2.95        # 0 = over the nose, pi = back of the head
-                jig = np.sin(i * 5.1 + layer * 2.7 + side * 1.3)
-                sx, cz = np.sin(az) * side, -np.cos(az)
-                brow = np.clip((1.15 - az) / .4, 0, 1)                   # keeps the face free
-                r = .087 + layer * .0075 * (1 - brow)
-                root = v(sx * .05, .272 - layer * .012 + jig * .003, .014 + cz * .062)
-                edge = v(sx * r * 1.05, .216 - layer * .008 + jig * .005, .018 + cz * r * 1.14)
-                low = max(tip_y + jig * .012, .196 + layer * .004) if brow > .5 else max(tip_y + jig * .014, .13 * brow)
-                side_ = v(sx * (r + .021), (edge[1] + low) / 2, .02 + cz * (r + .025))
-                tip = v(sx * (r + .016 + .008 * jig), low, .022 + cz * (r + .022 + .006 * jig))
-                w = .0124 + .001 * jig
-                pts = [root, edge, side_, tip]
-                for k in range(3):
-                    a, b = pts[k], pts[k + 1]
-                    t = np.clip(((h - a) @ (b - a)) / max((b - a) @ (b - a), 1e-9), 0, 1)
-                    q = h - a - (b - a) * t[:, None]
-                    turn = np.arctan2(q[:, 0], q[:, 2]) + h[:, 1] * 380 * side + h[:, 0] * 90 + i
-                    fat = w * (.85 if k == 0 else 1.0) * (1 - .3 * t * (k == 2))
-                    d = np.minimum(d, (length(q) - fat * (1 + .2 * np.cos(turn))) * .85)
-    return d
-
-
-def dreadlocks(h):
-    """Long rope-like locks: from a parting on the crown over the edge of the skull, some down the front, most down the back."""
-    d = np.full(len(h), 9.0, f32)
-    for layer, count, length_ in ((0, 12, .36), (1, 10, .43)):
-        for i in range(count):
-            for side in (-1, 1):
-                u = (i + .5 * layer + .3) / count
-                az = .95 + u * 2.15                         # 0 = over the nose, pi = back of the head
-                jig = np.sin(i * 7.3 + layer * 2.1 + side)
-                sx, cz = np.sin(az) * side, -np.cos(az)
-                front = az < 1.38
-                r = .094 + layer * .009
-                root = v(.006 * side + sx * .03, .276 - layer * .006, .012 + cz * .05)
-                edge = v(sx * r * .93, .19 + jig * .006, .018 + cz * r * 1.08)
-                ear = v(sx * (r + .006), .07 + jig * .01, .02 + cz * (r + .012))
-                end = -length_ + .05 * jig + (.09 if front else 0)
-                if front:                                   # over the collarbone, onto the chest
-                    fall = v((.088 + layer * .014 + jig * .006) * side, -.07, -.075 - .02 * layer)
-                    tip = v((.084 + .014 * layer + jig * .012) * side, end, -.158 - .012 * layer)
-                else:
-                    fall = v(sx * (.085 + layer * .012), -.075, max(.02 + cz * .115, .035) + .035 + layer * .016)
-                    tip = v(sx * .125 + jig * .008, end, .125 + layer * .02 + abs(jig) * .006)
-                pts = [root, edge, ear, fall, tip]
-                pts[3][2] += .012 * np.cos(i * 2.6 + layer) * (not front)
-                pts[4][2] += .016 * np.cos(i * 2.6 + layer) * (not front)
-                w = .0112 + .0016 * jig
-                for k in range(4):
-                    d = np.minimum(d, cone(h, tuple(pts[k]), tuple(pts[k + 1]), w * (.8 if k == 0 else 1), w * (.72 if k == 3 else 1)))
-    return d + np.sin(h[:, 1] * 420 + h[:, 0] * 160 + h[:, 2] * 160) * .0009
-
-
 def hair(s, h, m):
     style = s.hair
     if style == "none":
@@ -325,42 +266,27 @@ def hair(s, h, m):
         d = smax(d, -(wobble(h, 26, 6) * .03 + .006), .004)
     if style == "crew":
         d = smax(ellipsoid(h, (0, .173, .018), (.0795, .102, .0985)) + wobble(h, 210, 2) * .0008, -line, .004)
-    if style == "dreads":
-        rows = np.abs(np.mod(around / .42, 1) - .5) * .42 * length(h[:, [0, 2]])               # parted scalp; the locks are a mesh of their own
-        d = smax(ellipsoid(h, (0, .174, .019), (.0815, .1035, .1)) + np.exp(-(rows / .003) ** 2) * .003, -(line + .024), .005)
-    if style == "jheri":
-        d = smax(ellipsoid(h, (0, .176, .02), (.086, .108, .1035)) + lock * .8, -(line + .012), .005)
     if style == "mohawk":
         crest = np.maximum(np.abs(h[:, 0]) - .013 - np.clip(.3 - h[:, 1], 0, .1) * .06, ellipsoid(h, (0, .19, .02), (.2, .125, .115)))
         crest = smax(crest, -(length((h - v(0, .165, .02)) * v(1, 1, 1)) - .085), .004) + crease(h[:, 2] * 75 + h[:, 1] * 60, 3) * -.006
         d = np.maximum(crest, .15 - h[:, 1])
-    if style == "slick":
-        d = np.minimum(d, smax(cone(h, (0, .18, .07), (0, .06, .085), .055, .035) + lock * .7, -(h[:, 1] - .03), .01))
     if style == "long":
         drape = cone(h, (0, .18, .03), (.01, -.1, .075), .086, .06, (v(0, 0, 1), .62))
         side = cone(m, (.066, .17, -.002), (.081, -.05, 0), .024, .012)
         jag = h[:, 1] + .085 + np.sin(around * 11) * .03
         d = smin(d, smax(smin(drape, side, .02) + lock * 1.7, -jag, .006), .012)
         d = smax(d, -ellipsoid(h, (0, .1, -.12), (.06, .09, .09)), .008)
-    if style == "wild":
-        a, b = np.arctan2(h[:, 0], h[:, 2] - .02), np.arctan2(h[:, 1] - .17, length(h[:, [0, 2]]))
-        tuft = (np.abs(np.sin(a * 5.5 + np.sin(b * 6))) ** .7 * np.abs(np.cos(b * 5 + a)) ** .5) * .045 + wobble(h, 45, 7) * .02
-        d = np.minimum(d, smax(ellipsoid(h, (0, .185, .03), (.09, .106, .103)) - tuft + lock * .6, -(line + .004), .006))
     if style == "old":
         d = smax(d, h[:, 1] - .185, .01)
-    if s.living and style != "wild":
+    if s.living:
         d = np.minimum(d, cone(m, (.0165, .1525, -.0965), (.049, .1535, -.0735), .0044, .0032) + crease(m[:, 0] * 420, 2) * -.0012)      # eyebrows
     strand = crease(h[:, 0] * 260 + wobble(h, 50) * 2, 2) * -.003
     if s.beard:
         slit = -ellipsoid(h, (0, .0645, -.1), (.0225, .0085, .03))
-        size = {"short": .0, "full": .006, "long": .008, "santa": .013}[s.beard]
+        size = {"short": .0, "full": .006, "long": .008}[s.beard]
         b = smax(ellipsoid(h, (0, .05, -.036), (.0585 + size, .055 + size, .0605 + size)) + strand, h[:, 1] - .081 - np.abs(h[:, 0]) * .5, .006)
         if s.beard == "long":
             b = smin(b, cone(h, (0, .03, -.07), (.008, -.115, -.1), .052, .012, (v(0, 0, 1), .7)) + strand * 1.8, .025)
-        if s.beard == "santa":        # a big soft one that rests on the chest
-            curl = crease(h[:, 0] * 95 + np.sin(h[:, 1] * 60) * 1.4 + wobble(h, 30) * 2, 3) * -.006
-            b = smin(b, ellipsoid(h, (0, -.012, -.077), (.076, .092, .05)) + curl, .03)
-            b = smin(b, cone(h, (0, -.06, -.095), (.006, -.135, -.115), .045, .014, (v(0, 0, 1), .75)) + curl, .025)
         d = np.minimum(d, smax(b, slit, .003))
     if s.stache:
         d = np.minimum(d, smin(cone(m, (0, .0765, -.1005), (.026, .069, -.087), .007, .0045), cone(m, (.026, .069, -.087), (.034, .05, -.078), .0045, .0025), .004) + strand * .6)

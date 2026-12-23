@@ -1,5 +1,5 @@
 ## Art preview: puts baked models on a lit stage and saves screenshots.
-## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: npcs, infected, specials, props, guns, cafe
+## Run: godot --path . --script tools/preview.gd -- <out_dir> <set>     sets: npcs, hero:<name,...>, infected, specials, props, guns, cafe
 extends SceneTree
 
 var stage: Node3D
@@ -41,7 +41,10 @@ func _initialize() -> void:
 	cam = Camera3D.new()
 	cam.fov = 35
 	stage.add_child(cam)
-	await call("_" + args[1])
+	if args[1].begins_with("hero:"):
+		await _hero(args[1].trim_prefix("hero:"))
+	else:
+		await call("_" + args[1])
 	quit()
 
 
@@ -62,26 +65,18 @@ func _person(id: String, at: Vector3, yaw := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = body.mesh
 	mi.skin = body.skin
-	mi.material_override = load("res://assets/materials/%s.tres" % ("character_alive" if living else "character"))
+	mi.material_override = body.material(false) if living else load("res://assets/materials/character.tres")
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
-	var look: Array = LOOKS.get(id, [Color(0.36, 0.42, 0.3), Color(0.3, 0.27, 0.22), Color(0.17, 0.18, 0.22), Color(0.5, 0.42, 0.06), 0.3])
+	var look := [Color(0.36, 0.42, 0.3), Color(0.3, 0.27, 0.22), Color(0.17, 0.18, 0.22), Color(0.5, 0.42, 0.06), 0.3]
 	for k in 4:
 		mi.set_instance_shader_parameter(["skin_color", "top_color", "bottom_color", "accent_color"][k], look[k])
 	mi.set_instance_shader_parameter("look", Vector4(at.x * 1.3 + 7.0, 0.0 if living else 0.6, look[4], 0))
-	mi.set_instance_shader_parameter("gloss", float(id == "npc_rick"))
 	for side in ["l", "r"]:
 		var s := 1.0 if side == "l" else -1.0
 		sk.set_bone_pose_rotation(sk.find_bone("arm_" + side), Quaternion.from_euler(Vector3(0.2, 0, -s * 0.22)))
 		sk.set_bone_pose_rotation(sk.find_bone("forearm_" + side), Quaternion.from_euler(Vector3(0.45, 0, 0)))
 
-
-const LOOKS := {
-	"npc_bunny": [Color(0.36, 0.215, 0.145), Color(0.74, 0.68, 0.58), Color(0.12, 0.15, 0.22), Color(0.62, 0.27, 0.36), 0.0],
-	"npc_tdog": [Color(0.8, 0.58, 0.48), Color(0.4, 0.03, 0.03), Color(0.36, 0.03, 0.03), Color(0.8, 0.78, 0.74), 1.0],
-	"npc_rick": [Color(0.55, 0.36, 0.25), Color(0.15, 0.035, 0.27), Color(0.13, 0.03, 0.24), Color(0.72, 0.47, 0.1), 0.02],
-	"npc_moist": [Color(0.66, 0.46, 0.35), Color(0.5, 0.14, 0.06), Color(0.09, 0.1, 0.13), Color(0.55, 0.5, 0.4), 0.0],
-}
 
 
 func _row(ids: Array, name: String) -> void:
@@ -98,6 +93,11 @@ func _row(ids: Array, name: String) -> void:
 
 func _npcs() -> void:
 	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog", "npc_rick"], "npcs")
+
+
+## One person close up, or several with commas: hero:affy,rick
+func _hero(who: String) -> void:
+	await _row(Array(who.split(",")).map(func(n: String) -> String: return "npc_" + n), "hero")
 
 
 func _rick() -> void:

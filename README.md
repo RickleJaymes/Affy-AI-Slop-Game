@@ -17,7 +17,7 @@ Everybody in town can be played, and you can still meet them (or yourself) out t
 | Who | Known for |
 |---|---|
 | **Big Moist** | Only Child Rage: getting hurt and killing make him angry; a full meter is 50% more gun damage and less pain |
-| **Bunny Lady** | Big Bunny Energy: 75 more health, a quarter less damage and wounds that close by themselves; her Thump clears the room |
+| **Big Bunny Bar** | Big Bunny Energy: 75 more health, a quarter less damage and wounds that close by themselves; her Thump clears the room |
 | **Affy** | I Know What's Wrong With It: crafts and repairs faster, finds more in everything |
 | **BD** | Not a Word: hard to see, hard to hear, and his stare stops the dead |
 | **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, again and again |
@@ -45,6 +45,8 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
 - `tools/make_portraits.sh` — photograph the characters again for the choice screen (needs a display).
+- `cd tools/art && python3 -m heroes.build all` — sculpt and paint the six main characters (needs numba and xatlas too, ~8 min), then `python3 tools/art/import_settings.py`, import, and `tools/bake_models.gd`.
+- `godot --path . res://tools/reel.tscn -- <out.png> <character> <motions>` — contact sheet of walks and reloads (needs a display).
 - `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).
 - `python3 tools/art/radio.py` — speak the radio lines of the story that are missing (needs `flite` and `sox`).

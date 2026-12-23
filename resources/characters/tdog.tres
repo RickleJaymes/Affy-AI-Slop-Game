@@ -153,7 +153,7 @@ needs = 9
 [sub_resource type="Resource" id="santa_belly"]
 script = ExtResource("perk")
 id = &"santa_belly"
-display_name = "Santa Belly"
+display_name = "Built Like a Smoker"
 description = "50 more health."
 icon = &"shield"
 modifiers = {&"max_health": 50.0}

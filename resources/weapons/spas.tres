@@ -26,6 +26,7 @@ ammo_type = &"shells"
 mag_size = 8
 reload_time = 3.7
 reload = 4
+shells_per_load = 2
 spread_hip = 5.2
 spread_aim = 3.4
 spread_move = 1.4

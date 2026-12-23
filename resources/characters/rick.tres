@@ -45,7 +45,7 @@ modifiers = {&"max_stamina": 30.0, &"stamina_regen": 0.25}
 [sub_resource type="Resource" id="sharp_eye"]
 script = ExtResource("perk")
 id = &"sharp_eye"
-display_name = "Over the Shades"
+display_name = "Right Between the Eyes"
 description = "Headshots do 25% more damage."
 icon = &"target"
 modifiers = {&"headshot": 0.25}
@@ -273,7 +273,7 @@ script = ExtResource("character")
 id = &"rick"
 display_name = "Rick"
 tagline = "Best dressed man at the end of the world."
-color = Color(0.7, 0.46, 0.95, 1)
+color = Color(0.98, 0.32, 0.6, 1)
 order = 4
 passives = Array[ExtResource("perk")]([SubResource("too_smooth"), SubResource("pinky_ring")])
 skills = Array[ExtResource("skill")]([SubResource("jam"), SubResource("money_shot"), SubResource("side_step"), SubResource("the_suit")])

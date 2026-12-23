@@ -76,7 +76,7 @@ func _test_cafe() -> void:
 	_check(cafe != null and her != null, "the Big Bunny Bar is open")
 	_said.clear()
 	await _talk(her)
-	_check(_said == ["Bunny Lady: Make sure you get your bunny rabbits and flock cameras installed"] and her.data.voice != null, "she says her line %s" % [_said])
+	_check(_said == ["Big Bunny Bar: Make sure you get your bunny rabbits and flock cameras installed"] and her.data.voice != null, "she says her line %s" % [_said])
 	_check(cafe.bunnies.size() == BunnyCafe.COUNT, "rabbits all over the floor (%d)" % cafe.bunnies.size())
 	var room := get_tree().get_first_node_in_group("cafe_room") as Node3D
 	var before := cafe.bunnies.map(func(b: Bunny) -> Vector3: return b.global_position)

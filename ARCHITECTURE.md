@@ -28,7 +28,7 @@ affy-ai-slop-game/
 │  └─ save_system.gd         # SaveSystem: writes and reads the run, user://saves/
 ├─ scenes/
 │  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (start), menu_backdrop
-│  ├─ player/                # player.tscn, player.gd, camera_rig.gd, survivor_model.gd, player_stats.gd
+│  ├─ player/                # player.tscn, player.gd, camera_rig.gd, player_stats.gd; survivor_model (body), gait (legs), arm_rig (hands), weapon_rig + weapon_clips (guns, reloads)
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
@@ -43,7 +43,7 @@ affy-ai-slop-game/
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
-├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/, shops/
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/, motion/ (posture and walk), shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
 └─ build/windows/            # export output (M8, git-ignored)

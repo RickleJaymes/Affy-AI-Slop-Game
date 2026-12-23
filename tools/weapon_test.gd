@@ -19,7 +19,7 @@ func _run() -> void:
 	_player.health.invulnerable = true
 	if argument in ["", "guns"]:
 		await _test_guns()
-	if argument in ["", "hands"]:
+	if argument == "" or argument.begins_with("hands"):
 		await _test_hands()
 	if argument in ["", "gear"]:
 		await _test_aiming()
@@ -62,9 +62,11 @@ func _test_hands() -> void:
 		if not data.is_melee():
 			guns.append(data)
 	for c in CharacterData.all():
+		if argument.begins_with("hands:") and not str(c.id) in argument:
+			continue
 		_player.role.choose(c)
 		await _wait(0.1)
-		var worst := {"right": [0.0, ""], "left": [0.0, ""], "gun in body": [-1.0, ""], "hand in body": [-1.0, ""]}
+		var worst := {"right": [0.0, ""], "left": [0.0, ""], "gun in body": [-1.0, ""], "hand in body": [-1.0, ""], "wrist": [0.0, ""]}
 		for data in guns:
 			await _give(data.id, 1, 60)
 			_player.set_physics_process(false)
@@ -78,7 +80,9 @@ func _test_hands() -> void:
 			_player.is_aiming = false
 			_player.camera_rig.pitch = 0.0
 			_player.weapons.set_physics_process(false)
-			var clips: Array = WeaponData.RELOADS[data.reload]
+			var clips: Array = WeaponData.RELOADS[data.reload].duplicate()
+			if clips[0] in WeaponClips.RUN_DRY:
+				clips.append(WeaponClips.RUN_DRY[clips[0]])
 			_player.weapons.state = WeaponHolder.State.RELOADING
 			for clip: StringName in clips:
 				_player.weapons._play_clip(clip, 1.0)
@@ -91,7 +95,7 @@ func _test_hands() -> void:
 			_player.set_physics_process(true)
 			_player.set_process(true)
 		for what: String in worst:
-			var most: float = {"right": 0.01, "left": 0.03, "gun in body": 0.02, "hand in body": 0.0}[what]
+			var most: float = {"right": 0.01, "left": 0.03, "gun in body": 0.02, "hand in body": 0.0, "wrist": 0.015}[what]
 			_check(worst[what][0] <= most, "%s, %s: %.1f cm at worst (%s)" % [c.display_name, what, worst[what][0] * 100.0, worst[what][1]])
 
 
@@ -103,7 +107,8 @@ func _settle(steps: int) -> void:
 func _note(worst: Dictionary, when: String) -> void:
 	var rig := _player.model.weapon
 	var now := {"right": rig.missed[1], "left": rig.missed[0], "gun in body": rig._depth(rig.mounts[0].transform) - WeaponRig.BUTT,
-			"hand in body": rig._arms.torso.depth(rig._in_hand[0].origin)}
+			"hand in body": rig._arms.torso.depth(rig._in_hand[0].origin),
+			"wrist": (maxf(rig._arms.bent[0], rig._arms.bent[1] / ArmRig.FIRM) - 1.0) * 0.1}
 	if rig.data.hold == WeaponData.Hold.DUAL:
 		now.erase("hand in body")
 	for what: String in now:

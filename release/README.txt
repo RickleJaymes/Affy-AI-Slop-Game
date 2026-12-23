@@ -32,7 +32,7 @@ At something you built: hold F to repair it, hold X to take it apart, E opens do
 
 
 WHO YOU ARE
-Pick one of seven: Big Moist rages, Bunny Lady takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
+Pick one of seven: Big Moist rages, Big Bunny Bar takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
 Rick gets out of the jam, This Old Man builds, TDOG carries everything and
 cooks for everybody, dead or not.
 
