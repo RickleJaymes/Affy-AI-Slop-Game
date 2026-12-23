@@ -7,24 +7,24 @@
 [ext_resource type="Texture2D" path="res://assets/ui/characters/bunny.jpg" id="portrait"]
 [ext_resource type="Script" path="res://scenes/skills/bunny_effect.gd" id="bunny"]
 [ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="dash"]
+[ext_resource type="Script" path="res://scenes/skills/last_call_effect.gd" id="last_call"]
 [ext_resource type="Script" path="res://scenes/skills/slam_effect.gd" id="slam"]
-[ext_resource type="Script" path="res://scenes/skills/war_cry_effect.gd" id="war_cry"]
 
 [sub_resource type="Resource" id="big_bunny_energy"]
 script = ExtResource("perk")
 id = &"big_bunny_energy"
 display_name = "Big Bunny Energy"
-description = "60 more health and 25% less damage taken. Nobody in town takes a beating like her."
+description = "75 more health, 25% less damage taken, and wounds close by themselves. Nobody in town takes a beating like her."
 icon = &"bunny"
-modifiers = {&"max_health": 60.0, &"damage_taken": -0.25}
+modifiers = {&"max_health": 75.0, &"damage_taken": -0.25, &"regen": 1.0}
 
 [sub_resource type="Resource" id="heavy_swing"]
 script = ExtResource("perk")
 id = &"heavy_swing"
 display_name = "House Rules"
-description = "Melee does 30% more damage for 25% less stamina."
+description = "Melee does 50% more damage for 35% less stamina. Whoever claws at her takes 25 damage and is thrown back."
 icon = &"fist"
-modifiers = {&"melee_damage": 0.3, &"melee_stamina": -0.25}
+modifiers = {&"melee_damage": 0.5, &"melee_stamina": -0.35, &"thorns": 25.0}
 
 [sub_resource type="Resource" id="bloodsport"]
 script = ExtResource("perk")
@@ -80,9 +80,9 @@ needs = 1
 script = ExtResource("perk")
 id = &"barbed"
 display_name = "Hands Off the Fur"
-description = "Whoever claws at her takes 35 damage back."
+description = "Whoever claws at her takes another 60 damage."
 icon = &"spikes"
-modifiers = {&"thorns": 35.0}
+modifiers = {&"thorns": 60.0}
 needs = 1
 
 [sub_resource type="Resource" id="aftershock"]
@@ -134,9 +134,9 @@ needs = 5
 script = ExtResource("perk")
 id = &"chocolate_egg"
 display_name = "Chocolate Egg"
-description = "Bait Bunny leaves something behind that explodes."
-icon = &"grenade"
-modifiers = {&"decoy_blast": 1.0}
+description = "Bait Bunny brings two friends. All three go off."
+icon = &"bunny"
+modifiers = {&"bait_count": 2.0}
 needs = 7
 
 [sub_resource type="Resource" id="back_to_the_wall"]
@@ -152,57 +152,57 @@ needs = 9
 script = ExtResource("skill")
 id = &"slam"
 display_name = "Thump"
-description = "Stamps the ground like an angry rabbit: every zombie close by is hurt and thrown back."
+description = "Stamps the ground like an angry rabbit: every zombie within 7 metres is hurt and thrown back, and each one gives her 4 health."
 icon = &"slam"
 level = 1
 effect = ExtResource("slam")
-cooldown = 25.0
+cooldown = 12.0
 duration = 0.0
 modifiers = {}
-power = 65.0
-reach = 4.5
+power = 130.0
+reach = 7.0
 
 [sub_resource type="Resource" id="bait"]
 script = ExtResource("skill")
 id = &"bait"
 display_name = "Bait Bunny"
-description = "Sends out a rabbit. For 9 seconds zombies go for it instead of her. The rabbit is fine."
+description = "Sends out a rabbit. For 8 seconds zombies go for it instead of her, then it hops off and leaves an explosion. The rabbit is fine."
 icon = &"bunny"
 level = 1
 effect = ExtResource("bunny")
-cooldown = 40.0
-duration = 9.0
+cooldown = 20.0
+duration = 8.0
 modifiers = {}
-power = 150.0
-reach = 32.0
+power = 220.0
+reach = 36.0
 
 [sub_resource type="Resource" id="rush"]
 script = ExtResource("skill")
 id = &"rush"
 display_name = "Stampede"
-description = "Charges 10 metres through anything in the way."
+description = "Charges 14 metres through anything in the way. Nothing can hurt her while she does."
 icon = &"rush"
 level = 3
 effect = ExtResource("dash")
-cooldown = 22.0
-duration = 0.0
-modifiers = {}
-power = 85.0
-reach = 10.0
+cooldown = 11.0
+duration = 1.2
+modifiers = {&"damage_taken": -1.0}
+power = 170.0
+reach = 14.0
 
 [sub_resource type="Resource" id="war_cry"]
 script = ExtResource("skill")
 id = &"war_cry"
 display_name = "Last Call"
-description = "Heals 45, stops every zombie close by, and shrugs off another 30% of damage for 8 seconds."
+description = "Heals 80 and freezes every zombie within 15 metres. For 10 seconds she takes 40% less damage and hits 50% harder with anything."
 icon = &"horn"
 level = 6
-effect = ExtResource("war_cry")
-cooldown = 55.0
-duration = 8.0
-modifiers = {&"damage_taken": -0.3}
-power = 45.0
-reach = 11.0
+effect = ExtResource("last_call")
+cooldown = 32.0
+duration = 10.0
+modifiers = {&"damage_taken": -0.4, &"melee_damage": 0.5, &"gun_damage": 0.5}
+power = 80.0
+reach = 15.0
 
 [resource]
 script = ExtResource("character")

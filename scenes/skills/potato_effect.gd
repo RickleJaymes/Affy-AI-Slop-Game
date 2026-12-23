@@ -1,7 +1,31 @@
 ## Hot Potato: straight out of the coals, with something extra in it.
 extends "res://scenes/skills/frag_effect.gd"
 
+const FIRE_SHARE := 0.22         ## of the blast, every second in the embers
+
 static var _spud: Mesh
+
+
+## Three from one hand, and the ground keeps burning where they went off.
+func start(player: Player, skill: SkillData) -> bool:
+	var from := throw_from(player, 15.0)
+	var count := 3 + player.role.extra(skill)
+	for i in count:
+		_toss(player, skill, from[0], from[1].rotated(Vector3.UP, (i - (count - 1) * 0.5) * -0.26) * (1.0 if i % 2 else 0.86))
+	return true
+
+
+func _toss(player: Player, skill: SkillData, at: Vector3, speed: Vector3) -> void:
+	var potato := Throwable.launch(player.get_parent(), _shape(), at, speed, FUSE)
+	var damage := player.role.power(skill)
+	var radius := player.role.reach(skill)
+	var embers := ThrownData.new()
+	embers.damage = damage * FIRE_SHARE
+	embers.radius = radius * 0.5
+	embers.burn_time = 5.0
+	potato.expired.connect(func() -> void:
+		Blast.explode(potato, potato.global_position, radius, damage)
+		FirePool.light(potato.get_parent(), potato.global_position, embers))
 
 
 func _shape() -> Mesh:

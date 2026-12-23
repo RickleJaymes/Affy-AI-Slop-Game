@@ -3,6 +3,7 @@
 class_name SkillFx
 
 static var _ring_mesh: QuadMesh
+static var _flame: ShaderMaterial
 static var _glow_mesh: QuadMesh
 
 
@@ -56,16 +57,33 @@ static func ring(parent: Node, at: Vector3, radius: float, color: Color, seconds
 	tw.chain().tween_callback(mi.queue_free)
 
 
-## Flames licking up from a round patch, until `emitting` is turned off.
-static func flames(radius: float, amount: int) -> GPUParticles3D:
-	var p := Fx.make_cloud([Color(1.0, 0.42, 0.1, 0.75), amount, 0.62, 1.5], 0.75, 12.0)
+## Flames licking up from a round patch, until `emitting` is turned off. `tall` in metres.
+static func flames(radius: float, amount: int, tall := 1.25) -> GPUParticles3D:
+	var p := Fx.make_cloud([Color.WHITE, amount, 0.62, 1.0], 0.7, 12.0)
 	_steady(p, radius)
-	(p.draw_pass_1 as QuadMesh).material.set("blend_mode", BaseMaterial3D.BLEND_MODE_ADD)
-	(p.draw_pass_1 as QuadMesh).material.set("shading_mode", BaseMaterial3D.SHADING_MODE_UNSHADED)
-	(p.draw_pass_1 as QuadMesh).material.set("albedo_color", Color(1.9, 1.5, 1.2))
-	(p.process_material as ParticleProcessMaterial).gravity = Vector3(0, 2.2, 0)
-	(p.process_material as ParticleProcessMaterial).scale_curve = Fx._curve([Vector2(0, 0.5), Vector2(0.25, 1.0), Vector2(1, 0.1)] as Array[Vector2])
+	p.draw_pass_1 = flame_card(tall)
+	var mat := p.process_material as ParticleProcessMaterial
+	mat.gravity = Vector3(0, 0.5, 0)
+	mat.initial_velocity_min = 0.0
+	mat.initial_velocity_max = 0.35
+	mat.angle_min = 0.0
+	mat.angle_max = 0.0
+	mat.scale_min = 0.6
+	mat.scale_max = 1.25
+	mat.scale_curve = Fx._curve([Vector2(0, 0.55), Vector2(0.3, 1.0), Vector2(1, 0.75)] as Array[Vector2])
 	return p
+
+
+static func flame_card(tall: float) -> QuadMesh:
+	if _flame == null:
+		_flame = ShaderMaterial.new()
+		_flame.shader = preload("res://assets/shaders/flame.gdshader")
+		_flame.set_shader_parameter("detail_map", preload("res://assets/textures/detail.png"))
+	var q := QuadMesh.new()
+	q.size = Vector2(tall * 0.8, tall)
+	q.center_offset = Vector3(0, tall * 0.42, 0)
+	q.material = _flame
+	return q
 
 
 static func fire_smoke(radius: float, amount: int) -> GPUParticles3D:

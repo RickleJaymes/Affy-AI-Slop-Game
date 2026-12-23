@@ -155,26 +155,36 @@ func _test_moist() -> void:
 
 func _test_bunny() -> void:
 	await _become("bunny")
-	_check(_player.health.max_health == 160.0 and _player.health.health == 160.0, "the Bunny Lady has 160 health")
+	_check(_player.health.max_health == 175.0 and _player.health.health == 175.0, "the Bunny Lady has 175 health")
 	_player.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
-	_check(is_equal_approx(_player.health.health, 122.5), "and takes 25% less damage")
+	_check(absf(_player.health.health - 137.5) < 0.1, "and takes 25% less damage")
 	_check(_player.weapons.current.id == &"shotgun" and _player.inventory.count(&"sledge") == 1, "she starts with a shotgun and a sledgehammer")
 	var ring: Array[Zombie] = []
 	for i in 6:
-		ring.append(_spawn(Vector3(0, 0, -2.4).rotated(Vector3.UP, i * TAU / 6.0)))
+		ring.append(_spawn(Vector3(0, 0, -4.6).rotated(Vector3.UP, i * TAU / 6.0)))
 	var far := _spawn(Vector3(0, 0, -9))
+	ring[0].health.max_health = 1000.0       # this one survives, to be thrown
+	ring[0].health.reset()
 	var start := ring[0].health.health
+	var hers := _player.health.health
 	_check(_role.use(0), "Thump works")
-	_check(ring.all(func(z: Zombie) -> bool: return z.health.health < start and (z.state_id == &"stagger" or not z.is_alive())), "the slam hurts and staggers everyone around")
-	_check(far.health.health == start, "the slam doesn't reach 9 m")
+	_check(ring.all(func(z: Zombie) -> bool: return z.health.health < start and (z.state_id == &"stagger" or not z.is_alive())), "Thump hurts and staggers everyone within 7 m")
+	_check(_player.health.health >= hers + 24.0, "and gives her health for each (%.0f)" % (_player.health.health - hers))
+	_check(far.health.health == far.health.max_health, "the slam doesn't reach 9 m")
 	await _wait(0.4)
-	_check(ring[0].global_position.distance_to(_spot) > 2.8, "the slam throws zombies back (%.1f m)" % ring[0].global_position.distance_to(_spot))
+	_check(ring[0].global_position.distance_to(_spot) > 5.0, "the slam throws zombies back (%.1f m)" % ring[0].global_position.distance_to(_spot))
 	_manager.despawn_all()
 	var hunters: Array[Zombie] = [_spawn(Vector3(1, 0, -14), true), _spawn(Vector3(-1, 0, -15), true)]
 	_player.camera_rig.yaw = PI
 	_check(_role.use(1), "Bait Bunny hops out")
 	await _wait(2.6)
 	_check(hunters.all(func(z: Zombie) -> bool: return z.state_id == &"investigate"), "and the hunters want it more than her (%s)" % [hunters.map(func(z: Zombie) -> StringName: return z.state_id)])
+	for n in _player.get_parent().get_children():
+		if n is Throwable:
+			var fan := _manager.spawn(WALKER, n.global_position + Vector3(0.8, 0, 0))
+			n.time_left = 0.05
+			await _wait(0.3)
+			_check(not fan.is_alive(), "what the rabbit leaves behind goes off")
 	_manager.despawn_all()
 	_grant([&"too_stubborn", &"wide_arc", &"iron_gut"])
 	_player.health.take_damage(DamageInfo.create(900.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
@@ -355,14 +365,16 @@ func _test_new_skills() -> void:
 	await _wait(0.2)
 	_role.use(0)
 	await _wait(0.9)
-	_check(_player.global_position.distance_to(_spot) > 7.0 and _player.collision_mask & Layers.ZOMBIE, "Stampede goes through the crowd (%.1f m)" % _player.global_position.distance_to(_spot))
+	_check(_player.global_position.distance_to(_spot) > 10.0 and _player.collision_mask & Layers.ZOMBIE, "Stampede goes through the crowd (%.1f m)" % _player.global_position.distance_to(_spot))
 	_check(crowd.all(func(c: Zombie) -> bool: return not c.is_alive() or c.health.health < c.health.max_health), "and runs them over")
 	_player.global_position = _spot
 	_learn("war_cry", 1)
+	await _wait(0.6)            # the charge is over
 	crowd = _crowd(3, 6.0)
 	_player.health.health = 50.0
 	_role.use(1)
-	_check(is_equal_approx(_player.health.health, 95.0) and crowd.all(func(c: Zombie) -> bool: return c.state_id == &"stagger"), "Last Call heals and stops them")
+	_check(absf(_player.health.health - 130.0) < 0.2 and crowd.all(func(c: Zombie) -> bool: return c.is_frozen()), "Last Call heals and freezes them")
+	_check(is_equal_approx(_role.mult(&"gun_damage"), 1.5) and is_equal_approx(_player.health.damage_scale, 0.35), "and she hits harder and shrugs off more")
 
 	await _become("old_man")
 	_learn("mines")
@@ -547,6 +559,8 @@ func _test_bd_and_rick() -> void:
 	await _wait(4.5)
 	_check(crowd.any(func(z: Zombie) -> bool: return z.global_position.distance_to(before[crowd.find(z)]) > 0.5), "and come again when it's over (%s)" % [crowd.map(func(z: Zombie) -> String: return "%s %.2f" % [z.state_id, z.global_position.distance_to(before[crowd.find(z)])])])
 
+	var rests := {"jam": 19.0, "money_shot": 27.5, "side_step": 8.0, "the_suit": 25.0}
+	_check(CharacterData.find(&"rick").skills.all(func(k: SkillData) -> bool: return is_equal_approx(k.cooldown, rests[String(k.id)])), "Rick is ready again in half the time")
 	await _become("rick")
 	crowd = _crowd(5, 4.0, 0.6)
 	var walk := _role.mult(&"move_speed")
@@ -573,7 +587,7 @@ func _test_bd_and_rick() -> void:
 func _test_tdog() -> void:
 	await _become("tdog")
 	var bag := _player.inventory
-	_check(bag.max_weight == _player.carry_weight + 20.0, "TDOG carries 20 kg more")
+	_check(bag.max_weight == _player.carry_weight + 25.0, "TDOG carries 25 kg more")
 	var scrap := Items.get_item(&"scrap")
 	bag.clear()
 	bag.add(Items.stack(&"scrap", scrap.max_stack + 10))
@@ -587,10 +601,52 @@ func _test_tdog() -> void:
 	var hungry := _player.needs.food
 	var hp := _player.health.health
 	_role.use(0)
-	_check(is_equal_approx(_player.health.health, hp + 50.0) and _player.needs.food > hungry, "Order Up feeds and heals")
+	_check(absf(_player.health.health - minf(hp + 80.0, _player.health.max_health)) < 0.2 and _player.needs.food > hungry, "Order Up feeds and heals")
+	_check(is_equal_approx(_role.mult(&"gun_damage"), 1.5) and _role.bonus(&"regen") == 3.0, "and puts hair on his chest")
 	_learn("grease_fire", 1)
 	var crowd := _crowd(4, 2.6, 0.8)
 	hp = _player.health.health
 	_role.use(1)
 	await _wait(2.5)
 	_check(_dead(crowd) >= 3 and _player.health.health >= hp - 30.0, "Grease Fire burns them, not him (%d of 4)" % _dead(crowd))
+	var ring: FirePool = _player.get_parent().get_children().filter(func(n: Node) -> bool: return n is FirePool)[-1]
+	_player.global_position = _spot + Vector3(6, 0, 0)
+	_player.reset_physics_interpolation()
+	await _wait(0.2)
+	_check(ring.global_position.distance_to(_player.global_position) < 0.6, "and the fire walks along with him")
+	_player.global_position = _spot
+	_player.reset_physics_interpolation()
+	ring.queue_free()
+
+	_manager.despawn_all()
+	_learn("potato")
+	crowd = _crowd(5, 10.0, 1.4)
+	_player.camera_rig.pitch = deg_to_rad(-6.0)
+	await _wait(0.2)
+	_role.use(0)
+	_check(_player.get_parent().get_children().filter(func(n: Node) -> bool: return n is Throwable).size() == 3, "three hot potatoes")
+	await _wait(4.0)
+	_check(_dead(crowd) >= 4, "that clear the road (%d of 5)" % _dead(crowd))
+	_player.camera_rig.pitch = 0.0
+
+	_manager.despawn_all()
+	_learn("smoker", 1)
+	_check(_role.use(1), "The Smoker is set down")
+	crowd.clear()
+	for i in 6:
+		crowd.append(_spawn(Vector3(-5.0 + i * 2.0, 0, -13), true))
+	await _wait(1.5)
+	_check(crowd.filter(func(z: Zombie) -> bool: return z.state_id == &"investigate").size() >= 5, "and they all want ribs")
+	await _wait(9.5)
+	_check(_dead(crowd) >= 5, "which is the last thing they want (%d of 6)" % _dead(crowd))
+
+	_manager.despawn_all()
+	_player.health.health = 50.0
+	_player.inventory.add(Items.stack(&"rifle", 1))
+	_player.weapons.equip(_player.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"rifle"))
+	await _wait(1.0)
+	_player.weapons._stack.rounds = 3
+	_role.habit._kills = 0.0
+	for i in 10:
+		Events.zombie_killed.emit(WALKER, false, Vector3.ZERO)
+	_check(absf(_player.health.health - 75.0) < 4.0 and _player.weapons._stack.rounds == _player.weapons.current.mag_size, "the tenth kill is a Second Plate (%.0f health)" % _player.health.health)

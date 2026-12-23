@@ -371,7 +371,18 @@ func _test_jobs() -> void:
 				_player.inventory.add(Items.stack(&"scrap", 20))
 				var board: Interactable = job.get_children().filter(func(n: Node) -> bool: return n is Interactable)[0]
 				_check(await _stand_at(board), "the switchboard can be reached")
+				var lights: StreetLights = get_tree().get_first_node_in_group("street_lights")
+				var all := get_tree().get_nodes_in_group("street_lamp").size()
+				var before := lights.lit_lamps().size()
 				await _hold_key(board)
+				await _wait(8.0)
+				_check(before < all and lights.lit_lamps().size() >= all - 1 and lights._flicker.is_empty(), "the substation lights every street lamp, day or night (%d, now %d of %d)" % [before, lights.lit_lamps().size(), all])
+				var again := StreetLights.new()
+				add_child(again)
+				_board.load_state({"finished": 0, "spent": [&"power"], "deck": _board._deck})
+				await _wait(0.2)
+				_check(again.powered and again.lit_lamps().size() == all, "also in a loaded game")
+				again.queue_free()
 			&"headshots":
 				for i in 15:
 					Events.zombie_killed.emit(WALKER, true, Vector3.ZERO)

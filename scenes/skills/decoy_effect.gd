@@ -8,9 +8,15 @@ const BLAST_RADIUS := 5.0
 
 func start(player: Player, skill: SkillData) -> bool:
 	var from := throw_from(player, 16.0)
+	for i in 1 + player.role.extra(skill):
+		_throw(player, skill, from[0], from[1].rotated(Vector3.UP, 0.45 * ceilf(i * 0.5) * (1.0 if i % 2 else -1.0)))
+	return true
+
+
+func _throw(player: Player, skill: SkillData, at: Vector3, speed: Vector3) -> void:
 	var reach := player.role.reach(skill)
-	var damage := player.role.power(skill) if player.role.bonus(&"decoy_blast") > 0.0 else 0.0
-	var gadget := Throwable.launch(player.get_parent(), _gadget(), from[0], from[1], player.role.duration(skill))
+	var damage := player.role.power(skill) if _goes_off(player) else 0.0
+	var gadget := Throwable.launch(player.get_parent(), _gadget(), at, speed, player.role.duration(skill))
 	gadget.pulse_every = LURE_EVERY
 	gadget.pulsed.connect(func() -> void:
 		_call(gadget)
@@ -21,7 +27,10 @@ func start(player: Player, skill: SkillData) -> bool:
 		if damage > 0.0:
 			Blast.explode(gadget, gadget.global_position, BLAST_RADIUS, damage))
 	_dress(gadget)
-	return true
+
+
+func _goes_off(player: Player) -> bool:
+	return player.role.bonus(&"decoy_blast") > 0.0
 
 
 func _gadget() -> Mesh:

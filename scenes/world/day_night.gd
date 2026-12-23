@@ -43,6 +43,7 @@ var darkness := 0.0
 var rain := 0.0
 ## Lightning, fades by itself (see Weather).
 var flash := 0.0
+var town_glow := 0.0             ## extra light at night once the street lamps are back
 
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
@@ -188,7 +189,7 @@ func refresh() -> void:
 	_sky.set_shader_parameter("cover", _cover)
 	_sky.set_shader_parameter("drift", _drift)
 	_sky.set_shader_parameter("ground", a[8].lerp(b[8], t) * 0.4)
-	environment.ambient_light_energy = lerpf(a[7], b[7], t) * (1.0 + flash * 2.0)
+	environment.ambient_light_energy = lerpf(a[7], b[7], t) * (1.0 + flash * 2.0) + town_glow * darkness
 	environment.tonemap_exposure = lerpf(1.55, 1.12, darkness)
 	environment.fog_light_color = a[8].lerp(b[8], t)
 	environment.fog_density = lerpf(a[9], b[9], t) * lerpf(1.0, 1.35, rain)

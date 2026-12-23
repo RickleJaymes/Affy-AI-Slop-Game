@@ -9,14 +9,16 @@ static var _flames: ParticleProcessMaterial
 static var _smoke: ParticleProcessMaterial
 
 var _data: ThrownData
+var _follow: Node3D              # a fire that walks along, as a ring with room in the middle
 var _left := 0.0
 var _tick := 0.0
 var _light: OmniLight3D
 var _parts: Array[GPUParticles3D] = []
 
 
-static func light(parent: Node, at: Vector3, data: ThrownData) -> FirePool:
+static func light(parent: Node, at: Vector3, data: ThrownData, follow: Node3D = null) -> FirePool:
 	var f := FirePool.new()
+	f._follow = follow
 	f._data = data
 	f._left = data.burn_time
 	# Spread out on the floor below, also when it broke against a wall.
@@ -34,8 +36,11 @@ func _ready() -> void:
 	_light.omni_range = _data.radius * 3.0
 	_light.position.y = 1.0
 	add_child(_light)
-	_parts = [SkillFx.flames(_data.radius * 0.85, 70), SkillFx.fire_smoke(_data.radius * 0.7, 14)]
+	_parts = [SkillFx.flames(_data.radius * 0.85, 110, 1.45), SkillFx.fire_smoke(_data.radius * 0.7, 14)]
 	for p in _parts:
+		if _follow:
+			(p.process_material as ParticleProcessMaterial).emission_ring_radius = _data.radius * 0.95
+			(p.process_material as ParticleProcessMaterial).emission_ring_inner_radius = _data.radius * 0.8
 		add_child(p)
 	var sound := AudioStreamPlayer3D.new()
 	sound.stream = SOUND
@@ -47,6 +52,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_instance_valid(_follow):
+		global_position = _follow.global_position + Vector3.UP * 0.05
 	_left -= delta
 	_tick -= delta
 	_light.light_energy = (3.2 + sin(Time.get_ticks_msec() * 0.021) * 0.5 + randf() * 0.5) * clampf(_left, 0.0, 1.0)

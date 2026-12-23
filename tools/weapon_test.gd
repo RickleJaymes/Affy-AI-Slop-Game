@@ -214,7 +214,7 @@ func _test_melee() -> void:
 		_player.stats.restore(200.0)
 		await _wait(0.3)
 		var z := _line_up(1, 1.3, 1.0)[0]
-		await _aim_at(z.global_position + Vector3.UP * 1.1, 8)
+		# Looking straight ahead: this close the camera can't put the crosshair on it from the side.
 		await _tap("fire")
 		await _wait(w.swing_time() + 0.05)
 		_check(z.health.health < z.health.max_health, "%s hits (%.0f damage)" % [id, z.health.max_health - z.health.health])

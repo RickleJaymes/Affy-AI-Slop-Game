@@ -1,7 +1,12 @@
-## Bait Bunny: a rabbit that runs out, sits down and thumps. Everything dead wants to hold it.
+## Bait Bunny: a rabbit that runs out, sits down and thumps. Everything dead wants to hold it, and
+## what it leaves behind when it hops off is not chocolate.
 extends "res://scenes/skills/decoy_effect.gd"
 
 const THUMP := preload("res://assets/audio/generated/step_wood_2.wav")
+
+
+func _goes_off(_player: Player) -> bool:
+	return true
 
 
 func _gadget() -> Mesh:

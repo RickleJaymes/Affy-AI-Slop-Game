@@ -54,6 +54,9 @@ func _ready() -> void:
 	add_child(world)
 	add_child(cam)
 	for v: String in args.slice(1):
+		if v == "power":              # the substation has been mended
+			await get_tree().process_frame
+			get_tree().call_group("street_lights", "restore_power")
 		if v.begins_with("t="):
 			clock.set_time(1, float(v.substr(2)))
 	for a: String in (args.slice(1) if args.size() > 1 else PackedStringArray(VIEWS.keys())):

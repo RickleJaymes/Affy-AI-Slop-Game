@@ -28,3 +28,12 @@ func ratio() -> float:
 
 func title() -> String:
 	return ""
+
+
+func icon() -> StringName:
+	return &"rage"
+
+
+## Whether the title is written beside the bar.
+func shows_title() -> bool:
+	return active()

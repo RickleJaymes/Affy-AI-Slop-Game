@@ -2,7 +2,7 @@
 extends SkillEffect
 
 const SOUND := preload("res://assets/audio/generated/use_eat.wav")
-const FILLING := 35.0
+const FILLING := 40.0
 
 
 func start(player: Player, skill: SkillData) -> bool:

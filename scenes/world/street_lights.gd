@@ -1,9 +1,18 @@
 ## The few street lamps that still work, a camp fire, and drifting motes around the camera.
-## Lamps come on at dusk; some flicker. Only the closest ones cost anything.
+## Lamps come on at dusk; some flicker. Only the closest ones cost anything. Once the substation is
+## mended all of them burn day and night, brighter and wider, and the whole town gets a little lighter.
 class_name StreetLights
 extends Node3D
 
 const WORKING := 0.55
+const ENERGY := 5.0
+const SWEEP := 45.0             ## metres per second at which the light spreads through town
+## What mains power does for a lamp, and for the town as a whole.
+const POWERED := {"energy": 42.0, "reach": 30.0, "angle": 76.0, "attenuation": 0.7, "fade": 95.0}
+const TOWN_GLOW := 3.0
+
+## True once the substation works.
+var powered := false
 
 var _clock: DayNight
 var _lamps: Array[SpotLight3D] = []
@@ -34,15 +43,26 @@ func _ready() -> void:
 	_apply_quality()
 
 
-## The substation runs again: every lamp works, and none of them flicker.
-func restore_power() -> void:
+## The substation runs again: every lamp works, and none of them flicker. Seen from `source` they come
+## on one street after the other; without it all at once.
+func restore_power(source := Vector3.INF) -> void:
+	if powered:
+		return
+	powered = true
 	for m in _broken:
 		_add_lamp(m, false)
 	_broken.clear()
-	for l in _flicker:
-		l.light_energy = 5.0
 	_flicker.clear()
+	for l in _lamps:
+		l.light_energy = POWERED.energy
+		l.spot_range = POWERED.reach
+		l.spot_angle = POWERED.angle
+		l.spot_attenuation = POWERED.attenuation
+		if source.is_finite():
+			black_out(l, 0.3 + l.position.distance_to(source) / SWEEP)
 	_apply_quality()
+	if _clock:
+		create_tween().tween_property(_clock, "town_glow", TOWN_GLOW, 4.0 if source.is_finite() else 0.01)
 
 
 func lit_lamps() -> Array[SpotLight3D]:
@@ -67,14 +87,14 @@ func _process(delta: float) -> void:
 	for l: SpotLight3D in _out.keys():
 		if _out[l] < _time:
 			_out.erase(l)
-	var on := _clock != null and _clock.darkness > 0.35
+	var on := _clock != null and (powered or _clock.darkness > 0.35)
 	for l in _lamps:
 		if l.visible != (on and not _out.has(l)):
 			l.visible = on and not _out.has(l)
 	if on:
 		for l in _flicker:
 			var buzz := sin(_time * 21.0 + l.position.x) * sin(_time * 3.7 + l.position.z) * sin(_time * 0.9)
-			l.light_energy = 5.0 if buzz < 0.32 else 0.4
+			l.light_energy = ENERGY if buzz < 0.32 else 0.4
 	for f in _fires:
 		f.light_energy = 2.0 + sin(_time * 11.0) * 0.25 + sin(_time * 17.3) * 0.2
 
@@ -84,7 +104,7 @@ func _add_lamp(at: Node3D, flickers: bool) -> void:
 	l.rotation.x = -PI * 0.5
 	l.position = at.global_position
 	l.light_color = Color(1.0, 0.7, 0.4)
-	l.light_energy = 5.0
+	l.light_energy = ENERGY
 	l.spot_range = 11.0
 	l.spot_angle = 58.0
 	l.spot_attenuation = 0.8
@@ -139,7 +159,7 @@ func _add_fire(at: Node3D) -> void:
 	tex.gradient = ramp
 	pm.color_ramp = tex
 	p.process_material = pm
-	p.draw_pass_1 = Fx.soft_quad(0.32, BaseMaterial3D.BLEND_MODE_ADD, false)
+	p.draw_pass_1 = SkillFx.flame_card(0.8)
 	add_child(p)
 	var crackle := AudioStreamPlayer3D.new()
 	crackle.stream = preload("res://assets/audio/loops/fire.ogg")
@@ -154,4 +174,6 @@ func _add_fire(at: Node3D) -> void:
 
 func _apply_quality() -> void:
 	for i in _lamps.size():
-		_lamps[i].light_volumetric_fog_energy = 2.5 if Graphics.preset.volumetric else 0.0
+		_lamps[i].light_volumetric_fog_energy = (0.6 if powered else 2.5) if Graphics.preset.volumetric else 0.0
+		if powered:
+			_lamps[i].distance_fade_begin = POWERED.fade * (0.55 if Graphics.level() == 0 else 1.0)

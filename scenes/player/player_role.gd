@@ -14,11 +14,11 @@ const STATS: Array[StringName] = [
 	&"damage_taken", &"stamina_regen", &"sprint_cost", &"move_speed", &"nourish", &"hunger",
 	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
 	&"structure_health", &"turret_damage", &"stacks", &"haul", &"trap_damage", &"trap_wear",
-	&"rage_gain", &"rage_time",
+	&"rage_gain", &"rage_time", &"smoker_blast",
 	# plain amounts
 	&"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
 	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
-	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast",
+	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast", &"plate_count",
 	# chances
 	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
 ]

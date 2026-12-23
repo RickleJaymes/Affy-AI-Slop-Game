@@ -37,6 +37,6 @@ func _repair(by: Player) -> void:
 	by.inventory.take(&"scrap", SCRAP)
 	AudioManager.play_3d(preload("res://assets/audio/generated/skill_surge.wav"), way.position, 0.0, 0.0, 12.0, 80.0)
 	for lights: StreetLights in get_tree().get_nodes_in_group("street_lights"):
-		lights.restore_power()
-	Events.notice.emit("The street lamps are back on", Events.NOTICE_INFO)
+		lights.restore_power(way.position)
+	Events.notice.emit("Every street lamp in town is back on", Events.NOTICE_INFO)
 	finish()

@@ -55,6 +55,11 @@ const SHOTS := {
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["as:old_man", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["as:old_man", "special:retcher:0:-9", "wait:34"]],
 	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["as:moist", "zombies:9:7", "burn", "wait:14"]],
+	"lamps": [23.0, Vector3(-30, 0, 4), 80.0, -3.0, ["as:rick", "power", "zombies:14:16", "wait:20"]],
+	"smoker": [21.5, Vector3(-30, 0, 4), 80.0, -6.0, ["as:tdog", "learn:smoker", "zombies:12:12", "skill:0", "wait:30"]],
+	"grease": [21.5, Vector3(-30, 0, 4), 80.0, -8.0, ["as:tdog", "learn:grease_fire", "zombies:10:9", "skill:0", "wait:14"]],
+	"potato": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:12:11", "skill:1", "wait:39"]],
+	"last_call": [17.0, Vector3(-30, 0, 4), 80.0, -6.0, ["as:bunny", "learn:war_cry", "zombies:12:7", "skill:0", "wait:4"]],
 	"wall_right": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:rick", "walls:right", "zombies:8:9", "wait:20"]],
 	"wall_corner": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:moist", "walls:right+back", "zombies:8:9", "wait:20"]],
 	"wall_closet": [12.0, Vector3(4, 0, -6), 0.0, -8.0, ["as:tdog", "walls:right+back+left+roof", "zombies:8:9", "wait:20", "aim", "wait:10"]],
@@ -269,8 +274,14 @@ func _do(what: String) -> void:
 			out._on_landed()
 			out.board()
 			await _frames(30)
+		"learn":              # puts a skill on the first key
+			_player.role.level = 15
+			_player.role.equip(_player.role.data.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
 		"skill":
 			_player.role.use(int(parts[1]))
+		"power":
+			get_tree().call_group("street_lights", "restore_power")
+			await _frames(3)
 		"walls":
 			_extra.append_array(preload("res://tools/camera_test.gd").build(_game, _player.global_position, _player.camera_rig.yaw, parts[1].split("+")))
 		"wait":
