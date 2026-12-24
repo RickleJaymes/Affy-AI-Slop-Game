@@ -625,11 +625,11 @@ func _check_crash(before: Vector3) -> void:
 		var wall := hit.get_collider() as Structure
 		if wall:
 			wall.health.take_damage(DamageInfo.create(hard * 38.0 * data.mass, DamageInfo.Type.ENVIRONMENT, hit.get_position(), -n, null))
-		hurt(hard * hard * (0.9 if plow else 1.3))
+		hurt(hard * hard * (0.3 if plow else 0.5))
 		if driver:
 			driver.camera_rig.jolt(clampf(into * 0.09, 0.2, 1.4))
-			if into > 13.0:
-				driver.health.take_damage(DamageInfo.create((into - 12.0) * 2.0, DamageInfo.Type.ENVIRONMENT, driver.get_shoulder_position(), before.normalized(), null))
+			if into > 15.0:
+				driver.health.take_damage(DamageInfo.create((into - 14.0) * 1.4, DamageInfo.Type.ENVIRONMENT, driver.get_shoulder_position(), before.normalized(), null))
 		_look.dip(global_basis.inverse() * -before.normalized() * minf(into * 0.012, 0.16))
 		return
 
@@ -685,7 +685,7 @@ func _hit(z: Zombie, closing: float, out: Vector3) -> void:
 		Events.run_over.emit(z.data)
 	var cost := heavy * (0.5 if plow else 1.0)
 	velocity *= maxf(1.0 - 0.055 * cost / data.mass, 0.3) if not z.data.boss else 0.35
-	hurt((4.4 + closing * 0.25) * cost if not z.data.boss else 70.0)
+	hurt((2.4 + closing * 0.14) * cost if not z.data.boss else 45.0)
 	_look.splash()
 	if driver:
 		driver.camera_rig.jolt(0.1 + minf(cost, 4.0) * 0.07)

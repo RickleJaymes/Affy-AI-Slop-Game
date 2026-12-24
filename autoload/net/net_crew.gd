@@ -45,6 +45,9 @@ func start(player: Player) -> void:
 	w.swung.connect(func(id: StringName) -> void:
 		if Net.active:
 			_swing.rpc(id))
+	player.push_off.shoved.connect(func() -> void:
+		if Net.active:
+			_push_off.rpc())
 	w.shot.connect(func(ends: PackedVector3Array) -> void:
 		if Net.active:
 			_shot.rpc(ends))
@@ -165,6 +168,13 @@ func _swing(id: StringName) -> void:
 	var mate := _sender()
 	if mate and WeaponClips.SWINGS.has(id):
 		mate.weapons.show_swing(id)
+
+
+@rpc("any_peer", "reliable")
+func _push_off() -> void:
+	var mate := _sender()
+	if mate:
+		mate.push_off.start()
 
 
 @rpc("any_peer", "unreliable", "call_remote", 2)

@@ -56,6 +56,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var crafter: Crafter = $Crafter
 @onready var interactor: Interactor = $Interactor
 @onready var weapons: WeaponHolder = $WeaponHolder
+@onready var push_off: Shove = $Shove
 @onready var flashlight: Flashlight = $Flashlight
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck

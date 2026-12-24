@@ -5,6 +5,7 @@ extends Node3D
 
 enum Lod { FULL, REDUCED, FAR }
 
+const BRACED := 0.6                    ## how far up the arms are before the first blow
 const MATERIAL := preload("res://assets/materials/character.tres")
 
 
@@ -191,14 +192,28 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 
 
 ## u: 0..1 through the attack, `hit` = the moment the blow lands.
-func pose_attack(u: float, hit: float) -> void:
+func pose_attack(u: float, hit: float, braced := false) -> void:
 	if _lod == Lod.FAR:
 		return
 	var raise := smoothstep(0.0, hit * 0.75, u) * (1.0 - smoothstep(hit * 0.75, hit, u))
+	if braced and u < hit:
+		raise = maxf(raise, BRACED * (1.0 - smoothstep(hit * 0.75, hit, u)))
 	var slam := smoothstep(hit * 0.75, hit, u) * (1.0 - smoothstep(hit, 1.0, u))
 	_arm("l", 1.3 + raise * 1.1 - slam * 0.5, 0.2 + slam * 0.3, 0.3 + raise * 0.6)
 	_arm("r", 1.3 + raise * 1.3 - slam * 0.6, 0.2 + slam * 0.3, 0.3 + raise * 0.8)
 	_spine.rotation.x = -0.25 + raise * 0.35 - slam * 0.45
+	_apply_pose()
+
+
+## Arms up, about to strike: the warning before the first blow.
+func pose_brace(since: float) -> void:
+	if _lod == Lod.FAR:
+		return
+	var up := smoothstep(0.0, 0.25, since) * BRACED
+	var shiver := sin(since * 21.0 + _seed) * 0.07 * up
+	_arm("l", 1.3 + up * 1.1 + shiver, 0.2, 0.3 + up * 0.6)
+	_arm("r", 1.3 + up * 1.3 - shiver, 0.2, 0.3 + up * 0.8)
+	_spine.rotation.x = -0.25 + up * 0.35 + shiver * 0.5
 	_apply_pose()
 
 

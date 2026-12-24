@@ -29,7 +29,13 @@ func think(z: Zombie, delta: float) -> void:
 	if z.data.special and SpecialMoves.can_start(z):
 		z.change_state(&"special")
 	elif z.in_attack_range() and z.has_clear_line():
-		z.change_state(&"attack")
+		if z.nerve <= 0.0:
+			z.change_state(&"brace")
+		elif z.manager.may_strike(z):
+			z.nerve = ZombieBraceState.NERVE
+			z.change_state(&"attack")
+		else:
+			z.stop()
 	elif ZombieClimb.go_up(z):
 		pass
 	elif z.can_see_player and z.distance_to_player() < DIRECT_RANGE \

@@ -36,6 +36,7 @@ static func _enter(z: Zombie, state: StringName) -> void:
 	var before := z.state_id
 	if before == &"stagger":
 		z.model.rotation = Vector3.ZERO
+	z.braced = before == &"brace"
 	z.state_id = state
 	z.state_time = 0.0
 	z.attack_landed = false
@@ -67,7 +68,10 @@ static func tick(z: Zombie, delta: float) -> void:
 		&"attack", &"break":
 			z.model.animate(delta, z.flat_speed(), 1.0)
 			var u := z.state_time / d.attack_duration
-			z.model.pose_attack(fmod(u, 1.0) if z.state_id == &"break" else minf(u, 1.0), d.attack_windup / d.attack_duration)
+			z.model.pose_attack(fmod(u, 1.0) if z.state_id == &"break" else minf(u, 1.0), d.attack_windup / d.attack_duration, z.braced)
+		&"brace":
+			z.model.animate(delta, z.flat_speed(), 1.0)
+			z.model.pose_brace(z.state_time)
 		&"stagger":
 			z.model.pose_stagger(minf(z.state_time / d.stagger_time, 1.0), z.hit_dir_local)
 		&"special":

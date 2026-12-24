@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"deep_breath"
 display_name = "Deep Breath"
-description = "25 more stamina."
+description = "75 more stamina."
 icon = &"boot"
-modifiers = {&"max_stamina": 25.0}
+modifiers = {&"max_stamina": 75.0}
 when = 0
 rarity = 0
 stacks = 3

@@ -12,7 +12,7 @@ func _ready() -> void:
 	Settings.changed.connect(func(key: String, _value: Variant) -> void:
 		if key in ["fullscreen", "resolution"]:
 			_apply_window()
-		elif key in ["vsync", "fps_limit"]:
+		elif key in ["wait_for_screen", "fps_limit"]:
 			_apply_timing())
 	_apply_window()
 	_apply_timing()
@@ -55,5 +55,5 @@ func _apply_window() -> void:
 func _apply_timing() -> void:
 	if _controlled:
 		return
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Settings.get_value("vsync") else DisplayServer.VSYNC_DISABLED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Settings.get_value("wait_for_screen") else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(Settings.get_value("fps_limit"))

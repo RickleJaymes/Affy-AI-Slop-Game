@@ -48,6 +48,11 @@ func hold_progress() -> float:
 	return clampf(_hold / _hold_needed, 0.0, 1.0) if _pressed != &"" and _hold_needed > 0.0 else -1.0
 
 
+## True if what the player looks at can be used that way.
+func offers(action: StringName) -> bool:
+	return is_instance_valid(focused) and focused.options().any(func(o: Variant) -> bool: return o.action == action)
+
+
 ## Options are looked up by key every frame because prompts change while a key is held.
 func _update_press(delta: float) -> void:
 	if focused == null:

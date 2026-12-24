@@ -7,7 +7,7 @@ signal spawned(zombie: Zombie)
 
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
-@export var pool_size := 300                ## alive cap plus room for corpses
+@export var pool_size := 340                ## alive cap plus room for corpses
 @export var paths_per_tick := 7             ## navmesh queries allowed per physics tick
 @export_group("Update tiers (meters)")
 @export var near_distance := 22.0
@@ -22,12 +22,14 @@ const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
 const CLOSE := 5.0              # metres; full collision checks every tick
-## The closest ones move on every tick, those behind them on every second, the rest of the crowd on every third.
+## The closest ones move on every tick, those behind them on every second, then on every third, the rest of a big crowd on every fourth.
 const FRONT_ROW := 45
-const SECOND_ROW := 120
+const SECOND_ROW := 115
+const THIRD_ROW := 185
 const RANK_EVERY := 12          # ticks between two looks at who stands where
 const SHADOWS := 40             # so many of the closest have one
 const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
+const BLOW_GAP := 0.26           # seconds between two of them striking at the same player
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 var player: Player
@@ -35,6 +37,7 @@ var people: Array[Player] = []       ## everybody on their feet, looked up once 
 var nav_map: RID
 var perches := {}                      ## player -> where they are out of reach, see ZombieClimb
 var alive_count := 0
+var _blows := {}                       # player -> tick from which the next one may strike
 var met := {}                  # special infected already introduced, by id
 
 var _all: Array[Zombie] = []
@@ -158,6 +161,17 @@ func find_path(z: Zombie) -> void:
 	_path_time += Time.get_ticks_usec() - start
 
 
+## A crowd takes turns, so that nobody goes down before they can do something about it. The big ones don't wait.
+func may_strike(z: Zombie) -> bool:
+	if z.data.boss or z.data.elite:
+		return true
+	var who := z.player()
+	if _frame < int(_blows.get(who, 0)):
+		return false
+	_blows[who] = _frame + roundi(BLOW_GAP * Engine.physics_ticks_per_second)
+	return true
+
+
 func take_voice() -> bool:
 	if _voice_timer > 0.0:
 		return false
@@ -187,7 +201,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if z.state_id != &"dead":
 			_think_timers[z] += delta
-			if _think_timers[z] >= THINK_INTERVALS[z.tier]:
+			if _think_timers[z] >= THINK_INTERVALS[z.tier] * (1.0 if z.pace == 1 else 1.8):
 				var elapsed: float = _think_timers[z]
 				_think_timers[z] = 0.0
 				z.tier = _tier_for(z.global_position)
@@ -223,7 +237,7 @@ func _rank_all() -> void:
 	for i in order.size():
 		var z := _all[order[i][1]]
 		z.rank = i
-		z.pace = 1 if i < front else (2 if i < SECOND_ROW else 3)
+		z.pace = 1 if i < front else (2 if i < SECOND_ROW else (3 if i < THIRD_ROW else 4))
 
 
 ## Guest: moves the host's zombies along and keeps an eye on what they cost to draw.
@@ -267,7 +281,7 @@ func _pose_rate(z: Zombie) -> int:
 	var distance := z.global_position.distance_to(player.global_position)
 	if distance > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
 		return 5 if z.pace == 1 else 3
-	return 1 if distance < 12.0 or z.pace == 3 else (2 if distance < 32.0 or z.pace == 2 else 3)
+	return 1 if distance < 12.0 or z.pace >= 3 else (2 if distance < 32.0 or z.pace == 2 else 3)
 
 
 func _lod_for(z: Zombie) -> ZombieModel.Lod:

@@ -154,7 +154,7 @@ func pose(p: Player, spine: Basis, head: Transform3D, bob: Vector2) -> void:
 		_open_hands()
 		return
 	if data.is_melee():
-		_pose_melee(p.weapons, bob)
+		_pose_melee(p, bob)
 		return
 	var w := p.weapons
 	var clip := w.clip
@@ -176,6 +176,7 @@ func pose(p: Player, spine: Basis, head: Transform3D, bob: Vector2) -> void:
 	var equip := w.equip_progress()
 	gun.origin += Vector3(bob.x, bob.y - (1.0 - equip) * 0.25, 0.0)
 	gun.basis = gun.basis * Basis(Vector3.RIGHT, -(1.0 - equip) * 0.8)
+	gun = _thrust(gun, p.push_off.reach())
 	var paired := data.hold == WeaponData.Hold.DUAL
 	var back := _kick if not paired or _side == 0 else 0.0
 	gun = _recoiled(gun, back)
@@ -606,11 +607,13 @@ func _spot(key: Array, i: int, gun: Transform3D) -> Vector3:
 	return _arms.torso.skin(WeaponClips.POUCH_HEIGHT, (-1.0 if i == 0 else 1.0) * WeaponClips.POUCH_ANGLE, 0.05) + offset
 
 
-func _pose_melee(w: WeaponHolder, bob: Vector2) -> void:
+func _pose_melee(p: Player, bob: Vector2) -> void:
+	var w := p.weapons
 	var u := w.swing_progress()
 	var both := data.hold == WeaponData.Hold.TWO_HANDED
 	var t := WeaponClips.swing_pose(w.swing_clip if u >= 0.0 else (&"swing" if both else &"slash"), maxf(u, 0.0))
 	t.origin += Vector3(bob.x, bob.y - (1.0 - w.equip_progress()) * 0.3, 0.0)
+	t = _thrust(t, p.push_off.reach())
 	var grip := _point("right")
 	# Out of the belly first, then no further than the arms go.
 	for hand in 2 if both else 1:
@@ -626,6 +629,14 @@ func _pose_melee(w: WeaponHolder, bob: Vector2) -> void:
 	if both:
 		_arms.take(0, ArmRig.hold(0, t.basis, mounts[0].transform * _point("left"), &"grip"), _soon(20.0))
 	_arms.curl(0, &"grip" if both else &"loose", _soon(30.0), _skeleton)
+
+
+## Shoved out in front of the chest, held across it.
+func _thrust(t: Transform3D, out: float) -> Transform3D:
+	if out <= 0.0:
+		return t
+	var across := Transform3D(t.basis.rotated(Vector3.UP, 0.75).rotated(Vector3.FORWARD, -0.35), Vector3(lerpf(t.origin.x, 0.04, 0.6), maxf(t.origin.y, 0.3), minf(t.origin.z, -0.3) - 0.24))
+	return t.interpolate_with(across, out)
 
 
 func _open_hands() -> void:

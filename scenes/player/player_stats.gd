@@ -4,10 +4,10 @@ extends Node
 
 signal stamina_changed(current: float, maximum: float)
 
-@export var max_stamina := 100.0
-@export var stamina_regen := 18.0        ## per second
-@export var regen_delay := 0.8           ## seconds after spending before regen starts
-@export var exhausted_recover := 30.0    ## after hitting 0, sprint unlocks again at this value
+@export var max_stamina := 300.0
+@export var stamina_regen := 54.0        ## per second
+@export var regen_delay := 0.5           ## seconds after spending before regen starts
+@export var exhausted_recover := 60.0    ## after hitting 0, sprint unlocks again at this value
 
 var stamina := 0.0
 ## True after stamina hit zero, until it recovers to `exhausted_recover`.

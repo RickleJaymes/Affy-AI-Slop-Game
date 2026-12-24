@@ -16,7 +16,7 @@ extends Resource
 @export var count_per_wave := 5
 @export var max_count := 120
 @export var max_alive := 60                ## cap on zombies alive at once
-@export var most_at_once := 240            ## whatever else says so: more would cost the frame rate
+@export var most_at_once := 280            ## whatever else says so: more would cost the frame rate
 @export var alive_start := 0               ## cap in the first wave (0 = always max_alive)...
 @export var alive_per_wave := 0            ## ...rising with each one
 @export var last_wave := 0                 ## survive this many and you can leave (0 = no end)

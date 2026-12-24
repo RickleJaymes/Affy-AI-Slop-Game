@@ -8,7 +8,8 @@ extends Resource
 @export var icon := &"bolt"
 @export var level := 1                     ## level that unlocks it
 @export var effect: GDScript              ## extends SkillEffect; empty = only the modifiers below
-@export var cooldown := 40.0
+@export var cooldown := 15.0
+@export var fastest := 5.0                ## never ready sooner than this, whatever perks and finds say
 @export var duration := 0.0               ## 0 = happens at once
 @export var modifiers := {}               ## like PerkData, while the skill is active
 @export var power := 0.0                  ## damage

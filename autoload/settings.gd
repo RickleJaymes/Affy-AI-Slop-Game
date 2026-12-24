@@ -16,7 +16,7 @@ const DEFAULTS := {
 	"damage_numbers": true,
 	"fullscreen": false,
 	"resolution": 0.0,           # picture height, 0 = automatic
-	"vsync": true,
+	"wait_for_screen": false,      # vertical sync; off = as many frames as the computer can draw
 	"fps_limit": 0.0,            # 0 = none
 	"quality": -1.0,             # Graphics preset 0..3, -1 = pick one for this graphics card
 	"render_scale": 1.0,

@@ -25,6 +25,7 @@ const STATS: Array[StringName] = [
 	# chances
 	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
 ]
+const LONGEST_REST := 20.0           ## seconds; no skill takes longer to come back
 const SLOTS := 2                     ## skills that can be carried at once
 const MAX_LEVEL := 22
 const NIGHT_XP := 60
@@ -48,6 +49,7 @@ var _sums := {}
 var equipped: Array[int] = [0, 1]    ## which of the skills are on the two keys
 
 var _cooldown: Array[float] = []     # per skill
+var _since: Array[float] = []        # seconds since it was used
 var _active: Array[float] = []
 var _effects: Array[SkillEffect] = []
 var _base_health := 0.0
@@ -90,6 +92,8 @@ func choose(p_data: CharacterData) -> void:
 	equipped = [0, 1]
 	_cooldown.resize(data.skills.size())
 	_cooldown.fill(0.0)
+	_since.resize(data.skills.size())
+	_since.fill(100.0)
 	_active.resize(data.skills.size())
 	_active.fill(0.0)
 	for skill in data.skills:
@@ -141,7 +145,12 @@ func duration(skill: SkillData) -> float:
 
 
 func rest(skill: SkillData) -> float:
-	return skill.cooldown * maxf(mult(StringName(skill.id + "_rest")) * mult(&"skill_rest"), 0.3)
+	return clampf(skill.cooldown * mult(StringName(skill.id + "_rest")) * mult(&"skill_rest"), soonest(skill), LONGEST_REST)
+
+
+## The shortest pause between two uses. What makes its owner stronger for a while can't last forever.
+func soonest(skill: SkillData) -> float:
+	return minf(maxf(skill.fastest, duration(skill) + 3.0 if not skill.modifiers.is_empty() else 0.0), LONGEST_REST)
 
 
 func _recompute() -> void:
@@ -275,6 +284,7 @@ func use(slot: int) -> bool:
 		AudioManager.play_2d(DENIED_SOUND, -10.0)
 		return false
 	_cooldown[index] = rest(skill)
+	_since[index] = 0.0
 	_active[index] = duration(skill)
 	if skill.shout:
 		_say_line()
@@ -299,8 +309,7 @@ func cooldown_left(slot: int) -> float:
 
 func hurry_skills(seconds: float) -> void:
 	for i in _cooldown.size():
-		if _cooldown[i] > seconds:
-			_cooldown[i] -= seconds
+		_cooldown[i] = minf(_cooldown[i], maxf(_cooldown[i] - seconds, soonest(data.skills[i]) - _since[i]))
 
 
 ## 1 at the start of a lasting skill, down to 0 when it ends.
@@ -313,6 +322,7 @@ func _physics_process(delta: float) -> void:
 	if data == null:
 		return
 	for i in data.skills.size():
+		_since[i] += delta
 		if _cooldown[i] > 0.0:
 			_cooldown[i] -= delta
 			if _cooldown[i] <= 0.0 and equipped.has(i):
@@ -425,7 +435,7 @@ func load_state(s: Dictionary) -> void:
 	owned.assign(s.owned.filter(func(id: StringName) -> bool: return data.perks.any(func(p: PerkData) -> bool: return p.id == id)))
 	points = s.points + s.owned.size() - owned.size()
 	for i in mini(s.cooldown.size(), _cooldown.size()):
-		_cooldown[i] = s.cooldown[i]
+		_cooldown[i] = minf(s.cooldown[i], LONGEST_REST)
 	equipped.assign(s.get("equipped", [0, 1]))
 	_cheated = s.cheated
 	_recompute()

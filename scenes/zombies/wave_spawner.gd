@@ -12,6 +12,8 @@ const LURKER_REACH := 85.0       ## houses are filled when the player gets this 
 const NEIGHBOURHOOD := 105.0     ## most loners walk about within this distance of the player
 const FORGOTTEN := 150.0         ## loners further away are moved closer
 const RESERVE := 14              ## pool kept free for side jobs and packs
+const SURGE_GAP := 0.1          ## seconds between two of the same bunch
+const SURGE_MOST := 60
 const SKIP_HOLD := 0.55
 
 @export var config: WaveConfig
@@ -28,6 +30,9 @@ var phase := Phase.STOPPED
 var timer := 0.0
 
 var _to_spawn := 0
+var _surge := 0                         # left of the bunch that is coming in right now
+var _surge_from := Vector3.ZERO
+var _breath := 0.0                      # how long to wait after it
 var _wave_size := 1
 var _day_timer := 0.0
 var _pack_timer := 0.0
@@ -125,7 +130,7 @@ func skip_wait() -> void:
 ## Holding out for the helicopter: they keep coming until it is over.
 func start_siege(alive: int) -> void:
 	phase = Phase.SIEGE
-	_siege_alive = mini(roundi(alive * crowd()), manager.pool_size - RESERVE)
+	_siege_alive = mini(roundi(alive * crowd() * 1.4), manager.pool_size - RESERVE)
 	timer = 0.0
 
 
@@ -161,9 +166,9 @@ func crowd() -> float:
 	return 1.0 + 0.45 * (Net.headcount() - 1)
 
 
-## A night alone brings three times what the numbers in the config say, and every friend once more of them.
+## A night alone brings five times what the numbers in the config say, and every friend once more of them.
 static func nights() -> float:
-	return 2.0 + Net.headcount()
+	return 4.0 + Net.headcount()
 
 
 func size_of(number: int) -> int:
@@ -197,6 +202,7 @@ func start_wave(number: int) -> void:
 	GameState.wave = wave
 	_to_spawn = size_of(wave)
 	_wave_size = _to_spawn
+	_surge = 0
 	_members.clear()
 	_entry_points = SpawnScout.entries(manager.player, mini(3 + wave / 2, 7))
 	phase = Phase.SPAWNING
@@ -294,14 +300,19 @@ func _rest(seconds: float) -> void:
 
 func _spawn_next() -> void:
 	timer = config.interval_for(wave)
-	if clock:
-		timer = clock.night_seconds * config.night_share / _wave_size * randf_range(0.3, 1.7)
 	if _members.size() >= room() or manager.alive_count > manager.pool_size - RESERVE:
 		timer = 0.25           # as soon as there is room again
 		return
 	if randf() < 0.04:         # now and then the horde comes from somewhere else
 		_entry_points = SpawnScout.entries(manager.player, maxi(_entry_points.size(), 3))
-	var z := _spawn_at(_entry_points.pick_random(), wave)
+	var from: Vector3 = _entry_points.pick_random()
+	if clock:
+		if _surge <= 0:
+			_start_surge()
+		from = _surge_from if randf() < 0.8 else from
+		_surge -= 1
+		timer = SURGE_GAP if _surge > 0 else _breath * randf_range(0.7, 1.2)
+	var z := _spawn_at(from, wave)
 	if z == null:
 		return
 	_members[z] = true
@@ -310,6 +321,13 @@ func _spawn_next() -> void:
 	_to_spawn -= 1
 	if _to_spawn <= 0:
 		phase = Phase.CLEARING
+
+
+## A horde comes in waves of its own: a whole bunch from one side, then time to breathe, then the next.
+func _start_surge() -> void:
+	_surge = clampi(roundi(_wave_size * randf_range(0.08, 0.14)), 10, SURGE_MOST)
+	_surge_from = _entry_points.pick_random()
+	_breath = maxf(_surge * (clock.night_seconds * config.night_share / _wave_size - SURGE_GAP), 1.0)
 
 
 ## The boss, from far away and with company. Whoever sends him decides when.

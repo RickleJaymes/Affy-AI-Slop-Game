@@ -23,6 +23,7 @@ static var STATES := {
 	&"wander": ZombieWanderState.new(),
 	&"investigate": ZombieInvestigateState.new(),
 	&"chase": ZombieChaseState.new(),
+	&"brace": ZombieBraceState.new(),
 	&"attack": ZombieAttackState.new(),
 	&"break": ZombieBreakState.new(),
 	&"stagger": ZombieStaggerState.new(),
@@ -67,6 +68,8 @@ var state_duration := 0.0
 var last_known := Vector3.ZERO
 var lost_time := 0.0
 var attack_landed := false
+var nerve := 0.0                         # seconds left in which it strikes without bracing itself first
+var braced := false                      # arms are up already
 var hit_dir_local := Vector3.BACK
 var climbing := false                    # on its way up to somebody
 var scaling := 0.0                       # climbs a wall up to this height, 0 = no
@@ -156,6 +159,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_voice_timer = randf_range(1.0, 8.0)
 	can_see_player = false
 	lost_time = 0.0
+	nerve = 0.0
 	_slow_time = 0.0
 	climbing = false
 	scaling = 0.0
@@ -206,6 +210,7 @@ func think(delta: float) -> void:
 	_choose_target()
 	_lured -= delta
 	_frenzy -= delta
+	nerve -= delta
 	special_wait -= delta
 	if _burning > 0.0:
 		_burning -= delta
@@ -248,6 +253,7 @@ func tick(delta: float) -> void:
 func change_state(id: StringName) -> void:
 	if _state:
 		_state.exit(self)
+	braced = state_id == &"brace"
 	state_id = id
 	entries += 1
 	_state = STATES[id]
@@ -409,6 +415,7 @@ func stagger() -> void:
 	if _elsewhere(&"stagger", []):
 		return
 	_stagger_buildup = 0.0
+	nerve = 0.0
 	if is_alive():
 		change_state(&"stagger")
 
@@ -616,7 +623,7 @@ func _on_damaged(info: DamageInfo) -> void:
 	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
 	if info.source is Player:
 		note_hitter(_killer(info))
-		if state_id != &"attack":
+		if not state_id in [&"attack", &"brace"]:
 			target = info.source
 	last_known = player().global_position
 	lost_time = 0.0
@@ -626,6 +633,7 @@ func _on_damaged(info: DamageInfo) -> void:
 	_stagger_buildup += info.amount
 	if _stagger_buildup >= data.stagger_threshold and state_id != &"stagger":
 		_stagger_buildup = 0.0
+		nerve = 0.0
 		change_state(&"stagger")
 	elif info.source is Player and state_id in [&"idle", &"wander", &"investigate"]:
 		change_state(&"chase")

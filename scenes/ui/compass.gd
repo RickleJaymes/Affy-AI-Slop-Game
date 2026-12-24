@@ -38,7 +38,7 @@ func _find_threats() -> void:
 	_threats.clear()
 	for z in _manager.alive_zombies():
 		var to := z.global_position - _player.global_position
-		if z.state_id in [&"chase", &"attack"] and to.length() < THREAT_RANGE:
+		if z.state_id in [&"chase", &"brace", &"attack"] and to.length() < THREAT_RANGE:
 			_threats.append(Vector2(bearing(to), to.length()))
 
 

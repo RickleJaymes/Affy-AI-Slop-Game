@@ -32,6 +32,7 @@ turn_speed = 3.6
 damage = 40.0
 structure_damage = 140.0
 attack_range = 2.2
+arrival = 0.25
 attack_windup = 0.75
 attack_duration = 1.7
 sight_range = 60.0

@@ -55,7 +55,7 @@ func _draw_overlay() -> void:
 	_overlay.draw_arc(c, radius - 1.0, 0, TAU, 64, Color(HudDraw.BONE, 0.35), 2.0, true)
 	for z in _manager.alive_zombies():
 		var to := z.global_position - _player.global_position
-		var hunting := z.state_id in [&"chase", &"attack", &"break", &"special"]
+		var hunting := z.state_id in [&"chase", &"brace", &"attack", &"break", &"special"]
 		if to.length() > SPAN * 0.5 or not (hunting or to.length() < 16.0):
 			continue
 		var p := Vector2(to.x, to.z).rotated(yaw) * scale_px

@@ -12,7 +12,7 @@ func enter(z: Zombie) -> void:
 func tick(z: Zombie, delta: float) -> void:
 	var d := z.data
 	z.model.animate(delta, z.flat_speed(), 1.0)
-	z.model.pose_attack(clampf(z.state_time / d.attack_duration, 0.0, 1.0), d.attack_windup / d.attack_duration)
+	z.model.pose_attack(clampf(z.state_time / d.attack_duration, 0.0, 1.0), d.attack_windup / d.attack_duration, z.braced)
 	if not z.attack_landed:
 		z.face(z.player().global_position, delta)
 		if z.state_time >= d.attack_windup:

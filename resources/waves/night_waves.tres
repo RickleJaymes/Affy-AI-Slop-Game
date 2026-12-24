@@ -17,14 +17,14 @@ script = ExtResource("entry")
 zombie = ExtResource("walker")
 min_wave = 1
 weight = 10.0
-weight_per_wave = 0.0
+weight_per_wave = -0.35
 
 [sub_resource type="Resource" id="e_runner"]
 script = ExtResource("entry")
 zombie = ExtResource("runner")
-min_wave = 2
-weight = 2.0
-weight_per_wave = 0.7
+min_wave = 1
+weight = 8.0
+weight_per_wave = 1.0
 
 [sub_resource type="Resource" id="e_tank"]
 script = ExtResource("entry")
@@ -82,12 +82,12 @@ min_spawn_interval = 0.08
 max_alive = 105
 alive_start = 50
 alive_per_wave = 7
-day_wanderers = 46
+day_wanderers = 56
 day_wanderers_per_day = 5
-max_wanderers = 78
+max_wanderers = 95
 lurker_chance = 0.5
 pack_interval = 60.0
-pack_size = 5
+pack_size = 9
 health_per_wave = 0.06
 last_wave = 10
 entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_runner"), SubResource("e_tank"), SubResource("e_retcher"), SubResource("e_pouncer"), SubResource("e_gasbag"), SubResource("e_wailer"), SubResource("e_hardcase")])

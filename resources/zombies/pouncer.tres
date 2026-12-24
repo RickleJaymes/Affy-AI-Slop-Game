@@ -30,6 +30,7 @@ speed_variation = 0.1
 acceleration = 8.0
 turn_speed = 9.0
 damage = 10.0
+arrival = 0.55
 attack_windup = 0.3
 attack_duration = 0.8
 sight_range = 36.0

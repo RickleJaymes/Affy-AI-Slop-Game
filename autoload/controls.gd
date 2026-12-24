@@ -19,6 +19,7 @@ const DEFAULT_BINDINGS := {
 	"fire": ["mouse:1"],
 	"reload": ["key:R"],
 	"interact": ["key:E"],
+	"shove": ["key:F", "mouse:3"],
 	"repair": ["key:F"],
 	"dismantle": ["key:X"],
 	"rotate_build": ["key:R"],
@@ -49,7 +50,7 @@ const DEFAULT_BINDINGS := {
 }
 
 ## Pairs that never apply at the same moment and may share a key.
-const MAY_SHARE := [["reload", "rotate_build"], ["dismantle", "aim_shoulder"]]
+const MAY_SHARE := [["reload", "rotate_build"], ["dismantle", "aim_shoulder"], ["repair", "shove"]]
 ## Always there, so nobody can lock themselves out of the menu.
 const FIXED: Array[String] = ["pause"]
 

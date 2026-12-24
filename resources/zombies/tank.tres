@@ -35,6 +35,7 @@ turn_speed = 3.5
 damage = 34.0
 structure_damage = 80.0
 attack_range = 1.8
+arrival = 0.35
 attack_windup = 0.7
 attack_duration = 1.7
 height_scale = 1.28

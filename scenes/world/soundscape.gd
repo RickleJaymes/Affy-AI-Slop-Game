@@ -82,7 +82,7 @@ func _measure_danger() -> float:
 		return 0.0
 	var hunters := 0.0
 	for z in _manager.alive_zombies():
-		if z.state_id in [&"chase", &"attack", &"break"]:
+		if z.state_id in [&"chase", &"brace", &"attack", &"break"]:
 			var d := z.global_position.distance_to(_player.global_position)
 			hunters += clampf(1.3 - d / DANGER_RANGE, 0.0, 1.0)
 	var danger := sqrt(minf(hunters / FULL_DANGER, 1.0))

@@ -31,6 +31,7 @@ func _run() -> void:
 	_test_navmesh()
 	await _test_senses()
 	await _test_attack_and_damage()
+	await _test_window()
 	await _test_stagger_and_kill()
 	await _test_types()
 	await _test_wave()
@@ -90,6 +91,50 @@ func _test_attack_and_damage() -> void:
 	_check(_player.health.health < 100.0, "zombie attack hurts the player (%.0f hp)" % _player.health.health)
 	_manager.despawn_all()
 	_check(_manager.alive_count == 0, "despawn returns zombies to the pool")
+
+
+## Nobody is hit the moment a runner arrives, and a shove buys more time.
+func _test_window() -> void:
+	_place_player(Vector3(40, 0.1, 20))
+	_player.health.reset()
+	var z := _manager.spawn(RUNNER, Vector3(40, 0, 11), true)
+	var there := -1.0
+	var hit := -1.0
+	for i in 360:
+		await get_tree().physics_frame
+		if there < 0.0 and z.in_attack_range():
+			there = i / 60.0
+		if _player.health.health < _player.health.max_health:
+			hit = i / 60.0
+			break
+	_check(there > 0.0 and hit - there > 0.8 and hit - there < 1.8, "a runner gives %.2f s to react before it strikes" % (hit - there))
+	_manager.despawn_all()
+	_player.health.reset()
+	z = _manager.spawn(RUNNER, Vector3(40, 0, 11), true)
+	while z.state_id != &"brace":
+		await get_tree().physics_frame
+	_player.camera_rig.yaw = 0.0
+	await _wait(0.15)
+	var before := _player.stats.stamina
+	var gap := z.distance_to_player()
+	await _tap("shove")
+	await _wait(0.35)
+	_check(z.state_id == &"stagger" and z.distance_to_player() > gap + 0.9, "a shove throws it back (%.1f m, then %.1f)" % [gap, z.distance_to_player()])
+	_check(_player.stats.stamina < before, "and takes some breath")
+	await _wait(0.75)
+	_check(_player.health.health == _player.health.max_health, "time enough to shoot")
+	_manager.despawn_all()
+	_player.health.max_health = 1000.0
+	_player.health.reset()
+	for i in 14:
+		_manager.spawn(RUNNER, Vector3(40, 0, 20) + Vector3(0, 0, -7).rotated(Vector3.UP, i * TAU / 14.0), true)
+	await _wait(2.0)
+	before = _player.health.health
+	await _wait(4.0)
+	var rate := (before - _player.health.health) / 4.0
+	_check(rate > 12.0 and rate < 40.0, "fourteen at once do %.0f damage a second" % rate)
+	_manager.despawn_all()
+	_player.health.max_health = 100.0
 
 
 func _test_stagger_and_kill() -> void:
@@ -268,8 +313,9 @@ func _test_specials() -> void:
 	_check(seen.size() == 8 and not seen.has(&"foreman"), "night six sends all %d kinds, but no boss: he belongs to the story" % seen.size())
 	var early := {}
 	for i in 1500:
-		early[config.pick(1).id] = true
-	_check(early.size() == 1, "the first night only walkers")
+		var id := config.pick(1).id
+		early[id] = early.get(id, 0) + 1
+	_check(early.size() == 2 and early[&"runner"] > 500, "the first night walkers and lots of runners %s" % early)
 	_player.health.max_health = 100.0
 
 

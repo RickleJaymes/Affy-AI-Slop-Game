@@ -17,4 +17,4 @@ use_time = 1.0
 use_verb = "Eating"
 use_sound = ExtResource("2")
 food = 14.0
-stamina = 60.0
+stamina = 180.0

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/player/shove.gd" id="shove"]
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scenes/player/survivor_model.gd" id="2_model"]
 [ext_resource type="Script" path="res://scenes/player/player_stats.gd" id="3_stats"]
@@ -76,6 +77,9 @@ script = ExtResource("15_craft")
 
 [node name="WeaponHolder" type="Node" parent="."]
 script = ExtResource("5_weapons")
+
+[node name="Shove" type="Node" parent="."]
+script = ExtResource("shove")
 
 [node name="Footsteps" type="Node" parent="."]
 script = ExtResource("17_steps")
