@@ -20,27 +20,32 @@ const FORMER := {&"gunner": &"moist", &"bruiser": &"bunny", &"mechanic": &"old_m
 @export var looks: NpcData
 @export var portrait: Texture2D
 
+static var _all: Array[CharacterData] = []
+
 
 ## The one thing that makes them who they are: a PerkData or a SkillData.
 func known_for() -> Resource:
 	return skills[0] if known_for_skill else passives[0]
 
 
-## Everybody, in menu order.
+## Everybody, in menu order. Read once and kept: loading them again takes tens of milliseconds.
 static func all() -> Array[CharacterData]:
-	var list: Array[CharacterData] = []
+	if not _all.is_empty():
+		return _all.duplicate()
 	for file in ResourceLoader.list_directory(FOLDER):
 		var data := load(FOLDER + file) as CharacterData
 		if data:
-			list.append(data)
-	list.sort_custom(func(a: CharacterData, b: CharacterData) -> bool: return a.order < b.order)
-	return list
+			_all.append(data)
+	_all.sort_custom(func(a: CharacterData, b: CharacterData) -> bool: return a.order < b.order)
+	return _all.duplicate()
 
 
 ## Null if there is nobody by that name.
 static func find(who: StringName) -> CharacterData:
 	who = FORMER.get(who, who)
-	for data in all():
+	if _all.is_empty():
+		all()
+	for data in _all:
 		if data.id == who:
 			return data
 	return null

@@ -142,6 +142,9 @@ func _test_automatic_quality() -> void:
 		Graphics.watch(1.0, 29.0)
 	_check(get_viewport().scaling_3d_scale == 1.0, "a frame limit is not mistaken for a slow machine")
 	Settings.set_value("fps_limit", limit)
+	for i in 5:
+		Graphics.watch(7.0, 1.0)
+	_check(get_viewport().scaling_3d_scale == 1.0 and Graphics.level() == before, "nor is loading the town")
 	for i in 15:
 		Graphics.watch(1.0, 25.0)
 	_check(Graphics.level() == before and get_viewport().scaling_3d_scale < 0.9, "a slow game first renders a little smaller")

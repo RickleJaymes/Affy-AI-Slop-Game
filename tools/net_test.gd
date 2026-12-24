@@ -84,6 +84,11 @@ func _serve(file: String) -> void:
 	await _until(func() -> bool: return _select() != null, "the choice of character")
 	await _pick(&"bd")
 	quiet()
+	if OS.has_environment("NET_TEST_COST"):
+		place(_game().player, Vector3(-1.2, 0.1, 25.5))
+		await _wait(2.0)
+		var alone := await measure()
+		print("  info the host alone: %.0f fps, %.1f ms" % [alone.fps, alone.cpu_ms])
 	var f := FileAccess.open(file + ".tmp", FileAccess.WRITE)
 	f.store_string("%s\n127.0.0.1:%d" % [JoinCode.make("127.0.0.1", Net.port), Net.port])
 	f.close()
@@ -201,6 +206,8 @@ func _visit(file: String, part: String) -> void:
 		await _until(func() -> bool: return FileAccess.file_exists(OS.get_environment("NET_TEST_VIA")), "the line")
 		code[0] = FileAccess.get_file_as_string(OS.get_environment("NET_TEST_VIA"))
 		code[1] = code[0]
+	if DisplayServer.get_name() != "headless":
+		patience = 100.0
 	if part == "look":
 		patience = 100.0
 		get_tree().current_scene.show_page("friends")
@@ -233,6 +240,8 @@ func _visit(file: String, part: String) -> void:
 			await _test_cars()
 		"three":
 			await _test_three()
+		"cost":
+			await _test_cost()
 		"look":
 			await _take_pictures()
 		"plot":
@@ -735,7 +744,7 @@ func _test_clock() -> void:
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")
-	await _wait(0.6)
+	await _until(spawner.can_skip, "the lull after the night")
 	_check(spawner.can_skip(), "waiting can be skipped from here")
 	spawner.skip_wait()
 	await _ask_until("g.clock.hurrying", "and the host's sky races on")
@@ -905,6 +914,108 @@ func again() -> void:
 	await _until(func() -> bool: return _select() != null, "the choice of character")
 	await _pick(&"moist")
 	quiet()
+
+
+## What does a friend cost? Processor time per frame at 60 fps, on both computers, alone and together.
+func _test_cost() -> void:
+	var me := _me()
+	if DisplayServer.get_name() != "headless":
+		await _test_picture_cost()
+		return
+	var t := Time.get_ticks_usec()
+	Net.keep_character()
+	print("  info handing the character to the host: %.1f ms" % ((Time.get_ticks_usec() - t) / 1000.0))
+	print("  info the host packs the world for a newcomer: %.1f ms" % await _ask("t.time_packing()"))
+	place(me, Vector3(0, 0.1, 30))
+	await _ask("t.place(p, Vector3(-1.2, 0.1, 25.5))")
+	me.health.invulnerable = true
+	await _ask("p.health.set('invulnerable', true)")
+	for horde in [0, 60, 61]:                 # 61: the same crowd, but both fight
+		if horde == 61:
+			await _ask("t.fight()")
+			fight()
+		elif horde > 0:
+			await _ask("t.crowd(%d)" % horde)
+			await _wait(1.0)
+		_question.rpc_id(1, 9000 + horde, "t.start_measuring()")
+		var here := await measure()
+		await _wait(0.3)
+		var there: Dictionary = await _ask("t.measured")
+		var what: String = {0: "standing around", 60: "60 zombies", 61: "60 zombies, both shooting"}[horde]
+		_check(here.fps > 54.0 and here.cpu_ms < 22.0, "%s, guest: %.0f fps, %.1f ms of processor time a frame, longest %.0f ms" % [what, here.fps, here.cpu_ms, here.worst_ms])
+		_check(there.fps > 54.0 and there.cpu_ms < 22.0, "%s, host: %.0f fps, %.1f ms of processor time a frame, longest %.0f ms" % [what, there.fps, there.cpu_ms, there.worst_ms])
+
+
+func fight() -> void:
+	var p := _game().player
+	p.health.invulnerable = true
+	p.inventory.add(Items.stack(&"rifle", 1))
+	p.inventory.add(Items.stack(&"rifle_ammo", 400))
+	p.weapons.equip(p.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"rifle"))
+	Input.action_press("move_forward")
+	Input.action_press("fire")
+
+
+func time_packing() -> float:
+	var t := Time.get_ticks_usec()
+	var _packed := var_to_bytes(RunState.capture_world(_game())).compress(FileAccess.COMPRESSION_DEFLATE)
+	return (Time.get_ticks_usec() - t) / 1000.0
+
+
+## The same view with and without the friend in it.
+func _test_picture_cost() -> void:
+	var me := _me()
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	me.health.invulnerable = true
+	await _ask("p.health.set('invulnerable', true)")
+	place(me, Vector3(0, 0.1, 30))
+	await _ask("t.place(p, Vector3(1.0, 0.1, 25.5))")
+	me.camera_rig.yaw = 0.0
+	for hour: float in [14.0, 23.0]:
+		await _ask("t.set_clock(1, %f)" % hour)
+		await _ask("p.flashlight.set_on(%s)" % (hour > 20.0))
+		await _wait(3.0)
+		for there: bool in [true, false, true, false]:
+			_mate().position.y = 0.0
+			_mate().process_mode = PROCESS_MODE_INHERIT if there else PROCESS_MODE_DISABLED
+			_mate().visible = there
+			_mate().flashlight.visible = there and hour > 20.0
+			var gpu := 0.0
+			for i in 6:
+				await RenderingServer.frame_post_draw
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(view) if i > 1 else 0.0
+			print("  info %d h, friend %s: %.0f ms, %d draws, %d triangles, quality %s x%.2f" % [hour, "there" if there else "gone", gpu / 4.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+					Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Graphics.NAMES[Graphics.level()], get_viewport().scaling_3d_scale])
+
+
+var measured := {}
+
+
+func start_measuring() -> void:
+	measured = await measure()
+
+
+func measure() -> Dictionary:
+	Engine.max_fps = 60
+	await _wait(0.5)
+	var worst := 0.0
+	var ticks := _cpu()
+	var frames := Engine.get_process_frames()
+	var last := Time.get_ticks_usec()
+	var began := last
+	for i in 300:
+		await get_tree().process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - last) / 1000.0)
+		last = Time.get_ticks_usec()
+	frames = Engine.get_process_frames() - frames
+	return {"fps": frames * 1000000.0 / (last - began), "worst_ms": worst, "cpu_ms": (_cpu() - ticks) * 10.0 / frames}
+
+
+## Hundredths of a second this process has kept processors busy.
+func _cpu() -> int:
+	var words := FileAccess.open("/proc/self/stat", FileAccess.READ).get_line().get_slice(") ", 1).split(" ")
+	return words[11].to_int() + words[12].to_int()
 
 
 ## Not a test: pictures of what playing together looks like. Needs a window.

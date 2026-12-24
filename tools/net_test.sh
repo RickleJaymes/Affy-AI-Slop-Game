@@ -3,7 +3,8 @@
 # With `door` there is only one, and a pretend router (tools/fake_router.py).
 # With `three` somebody else is there already.
 # LAG=1 puts a bad internet connection between them (tools/bad_line.py).
-# Usage: [LAG=1] tools/net_test.sh people|horde|world|plot|three|door [command to start the game...]
+# `cost` measures what a friend does to the frame rate; run nothing else meanwhile.
+# Usage: [LAG=1] tools/net_test.sh people|horde|world|plot|three|cost|door [command to start the game...]
 set -u
 part=$1; shift
 here=$(cd "$(dirname "$0")" && pwd)
@@ -24,6 +25,7 @@ if [ "$part" = door ]; then
   done
   exit $fail
 fi
+[ "$part" = cost ] && export NET_TEST_COST=1
 XDG_DATA_HOME="$TMP/a" timeout 170 "$@" --headless -- "--net-test=host:$TMP/code" >"$TMP/host" 2>&1 &
 host=$!
 if [ "$part" = three ]; then

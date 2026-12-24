@@ -45,6 +45,8 @@ func _process(delta: float) -> void:
 
 
 func watch(delta: float, fps: float) -> void:
+	if delta > 1.0:              # it was loading something, that says nothing about the computer
+		return
 	if int(Settings.get_value("quality")) >= 0 or (level() == 0 and _share < 0.75) or get_tree().paused or not get_window().has_focus():
 		return
 	_settle -= delta
@@ -54,6 +56,12 @@ func watch(delta: float, fps: float) -> void:
 	_slow = _slow + delta if fps < (minf(SLOW_FPS, limit * 0.8) if limit > 0 else SLOW_FPS) else maxf(_slow - delta, 0.0)
 	if _slow >= PATIENCE:
 		_step_down()
+
+
+## Something was loaded or somebody came in: the frame rate means nothing for a while.
+func settle() -> void:
+	_slow = 0.0
+	_settle = SETTLE
 
 
 func _step_down() -> void:
@@ -84,8 +92,7 @@ func recommended() -> int:
 
 
 func apply() -> void:
-	_slow = 0.0
-	_settle = SETTLE
+	settle()
 	preset = PRESETS[clampi(level(), 0, PRESETS.size() - 1)]
 	var view := get_viewport()
 	view.msaa_3d = preset.msaa

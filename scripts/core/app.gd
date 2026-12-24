@@ -60,6 +60,7 @@ static func _change(tree: SceneTree, scene: String) -> void:
 	for i in 6:
 		await tree.process_frame
 	_changing = false
+	Graphics.settle()
 	var tw := cover.create_tween()
 	tw.tween_property(cover.get_child(0), "modulate:a", 0.0, 0.45)
 	tw.tween_callback(cover.queue_free)

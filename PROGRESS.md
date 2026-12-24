@@ -570,3 +570,8 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - Fixed on the way: ENet took the pause for loading the town for a bad line and then threw away positions; newcomers' bodies started at the middle of the map.
 - Tests: `tools/net_test.sh people|horde|world|plot|three|door`, with `LAG=1` through a pretend bad line (80 ms ping, jitter, 3% lost packets).
 - Not tested: real routers, the real internet, and more than three copies at once. Routers behind another router (carrier-grade NAT) can't host; the game says so and suggests another host.
+
+### 2.0.1 – A friend no longer costs the frame rate
+- Showing a friend's name read all seven characters' files from disk again, several times per frame: 60 fps became 15, on both sides. Characters are read once now, and a name needs no lookup.
+- Automatic quality took loading a town for a slow computer and lowered the graphics after joining. It ignores loading, and waits a few seconds after a scene change or a newcomer.
+- `tools/net_test.sh cost` measures both computers standing around, among 60 zombies and in a fight, and fails below 54 fps.

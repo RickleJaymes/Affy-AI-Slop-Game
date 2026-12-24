@@ -75,6 +75,7 @@ func match_roster() -> void:
 		game.add_child(mate)
 		mate.become(CharacterData.find(Net.roster[id].character), [], {})
 		mates[id] = mate
+		Graphics.settle()
 		_role_sent = 0                       # tell the newcomer about the own perks
 
 

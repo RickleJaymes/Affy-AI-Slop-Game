@@ -75,8 +75,10 @@ func my_name() -> String:
 func name_of(id: int) -> String:
 	if not roster.has(id):
 		return "Somebody"
+	if roster[id].name != "":
+		return roster[id].name
 	var who := CharacterData.find(roster[id].character)
-	return roster[id].name if roster[id].name != "" else (who.display_name if who else "Somebody")
+	return who.display_name if who else "Somebody"
 
 
 ## A colour of their own for everybody, the same on every screen.
