@@ -24,7 +24,7 @@ def nearest(*fs):
 # ---------------------------------------------------------------- Affy: mechanic's coveralls
 
 AFFY = dict(color="#343d57", weave=.10, fade=.2, grime=.85, grime_color="#4a3626", ink=.55, stains=(("#15120f", .75, 15, 3), ("#6b4526", .8, 11, 17)))
-AFFY_CHEST = Patch([(.036, 1.245), (.108, 1.245), (.112, 1.36), (.036, 1.36)])
+AFFY_CHEST = Patch([(.065, 1.235), (.165, 1.235), (.17, 1.36), (.065, 1.36)])
 AFFY_HIP = Patch([(.03, .80), (.125, .80), (.128, .93), (.028, .93)], "back")
 AFFY_THIGH = Patch([(-.055, -.13 + .16), (.055, -.13 + .16), (.06, .185), (-.06, .185)], "thigh")
 
@@ -53,26 +53,25 @@ def affy(f, s):
         return np.min(np.stack([np.abs(AFFY_CHEST.flat(g)), np.abs(AFFY_HIP.flat(g)), np.abs(AFFY_THIGH.flat(g)), np.abs(np.abs(g.y - 1.0) - .0175), np.where((g.y > 1.02) & (g.z > 0), np.abs(g.y - 1.455), 9),
                                 np.where(g.g[:, 1] < -.1, np.abs(np.abs(g.gang) - 1.57) * .08, 9), np.where((g.z < 0) & (g.y < 1.34) & (g.y > .9), np.abs(np.abs(g.x + .004) - .014), 9)]), 0)
     cloth_ = fabric(**AFFY, lines=seams)
-    out = [Layer(np.minimum(np.minimum(suit, flaps), np.minimum(coll, pocket_top)), cloth_, name="cloth")]
+    out = [Layer(np.minimum(np.minimum(suit, flaps), np.minimum(coll, pocket_top)), cloth_, name="cloth", art="suit")]
     under = smax(f.chest - .005 - .002 * ridge(f.x * 60, y * 9, 4), np.maximum(np.maximum(-neck_hole(f, .115, 0, -.006), 1.25 - y), y - 1.6), .003)
-    out.append(Layer(under, fabric("#cfc8bb", .12, .15, .5, "#8b7a63", stains=(("#7d6a50", .6, 18, 9),)), name="cloth"))
+    out.append(Layer(under, fabric("#b8a584", .12, .15, .5, "#8b7a63", stains=(("#7d6a50", .6, 18, 9),)), name="cloth"))
     roll = np.minimum(cuff(f, u - .012, .026, .0315, 1.0), cuff(f, u + .012, .012, .027, 1.0))
-    out.append(Layer(roll, fabric("#8d90a3", .22, .25, .5, "#4a3a2c", stains=(("#2f2c33", .7, 20, 3),)), name="cloth"))
-    # braces: straight in front, crossed behind with a leather patch
+    out.append(Layer(roll, fabric("#4c5061", .22, .25, .5, "#33271d", stains=(("#2f2c33", .7, 20, 3),)), name="cloth", art="suit"))
+    # braces: straight in front, one strap behind that splits at a leather patch
     face_ = np.minimum(suit, pocket_top)
-    over = np.where(f.z < .0, mx - .098 + (y - 1.2) * .06, 9)
-    s1, s2 = (f.x - (y - 1.235) * .385) / 1.07, (f.x + (y - 1.235) * .385) / 1.07
-    behind = np.where(np.abs(s1) < np.abs(s2), s1, s2)
-    line = np.where(f.z < -.0, over, np.where(y > 1.5, np.where(np.abs(mx - .1) < np.abs(behind), mx - .1, behind), behind))
+    behind = np.where(y > 1.33, (mx - (y - 1.33) * .66) / 1.2, mx)
+    front_x = np.interp(y, [1.05, 1.35, 1.5], [.140, .172, .163])
+    line = np.where(f.z < 0, mx - front_x, behind)
     web = smax(strap(f, face_, line, .0165, .0052, .003), np.maximum(1.045 - y, y - 1.62), .002)
     out.append(Layer(web, fabric("#3f2c20", .25, .2, .35, "#120d09", rough=.7), bind="spine", name="strap"))
-    q = f.m - v(.0915, 1.335 + y0, 0)
+    q = f.m - v(.172, 1.345 + y0, 0)
     zf = np.maximum(shell(face_, .004, .0085), f.z)
     frame = np.maximum(np.abs(np.maximum(np.abs(q[:, 0]) - .0195, np.abs(q[:, 1]) - .0155)) - .0032, zf)
-    clip = np.maximum(np.maximum(np.abs(f.ax - np.where(f.z < 0, .1075, .067)) - .006, np.abs(y - 1.03) - .02), shell(face_, .0, .0078))
-    out.append(Layer(np.minimum(frame, clip), BRASS, bind="spine"))
-    patch = smax(shell(face_, .002, .0095), np.maximum(np.maximum(np.abs(f.x) * .8 + np.abs(y - 1.235) * .6 - .025, np.abs(y - 1.235) - .028), -f.z), .003)
-    out.append(Layer(patch, scuffed("#8a4326", .5, .5), bind="spine"))
+    clip = np.maximum(np.maximum(np.abs(f.ax - np.where(f.z < 0, .139, 0)) - .006, np.abs(y - 1.03) - .02), shell(face_, .0, .0078))
+    out.append(Layer(np.minimum(frame, clip), STEEL, bind="spine"))
+    patch = smax(shell(face_, .002, .0095), np.maximum(np.maximum(np.abs(f.x) * .8 + np.abs(y - 1.345) * .6 - .025, np.abs(y - 1.345) - .028), -f.z), .003)
+    out.append(Layer(patch, scuffed("#5a4028", .5, .6), bind="spine"))
     # tools: pens and a screwdriver in the chest pocket, a wrench in the thigh pocket, a rag behind
     for i, (c, x) in enumerate((("#b3372c", -.088), ("#c9762c", -.075), ("#d8d6cf", -.06), ("#8f2f28", -.048))):
         zz = -.138 - .004 * (i % 2)
@@ -82,13 +81,13 @@ def affy(f, s):
     left = np.where(f.side < 0, 0, 9)
     wr = extrude(np.minimum(np.maximum(np.abs(g[:, 2]) - .0065, np.abs(g[:, 1]) - .05), np.maximum(np.hypot(g[:, 2], g[:, 1] - .058) - .018, -np.maximum(np.abs(g[:, 2] - .002) - .0065, .056 - g[:, 1]))), g[:, 0], .0032, .001)
     out.append(Layer(wr + left, STEEL, bind="thigh"))
-    r = f.p - v(.128, .0, .108)
+    r = (f.p - v(-.112, .0, .108)) * v(-1, 1, 1)
     sway = np.interp(r[:, 1] - y0, [.68, .8, .95], [.018, .012, 0])
     rag = np.maximum(np.abs(r[:, 0] - sway + .008 * np.sin(r[:, 1] * 30)) - np.interp(r[:, 1] - y0, [.66, .72, .86, .93], [.006, .046, .05, .026]), np.maximum(r[:, 1] - y0 - .945, .655 - r[:, 1] + y0))
     fold = .012 * np.sin(r[:, 0] * 190 + np.sin(r[:, 1] * 24)) + .006
     rag = smax(np.abs(r[:, 2] - fold - np.interp(r[:, 1] - y0, [.66, .8, .95], [.012, .012, .0])) - .0042, rag, .003) * .7
     out.append(Layer(rag, fabric("#a33a34", .15, .25, .5, "#2a0f0c", stains=(("#3a1310", .8, 22, 7),)), bind="hips"))
-    shoes, up, q = feet(f, "work", "#6f4a2a", "#3b2c1f", "#c0a070", None, .7, .5)
+    shoes, up, q = feet(f, "work", "#4b3626", "#2a2019", "#7d6a4c", None, .7, .5)
     return out + shoes
 
 
@@ -101,9 +100,9 @@ def checks(look, col):
     """Kitchen checks: black and white threads crossing."""
     f = look.fit
     u, w = f.gang * .083, f.g[:, 1]
-    a, b = np.sin(u * 2 * np.pi / .0145) > 0, np.sin(w * 2 * np.pi / .0145) > 0
+    a, b = np.sin(u * 2 * np.pi / .023) > 0, np.sin(w * 2 * np.pi / .023) > 0
     k = a.astype(f32) + b
-    tone = np.where(k == 0, .82, np.where(k == 1, .34, .07))
+    tone = np.where(k == 0, .78, np.where(k == 1, .27, .05))
     return np.repeat(tone[:, None], 3, 1) * v(1, .98, .96)
 
 
@@ -115,23 +114,22 @@ def moist(f, s):
     coat = shirt_body(f, .016, 1.0, .02, .98)
     hips = loft(y, f.x, f.z, [(.80, .235, .182, 0, .008), (.92, .215, .168, 0, .008), (1.04, .188, .145, 0, .003), (1.12, .172, .13, 0, 0)], 2.4) - .009 * ridge(f.round * 2.6, y * 4, 14)
     tail = smax(np.maximum(hips, np.maximum(y - 1.1, .835 - y)), -(hips + .008), .003)
+    tail = np.maximum(tail, np.where(np.abs(f.ang) < 2.0, 1.05 - y, -9))              # tucked under the apron in front
     coat = smin(coat, tail, .012)
     coat = smin(coat, sleeve(f, u + .0, .024, 1.15), .035)
-    coat = smax(coat, -neck_hole(f, .074, 0, .052), .004)
+    coat = smax(coat, -neck_hole(f, .076, 0, .012), .004)
     front = Patch([(-.082, 1.0), (.082, 1.0), (.086, 1.49), (-.086, 1.497)], "front", 1, .003)
     coat = np.minimum(coat, front.on(f, coat, .0055, .002))
-    coll = standing_collar(f, .092, .081, .22, .003, .004, -.066, .16, True)
-    breast = Patch([(.075, 1.29), (.135, 1.29), (.138, 1.365), (.075, 1.365)], "front", -1)
+    coll = standing_collar(f, .088, .083, .22, .034, .0045, -.066, .14)
+    breast = Patch([(.15, 1.225), (.222, 1.235), (.225, 1.355), (.15, 1.35)], "front", -1)
     arm_pocket = Patch([(-.03, -.205), (.028, -.205), (.03, -.115), (-.032, -.115)], "arm", -1)
     coat = np.minimum(np.minimum(coat, coll), np.minimum(breast.on(f, coat, .0025), arm_pocket.on(f, coat, .0045)))
 
     def seams(look):
         g = look.fit
         return np.min(np.stack([np.abs(front.flat(g)), np.abs(breast.flat(g)), np.abs(arm_pocket.flat(g)), np.where(g.z > .03, np.abs(np.abs(g.x)), 9), np.where(g.z > 0, np.abs(g.y - 1.475), 9)]), 0)
-    out.append(Layer(coat, fabric(**white, lines=seams, stains=(("#b5762c", .5, 14, 41),)), name="cloth"))
-    out.append(Layer(np.minimum(cuff(f, u - .012, .024, .035, 1.0), cuff(f, u + .012, .013, .031, 1.0)), fabric(**white, stains=(("#b5762c", .4, 20, 43),)), name="cloth"))
-    knobs = np.min(np.stack([np.maximum(np.hypot(mx - .058, y - yy) - .0085, np.maximum(shell(np.minimum(coat, 9), -.002, .0045), f.z)) for yy in (1.455, 1.35, 1.245, 1.14)]), 0)
-    out.append(Layer(knobs, rgb("#2b2724"), .35, bind="spine"))
+    out.append(Layer(coat, fabric(**white, lines=seams, stains=(("#b5762c", .5, 14, 41),)), name="cloth", art="top"))
+    out.append(Layer(np.minimum(cuff(f, u - .012, .024, .035, 1.0), cuff(f, u + .012, .013, .031, 1.0)), fabric(**white, stains=(("#b5762c", .4, 20, 43),)), name="cloth", art="top"))
     for i in (0, 1):
         q = f.a - v(.094, -.12, -.01 + i * .017)
         out.append(Layer(cone(q, (0, -.03, 0), (.004, .036 + .004 * i, 0), .0052, .0052) + np.where(f.side < 0, 0, 9), lambda look: (np.where((look.fit.a[:, 1] > -.098)[:, None], v(.09, .08, .08), v(.75, .35, .12)), .35, 0.0), bind="arm"))
@@ -149,11 +147,11 @@ def moist(f, s):
     knot = smin(ellipsoid(k, (0, 0, .012), (.022, .02, .018)), np.minimum(ellipsoid(k, (.032, .006, .006), (.03, .017, .014)), ellipsoid(k, (-.03, .012, .006), (.028, .016, .014))), .006)
     tails = np.minimum(box(k, (.018, -.14, .03), (.018, .13, .0032), .002, rot("x", -.1) @ rot("z", .05)), box(k, (-.014, -.105, .032), (.017, .1, .0032), .002, rot("x", -.12) @ rot("z", -.07))) - .003 * np.sin(k[:, 1] * 50) * np.sin(k[:, 0] * 80)
     dirty = fabric("#e2d3b8", .06, .1, .12, "#8d6a3d", stains=FAT, ink=.6)
-    out.append(Layer(np.min(np.stack([apron, pocket]), 0), dirty, bind="apron"))
+    out.append(Layer(np.min(np.stack([apron, pocket]), 0), dirty, bind="apron", art="apron"))
     out.append(Layer(np.min(np.stack([tie, knot, tails]), 0), dirty, bind="hips"))
-    # towel stuck through the string at his left hip
-    r = f.p - v(-.118, 0, -.178)
-    r = r @ rot("y", .5)
+    # towel stuck through the string at his right hip
+    r = (f.p - v(.166, 0, -.152)) * v(-1, 1, 1)
+    r = r @ rot("y", .8)
     yy = r[:, 1] - y0
     tw = np.maximum(np.abs(r[:, 0] + .01 - (1.06 - yy) * .05) - np.interp(yy, [.62, .85, 1.0, 1.08], [.036, .034, .022, .026]), np.maximum(yy - 1.095, .63 + r[:, 0] * .35 - yy))
     towel = smax(np.abs(r[:, 2] + .012 + (1.06 - yy) * .03 - .009 * np.sin(r[:, 0] * 150 + np.sin(yy * 14))) - .006, tw, .004) * .75
@@ -180,7 +178,7 @@ def tailored(f, s, c):
         g = look.fit
         return np.min(np.stack([np.where(g.g[:, 1] < -.1, np.abs(np.abs(g.gang) - 1.57) * .08, 9), np.abs(np.abs(g.y - 1.03) - .02), np.where(g.z < 0, np.abs(g.ax - .115 - (g.y - .97) * .45), 9) + 9 * (g.y < .87)]), 0)
     cloth_ = dict(color=c["suit"], weave=.05, fade=c["fade"], grime=c["grime"], grime_color=c["mud"], ink=c["ink"], rough=.8)
-    out = [Layer(np.minimum(legs, band), fabric(**cloth_, lines=tlines))]
+    out = [Layer(np.minimum(legs, band), fabric(**cloth_, lines=tlines), art="legs")]
     # shirt, open at the neck
     shirt = f.chest - .008 - torso_folds(f, .55)
     shirt = smax(shirt, 1.0 - y, .004)
@@ -190,7 +188,7 @@ def tailored(f, s, c):
     placket = smax(shell(shirt, -.003, .003), np.maximum(np.abs(f.x + .003 + np.clip(y - vy, 0, 1) * c["vee"]) - .013, f.z), .001)
     shirt = np.minimum(shirt, placket)
     satin = fabric(c["shirt"], .03, .16, ink=.6, rough=c["sheen"], lines=lambda look: np.where((look.fit.z < 0) & (look.fit.y < vy), np.abs(np.abs(look.fit.x + .003) - .013), 9))
-    out.append(Layer(shirt, satin, name="cloth"))
+    out.append(Layer(shirt, satin, name="cloth", art="shirt"))
     studs = np.min(np.stack([np.maximum(np.hypot(f.x + .004, y - yy) - .0052, np.maximum(shell(shirt, -.002, .003), f.z)) for yy in np.arange(vy - .02, 1.05, -.075)]), 0)
     out.append(Layer(studs, rgb(c["stud"]), .3, bind="spine"))
     # jacket: padded shoulders, open front, rounded away below the button
@@ -223,7 +221,7 @@ def tailored(f, s, c):
         g = look.fit
         return np.min(np.stack([np.abs(lapel.flat(g)), np.abs(flaps.flat(g)), np.abs(chestp.flat(g)), np.where(g.z > 0, np.abs(g.x), 9), np.where((g.z > .02) & (g.y < 1.4), np.abs(g.ax - .1 + (1.25 - g.y) * .06), 9),
                                 np.where(g.a[:, 1] > -.06, np.abs(g.a[:, 1] + .035) + .001, 9) + 9 * (g.ax < s.sh[0] - .01)]), 0)
-    out.append(Layer(np.minimum(whole, coll), fabric(**cloth_, lines=jlines), name="cloth"))
+    out.append(Layer(np.minimum(whole, coll), fabric(**cloth_, lines=jlines), name="cloth", art="coat"))
     knob = np.maximum(np.hypot(f.x - lap * 1.04 - .008, y - 1.085) - .0085, np.maximum(shell(coat, -.002, .005), f.z))
     sleeve_knobs = np.min(np.stack([length(f.a - v(.026, -u - .236 + i * .017, .034 * s.limb + .013)) - .0062 for i in range(4)]), 0)
     out.append(Layer(np.minimum(knob, sleeve_knobs), rgb(c["button"]), .35))
@@ -239,12 +237,17 @@ def tailored(f, s, c):
 
 
 def rick(f, s):
-    c = dict(suit="#ebe7e1", fade=.05, grime=.18, mud="#8d7a63", ink=.55, w=1.0, legs=(.094, .072, .064, .064), stack=.25, hem=.085, open=1.255, vee=.30, ring=.075, shirt="#de4f8c", sheen=.5, stud="#f0c9d8",
+    c = dict(suit="#ebe7e1", fade=.05, grime=.18, mud="#8d7a63", ink=.55, w=1.0, legs=(.094, .072, .064, .064), stack=.25, hem=.085, open=1.255, vee=.30, ring=.075, shirt="#cc3f79", sheen=.5, stud="#f0c9d8",
              pad=1.0, gap=.072, arm_folds=.95, button="#cfc9bf", over=True, collar=[(.032, 1.50), (.045, 1.565), (.075, 1.575), (.10, 1.53), (.128, 1.435), (.088, 1.445), (.052, 1.415)])
     out, coat, shirt, legs = tailored(f, s, c)
     y, y0 = f.y, f.y0
-    loops = np.maximum(np.minimum(np.abs(f.ax - .075), np.abs(f.ax - .14)) - .0045, np.maximum(np.abs(y - 1.03) - .024, shell(legs, .0, .0062)))
+    loops = np.maximum(np.minimum(np.abs(f.ax - .075), np.abs(f.ax - .14)) - .0045, np.maximum(np.abs(y - 1.03) - .024, shell(legs, .0, .0115)))
     out.append(Layer(loops, rgb("#e2ddd6"), bind="hips"))
+    belt = smax(shell(np.minimum(legs, shirt), -.002, .0085), np.abs(y - 1.03) - .0175, .002)
+    out.append(Layer(belt, scuffed("#2e1d15", .3, .42), bind="hips"))
+    wide = np.minimum(legs, shirt)
+    b = np.maximum(np.abs(f.x) - .027, np.abs(y - 1.03) - .019)
+    out.append(Layer(np.minimum(np.maximum(np.abs(b) - .0036, np.maximum(shell(wide, .006, .0135), f.z)), np.maximum(np.maximum(np.abs(y - 1.03) - .002, np.abs(f.x) - .024), np.maximum(shell(wide, .006, .0125), f.z))), GOLD, bind="hips"))
     # thin gold chain on the bare chest, rings
     body, _ = s.flesh(f)
     drop = np.hypot(f.x / .070, np.clip((y - 1.535) / .098, -9, 0)) - 1
@@ -281,13 +284,13 @@ def tdog(f, s):
 
 # ---------------------------------------------------------------- BD: hoodie, headphones, cargo trousers
 
-def cargo_pocket(f, legs, z0=-.055, z1=.06, y0=.03, y1=.19, deep=.02):
+def cargo_pocket(f, legs, z0=-.055, z1=.06, y0=.20, y1=.39, deep=.02):
     bag = Patch(rect(z0, z1, y0, y1), "thigh").on(f, legs, deep * .55, .004, deep * .45)
     lid = Patch([(z0 - .004, y1 - .045), (z1 + .004, y1 - .045), (z1 + .005, y1 + .012), (z0 - .005, y1 + .012)], "thigh").on(f, legs, deep + .005, .002)
     return np.minimum(bag, lid)
 
 
-def cargo_lines(g, z0=-.055, z1=.06, y0=.03, y1=.19):
+def cargo_lines(g, z0=-.055, z1=.06, y0=.20, y1=.39):
     q = np.stack([g.g[:, 2], g.g[:, 1] + g.t], 1)
     a = polygon(q[:, 0], q[:, 1], rect(z0, z1, y0, y1))
     b = polygon(q[:, 0], q[:, 1], rect(z0 - .004, z1 + .004, y1 - .045, y1 + .012))
@@ -304,7 +307,7 @@ def bd(f, s):
         g = look.fit
         return np.min(np.stack([cargo_lines(g), np.where(g.g[:, 1] < -.1, np.abs(np.abs(g.gang) - 1.57) * .085, 9), np.where((g.z < 0) & (g.y > .87), np.abs(g.ax - .115 - (g.y - .97) * .45), 9)]), 0)
     charcoal = fabric("#393437", .12, .2, .35, "#5a4a3a", ink=.6, lines=plines)
-    out = [Layer(np.minimum(legs, pocket), charcoal)]
+    out = [Layer(np.minimum(legs, pocket), charcoal, art="legs")]
     # hoodie, two sizes too big
     base = smin(f.chest - .026, loft(y, f.x, f.z, [(.93, .19, .145, 0, .004), (1.05, .205, .158, 0, 0), (1.2, .2, .152, 0, 0), (1.36, .198, .148, 0, 0)], 2.4), .03)
     body = smax(base - torso_folds(f, 1.5), .945 - y, .01)
@@ -331,8 +334,8 @@ def bd(f, s):
         g = look.fit
         return np.min(np.stack([np.abs(pouch.flat(g)), np.where(g.ax > s.sh[0] - .04, np.abs(g.a[:, 1] + .075), 9), np.where((g.z > .08) & (g.p[:, 1] > s.head_y - .24), np.abs(g.x), 9), np.abs(g.y - .958)]), 0)
     fleece = dict(color="#2f4a4c", weave=.14, fade=.2, grime=.25, grime_color="#1c2422", ink=.6, rough=.95)
-    out.append(Layer(all_, fabric(**fleece, lines=hlines), name="cloth"))
-    out.append(Layer(np.minimum(rib, wrist), fabric("#2a4345", .1, .15, .2, "#1c2422", ink=.6, rough=.95), name="cloth"))
+    out.append(Layer(all_, fabric(**fleece, lines=hlines), name="cloth", art="top"))
+    out.append(Layer(np.minimum(rib, wrist), fabric("#2a4345", .1, .15, .2, "#1c2422", ink=.6, rough=.95), name="cloth", art="top"))
     surf = np.minimum(all_, 9)
     line = np.abs(np.hypot(mx - .034 - .006 * np.sin(y * 21) * f.side, surf - .003)) - .0036 - .0006 * np.sin(y * 900)
     cord = np.maximum(line, np.maximum(np.maximum(f.z, y - 1.52), 1.255 + .02 * f.side - y))
@@ -353,8 +356,8 @@ def bd(f, s):
     out.append(Layer(pad, scuffed("#121113", .2, .55, "#2a2624"), bind="spine"))
     d, sole, la, toe, q = shoe(f, "sneaker")
     x, yy, z = q.T
-    cap = np.maximum(shell(d, -.002, .003), np.maximum(z + .158 + np.abs(x) * .3, -9))
-    rand = np.maximum(shell(d, -.002, .0035), yy - .034)
+    cap = np.maximum(shell(d, -.002, .003), np.maximum(z + .170 + np.abs(x) * .3, -9))
+    rand = np.maximum(shell(d, -.002, .0035), yy - .026)
     stripe = np.exp(-((yy - .03) / .002) ** 2)
     out.append(Layer(d, scuffed("#232124", .4, .85, "#6d5b45"), bind="shin"))
     out.append(Layer(np.min(np.stack([sole, cap, rand]), 0), scuffed("#d9d0bd", .75, .7, "#6d5b45"), bind="shin"))
@@ -389,14 +392,14 @@ def patch_picture(f, y0):
 def bunny(f, s):
     y0, u, y, mx = f.y0, s.upper, f.y, f.ax
     legs = trousers(f, (.106, .085, .084, .066), .19, .134, 1.12, 1.1, .95, .16, 1.04)
-    cargo = cargo_pocket(f, legs, -.05, .052, .06, .2, .018)
-    shin_bag = Patch(rect(-.035, .04, -.2, -.075), "thigh").on(f, legs, .013, .003, .006)
-    shin_lid = Patch(rect(-.038, .043, -.108, -.066), "thigh").on(f, legs, .021, .002)
+    cargo = cargo_pocket(f, legs, -.05, .052, .18, .34, .018)
+    shin_bag = Patch(rect(-.035, .04, -.165, -.04), "thigh").on(f, legs, .013, .003, .006)
+    shin_lid = Patch(rect(-.038, .043, -.073, -.031), "thigh").on(f, legs, .021, .002)
 
     def plines(look):
         g = look.fit
-        return np.min(np.stack([cargo_lines(g, -.05, .052, .06, .2), np.where(g.g[:, 1] < -.1, np.abs(np.abs(g.gang) - 1.57) * .085, 9), np.where((g.z < 0) & (g.y > .87), np.abs(g.ax - .115 - (g.y - .97) * .45), 9)]), 0)
-    out = [Layer(np.min(np.stack([legs, cargo, shin_bag, shin_lid]), 0), fabric(**speckle(PLUM, .4), lines=plines))]
+        return np.min(np.stack([cargo_lines(g, -.05, .052, .18, .34), np.where(g.g[:, 1] < -.1, np.abs(np.abs(g.gang) - 1.57) * .085, 9), np.where((g.z < 0) & (g.y > .87), np.abs(g.ax - .115 - (g.y - .97) * .45), 9)]), 0)
+    out = [Layer(np.min(np.stack([legs, cargo, shin_bag, shin_lid]), 0), fabric(**speckle(PLUM, .4), lines=plines), art="legs")]
     # shirt
     shirt = smin(shirt_body(f, .012, .9, .008, .98), sleeve(f, u + .01, .015, 1.0), .035)
     vee = np.maximum(mx - np.clip(y - 1.42, 0, 1) * .5, f.z)
@@ -404,8 +407,8 @@ def bunny(f, s):
     wing = Patch([(.012, 1.45), (.034, 1.5), (.045, 1.575), (.075, 1.585), (.095, 1.55), (.1, 1.475), (.058, 1.462)], corner=.003)
     wings = wing.on(f, smin(f.chest - .015, f.arm - .015, .03), .008, .003)
     ring = standing_collar(f, .056, .070, .3, .042, .0035, -.055, .45)
-    out.append(Layer(np.min(np.stack([shirt, wings, ring]), 0), fabric(**speckle(WINE, .3), lines=edge_line(wing, .004)), name="cloth"))
-    out.append(Layer(np.minimum(cuff(f, u - .006, .024, .026, 1.0), cuff(f, u + .018, .012, .0225, 1.0)), fabric(**speckle("#b06a85", .3)), name="cloth"))
+    out.append(Layer(np.min(np.stack([shirt, wings, ring]), 0), fabric(**speckle(WINE, .3), lines=edge_line(wing, .004)), name="cloth", art="top"))
+    out.append(Layer(np.minimum(cuff(f, u - .006, .024, .026, 1.0), cuff(f, u + .018, .012, .0225, 1.0)), fabric(**speckle("#b06a85", .3)), name="cloth", art="top"))
     # plate carrier: front and back plate, shoulder pads, cummerbund
     body = smin(f.chest - .016, loft(y, f.x, f.z, [(1.05, .142, .112, 0, 0), (1.2, .146, .118, 0, 0), (1.4, .15, .125, 0, 0)], 2.6), .03)
     plate_pts = [(0, 1.085), (.108, 1.085), (.114, 1.2), (.108, 1.335), (.084, 1.425), (0, 1.425)]
@@ -468,11 +471,11 @@ def bunny(f, s):
     gold.append(length(hq - v(.031, .008, 0)) - .005)
     # drop pouch and its strap on the right thigh
     right = np.where(f.side > 0, 0, 9)
-    dq = f.g - v(.118, -s.thigh + .245, -.05)
+    dq = f.g - v(.112, -s.thigh + .30, -.075)
     dq = dq @ rot("y", .5)
     drop = np.minimum(box(dq, (0, 0, 0), (.021, .068, .038), .008), box(dq, (.003, .046, 0), (.0225, .026, .04), .007))
-    out.append(Layer(drop + right, fabric(**speckle("#55385c", .4), lines=lambda look: np.abs((look.fit.g[:, 1] + s.thigh - .265))), bind="thigh"))
-    tstrap = smax(shell(legs, -.001, .0065), np.abs(f.g[:, 1] + s.thigh - .235) - .014, .002) + right
+    out.append(Layer(drop + right, fabric(**speckle("#55385c", .4), lines=lambda look: np.abs((look.fit.g[:, 1] + s.thigh - .32))), bind="thigh"))
+    tstrap = smax(shell(legs, -.001, .0065), np.abs(f.g[:, 1] + s.thigh - .29) - .014, .002) + right
     out.append(Layer(tstrap, fabric("#33213a", .2, .2), bind="thigh"))
     gold.append(length(dq - v(.0265, .018, 0)) - .0048 + right)
     # knee pads

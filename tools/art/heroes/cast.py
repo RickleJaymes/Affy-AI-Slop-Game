@@ -10,7 +10,7 @@ HEROES = {h.id: h for h in [
     Hero("moist", Face(skin="#f0c4a6", blush="#bd6a55", lip="#b56d62", iris="#4a2f1e", brow="#1d130f", jaw=1.12, chin=1.15, cheeks=1.25, brow_ridge=1.05, nose=1.42, nose_tip=1.15, nose_len=-.004, bridge=1.15, lips=1.2, mouth=.98,
                        open_up=.0044, open_low=.0038, hood=1.0, smile=-.45, wide=1.05, folds=.35, brow_thick=1.4, brow_y=.0, brow_in=-.0035, tilt=.0),
          wardrobe.moist, heads.moist, fat=1.3, chest=1.06, limb=1.28, hands=1.08, shoulder=(.208, .439), thigh_at=(.11, -.05), belly=.06, neck_w=1.2, head=1.06),
-    Hero("rick", Face(skin="#c98d62", blush="#a5563c", lip="#a85c50", iris="#5a3520", brow="#15100d", jaw=.98, chin=1.0, cheeks=.35, cheekbone=1.1, nose=1.28, nose_len=-.002, bridge=1.05, lips=1.12, mouth=1.12, smile=1.0, grin=.8,
+    Hero("rick", Face(skin="#c98d62", blush="#a5563c", lip="#a85c50", iris="#5a3520", brow="#15100d", jaw=.98, chin=1.0, cheeks=.35, cheekbone=1.1, nose=1.28, nose_len=-.002, bridge=1.05, lips=1.12, mouth=1.12, smile=1.0,
                       open_up=.0045, open_low=.0040, folds=.8, long=1.03, stubble=.9, stubble_color="#1d1512", brow_thick=1.25, brow_in=-.003, moles=((-.05, .092, .0011),)),
          wardrobe.rick, heads.rick, fat=1.0, chest=1.06, limb=1.06, shoulder=(.186, .448), neck_w=1.04, arm_hair=.6),
     Hero("tdog", Face(skin="#e8ae8c", blush="#cf6a55", lip="#c07468", iris="#6a8f8c", brow="#6b4527", jaw=1.12, chin=1.2, cheeks=.35, cheekbone=1.05, brow_ridge=1.2, nose=1.22, nose_len=0, bridge=1.12, lips=.95, open_up=.0041, open_low=.0037, hood=1.0,

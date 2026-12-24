@@ -55,6 +55,7 @@ def render(hero, center, radius, yaw, w=440, h=520, part=None, pitch=0.0, steps=
     p = o[hit] + fwd * t[hit][:, None]
     n = gradient(f, p, .00035)
     ao = occlusion(f, p, n, .05)
+    hero.art.prime(hero, p, n, part)
     color, rough, metal, _ = paint(hero.layers(p, part), Look(hero, p, n, ao))
     lin = np.where(color > .04, ((color + .055) / 1.055) ** 2.4, color / 12.92)
     light = np.zeros((len(p), 3), f32)

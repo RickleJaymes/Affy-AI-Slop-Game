@@ -23,6 +23,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Characters like their reference sheets" (asked for after 1.3.0) | ✅ done |
 | "More guns, more map, better looks" (asked for after 1.4.0) | ✅ done |
 | "A deeper story and a town that lives" (asked for after 1.5.0) | ✅ done |
+| "Survivors straight from their sheets" (asked for after 1.6.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -510,3 +511,13 @@ base, co-op.
   a first version turned flat ground upside down and black, which only showed in a picture.
 - Fix: about one test run in ten had a zombie appear in plain sight. `SpawnScout` checked the spot it had in mind, but zombies start on the
   nearest walkable ground, metres closer at the edge of the map. It now checks that place, and knees as well as head and chest.
+
+## Survivors straight from their sheets, 1.7.0 (done)
+The owner supplied a version of the game in which the six survivors wear the drawings of their reference sheets. That look is now on our own, finer bodies.
+- **Faces**: `tools/art/heroes/sheet.py` works out the camera each big portrait was drawn from and bends it a little, so that eyes, brows, nose, lips, jaw and
+  ears of the drawing sit exactly on the ones of the sculpt. The side a portrait turns away from borrows from the other. Nothing outside the drawn face gets on a cheek.
+- **Clothes**: front and back of the drawn figures are laid onto coveralls, jacket, suits, hoodie, trousers and apron, limb by limb. Sides, straps, buckles, shoes and hair stay
+  sculpted and painted; that paint learns its colours from the drawings, so nothing shows a seam. Where everything is on the sheets is written down in `marks.py`.
+- **Sculpts moved to match**: Affy's brown camouflage cap with the open arch and strap, his Y-shaped braces, rag and boots; Big Moist's open collar, bigger checks and towel; Rick's belt and
+  closed smile; TDOG's hair and beard; BD's and Big Bunny Bar's pockets and pouches.
+- Same skeleton, hands, triangle counts and texture sizes as before, so animations, reloads and frame rate are unchanged. New portraits on the choice screen.

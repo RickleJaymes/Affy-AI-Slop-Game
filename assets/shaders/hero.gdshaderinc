@@ -15,7 +15,10 @@ void fragment() {
 	}
 #endif
 	vec3 surface = texture(surface_map, UV).rgb;
-	ALBEDO = texture(albedo_map, UV).rgb * mix(0.72, 1.0, surface.r);
+	// The drawings bring their own shadows. Their dark tones are lifted, or everybody is a silhouette in this weather.
+	vec3 drawn = texture(albedo_map, UV).rgb;
+	float light = dot(drawn, vec3(0.3, 0.6, 0.1));
+	ALBEDO = drawn * 0.9 * pow(max(light, 0.004), -0.27) * mix(0.85, 1.0, surface.r);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.15;
 	AO = surface.r;

@@ -43,54 +43,62 @@ def mirrored(paths):
 
 def affy(s):
     line = lambda p: hairline(p, 0.199, .118, .03)
-    front = lambda p: np.where((p[:, 2] < .01) & (p[:, 1] > .16) | (p[:, 1] < .15) & (p[:, 2] > -.02), 1, -1) * np.where(line(p) > 0, 1, -1)
-    back = lambda p: np.array([-.55, .25, 1.0]) if p[1] > .17 else np.array([0, -.8, .6])
-    top = Locks(waves(1500, lambda p: np.minimum(line(p), np.where((p[:, 2] < -.052) & (p[:, 1] > .175), 1, -1)), back, .046, .0026, .017, .0025, 1, .5, .16, .3, lambda p: 1.0))
+    back = lambda p: np.array([0, -.8, .6])
     low = Locks(waves(900, lambda p: np.minimum(line(p), np.where((p[:, 1] < .205), 1, -1)), back, .03, .0028, .005, .002, 2, .5, .2, .3))
     st = Locks(mirrored(tufts([(.0005, .0835, -.0965), (.012, .0815, -.094), (.024, .078, -.0865)], [(.010, .0705, -.1005), (.026, .066, -.093), (.0385, .0605, -.079)], 95, .0021, 3, .0045, .0016)))
-    skin = paint_locks(top, "#5b3d28", "#8a6242", .5)
     short, tash = paint_locks(low, "#553823", "#7d5637", .6), paint_locks(st, "#6b4426", "#b98350", .55)
-    panels = [rgb("#cdbb9f"), rgb("#6d2d27"), rgb("#c6b295"), rgb("#702f28"), rgb("#5f2722"), rgb("#4c211d")]
-
     def dome(h):
-        q = h @ rot("x", .0)
-        return ellipsoid(q, (0, .166, .024), (.0850, .1010, .1050))
+        return ellipsoid(h, (0, .164, .021), (.0835, .1015, .1040))
+
+    def rim(h):
+        """Height above the lower edge of the cap: level across the forehead, down to the nape."""
+        return h[:, 1] - np.interp(h[:, 2], [-.09, -.02, .06, .13], [.1835, .176, .148, .118])
+
+    def opening(h):
+        """The arch above the strap, where his hair looks out."""
+        return np.where(h[:, 2] < 0, np.maximum(np.hypot(h[:, 0] / 1.12, h[:, 1] - .2) - .037, .2 - h[:, 1]), 9)
 
     def caplines(h):
-        a = np.mod(np.arctan2(h[:, 0], h[:, 2] - .024) + np.pi / 6, np.pi / 3) - np.pi / 6
-        r = np.hypot(h[:, 0], h[:, 2] - .024)
-        return np.abs(a - np.pi / 6 * np.sign(a)) * r
+        a = np.mod(np.arctan2(h[:, 0], h[:, 2] - .021), np.pi / 3) - np.pi / 6
+        r = np.hypot(h[:, 0], h[:, 2] - .021)
+        return np.abs(np.abs(a) - np.pi / 6) * r
 
-    def patchwork(look):
+    def worn(look):
+        """Brown camouflage, oil and paint flecks, stitches along the seams."""
         h = look.head
-        i = np.floor((np.arctan2(h[:, 0], h[:, 2] - .024) + np.pi) / (np.pi / 3) + .0).astype(int) % 6
-        col = np.stack(panels)[i]
-        brim = h[:, 1] < .19 - h[:, 2] * .62 + .002
-        col = np.where((brim & (h[:, 2] > .1))[:, None], rgb("#5a2520"), col)
-        base = fabric("#ffffff", .1, .22, .0, ink=.55, stains=(("#2a1a14", .85, 24, 5), ("#6d3a22", .6, 30, 9)))(look)[0]
-        col = col * base
-        d = caplines(h)
-        col = col * (1 - .6 * np.exp(-(d / .0014) ** 2))[:, None]
-        col = mix(col, np.clip(col * 1.5 + .05, 0, 1), np.exp(-((d - .005) / .001) ** 2) * (np.sin(h[:, 1] * 900) > -.2) * .6)
-        return col, .85, 0.0
+        n, m = fbm(h, 42, 31), fbm(h, 55, 47)
+        col = mix(rgb("#3b332e"), rgb("#5a4636"), ramp(n, .46, .56))
+        col = mix(col, rgb("#211c1a"), ramp(m, .54, .62) * .8)
+        col = mix(col, rgb("#8a5f38"), ramp(noise(h, 210, 6), .80, .88) * .75)
+        d = np.minimum(caplines(h), np.minimum(np.abs(opening(h) - .0035), np.abs(rim(h) - .013)))
+        col = col * (1 - .7 * np.exp(-(np.minimum(caplines(h), np.abs(opening(h) - .001)) / .0012) ** 2))[:, None]
+        col = mix(col, rgb("#8d7352"), np.exp(-((d - .0042) / .0009) ** 2) * (np.sin(h[:, 1] * 700 + h[:, 0] * 700) > -.2) * .7)
+        if look.ao is not None:
+            col = col * (.5 + .5 * look.ao)[:, None]
+        return col, .9, 0.0
 
     def layers(f, h, skull):
         H = s.head
-        t, _ = top.nearest(h)
         l, _ = low.nearest(h)
-        edge = h[:, 1] - (.192 - h[:, 2] * .62)
-        out_ = dome(h)
-        hat = smax(np.maximum(out_, -(out_ + .0045)), -edge, .002) + .0012 * np.exp(-(caplines(h) / .0025) ** 2)
-        band = smax(np.abs(out_ + .0005) - .0035, np.abs(edge - .008) - .008, .002)
-        q = h - v(0, .128, .118)
+        out_, edge = dome(h), rim(h)
+        hat = smax(np.maximum(out_, -(out_ + .0045)), -edge, .002) + .0011 * np.exp(-(caplines(h) / .0022) ** 2)
+        hat = smax(hat, -opening(h), .002)
+        band = smax(np.abs(out_ + .0003) - .0035, np.abs(edge - .007) - .0075, .002)
+        front = h[:, 2] < 0
+        strap_ = np.where(front, smax(np.abs(out_ - .001) - .003, np.maximum(np.abs(h[:, 1] - .1925) - .0072, np.abs(h[:, 0]) - .062), .002), 9)
+        dots = np.where(front, np.maximum(np.hypot(np.mod(h[:, 0] + .005, .010) - .005, h[:, 1] - .1925) - .0014, np.maximum(np.abs(out_ - .004) - .0012, np.abs(h[:, 0]) - .036)), 9)
+        q = h - v(0, .123, .116)
         q = q @ rot("x", -.62)
         bill = np.maximum(np.abs(q[:, 1] + q[:, 0] ** 2 * 4.2) - .0028, np.maximum(np.hypot(q[:, 0] * .92, np.maximum(q[:, 2], 0) * .92) - .078, -q[:, 2] - .02))
-        knob = ellipsoid(h, (0, .271, .026), (.009, .0045, .009))
-        L = [Layer(np.min(np.stack([hat, band, bill, knob]), 0) * H, patchwork, bind="head")]
-        L.append(Layer(t * H, skin, bind="head"))
-        L.append(Layer(np.minimum(l, cap_of(h, .0015, line(h))) * H, short, bind="head"))
+        knob = ellipsoid(h, (0, .2655, .021), (.009, .0045, .009))
+        L = [Layer(np.min(np.stack([hat, band, bill, knob]), 0) * H, worn, bind="head")]
+        L.append(Layer(strap_ * H, fabric("#2a2422", .2, .3, .2, rough=.7), bind="head"))
+        L.append(Layer(dots * H, metal("#8d8272", .4, .4), bind="head"))
+        inside = smax(np.maximum(out_ + .005, -(out_ + .012)) - .0016 * noise(h, (260, 90, 60), 5), opening(h) - .012, .002)     # hair behind the arch
+        L.append(Layer(np.min(np.stack([l, cap_of(h, .0015, line(h)), cap_of(h, .004, h[:, 1] - .196), inside]), 0) * H, short, bind="head"))
         if skull is not None:
-            L.append(Layer(st.nearest(h)[0] * H, tash, bind="head"))
+            L.append(Layer(smax(skull * H - .0022 - .0012 * noise(h, (500, 60, 60), 8), .202 + .003 * noise(h, (500, 1, 1), 9) - h[:, 1], .001), short, bind="head"))
+            L.append(Layer(st.nearest(h)[0] * H, tash, bind="head", art="face"))
         return L
     return layers
 
@@ -103,7 +111,7 @@ def curly(s, color, tip, n, coil, tube, lift, line, seed=0, puff=lambda p: 1.0, 
 def beard(s, skull, h, thick, zone, color, tip, scale=(520, 70, 520)):
     d = on_face(s, skull, h, thick, zone, .0022, scale)
     ragged = noise(h, np.array(scale) * 1.3, 9) * .55 + noise(h, np.array(scale) * .4, 10) * .45
-    return Layer(smax(d, (.08 + .62 * ragged - zone) * .012, .0004), paint_strands(color, tip, (0, 1, 0), 620, .6), bind="head")
+    return Layer(smax(d, (.08 + .62 * ragged - zone) * .012, .0004), paint_strands(color, tip, (0, 1, 0), 620, .6), bind="head", art="face")
 
 
 def lip_gap(h):
@@ -123,16 +131,16 @@ def rick(s):
             q = s.face.warp(h)
             zone = s.face.beard_zone(q) * lip_gap(q)
             L.append(beard(s, skull, h, .0019, zone, "#1a120f", "#4b3527", (700, 120, 700)))
-            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head"))
+            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head", art="face"))
         return L
     return layers
 
 
 def tdog(s):
     line = lambda p: hairline(p, 0.201, .118, .035)
-    locks, tint = curly(s, "#38210f", "#8a5630", 560, .0086, .0036, .021, line, 9, lambda p: 1.0 + .4 * ramp(p[1:2], .16, .24)[0] - .5 * ramp(-p[1:2], -.13, -.06)[0], .5, 1.6)
+    locks, tint = curly(s, "#45280f", "#a0683a", 560, .0086, .0036, .021, line, 9, lambda p: 1.0 + .4 * ramp(p[1:2], .16, .24)[0] - .5 * ramp(-p[1:2], -.13, -.06)[0], .5, 1.6)
     st = Locks(mirrored(tufts([(.001, .083, -.0965), (.012, .0815, -.094), (.025, .078, -.0865)], [(.009, .0735, -.1), (.025, .069, -.0925), (.041, .058, -.0765)], 85, .0017, 5, .0025, .0017)))
-    tash = paint_locks(st, "#96602f", "#ecbc7a", .55)
+    tash = paint_locks(st, "#8a5426", "#cf9a5c", .55)
     # the beard has a coat of short wavy locks
     rng = np.random.default_rng(3)
     strands = []
@@ -163,7 +171,7 @@ def tdog(s):
         q = [p + m * (.0015 + .0048 * np.sin(t * 2.4)) + down * l * t + side * .0022 * np.sin(ph + t * 7) for t in np.linspace(0, 1, 6)]
         coat.append(path(q, .0017 * rng.uniform(.8, 1.2), .5, (1, .4)))
     fur = Locks(coat)
-    furc = paint_locks(fur, "#96582b", "#eab06a", .55)
+    furc = paint_locks(fur, "#7c4420", "#bb7a40", .55)
 
     def layers(f, h, skull):
         d, _ = locks.nearest(h)
@@ -171,9 +179,9 @@ def tdog(s):
         if skull is not None:
             q = s.face.warp(h)
             zone = s.face.beard_zone(q) * lip_gap(q)
-            L.append(beard(s, skull, h, .0068, zone, "#8a5128", "#dc9c5a", (560, 90, 560)))
-            L.append(Layer(fur.nearest(h)[0] * s.head, furc, bind="head"))
-            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head"))
+            L.append(beard(s, skull, h, .0068, zone, "#6d3c1c", "#b5703a", (560, 90, 560)))
+            L.append(Layer(fur.nearest(h)[0] * s.head, furc, bind="head", art="face"))
+            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head", art="face"))
         return L
     return layers
 
@@ -200,9 +208,9 @@ def bd(s):
 
     def layers(f, h, skull):
         d, _ = locks.nearest(h)
-        L = [Layer(np.minimum(d, cap_of(h, .0085, line(h) + .001, .004, 3)) * s.head, tint, bind="head")]
+        L = [Layer(np.minimum(d, cap_of(h, .0125, line(h) + .001, .004, 3)) * s.head, tint, bind="head")]
         if skull is not None:
-            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head"))
+            L.append(Layer(st.nearest(h)[0] * s.head, tash, bind="head", art="face"))
         return L
     return layers
 

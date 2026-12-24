@@ -49,10 +49,11 @@ def ramp(x, a, b):
 
 
 class Layer:
-    __slots__ = ("d", "color", "rough", "metal", "bind", "name")
+    """`art` says which drawing of the character sheet covers it: "face", "cloth" or none."""
+    __slots__ = ("d", "color", "rough", "metal", "bind", "name", "art")
 
-    def __init__(self, d, color, rough=0.8, metal=0.0, bind=None, name=""):
-        self.d, self.color, self.rough, self.metal, self.bind, self.name = d, color, rough, metal, bind, name
+    def __init__(self, d, color, rough=0.8, metal=0.0, bind=None, name="", art=None):
+        self.d, self.color, self.rough, self.metal, self.bind, self.name, self.art = d, color, rough, metal, bind, name, art
 
 
 class Look:
@@ -86,4 +87,7 @@ def paint(layers, look):
         if isinstance(c, tuple):                # painters may also set roughness and metal
             c, r, m = c
         color[keep], rough[keep], metal[keep] = np.clip(c, 0, 1), r, m
+    art = getattr(look.hero, "art", None)
+    if art:
+        color = art.over(layers, owner, look, color)
     return color, rough, metal, owner

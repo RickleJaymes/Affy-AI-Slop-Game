@@ -8,12 +8,13 @@ Every third-party asset used by the game is listed here with its source and lice
 | Song "WHER TF IS MY BBB" | `assets/audio/jukebox/wher_tf_is_my_bbb.mp3` | Supplied by the project's owner as an MP3 | Same as above |
 
 ## Original / generated content (no third-party license)
-Everything below was made for this game by the scripts named here. Nothing is sampled, scanned or traced.
+Everything below was made for this game by the scripts named here. Nothing is sampled, scanned or traced, except that the six main
+characters wear the drawings of their own reference sheets, which belong to the owner of the game and were supplied by them.
 
 | Content | Path | Made by |
 |---|---|---|
 | App icon | `icon.png`, `icon.ico` | `tools/make_app_icon.sh`: photographed from the game's own zombie |
-| Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/heroes/`, sculpted and painted by script after reference sheets supplied by the owner of the game; the sheets themselves are not in the game |
+| Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/heroes/`, sculpted by script; faces and clothes are taken from the reference sheets supplied by the owner of the game (`tools/art/heroes/sheets/`) and laid onto the sculpts. The sheets themselves are not in the game |
 | Other characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
 | Surface, foliage and blood textures | `assets/textures/*` | `tools/art/textures.py` |
 | Shaders and materials | `assets/shaders/`, `assets/materials/` | Hand-written |

@@ -7,6 +7,7 @@ from sdf import *
 
 from .cloth import Fit
 from .hair import Locks, hairline
+from .sheet import Art
 from .paint import Layer, fbm, mix, noise, ramp, rgb
 
 
@@ -20,6 +21,7 @@ class Hero(Body):
         super().__init__("npc_" + name, **o)
         self.id, self.face, self.wear, self._head = name, face, wear, top
         self._crown = None
+        self.art = Art(self)
 
     # Coordinates that paint functions ask for.
     def at_head(self, p):
@@ -52,15 +54,15 @@ class Hero(Body):
             skull, ball, teeth = s.face.shape(h)
             f.skull = skull
             skin = smin(skin, skull * s.head, .022)
-            out += [Layer(ball * s.head, s.face.paint_eye, bind="head", name="eye")]
+            out += [Layer(ball * s.head, s.face.paint_eye, bind="head", name="eye", art="face")]
             if s.face.grin:
-                out.append(Layer(teeth * s.head, s.face.paint_teeth, bind="head"))
+                out.append(Layer(teeth * s.head, s.face.paint_teeth, bind="head", art="face"))
         else:
             h, f.skull = None, None
         if s._crown is None:
             s._crown = s._head(s)
         out += s._crown(f, h if h is not None else s.head_local(p), f.skull)
-        out += [Layer(skin, s.paint_flesh, name="skin"), Layer(f.nails, s.paint_nails, name="skin")]
+        out += [Layer(skin, s.paint_flesh, name="skin", art="face" if part != "hand" else None), Layer(f.nails, s.paint_nails, name="skin")]
         return out
 
     def paint_flesh(self, look):

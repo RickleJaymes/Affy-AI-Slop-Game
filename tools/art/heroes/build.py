@@ -188,6 +188,11 @@ def probe(f, p, e):
 
 def bake(hero, parts, sheets, size, log):
     albedo, normal, surface = (np.zeros((size, size, 3), f32) for _ in range(3))
+    # First the paint learns the colours of the drawings: head before hands, they share the skin.
+    for name, part, verts, tris0, _ in sorted(parts, key=lambda q: q[0] != "head"):
+        n = smooth_normals(verts, tris0)
+        some = np.random.default_rng(2).permutation(len(verts))[:9000]
+        hero.art.prime(hero, verts[some], n[some], part)
     done = np.zeros((size, size), bool)
     for (name, part, verts, tris0, _), (source, tris, uv) in zip(parts, sheets):
         f = field(hero, part)
