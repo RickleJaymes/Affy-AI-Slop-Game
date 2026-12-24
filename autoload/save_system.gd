@@ -1,5 +1,5 @@
 ## Save files of the run. There are two: "run" is the latest state (written every morning and when
-## leaving the game), "morning" is kept as a second chance after dying. What goes into them is
+## leaving the game, and every few minutes in between), "morning" is kept as a second chance after dying. What goes into them is
 ## decided by RunState. Files carry a checksum and are swapped in whole, so a crash while saving
 ## can't ruin the previous one.
 extends Node
@@ -8,6 +8,7 @@ const VERSION := 1
 const MAGIC := "AFFY"
 const RUN := "run"
 const MORNING := "morning"
+const EVERY := 120.0                  ## seconds between two saves along the way
 
 ## Off while a test tool drives the game.
 var enabled := true
@@ -15,10 +16,22 @@ var folder := "user://saves"
 ## State the next Game scene should continue from; empty = a new run.
 var pending := {}
 
+var _next := EVERY
+
 
 func _ready() -> void:
 	Events.day_started.connect(func(_day: int) -> void: _save_morning.call_deferred())
 	Events.extracted.connect(clear)
+	Events.night_started.connect(func(_day: int) -> void: save_run.call_deferred())
+	process_mode = PROCESS_MODE_PAUSABLE
+
+
+## A crash or a power cut costs a minute or two, not the whole day.
+func _process(delta: float) -> void:
+	_next -= delta
+	if _next <= 0.0:
+		_next = EVERY
+		save_run()
 
 
 func _notification(what: int) -> void:
@@ -32,6 +45,7 @@ func save_run() -> bool:
 	if not enabled or game == null or not RunState.can_capture(game):
 		return false
 	Records.flush()
+	_next = EVERY
 	return write(RUN, RunState.capture(game))
 
 

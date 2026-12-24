@@ -5,7 +5,7 @@ extends ZombieState
 
 func enter(z: Zombie) -> void:
 	var offset := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(4.0, 12.0)
-	var goal := NavigationServer3D.map_get_closest_point(z.manager.nav_map, z.global_position + offset)
+	var goal := Ground.nearest(z.manager.nav_map, z.global_position + offset)
 	z.move_to(goal, z.data.wander_speed)
 	z.state_duration = 20.0
 

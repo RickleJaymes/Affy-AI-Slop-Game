@@ -25,6 +25,7 @@ func _run() -> void:
 	await _wait(0.5)
 	_start_pos = _player.global_position
 	_test_probes()
+	_test_ground()
 	if argument in ["", "map"]:
 		_test_places()
 		_test_containers()
@@ -369,6 +370,21 @@ func _test_day_and_night() -> void:
 
 
 ## The renderer crashes as soon as it has seen more reflection probes than the atlas has room for.
+## The quick way to the nearest walkable spot has to find what the thorough one finds.
+func _test_ground() -> void:
+	var off := 0
+	for i in 120:
+		var at := Vector3(randf_range(-260, 260), randf_range(-1, 6), randf_range(-260, 260))
+		var there := NavigationServer3D.map_get_closest_point(_manager.nav_map, at)
+		off += int(absf(there.distance_to(at) - Ground.nearest(_manager.nav_map, at).distance_to(at)) > 0.01)
+	_check(off == 0, "the ground is found the quick way as well (%d of 120 differ)" % off)
+	SpawnScout.entries(_player, 7)
+	var start := Time.get_ticks_usec()
+	for i in 10:
+		SpawnScout.entries(_player, 7)
+	print("  info ways in for a horde: %.1f ms" % ((Time.get_ticks_usec() - start) / 10000.0))
+
+
 func _test_probes() -> void:
 	var probes := get_tree().get_nodes_in_group("interior_probe").size()
 	var room := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count"))

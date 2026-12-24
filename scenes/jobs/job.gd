@@ -158,7 +158,7 @@ func _spawn_zombies(count: int, at: Vector3, spread: float) -> Array[Zombie]:
 	var spawner := get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 	for i in count:
 		var spot := at + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * spread
-		spot = NavigationServer3D.map_get_closest_point(manager.nav_map, spot)
+		spot = Ground.nearest(manager.nav_map, spot)
 		if spot.y > 0.6:
 			spot = at
 		var z := manager.spawn(spawner.config.pick(maxi(GameState.wave, 2)), spot, false, _strength())

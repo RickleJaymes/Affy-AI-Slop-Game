@@ -71,7 +71,6 @@ const RELOADS := {
 @export var stamina_cost := 14.0
 @export var swings: Array[StringName] = [&"slash", &"backhand", &"chop"]   ## combo, see WeaponClips
 @export var max_targets := 3
-@export var structure_mult := 1.0
 
 @export_group("Handling")
 @export var equip_time := 0.35
@@ -81,7 +80,6 @@ const RELOADS := {
 
 @export_group("Audio")
 @export var fire_sound: AudioStream
-@export var reload_sound: AudioStream
 @export var empty_sound: AudioStream
 @export var fire_volume_db := 0.0
 

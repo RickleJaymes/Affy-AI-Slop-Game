@@ -54,6 +54,8 @@ func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2(1, size.y * 0.45), Vector2(size.x - 1, size.y * 0.45), Vector2(size.x - 1, size.y - 8), Vector2(size.x - 8, size.y - 1), Vector2(1, size.y - 1)]),
 				PackedColorArray([Color(tone, 0), Color(tone, 0), Color(tone, 0.2), Color(tone, 0.22), Color(tone, 0.22)]))
 		draw_line(Vector2(0, size.y - 1), Vector2(size.x - 8, size.y - 1), Color(tone, 0.8), 2.0)
+	if s and s.item.legendary:
+		HudDraw.plate(self, box.grow(-1.0), Color(HudDraw.GOLD, 0.07), 8, HudDraw.GOLD)
 	if highlighted:
 		var pts := PackedVector2Array([Vector2(8, 0), Vector2(size.x, 0), Vector2(size.x, size.y - 8), Vector2(size.x - 8, size.y), Vector2(0, size.y), Vector2(0, 8), Vector2(8, 0)])
 		draw_polyline(pts, HudDraw.AMBER, 2.0, true)

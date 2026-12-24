@@ -29,6 +29,7 @@ func _draw() -> void:
 	y = _draw_favours(y)
 	for job in _board.active:
 		y = _draw_job(job, y)
+	_draw_goal(y)
 
 
 func _draw_main() -> float:
@@ -94,6 +95,23 @@ func _draw_favours(y: float) -> float:
 		HudDraw.text_fit(self, Vector2(14, y + 18), _story.favours.hint(f), 14, size.x - 24, Color(HudDraw.BONE, 0.85), HudDraw.BODY)
 		y += 31.0
 	return y + (4.0 if not open.is_empty() else 0.0)
+
+
+## What the player is saving up for (chosen in the crafting menu).
+func _draw_goal(y: float) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var goal := player.crafter.goal if player else null
+	if goal == null:
+		return
+	var ready_now := goal.can_craft(player.inventory)
+	var tone := HudDraw.GREEN if ready_now else HudDraw.GOLD
+	HudDraw.plate(self, Rect2(0, y, size.x, 52), Color(HudDraw.PLATE, 0.68), 8, tone)
+	ItemIcon.paint(self, goal.result, Rect2(size.x - 40, y + 2, 32, 26), 0.9)
+	HudDraw.text_fit(self, Vector2(14, y + 21), goal.result.display_name.to_upper(), 16, size.x - 60, tone)
+	var needs: Array[String] = []
+	for id: StringName in goal.ingredients:
+		needs.append("%s %d/%d" % [Items.get_item(id).display_name, mini(player.inventory.count(id), goal.ingredients[id]), goal.ingredients[id]])
+	HudDraw.text_fit(self, Vector2(14, y + 40), "Ready to craft" if ready_now else "  ·  ".join(needs), 14, size.x - 24, Color(HudDraw.BONE, 0.85), HudDraw.BODY)
 
 
 func _draw_job(job: Job, y: float) -> float:

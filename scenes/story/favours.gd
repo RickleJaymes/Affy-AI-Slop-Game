@@ -169,7 +169,7 @@ func _physics_process(delta: float) -> void:
 func _arrive(f: FavourData) -> void:
 	var a := TAU * (all.find(f) + 0.5) / all.size()
 	var at := _way_out.pad() + Vector3(cos(a), 0, sin(a)) * 9.0
-	var ground := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at)
+	var ground := Ground.nearest(get_world_3d().navigation_map, at)
 	if ground.y < 0.6 and ground.distance_to(at) < 5.0:
 		at = ground
 	var n := Ally.join(self, _people[f.id].data, at, f.weapon)

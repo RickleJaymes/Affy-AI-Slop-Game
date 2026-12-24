@@ -28,7 +28,6 @@ const SOUNDS := {
 	&"cylinder": preload("res://assets/audio/generated/cylinder.wav"), &"casings": preload("res://assets/audio/generated/casings.wav"), &"string_creak": preload("res://assets/audio/generated/string_creak.wav"),
 	&"dry_fire": preload("res://assets/audio/generated/dry_fire.wav"),
 }
-## Sounds that jolt the view a little.
 ## Reload sounds that shake the view a little, degrees.
 const JOLTS := {&"mag_in": 0.35, &"mag_slap": 0.4, &"bolt_home": 0.35, &"bolt_slap": 0.4, &"pump_home": 0.45, &"pump_back": 0.2, &"shell_in": 0.14}
 const GUN_MATERIAL := preload("res://assets/materials/gun.tres")

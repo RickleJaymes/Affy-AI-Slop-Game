@@ -20,6 +20,7 @@ func _run() -> void:
 	await _test_mouse()
 	await _test_weapon_slots()
 	await _test_consumables()
+	await _test_handy()
 	await _test_needs()
 	await _test_restock_and_drops()
 	_test_guns()
@@ -280,6 +281,90 @@ func _test_consumables() -> void:
 		await _wait(2.3)
 	_check(_player.needs.food > 65.0 and _player.needs.water > 70.0, "eating and drinking fill the meters")
 	_check(_inv.count(&"canned_food") == 0 and _inv.count(&"water") == 0, "food and water are used up")
+
+
+## The small things that save time: a tidy bag, storing alike, quick healing, ammunition underfoot, tracking.
+func _test_handy() -> void:
+	_inv.clear()
+	var bar := _inv.hotbar_size
+	for entry: Array in [[bar + 9, &"scrap", 5], [bar + 2, &"wood", 4], [bar + 5, &"scrap", 7], [bar + 12, &"revolver", 1], [bar + 1, &"shells", 6], [3, &"scrap", 2]]:
+		_inv.slots[entry[0]] = Items.stack(entry[1], entry[2])
+	var gun := _inv.slots[bar + 12]
+	gun.rounds = 3
+	_inv.changed.emit()
+	_screen.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _click(_screen.sort_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_check(_inv.slots[bar] == gun and gun.rounds == 3 and _inv.slots[bar + 1].item.id == &"shells" and _inv.slots[bar + 2].count == 12 and _inv.slots[bar + 3].item.id == &"wood" and _inv.slots[bar + 4] == null,
+			"SORT puts the bag in order and stacks together")
+	_check(_inv.slots[3].count == 2 and _inv.count(&"scrap") == 14, "and leaves the quick bar alone")
+	_check(_inv.hop(bar) and _inv.slots[0] == gun and _inv.hop(0) and _inv.slots[0] == null and not _inv.hop(bar + 2), "things hop to the quick bar and back, scrap doesn't")
+	_screen.close()
+
+	var c := _new_container("crate")
+	c.searched = true
+	c.inventory.add(Items.stack(&"scrap", 1))
+	await _face(c)
+	await _tap("interact")
+	await _click(_screen.store_button.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	_check(c.inventory.count(&"scrap") == 13 and _inv.count(&"wood") == 4 and _inv.slots[3].count == 2, "matching things are stored, the rest stays")
+	_screen.close()
+	c.queue_free()
+
+	_inv.clear()
+	_inv.add(Items.stack(&"medkit"))
+	_inv.add(Items.stack(&"bandage", 2))
+	_player.health.reset()
+	await _tap("heal")
+	_check(not _player.item_use.is_active(), "nothing is wasted at full health")
+	_hurt(12.0)
+	_check(_player.item_use.best_medicine().item.id == &"bandage", "a scratch gets a bandage")
+	_hurt(60.0)
+	await _tap("heal")
+	_check(_player.item_use.is_active() and _player.item_use.current_item().id == &"medkit", "a bad wound the first aid kit, with one key")
+	_player.item_use.cancel()
+	_player.health.reset()
+
+	_inv.clear()
+	_inv.add(Items.stack(&"revolver"))
+	var kind: StringName = _inv.slots[0].item.weapon.ammo_type
+	_place(Vector3(40, 0.1, 20))
+	await _wait(0.3)
+	var other: StringName = &"shells" if kind != &"shells" else &"rifle_ammo"
+	var useless := Pickup.spawn(get_parent(), Items.stack(other, 5), Vector3(40.4, 0, 20))
+	Pickup.spawn(get_parent(), Items.stack(kind, 9), Vector3(40, 0, 20.4))
+	await _wait(0.4)
+	_check(_inv.count(kind) == 9 and is_instance_valid(useless) and _inv.count(other) == 0, "walking over ammunition for the own gun takes it")
+	useless.queue_free()
+	_player.drop_slot(_inv.slots.find_custom(func(s: ItemStack) -> bool: return s and s.item.id == kind))
+	_place(Vector3(40, 0.1, 19.2))
+	await _wait(0.4)
+	_check(_inv.count(kind) == 0, "but not what was put down on purpose")
+	_nearest_pickup().queue_free()
+
+	var recipe: RecipeData = load("res://resources/recipes/medkit.tres")
+	var crafter := _player.crafter
+	crafter.track(recipe)
+	_check(crafter.save_state() == &"medkit" and not recipe.can_craft(_inv), "a recipe can be tracked, and is saved")
+	for id: StringName in recipe.ingredients:
+		_inv.add(Items.stack(id, recipe.ingredients[id]))
+	crafter.enqueue(recipe)
+	await _wait(crafter.time_for(recipe) + 0.5)
+	_check(crafter.goal == null and _inv.count(&"medkit") > 0, "until it is made")
+
+	Settings.set_value("toggle_aim", true, false)
+	await _tap("aim")
+	await _wait(0.1)
+	var aims := _player.is_aiming
+	await _tap("aim")
+	await _wait(0.1)
+	_check(aims and not _player.is_aiming, "aiming can be switched on and off instead of held")
+	Settings.set_value("toggle_aim", false, false)
+	await _aim_at(_player.global_position + Vector3(3, -1.0, -8))
+	await _tap("point")
+	var marks := Waypoint.all(get_tree()).filter(func(w: Waypoint) -> bool: return w.color == HudDraw.BONE)
+	_check(marks.size() == 1 and marks[0].global_position.distance_to(_player.global_position) < 40.0, "pointing leaves one marker")
 
 
 func _test_needs() -> void:

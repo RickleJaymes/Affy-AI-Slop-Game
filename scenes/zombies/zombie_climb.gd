@@ -18,8 +18,8 @@ static func look_up_to(p: Player, map: RID) -> Dictionary:
 		var ways := Platforms.ways(on)
 		ways.on = on
 		var floor_y := on.global_position.y if Platforms.is_floor(on) else on.global_position.y + 0.1
-		return ways if floor_y > NavigationServer3D.map_get_closest_point(map, on.global_position).y + 0.4 or not Platforms.is_floor(on) else {}
-	var ground := NavigationServer3D.map_get_closest_point(map, p.global_position)
+		return ways if floor_y > Ground.nearest(map, on.global_position).y + 0.4 or not Platforms.is_floor(on) else {}
+	var ground := Ground.nearest(map, p.global_position)
 	return {"roof": true} if p.global_position.y - ground.y > 1.9 and p.grounded() else {}
 
 
@@ -124,7 +124,7 @@ static func _way_in(z: Zombie, p: Player) -> Vector3:
 	var space := z.get_world_3d().direct_space_state
 	for i in range(1, 16):
 		var at := p.global_position + out * i * 1.0
-		var ground := NavigationServer3D.map_get_closest_point(z.manager.nav_map, Vector3(at.x, z.global_position.y, at.z))
+		var ground := Ground.nearest(z.manager.nav_map, Vector3(at.x, z.global_position.y, at.z))
 		if Vector2(ground.x - at.x, ground.z - at.z).length() > 0.5 or p.global_position.y - ground.y < TOO_HIGH:
 			continue
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(ground + Vector3.UP * 0.6, Vector3(ground.x, p.global_position.y + 1.6, ground.z), Layers.WORLD | Layers.STRUCTURE)).is_empty():

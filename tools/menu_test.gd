@@ -236,6 +236,12 @@ func _test_keys() -> void:
 	Controls.bindings = {}
 	Controls.load_file()
 	_check(Controls.key_name(&"flashlight") == "L" and Controls.key_name(&"interact") == "Space", "the keys are remembered")
+	Controls.reset()
+	var old := ConfigFile.new()                     # from before "heal" came along
+	old.set_value("controls", "horn", ["key:Z"])
+	old.save(Controls.path)
+	Controls.load_file()
+	_check(Controls.key_name(&"horn") == "Z" and Controls.key_name(&"heal") == "Y" and Controls.key_name(&"map") == "M", "a new action keeps off a key the player has given away")
 	await _click("RESET THIS PAGE")
 	_check(Controls.key_name(&"flashlight") == "T" and Controls.bindings == Controls.DEFAULT_BINDINGS, "and can be reset")
 	await _click("DISPLAY")

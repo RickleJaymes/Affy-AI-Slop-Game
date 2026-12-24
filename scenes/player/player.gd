@@ -57,6 +57,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var interactor: Interactor = $Interactor
 @onready var weapons: WeaponHolder = $WeaponHolder
 @onready var push_off: Shove = $Shove
+@onready var pointer: Pointer = $Pointer
 @onready var flashlight: Flashlight = $Flashlight
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
@@ -89,6 +90,7 @@ var _last_vertical_speed := 0.0
 var _safe_spot := Vector3.INF
 var rescues := 0               ## times it had to be put back on the ground
 var _capsule: CapsuleShape3D
+var _latched := {}             # action -> switched on, see _holds()
 
 
 func _enter_tree() -> void:
@@ -195,8 +197,6 @@ func gap_to(from: Vector3) -> float:
 	return Vector2(global_position.x - from.x, global_position.z - from.z).length()
 
 
-
-
 ## Puts a stack in the inventory and tells the player about it. Returns the number taken.
 func pick_up(stack: ItemStack) -> int:
 	var item := stack.item
@@ -218,11 +218,10 @@ func drop_slot(index: int, amount := -1) -> void:
 	var ahead := chest - model.global_basis.z * 0.9
 	var hit := get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(chest, ahead, Layers.WORLD | Layers.STRUCTURE))
-	Net.loot.drop(stack, chest if hit else ahead)
+	Net.loot.drop(stack, chest if hit else ahead).put_down = true
 	AudioManager.play_2d(DROP_SOUND, -6.0, 0.1)
 
 
-## Where shots are traced from (roughly the right shoulder height).
 ## Nobody stands on a crowd: down between them.
 func _slip_off_heads() -> void:
 	for i in get_slide_collision_count():
@@ -255,6 +254,7 @@ func grounded() -> bool:
 	return is_on_floor()
 
 
+## Where shots are traced from (roughly the right shoulder height).
 func get_shoulder_position() -> Vector3:
 	return global_position + Vector3.UP * lerpf(1.45, 0.95, crouch_amount)
 
@@ -266,7 +266,7 @@ func get_horizontal_speed() -> float:
 func _read_input() -> void:
 	var captured := has_control()
 	input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back") if captured else Vector2.ZERO
-	is_aiming = captured and not builder.is_active() and Input.is_action_pressed("aim")
+	is_aiming = captured and not builder.is_active() and _holds(&"aim", "toggle_aim")
 
 	if captured and Input.is_action_just_pressed("crouch"):
 		if crouching:
@@ -274,13 +274,27 @@ func _read_input() -> void:
 		else:
 			crouching = true
 
-	var wants_sprint := Input.is_action_pressed("sprint") and input_dir.length() > 0.2 and not is_aiming \
+	var wants_sprint := _holds(&"sprint", "toggle_sprint") and input_dir.length() > 0.2 and not is_aiming \
 			and not weapons.blocks_sprint()
 	is_sprinting = wants_sprint and not stats.exhausted and is_on_floor()
 	if is_sprinting and crouching and not _try_stand():
 		is_sprinting = false
 	if is_sprinting and not stats.drain(sprint_cost * role.mult(&"sprint_cost") * get_physics_process_delta_time()):
 		is_sprinting = false
+
+
+## Whether a key counts as held. If the settings say so one press switches it on and the next one off;
+## it also ends by itself: aiming with the controls (a menu, the wheel, building) or by running, sprinting when standing still.
+func _holds(action: StringName, setting: String) -> bool:
+	if not Settings.get_value(setting):
+		_latched.erase(action)
+		return Input.is_action_pressed(action)
+	var over := not has_control() or builder.is_active() or Input.is_action_just_pressed("sprint") if action == &"aim" else input_dir.length() <= 0.2
+	if over:
+		_latched.erase(action)
+	elif Input.is_action_just_pressed(action):
+		_latched[action] = not _latched.get(action, false)
+	return _latched.get(action, false)
 
 
 func _try_stand() -> bool:
@@ -402,7 +416,7 @@ func save_state() -> Dictionary:
 		at = at if at.is_finite() else vehicle.global_position + Vector3.UP * (vehicle.data.size.y + 0.1)
 	return {"at": at, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
 			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
-			"food": needs.food, "water": needs.water, "light": flashlight.on}
+			"food": needs.food, "water": needs.water, "light": flashlight.on, "goal": crafter.save_state()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -422,3 +436,4 @@ func load_state(s: Dictionary) -> void:
 	needs.food = s.food
 	needs.water = s.water
 	flashlight.set_on(s.light)
+	crafter.load_state(s.get("goal", &""))

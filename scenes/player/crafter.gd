@@ -6,9 +6,43 @@ const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
 const MAX_QUEUE := 20
 
 var queue: Array[RecipeData] = []
+## What the player is saving up for: shown on the HUD, see track().
+var goal: RecipeData
+var _told := false                     # that everything for it is there
 var _time := 0.0
 
 @onready var _player := get_parent() as Player
+
+
+func _ready() -> void:
+	if not _player is Teammate:
+		_player.inventory.changed.connect(_watch_goal)
+
+
+## Keeps an eye on what a recipe still needs. The same one again: not any more.
+func track(recipe: RecipeData) -> void:
+	goal = null if recipe == goal else recipe
+	_told = goal != null and goal.can_craft(_player.inventory)
+
+
+func _watch_goal() -> void:
+	if goal == null:
+		return
+	var ready_now := goal.can_craft(_player.inventory)
+	if ready_now and not _told:
+		Events.notice.emit("You have everything for the %s" % goal.result.display_name, Events.NOTICE_ITEM)
+	_told = ready_now
+
+
+func save_state() -> StringName:
+	return goal.result.id if goal else &""
+
+
+func load_state(id: StringName) -> void:
+	var at := Items.recipes.find_custom(func(r: RecipeData) -> bool: return r.result.id == id)
+	goal = null
+	if at >= 0:
+		track(Items.recipes[at])
 
 
 ## Adds up to `times` crafts, as far as the materials reach. Returns how many were added.
@@ -66,6 +100,8 @@ func _physics_process(delta: float) -> void:
 		Events.notice.emit("Not enough materials", Events.NOTICE_WARN)
 		cancel_all()
 		return
+	if recipe == goal:
+		goal = null
 	if randf() < _player.role.bonus(&"free_craft"):
 		Events.notice.emit("Made from offcuts: no materials used", Events.NOTICE_ITEM)
 	else:

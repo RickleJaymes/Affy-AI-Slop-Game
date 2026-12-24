@@ -614,7 +614,7 @@ func _check_stuck(delta: float) -> void:
 		if climbing:                                    # queueing on the stairs
 			return
 		nav.clear()
-		global_position = NavigationServer3D.map_get_closest_point(manager.nav_map, global_position)
+		global_position = Ground.nearest(manager.nav_map, global_position)
 		reset_physics_interpolation()
 
 

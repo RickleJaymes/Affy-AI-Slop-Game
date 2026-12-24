@@ -59,7 +59,3 @@ func direction(from: Vector3, delta: float) -> Vector3:
 ## Ground height along the path, for distant zombies that skip physics.
 func waypoint_height(fallback: float) -> float:
 	return _path[_index].y if _index < _path.size() else fallback
-
-
-func next_waypoint(fallback: Vector3) -> Vector3:
-	return _path[_index] if _index < _path.size() else fallback

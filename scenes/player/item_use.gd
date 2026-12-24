@@ -16,6 +16,9 @@ var _served := false             # not from the backpack
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player.can_look():
 		return
+	if event.is_action_pressed("heal"):
+		patch_up()
+		return
 	for i in _player.inventory.hotbar_size:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
 			var stack := _player.inventory.slots[i]
@@ -63,6 +66,33 @@ func activate_slot(index: int) -> void:
 		_player.builder.start(stack)
 	elif stack.item.is_consumable():
 		_start(stack)
+
+
+## Whatever medicine fits best: the smallest that is enough, else the strongest there is.
+func patch_up() -> void:
+	if is_active():
+		return
+	var best := best_medicine()
+	if best:
+		_start(best)
+	else:
+		Events.notice.emit("Nothing to patch yourself up with", Events.NOTICE_WARN)
+
+
+func best_medicine() -> ItemStack:
+	var missing := _player.health.max_health - _player.health.health
+	var good := _player.role.mult(&"nourish")
+	var best: ItemStack = null
+	for s in _player.inventory.slots:
+		if s == null or s.item.category != ItemData.Category.MEDICAL or s.item.heal <= 0.0:
+			continue
+		if best == null:
+			best = s
+		elif best.item.heal * good < missing:
+			best = s if s.item.heal > best.item.heal else best
+		elif s.item.heal * good >= missing and s.item.heal < best.item.heal:
+			best = s
+	return best
 
 
 func _throw(index: int, item: ItemData) -> void:

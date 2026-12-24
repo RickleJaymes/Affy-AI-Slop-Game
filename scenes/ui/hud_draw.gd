@@ -126,7 +126,6 @@ static func mate_mark(ci: CanvasItem, c: Vector2, turn: float, radius: float, ma
 		text(ci, c + Vector2(0, size * 0.36), "+" if mate.downed else Net.name_of(mate.peer).left(1).to_upper(), size, Color(0.04, 0.04, 0.05), 0)
 
 
-## Symbol of a skill or perk from assets/ui/glyphs/.
 ## Small gun on a dark spot: somewhere with a weapon in it that nobody has opened yet.
 static func gun_mark(ci: CanvasItem, c: Vector2, radius: float) -> void:
 	ci.draw_circle(c, radius, Color(0.02, 0.025, 0.02, 0.8))
@@ -138,6 +137,7 @@ static func gun_mark(ci: CanvasItem, c: Vector2, radius: float) -> void:
 	ci.draw_colored_polygon(gun, GREEN)
 
 
+## Symbol of a skill or perk from assets/ui/glyphs/.
 static func glyph(ci: CanvasItem, r: Rect2, id: StringName, color: Color) -> void:
 	if not _glyphs.has(id):
 		_glyphs[id] = load("res://assets/ui/glyphs/%s.png" % id)

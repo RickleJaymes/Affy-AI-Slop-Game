@@ -333,6 +333,5 @@ func _update_feel(delta: float) -> void:
 	_look_delta = Vector2.ZERO
 
 
-
 func _on_player_landed(fall_speed: float) -> void:
 	_land_velocity -= minf(fall_speed * land_kick, 0.35) * 8.0

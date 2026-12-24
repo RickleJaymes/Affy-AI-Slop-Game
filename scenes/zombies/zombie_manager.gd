@@ -86,7 +86,7 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 			return null
 		_corpses[0].release()   # recycle the oldest corpse early
 	var z: Zombie = _free.pop_back()
-	var ground := NavigationServer3D.map_get_closest_point(nav_map, pos)
+	var ground := Ground.nearest(nav_map, pos)
 	z.tier = _tier_for(ground)
 	z.activate(data, ground, hunting, health_mult)
 	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]

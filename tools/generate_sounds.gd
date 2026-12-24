@@ -51,7 +51,7 @@ func _init() -> void:
 	_save("bolt_back", _rack(0.2, 900.0, 2300.0))
 	_save("bolt_home", _rack(0.22, 2100.0, 700.0))
 	_save("rotor", _rotor(2.0, 11.0, 0.85))
-	_save("engine_idle", _rotor(1.5, 26.0, 0.5))
+	_rotor(1.5, 26.0, 0.5)              # not needed any more, but it keeps the dice in step for the rest
 	_save("thunder_1", _thunder(5.0, 0.25))
 	_save("thunder_2", _thunder(6.0, 0.9))
 	_save("rain", _rain(4.0))

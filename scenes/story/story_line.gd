@@ -404,7 +404,6 @@ func _think_aloud(delta: float) -> void:
 			_thought += 1
 
 
-
 func _on_day(day: int) -> void:
 	_cried = false
 	_chat("mornings", RADIO.mornings, day - 1, 6.0)

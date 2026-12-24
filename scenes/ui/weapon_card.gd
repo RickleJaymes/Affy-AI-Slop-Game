@@ -3,7 +3,6 @@ extends Control
 
 var _player: Player
 var _pop := 0.0
-var _last_mag := -1
 
 
 func _ready() -> void:

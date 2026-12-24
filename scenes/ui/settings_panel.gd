@@ -12,6 +12,7 @@ const TABS := {
 		{"key": "wait_for_screen", "label": "Vertical sync", "type": "toggle"},
 		{"key": "fps_limit", "label": "Frame rate limit", "type": "choice", "choices": {0.0: "None", 30.0: "30", 60.0: "60", 90.0: "90", 120.0: "120", 144.0: "144"}},
 		{"key": "show_fps", "label": "Show frame rate", "type": "toggle"},
+		{"key": "show_hints", "label": "Controls at the start", "type": "toggle"},
 	],
 	"GRAPHICS": [
 		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},
@@ -23,8 +24,10 @@ const TABS := {
 		{"key": "mouse_sensitivity", "label": "Mouse sensitivity", "type": "slider", "min": 0.05, "max": 1.0, "step": 0.01},
 		{"key": "ads_sensitivity", "label": "Aim sensitivity", "type": "slider", "min": 0.2, "max": 1.5, "step": 0.05},
 		{"key": "invert_y", "label": "Invert Y", "type": "toggle"},
+		{"key": "toggle_aim", "label": "Aim: press instead of hold", "type": "toggle"},
+		{"key": "toggle_sprint", "label": "Sprint: press instead of hold", "type": "toggle"},
+		{"key": "walk_over_ammo", "label": "Pick up ammo by walking over it", "type": "toggle"},
 		{"key": "damage_numbers", "label": "Damage numbers", "type": "toggle"},
-		{"key": "show_hints", "label": "Show controls when a run starts", "type": "toggle"},
 	],
 	"SOUND": [
 		{"key": "comments", "label": "Character comments", "type": "toggle"},

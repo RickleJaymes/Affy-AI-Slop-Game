@@ -43,12 +43,15 @@ can be taken apart for some. Each of these guns does something no other does.
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove ·
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove · Z patch yourself up · B mark a spot ·
 1-8 quick use · E interact/search · Tab inventory and crafting · G / V skills · K level and perks ·
 T flashlight · M map · J journal · Q (or X while aiming) swap shoulder · hold N skip the wait ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 
-The game saves every morning and when you leave.
+The game saves every morning, at dusk, every two minutes and when you leave. Whoever dies goes on from the last morning.
+
+Backpack: SORT tidies the bag, Shift+click moves things to and from the quick bar, "Store matching" puts away what a container already holds,
+and TRACK keeps a recipe's missing parts on the screen. Ammunition for your guns is picked up by walking over it.
 
 Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.
 Building upwards: a Wooden Floor joins on to the top of walls, a Wooden Staircase leads up, more goes on top. What holds nothing up any more comes down.
@@ -58,7 +61,7 @@ Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. 
 A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m.
 
 ## Development
-- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~6 min).
+- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~9 min).
 - `tools/net_test.sh people|horde|world|homes|plot|three|cost` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router.
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
@@ -80,7 +83,7 @@ A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 
 
 ## Windows build
 1. Install Godot 4.8 with its export templates (Editor > Manage Export Templates), and Python 3.
-2. Run `tools/export_windows.sh`. It takes about four minutes, and needs git, g++ and
+2. Run `tools/export_windows.sh`. It takes about eight minutes, and needs git, g++ and
    `pip install zstandard deflate numpy scipy numba pillow`.
 
 That writes `build/windows/AFFY AI SLOP.exe`: one file with everything in it, no installer, no extra DLLs. The script checks

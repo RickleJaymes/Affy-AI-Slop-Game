@@ -411,11 +411,11 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   now raises an alarm when it does.
 - The real .exe can't be started where it is built (Wine 9 crashes with Godot 4.8's own empty template as well), only its data is tested there.
 - Resolution and full screen haven't been tried on a real Windows monitor.
-- Frame rate on a real graphics card is unmeasured; lower the preset in Settings if it stutters.
+- Frame rates are only measured without a graphics card; lower the preset in Settings if it stutters.
 - Zombie hands poke through a wall while they hit it.
-- Structures aren't part of the navmesh, so zombies only react to them on contact.
+- Structures aren't part of the navmesh: apart from stairs and floors, zombies only react to them on contact.
+- Four edges of the walkable ground lie too close together; Godot warns about them at every start, nobody gets stuck there.
 - Balance has only been tested by scripts, not by hand.
-- Zombies can't climb, and there are no stairs; ramps only.
 - Headless runs log an ALSA warning on machines without a sound card; harmless.
 
 ## Controls
@@ -430,7 +430,10 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Skip the wait for the next night or morning | hold N |
 | Pause / back | Esc |
 | Fire / melee swing | Left mouse |
+| Shove | F or middle mouse |
 | Reload | R |
+| Patch yourself up | Z |
+| Mark a spot, for friends too | B |
 | Quick-use slots | 1-8 (draws a weapon, uses an item or starts building) · mouse wheel cycles weapons |
 | Skills | G and V |
 | Skills, level and perks | K |
@@ -505,6 +508,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.
 
 ## Next
+(Written after 1.0.0; playing together came with 2.0.0.)
 All eight milestones are done. Of the stretch goals in the brief only co-op is still open; it would touch nearly every
 system (who is "the player", saving, skills, pausing), so it should be planned as a milestone of its own.
 
@@ -609,3 +613,20 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - **Finds** after a night: whoever was down at dawn got none; now everybody picks, with one swap.
 - Tests: `--character-test=legends`, `tools/net_test.sh finds`, more in `zombie-test`, `loot-test` and `plot`.
 - Measured here, processor time only: 275 to 280 zombies 13.4 ms a frame (2.1.0: 285 took 15). Not tested: a real graphics card with that many.
+
+### 2.2.1 – Clean-up and small comforts
+No change to the balance.
+- **Stutter at night**: whenever the horde looked for a way in (dusk, dawn and now and then in between) one frame took up to 200 ms. `map_get_closest_point` goes through every polygon of the
+  town, about 1 ms, up to two hundred times. `Ground.nearest()` only asks the tiles close by and remembers markers: about 2 ms at most, with the same answers (`--town-test` compares them).
+  Measured over a night with 220 zombies: the longest frame was 250 ms; now it is 20 to 50 (processor only, no graphics card).
+- **Stutter when somebody speaks**: the first time a recording is read the disk can take a quarter of a second. `VoiceShelf` fetches them in the background from the start of the run.
+- **Saving** no longer looks up every pickup among all loot spots (15 ms), so a run is now saved at dusk and every two minutes as well. Dying still costs everything since the morning.
+- **Backpack**: SORT, "Store matching" at a container, Shift+click between bag and quick bar, a gold frame around legendary guns. "Take all" closes an emptied box for guests, too.
+- **TRACK** in the crafting menu shows on the HUD what a recipe still needs, and says when it is all there.
+- **Z** uses the medicine that fits the wound. **B** marks what you look at, friends see it with your name (`Pointer`).
+- **Ammunition** for a gun you carry is picked up by walking over it (`Gleaner`, can be switched off). What you put down yourself stays, for a friend.
+- **Settings**: aim and sprint by pressing instead of holding.
+- **Controls**: an action that is new in an update no longer lands on a key the player has given to something else.
+- The crafting details use the whole width of their panel.
+- Gone: functions, fields, layers and a sound nothing used, and comments that stood in front of the wrong function.
+- Tests: `loot-test` and `menu-test=keys` have more to do, `net_test.sh world` covers storing, taking all, ammunition and markers with a friend.

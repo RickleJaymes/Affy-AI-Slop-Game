@@ -849,6 +849,19 @@ func _test_loot() -> void:
 	await _until(func() -> bool: return box.inventory.is_empty(), "the empty box")
 	_check(box.inventory.is_empty(), "who takes it out: empty here, too")
 	await _ask("t.close_inventory()")
+	await _ask("t.fill_box(%s)" % where)
+	await _until(func() -> bool: return box.inventory.count(&"scrap") == 9, "a full box")
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"scrap", 6))
+	me.inventory.add(Items.stack(&"wood", 3))
+	box._on_interacted(me)
+	await _until(func() -> bool: return screen.container == box, "the box once more")
+	screen.store_button.pressed.emit()
+	await _until(func() -> bool: return box.inventory.count(&"scrap") == 15, "the scrap in the box")
+	_check(me.inventory.count(&"scrap") == 0 and me.inventory.count(&"wood") == 3 and (await _ask("t.box_state(%s, 'scrap')" % where))[2] == 15, "storing what matches works in a shared box")
+	screen.take_all()
+	await _until(func() -> bool: return not screen.is_open(), "the empty box to close")
+	_check(not screen.is_open() and me.inventory.count(&"scrap") == 15 and me.inventory.count(&"medkit") == 1, "taking everything closes it, as when playing alone")
 	var car := MotorPool.of(get_tree()).cars[0]
 	car.trunk._on_interacted(me)
 	await _until(func() -> bool: return screen.container == car.trunk, "the trunk")
@@ -1033,6 +1046,27 @@ func _test_items() -> void:
 	take_pickup(&"bandage")
 	await _wait(0.4)
 	_check(me.inventory.count(&"bandage") > 0 and await _ask("t.pickups(&'bandage')") == 0, "a gift from the friend")
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"revolver"))
+	await _ask("t.leave_ammo('%s')" % me.inventory.slots[0].item.weapon.ammo_type)
+	await _wait(0.4)
+	place(me, (Net.crew.mates.values()[0] as Teammate).global_position + Vector3(0, 0, 0.9))
+	await _until(func() -> bool: return me.inventory.count(me.inventory.slots[0].item.weapon.ammo_type) == 8, "the cartridges")
+	_check(me.inventory.count(me.inventory.slots[0].item.weapon.ammo_type) == 8 and await _ask("t.pickup_count()") == 0, "ammunition put down for a friend is theirs by walking over it, once")
+	me.pointer.show_mark(me, 0, me.global_position + Vector3(4, 0, 0), "")
+	me.pointer.pointed.emit(me.global_position + Vector3(4, 0, 0), "Crate")
+	await _ask_until("t.marks_of_friends() == 1", "the friend sees what is pointed at")
+
+
+func leave_ammo(id: String) -> void:
+	var p := _game().player
+	p.inventory.clear()
+	p.inventory.add(Items.stack(StringName(id), 8))
+	p.drop_slot(p.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null))
+
+
+func marks_of_friends() -> int:
+	return Waypoint.all(get_tree()).filter(func(w: Waypoint) -> bool: return w.label.ends_with(": Crate")).size()
 
 
 func drop_item(id: StringName) -> void:

@@ -16,7 +16,8 @@ var _kills := 0
 var _hurt := 0.0
 var _deaths := 0
 var _cleared: Array[int] = []
-var _slowest := 0.0
+var _slowest := 0.0          # milliseconds between two ticks, so far tonight
+var _last_tick := 0
 var _time := 0.0
 var _playing := false
 var _quiet := 0.0            # seconds since anybody was hurt while a horde is out
@@ -50,8 +51,8 @@ func _run() -> void:
 		_kills = 0
 		_hurt = 0.0
 		_deaths = 0
-		_slowest = 0.0
 		var ok := await _until(func() -> bool: return _game.clock.is_night, 90.0)
+		_slowest = 0.0
 		_check(ok and _game.spawner.wave == night, "night %d begins" % night)
 		ok = await _until(func() -> bool: return not _game.clock.is_night, _game.clock.night_seconds + 30.0)
 		_check(ok and _cleared.count(night) == 1, "night %d ends once" % night)
@@ -149,7 +150,10 @@ func _measure() -> Dictionary:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	_slowest = maxf(_slowest, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+	var now := Time.get_ticks_usec()
+	if _last_tick > 0:
+		_slowest = maxf(_slowest, (now - _last_tick) / 1000.0)
+	_last_tick = now
 	if not _playing:
 		return
 	_watch_horde(delta)

@@ -17,7 +17,7 @@ static func hidden(player: Player, at: Vector3, nearest := NEAREST) -> bool:
 
 
 static func _hidden_from(player: Player, at: Vector3, nearest: float) -> bool:
-	at = NavigationServer3D.map_get_closest_point(player.get_world_3d().navigation_map, at)
+	at = Ground.nearest(player.get_world_3d().navigation_map, at)
 	var away := at.distance_to(player.global_position)
 	if away < nearest:
 		return false
@@ -61,7 +61,7 @@ static func entries(player: Player, count: int) -> Array[Vector3]:
 		if out.size() >= count:
 			break
 		var spot := origin + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(NEAREST + 5.0, LOST)
-		var at := NavigationServer3D.map_get_closest_point(map, spot)
+		var at := Ground.nearest(map, spot)
 		if at.y < 0.6 and at.distance_to(spot) < 6.0 and hidden(player, at):
 			out.append(at)
 	if out.is_empty():

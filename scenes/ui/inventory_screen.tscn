@@ -52,6 +52,7 @@ theme_override_constants/separation = 8
 
 [node name="Head" type="HBoxContainer" parent="Root/Center/Row/BagPanel/Box"]
 layout_mode = 2
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Root/Center/Row/BagPanel/Box/Head"]
 layout_mode = 2
@@ -64,6 +65,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "0 / 35 kg"
+
+[node name="SortButton" type="Button" parent="Root/Center/Row/BagPanel/Box/Head"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "SORT"
 
 [node name="WeightBar" type="ProgressBar" parent="Root/Center/Row/BagPanel/Box"]
 unique_name_in_owner = true
@@ -139,7 +147,7 @@ text = "Drop"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.4)
 theme_override_font_sizes/font_size = 12
-text = "Right-click: use or move  ·  Drag: rearrange, or off the panel to drop  ·  Ctrl+drag: half"
+text = "Right-click: use or move  ·  Shift+click: to or from the quick bar  ·  Drag off the panel: drop  ·  Ctrl+drag: half a stack"
 autowrap_mode = 2
 
 [node name="ContainerPanel" type="PanelContainer" parent="Root/Center/Row"]
@@ -170,6 +178,14 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 16
 text = "Take all  [E]"
+
+[node name="StoreButton" type="Button" parent="Root/Center/Row/ContainerPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Puts in everything from your bag that is in here already"
+theme_override_font_sizes/font_size = 16
+text = "Store matching"
 
 [node name="CraftingPanel" type="PanelContainer" parent="Root/Center/Row"]
 unique_name_in_owner = true

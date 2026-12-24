@@ -40,6 +40,8 @@ const DEFAULT_BINDINGS := {
 	"skill_2": ["key:V"],
 	"skills": ["key:K"],
 	"flashlight": ["key:T"],
+	"heal": ["key:Z"],
+	"point": ["key:B"],
 	"horn": ["key:H"],
 	"map": ["key:M"],
 	"journal": ["key:J"],
@@ -51,6 +53,8 @@ const DEFAULT_BINDINGS := {
 
 ## Pairs that never apply at the same moment and may share a key.
 const MAY_SHARE := [["reload", "rotate_build"], ["dismantle", "aim_shoulder"], ["repair", "shove"]]
+## Keys nothing uses, see _make_room_for().
+const SPARE := ["key:Y", "key:U", "key:O", "key:P", "key:L", "key:F2", "key:F3", "key:F4"]
 ## Always there, so nobody can lock themselves out of the menu.
 const FIXED: Array[String] = ["pause"]
 
@@ -106,13 +110,32 @@ func reset() -> void:
 func load_file() -> void:
 	bindings = DEFAULT_BINDINGS.duplicate(true)
 	var cfg := ConfigFile.new()
+	var own: Array[String] = []            # what the player changed
 	if cfg.load(path) == OK:
 		for action: String in DEFAULT_BINDINGS:
 			var saved: Variant = cfg.get_value("controls", action, [])
 			if action not in FIXED and saved is Array and not saved.is_empty() and saved.all(is_valid):
 				bindings[action] = saved
+				own.append(action)
+		_make_room_for(own)
 	for action: String in bindings:
 		_register(action, bindings[action])
+
+
+## An update may bring an action whose usual key the player has given to something else: it moves aside.
+func _make_room_for(own: Array[String]) -> void:
+	for action: String in DEFAULT_BINDINGS:
+		if action in own or action in FIXED:
+			continue
+		var free: Array = bindings[action].filter(func(spec: String) -> bool: return not _is_taken(spec, action, own))
+		if free.is_empty():
+			var spare := SPARE.filter(func(spec: String) -> bool: return not _is_taken(spec, action, bindings.keys()))
+			free = [spare[0]] if not spare.is_empty() else bindings[action]
+		bindings[action] = free
+
+
+func _is_taken(spec: String, action: String, by: Array) -> bool:
+	return by.any(func(other: String) -> bool: return other != action and bindings[other].has(spec) and not _may_share(action, other))
 
 
 func save_file() -> void:

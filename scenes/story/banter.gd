@@ -28,6 +28,8 @@ var said: Array[StringName] = []
 var _player: Player
 var _manager: ZombieManager
 var _voice := AudioStreamPlayer.new()
+var _shelf := VoiceShelf.new()
+var _known := {}                       # whose lines were sent for
 var _wish: StringName                  # what is waiting to be said
 var _wish_left := 0.0
 var _wish_delay := 0.0
@@ -59,6 +61,7 @@ func _ready() -> void:
 	_voice.bus = AudioManager.EFFECTS
 	_voice.volume_db = -1.0
 	add_child(_voice)
+	add_child(_shelf)
 	Events.run_started.connect(wish.bind(&"start", 3.0))
 	Events.night_started.connect(func(_night: int) -> void: wish(&"night", 7.0))
 	Events.day_started.connect(func(_day: int) -> void: wish(&"dawn", 8.0))
@@ -92,6 +95,7 @@ func _ready() -> void:
 	_player.item_use.thrown.connect(func(_item: StringName, _from: Vector3, _speed: Vector3) -> void: wish(&"throw", 0.1))
 	Events.player_died.connect(hush)
 	_player.role.changed.connect(func() -> void:
+		_fetch_lines(_player)
 		if _player.role.level > _level and _time > 5.0:
 			wish(&"level", 1.0)
 		_level = _player.role.level)
@@ -144,12 +148,19 @@ func _physics_process(delta: float) -> void:
 		_wish = &""
 
 
+func _fetch_lines(who: Player) -> void:
+	if who.role.data and not _known.has(who.role.data.id):
+		_known[who.role.data.id] = true
+		_shelf.fetch(who.role.data.looks.words)
+
+
 ## Things nobody announces: friends, music, a crowd, an empty stomach.
 func _look_around() -> void:
 	var mates := get_tree().get_nodes_in_group("teammate")
 	var fallen := mates.filter(func(m: Teammate) -> bool: return m.downed and m.global_position.distance_to(_player.global_position) < 40.0).size()
 	if mates.size() > _friends:
 		wish(&"joined", 2.5)
+		mates.map(_fetch_lines)
 	if fallen > _fallen:
 		wish(&"friend_down", 0.4)
 	_friends = mates.size()

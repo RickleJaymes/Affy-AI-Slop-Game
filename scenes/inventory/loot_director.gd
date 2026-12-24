@@ -72,11 +72,16 @@ func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
 # ---------------------------------------------------------------- saving
 
 func save_state() -> Dictionary:
-	var spots := _spots.keys()
+	var numbers := {}                  # pickup -> which spot it lies at
+	var number := 0
+	for m: Node3D in _spots:
+		if is_instance_valid(_spots[m]):
+			numbers[_spots[m]] = number
+		number += 1
 	var list := []
 	for p: Pickup in get_tree().get_nodes_in_group("pickup"):
 		if not p.is_queued_for_deletion():
-			list.append([p.stack.save_state(), p.global_position, spots.find_custom(func(m: Node3D) -> bool: return _spots[m] == p), p.lifetime > 0.0])
+			list.append([p.stack.save_state(), p.global_position, numbers.get(p, -1), p.lifetime > 0.0])
 	return {"pickups": list}
 
 

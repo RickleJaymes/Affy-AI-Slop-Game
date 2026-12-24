@@ -23,6 +23,10 @@ func clip(line: String) -> AudioStream:
 	return recording(id, line)
 
 
+static func path_of(who: StringName, line: String) -> String:
+	return CLIPS % [who, line.md5_text().left(8)]
+
+
 static func recording(who: StringName, line: String) -> AudioStream:
-	var path: String = CLIPS % [who, line.md5_text().left(8)]
+	var path := path_of(who, line)
 	return load(path) if ResourceLoader.exists(path) else null

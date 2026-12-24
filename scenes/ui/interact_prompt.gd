@@ -38,6 +38,8 @@ func _draw() -> void:
 	elif is_instance_valid(target):
 		for o in target.options():
 			rows.append({"key": o.action, "text": o.prompt, "hold": o.hold})
+	elif _player.health.health < _player.health.max_health * 0.45 and _player.item_use.best_medicine():
+		rows.append({"key": &"heal", "text": "Patch yourself up"})
 	elif _clock and _clock.darkness > 0.45 and _dark_for < 25.0:
 		rows.append({"key": &"flashlight", "text": "Switch on the flashlight"})
 	var y := 0.0

@@ -9,6 +9,8 @@ var stack: ItemStack
 var lifetime := 0.0
 ## The same on every computer, see NetLoot: only one can have it.
 var net_id := 0
+## By the player at this computer, on purpose.
+var put_down := false
 
 var _interactable: Interactable
 
@@ -42,6 +44,11 @@ func _ready() -> void:
 
 
 func _on_interacted(player: Player) -> void:
+	hand_to(player)
+
+
+## With friends around the host decides who gets it.
+func hand_to(player: Player) -> void:
 	if net_id != 0 and Net.active:
 		if player.inventory.room_for(stack) > 0:
 			Net.loot.claim(self)

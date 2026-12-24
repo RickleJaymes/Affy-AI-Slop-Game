@@ -38,12 +38,13 @@ affy-ai-slop-game/
 │  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
 │  ├─ npcs/                  # npc (talk, stare, point, host), ally (fights at the landing zone), npc_model; data in resources/npcs/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
-│  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), favours + keepsake, journal, page, intro_card
+│  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), voice_shelf (fetches recordings in the background), favours + keepsake, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5); generator, floodlight and wire fence
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
+│  ├─ core/                  # app (scene changes, pausing), run_state (what is saved), ground (nearest walkable spot, quickly), mesh_kit, party, layers
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
 ├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/ (chapters, notes, favours), voices/, npcs/, motion/ (posture and walk), shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
@@ -78,7 +79,8 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
 │  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
 │  ├─ Role (player_role.gd)           – character, levels, perks, skills; everyone asks it for mult(stat)
-│  └─ Builder / Crafter                – ghost placement, crafting queue             (M5)
+│  ├─ Builder / Crafter                – ghost placement, crafting queue, tracked recipe  (M5)
+│  └─ Shove / Pointer / Gleaner        – push off, mark a spot, pick up ammunition underfoot
 ├─ Zombies (Node3D)                    – (M3) pooled zombie instances + WaveSpawner, which asks SpawnScout for places out of sight
 ├─ Structures (Node3D)                 – (M5) player-built structures
 ├─ HUD (CanvasLayer)                   – crosshair, stamina, health, ammo, compass …
@@ -97,7 +99,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `Display` | Full screen, resolution, vsync, frame limit |
 | `Records` | Lifetime statistics in `user://records.cfg` |
 | `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, cars), `plot` (clock, waves, story, jobs, helicopter) |
-| `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
+| `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`; `run` is also written at dusk and every two minutes. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
 
 ## Resources (data)
 | Class | Key fields |

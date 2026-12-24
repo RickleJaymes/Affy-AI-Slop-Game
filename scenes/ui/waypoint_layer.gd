@@ -17,7 +17,7 @@ func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if _player == null or cam == null:
 		return
-	var aiming := Input.is_action_pressed("aim")
+	var aiming := _player.is_aiming
 	for w in Waypoint.all(get_tree()):
 		var distance := w.global_position.distance_to(_player.global_position)
 		if distance < 3.0:

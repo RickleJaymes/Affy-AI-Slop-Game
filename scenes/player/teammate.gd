@@ -35,7 +35,7 @@ static func create(p_peer: int) -> Teammate:
 	t.remove_from_group("player")
 	t.name = "Friend%d" % p_peer
 	(t.get_node("CameraRig/Pitch/CameraMount/Camera3D") as Camera3D).current = false
-	for part: String in ["Stats", "Needs", "Role", "Boons", "Vitals", "ItemUse", "Interactor", "Builder", "Crafter", "CameraRig"]:
+	for part: String in ["Stats", "Needs", "Role", "Boons", "Vitals", "ItemUse", "Interactor", "Builder", "Crafter", "Pointer", "Gleaner", "CameraRig"]:
 		t.get_node(part).process_mode = PROCESS_MODE_DISABLED
 	var mate := t as Teammate
 	mate.peer = p_peer

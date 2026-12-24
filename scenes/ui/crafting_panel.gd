@@ -11,6 +11,7 @@ const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemD
 var chosen: RecipeData
 var amount := 1
 var craft_button: Button
+var track_button: Button
 var tiles: Array[RecipeTile] = []
 
 var _player: Player
@@ -69,6 +70,8 @@ func _update() -> void:
 	var most := _player.crafter.affordable(chosen)
 	amount = clampi(amount, 1, maxi(most, 1))
 	_amount_label.text = str(amount)
+	track_button.set_pressed_no_signal(_player.crafter.goal == chosen)
+	track_button.text = "TRACKED" if track_button.button_pressed else "TRACK"
 	craft_button.disabled = most == 0
 	craft_button.text = "CRAFT" if amount == 1 else "CRAFT %d" % amount
 	if most == 0:
@@ -146,6 +149,12 @@ func _build() -> void:
 	row.add_child(_amount_label)
 	_button(row, "+", func() -> void: change_amount(1), 22).custom_minimum_size.x = 46
 	_button(row, "MAX", func() -> void: change_amount(Crafter.MAX_QUEUE), 16).custom_minimum_size.x = 66
+	track_button = _button(row, "TRACK", func() -> void:
+		_player.crafter.track(chosen)
+		_update(), 16)
+	track_button.toggle_mode = true
+	track_button.custom_minimum_size.x = 84
+	track_button.tooltip_text = "Shows on the screen what you still need for it"
 	craft_button = _button(row, "CRAFT", func() -> void: craft(), 22)
 	craft_button.size_flags_horizontal = SIZE_EXPAND_FILL
 	craft_button.custom_minimum_size.y = 50
@@ -186,15 +195,16 @@ func _draw_detail() -> void:
 	if chosen == null:
 		return
 	var item := chosen.result
+	var wide := _detail.size.x          # the tabs may make the panel wider than WIDTH
 	HudDraw.plate(_detail, Rect2(Vector2.ZERO, _detail.size), Color(HudDraw.PLATE, 0.5), 10)
 	ItemIcon.paint(_detail, item, Rect2(12, 10, 92, 92))
 	var x := 118.0
 	var title := item.display_name.to_upper() + (" x%d" % (chosen.amount * amount) if chosen.amount * amount > 1 else "")
 	HudDraw.text(_detail, Vector2(x, 32), title, 24, HudDraw.GOLD if item.legendary else HudDraw.BONE)
-	HudDraw.text(_detail, Vector2(WIDTH - 14, 31), "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17, HudDraw.MUTED, 1)
-	HudDraw.paragraph(_detail, Vector2(x, 40), item.description, WIDTH - x - 14, 14, HudDraw.MUTED)
+	HudDraw.text(_detail, Vector2(wide - 14, 31), "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17, HudDraw.MUTED, 1)
+	HudDraw.paragraph(_detail, Vector2(x, 40), item.description, wide - x - 14, 14, HudDraw.MUTED)
 	HudDraw.text(_detail, Vector2(x, 100), _facts(item), 16, HudDraw.AMBER)
-	var w := (WIDTH - 24.0 - 8.0) / 2.0
+	var w := (wide - 24.0 - 8.0) / 2.0
 	var i := 0
 	for id: StringName in chosen.ingredients:
 		_draw_cost(Rect2(12 + i * (w + 8), 116, w, 46), Items.get_item(id), chosen.ingredients[id] * amount)

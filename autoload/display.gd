@@ -1,8 +1,6 @@
 ## Window mode, resolution, vertical sync and frame limit, applied from the settings.
 extends Node
 
-const HEIGHTS: Array[int] = [720, 900, 1080, 1440, 2160]
-
 var _controlled := false      # a test tool or the command line decides about the window
 
 

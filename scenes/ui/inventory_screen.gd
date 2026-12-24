@@ -20,10 +20,13 @@ const COLUMNS := 8
 @onready var container_title: Label = %ContainerTitle
 @onready var container_grid: GridContainer = %ContainerGrid
 @onready var take_all_button: Button = %TakeAllButton
+@onready var store_button: Button = %StoreButton
+@onready var sort_button: Button = %SortButton
 
 var container: LootContainer
 var _player: Player
 var _selected: ItemSlot
+var _emptying := false           # took everything, and waits for the host to hand it over
 
 
 func _ready() -> void:
@@ -36,6 +39,12 @@ func _ready() -> void:
 	use_button.pressed.connect(func() -> void: _activate(_selected))
 	drop_button.pressed.connect(func() -> void: _drop(_selected, -1))
 	take_all_button.pressed.connect(take_all)
+	store_button.pressed.connect(func() -> void:
+		if container and _player.inventory.store_alike(container.inventory) == 0:
+			Events.notice.emit("Nothing in your bag that is in here too", Events.NOTICE_INFO))
+	sort_button.pressed.connect(func() -> void:
+		_select(null)
+		_player.inventory.tidy())
 	# Anything dragged off the panels lands on the ground.
 	$Root/Dim.set_drag_forwarding(Callable(),
 			func(_pos: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("slot"),
@@ -54,11 +63,14 @@ func open(p_container: LootContainer = null) -> void:
 	if _player.menu_open:
 		return   # another screen is up
 	container = p_container
+	_emptying = false
 	container_panel.visible = container != null
 	crafting_panel.visible = container == null
 	if container:
 		container_title.text = container.data.display_name.to_upper()
 		_fill(container_grid, container.inventory, 0, container.inventory.slots.size())
+		if not container.inventory.changed.is_connected(_close_if_emptied):
+			container.inventory.changed.connect(_close_if_emptied)
 	_player.menu_open = true
 	root_control.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -73,6 +85,7 @@ func close() -> void:
 	root_control.visible = false
 	_player.menu_open = false
 	if container:
+		container.inventory.changed.disconnect(_close_if_emptied)
 		container.close()
 		container = null
 	if not App.is_frozen(get_tree()):
@@ -83,10 +96,15 @@ func close() -> void:
 func take_all() -> void:
 	if container == null:
 		return
+	_emptying = true
 	for i in container.inventory.slots.size():
 		_take(container.inventory, i)
-	if container.inventory.is_empty():
-		close()
+	_close_if_emptied()
+
+
+func _close_if_emptied() -> void:
+	if _emptying and container and container.inventory.is_empty():
+		close.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -154,8 +172,11 @@ func _on_slot_pressed(slot: ItemSlot, button: MouseButton, double: bool) -> void
 			_transfer(slot)
 		else:
 			_activate(slot)
-	elif button == MOUSE_BUTTON_LEFT and Input.is_key_pressed(KEY_SHIFT) and container:
-		_transfer(slot)
+	elif button == MOUSE_BUTTON_LEFT and Input.is_key_pressed(KEY_SHIFT):
+		if container:
+			_transfer(slot)
+		else:
+			_player.inventory.hop(slot.index)
 
 
 ## Swaps a stack between the player and the open container.

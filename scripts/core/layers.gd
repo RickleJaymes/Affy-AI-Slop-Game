@@ -7,8 +7,6 @@ const ZOMBIE := 1 << 2
 const STRUCTURE := 1 << 3
 const HITBOX := 1 << 4
 const INTERACTABLE := 1 << 5
-const RAGDOLL := 1 << 6
-const GHOST := 1 << 7
 const TRAP := 1 << 8          ## built things that don't block movement: spikes, open doors
 
 ## What bullets and melee traces can hit.

@@ -49,6 +49,7 @@ R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack and crafting
 G and V ............ your two skills      K ................. level and perks
 F .................. shove them off       Middle mouse ...... the same
+Z .................. patch yourself up    B ................. mark a spot (friends see it)
 T .................. flashlight           M ................. map
 J .................. journal              X while aiming .... swap shoulder
 Hold N ............. skip the wait        Esc ............... menu
@@ -66,6 +67,15 @@ WHO YOU ARE
 Pick one of seven: Big Moist rages, Big Bunny Bar takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
 Rick gets out of the jam, This Old Man builds, TDOG carries everything and
 cooks for everybody, dead or not.
+
+
+HANDY
+- Ammunition for a gun you carry is picked up by walking over it. What you drop yourself stays there for a friend.
+- Backpack: SORT tidies it, Shift+click moves things to and from the quick bar, and "Store matching" puts away
+  whatever the open container already has some of.
+- TRACK in the crafting menu keeps what is still missing for a recipe on your screen.
+- Settings > Game: aim and sprint by pressing the key once instead of holding it.
+- The game saves at dusk, at dawn, every two minutes and when you leave. Whoever dies goes on from the last morning.
 
 
 HOW TO LAST TEN NIGHTS
@@ -104,7 +114,7 @@ IF IT DOESN'T RUN WELL
 - Black window or a crash at the start: update the graphics driver. If that doesn't help, start the game
   with DirectX 12 instead: make a shortcut to the .exe and add  --rendering-driver d3d12  to its target.
 
-The game saves every morning and when you leave. Saves and settings are kept in
+Saves and settings are kept in
 %APPDATA%\Godot\app_userdata\AFFY AI SLOP
 Delete that folder to start from scratch.
 

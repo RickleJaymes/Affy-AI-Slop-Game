@@ -19,7 +19,6 @@ const ORDER: Array[String] = ["clinic", "police", "pharmacy", "school", "mill",
 @export var paper := Color(0.84, 0.8, 0.7)
 
 
-
 ## The group of the map marker it lies at.
 func place_group() -> String:
 	return ("story_" if story else "note_") + id

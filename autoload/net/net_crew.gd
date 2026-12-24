@@ -45,6 +45,9 @@ func start(player: Player) -> void:
 	w.swung.connect(func(id: StringName) -> void:
 		if Net.active:
 			_swing.rpc(id))
+	player.pointer.pointed.connect(func(at: Vector3, what: String) -> void:
+		if Net.active:
+			_point.rpc(at, what))
 	player.push_off.shoved.connect(func() -> void:
 		if Net.active:
 			_push_off.rpc())
@@ -92,7 +95,7 @@ static func beside(who: Player) -> Vector3:
 	var map := who.get_world_3d().navigation_map
 	for i in 12:
 		var spot := who.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * (1.6 + 0.1 * i)
-		var ground := NavigationServer3D.map_get_closest_point(map, spot)
+		var ground := Ground.nearest(map, spot)
 		if absf(ground.y - who.global_position.y) < 0.8 and Vector2(ground.x - spot.x, ground.z - spot.z).length() < 0.4:
 			return ground
 	return who.global_position
@@ -168,6 +171,12 @@ func _swing(id: StringName) -> void:
 	var mate := _sender()
 	if mate and WeaponClips.SWINGS.has(id):
 		mate.weapons.show_swing(id)
+
+
+@rpc("any_peer", "reliable")
+func _point(at: Vector3, what: String) -> void:
+	if is_instance_valid(_me) and at.is_finite():
+		Pointer.show_mark(_me, multiplayer.get_remote_sender_id(), at, what.left(40))
 
 
 @rpc("any_peer", "reliable")

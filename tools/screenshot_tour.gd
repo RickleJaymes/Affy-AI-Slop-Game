@@ -30,6 +30,8 @@ const SHOTS := {
 	"host": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["nohelp", "host"]],
 	"invite": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["host", "pause", "invite"]],
 	"settings": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["settings"]],
+	"handy": [15.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:moist", "loot", "track:choir_boys", "hurt", "point"]],
+	"settings_game": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["settings:GAME"]],
 	"hurt": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "hurt"]],
 	"choose": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:bunny"]],
 	"choose_rick": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:rick"]],
@@ -464,8 +466,12 @@ func _do(what: String) -> void:
 			screen.crafting_panel.change_amount(1)
 		"open":
 			await _frames(6)
-			if _player.interactor.focused:
-				_player.interactor.focused.interacted.emit(_player)
+			var box: LootContainer = null
+			for c: LootContainer in get_tree().get_nodes_in_group("loot_container"):
+				if box == null or c.global_position.distance_to(_player.global_position) < box.global_position.distance_to(_player.global_position):
+					box = c
+			box._on_interacted(_player)
+			await _frames(4)
 		"map":
 			var map := _game.get_node_or_null("HUD/BigMap")
 			if map:
@@ -475,6 +481,13 @@ func _do(what: String) -> void:
 		"settings":
 			_game.get_node("PauseMenu").set_paused(true)
 			_game.get_node("PauseMenu")._show_settings(true)
+			if parts.size() > 1:
+				_game.get_node("PauseMenu").settings_panel._show_page(parts[1])
+		"track":
+			_player.inventory.add(Items.stack(&"pistol_parts", 4))
+			_player.crafter.track(load("res://resources/recipes/%s.tres" % parts[1]))
+		"point":
+			_player.pointer.point()
 		"hurt", "die":
 			_player.health.invulnerable = false
 			_player.health.take_damage(DamageInfo.create(78 if parts[0] == "hurt" else 500, DamageInfo.Type.ZOMBIE, _player.global_position, Vector3(1, 0, 0.3), null))

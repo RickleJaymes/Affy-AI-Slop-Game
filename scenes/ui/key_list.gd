@@ -7,7 +7,7 @@ const GROUPS := {
 			"crouch": "Crouch", "jump": "Jump"},
 	"FIGHTING": {"fire": "Fire / swing", "aim": "Aim", "shove": "Shove", "reload": "Reload", "aim_shoulder": "Swap shoulder while aiming", "shoulder_swap": "Swap shoulder",
 			"weapon_next": "Next weapon", "weapon_prev": "Previous weapon", "skill_1": "First skill", "skill_2": "Second skill"},
-	"SURVIVING": {"interact": "Use / search", "inventory": "Backpack & crafting", "skills": "Skills & perks", "flashlight": "Flashlight",
+	"SURVIVING": {"interact": "Use / search", "inventory": "Backpack & crafting", "skills": "Skills & perks", "heal": "Patch yourself up", "point": "Mark a spot (friends see it)", "flashlight": "Flashlight",
 			"horn": "Horn / siren (driving)", "map": "Map", "journal": "Journal", "skip_wait": "Hold: skip the wait"},
 	"BUILDING": {"rotate_build": "Turn", "repair": "Repair", "dismantle": "Dismantle"},
 	"QUICK SLOTS": {"hotbar_1": "Slot 1", "hotbar_2": "Slot 2", "hotbar_3": "Slot 3", "hotbar_4": "Slot 4", "hotbar_5": "Slot 5",

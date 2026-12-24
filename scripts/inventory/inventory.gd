@@ -168,6 +168,60 @@ func transfer(from: int, target: Inventory) -> int:
 	return moved
 
 
+## Puts the bag in order: loose stacks together, then by kind and name. The quick bar stays as it is.
+func tidy() -> void:
+	var bag: Array[ItemStack] = []
+	for i in range(hotbar_size, slots.size()):
+		var s := slots[i]
+		slots[i] = null
+		if s == null:
+			continue
+		for other in bag:
+			if other.item == s.item and s.item.max_stack > 1 and s.count > 0:
+				var n := mini(s.count, stack_limit(s.item) - other.count)
+				other.count += n
+				s.count -= n
+		if s.count > 0:
+			bag.append(s)              # the same object: weapons are tracked by identity
+	bag.sort_custom(func(a: ItemStack, b: ItemStack) -> bool:
+		if a.item.category != b.item.category:
+			return a.item.category < b.item.category
+		return a.item.display_name < b.item.display_name if a.item != b.item else a.count > b.count)
+	for i in bag.size():
+		slots[hotbar_size + i] = bag[i]
+	changed.emit()
+
+
+## From the quick bar into the bag or the other way round.
+func hop(index: int) -> bool:
+	var s := slots[index]
+	if s == null or (index >= hotbar_size and not s.item.is_usable()):
+		return false
+	var others := range(hotbar_size, slots.size()) if index < hotbar_size else range(hotbar_size)
+	for i: int in others:
+		if slots[i] and slots[i].item == s.item and s.item.max_stack > 1 and slots[i].count < stack_limit(s.item):
+			move_to(index, self, i)
+			if slots[index] == null:
+				return true
+	for i: int in others:
+		if slots[i] == null:
+			return move_to(index, self, i)
+	return slots[index] != s
+
+
+## Stores everything `target` already has some of. Guns and the quick bar stay. Returns how many stacks moved.
+func store_alike(target: Inventory) -> int:
+	var kinds := {}
+	for s in target.slots:
+		if s:
+			kinds[s.item] = true
+	var moved := 0
+	for i in range(hotbar_size, slots.size()):
+		if slots[i] and not slots[i].item.is_weapon() and kinds.has(slots[i].item):
+			moved += int(transfer(i, target) > 0)
+	return moved
+
+
 # ---------------------------------------------------------------- helpers
 
 func _swap(from: int, target: Inventory, to: int) -> bool:
