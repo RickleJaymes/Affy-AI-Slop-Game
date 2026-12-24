@@ -241,6 +241,8 @@ func _visit(file: String, part: String) -> void:
 			await _test_music()
 			await _test_voices()
 			await _test_cars()
+		"finds":
+			await _test_finds()
 		"homes":
 			await _test_shared_buildings()
 		"three":
@@ -909,6 +911,107 @@ func _test_voices() -> void:
 	await _until(func() -> bool: return heard.any(func(h: Array) -> bool: return h[1] == "Behind you, idiot."), "the friend's voice")
 	_check(heard.any(func(h: Array) -> bool: return "Hosty" in h[0]), "a friend's line is heard, with the name")
 	Events.spoken.disconnect(hear)
+
+
+## After every night everybody picks one of three, each for themselves.
+func _test_finds() -> void:
+	var me := _me()
+	var screen := _finds_screen()
+	screen.automatic = false
+	await _ask("t._finds_screen().set('automatic', false)")
+	await _ask("t.end_night(1)")
+	await _until(func() -> bool: return screen.is_open(), "the finds after night 1")
+	_check(screen.is_open() and me.boons.hand.size() == 3, "night 1 is over: three finds here")
+	await _ask_until("t._finds_screen().is_open() and p.boons.hand.size() == 3", "and three at the host's")
+	_check(not get_tree().paused, "the town goes on meanwhile")
+	var first := me.boons.hand.duplicate()
+	_tap(KEY_R)
+	await _wait(0.2)
+	_check(me.boons.rerolled and me.boons.hand != first and screen.is_open(), "R shows three others")
+	first = me.boons.hand.duplicate()
+	_tap(KEY_R)
+	await _wait(0.2)
+	_check(me.boons.hand == first, "once")
+	_click(screen._cards.get_child(1))
+	await _wait(0.3)
+	_check(not screen.is_open() and me.boons.owned.get(first[1].id, 0) == 1 and me.has_control(), "a click takes the second one")
+	_check(await _ask("t._finds_screen().is_open()"), "the host still has all the time in the world")
+	await _ask("t._tap(%d)" % KEY_1)
+	await _ask_until("not t._finds_screen().is_open() and p.boons.owned.size() == 1", "and takes the first one")
+	await _ask_until("mate.boons.owned.get('%s', 0) == 1" % first[1].id, "who sees what the friend found")
+	# Down when the sun comes up
+	hurt(me, 9999.0)
+	await _until(func() -> bool: return Net.crew.lifeline.is_down(), "going down")
+	await _ask("t.dawn(3)")
+	await _until(func() -> bool: return screen.is_open(), "the finds after a night that ended on the ground")
+	_check(screen.is_open(), "down at dawn: back up, and three finds as well")
+	# Hurt while choosing
+	me.health.invulnerable = false
+	Net.crew.lifeline._safe = 0.0
+	hurt(me, 9999.0)
+	await _wait(0.3)
+	_check(Net.crew.lifeline.is_down() and not screen.is_open(), "down while choosing: the choice waits")
+	await _ask("net.crew.revive(mate)")
+	await _until(func() -> bool: return screen.is_open(), "the choice again")
+	_check(screen.is_open() and me.boons.hand.size() == 3, "helped up: there it is again")
+	_tap(KEY_2)
+	await _wait(0.2)
+	_check(not screen.is_open(), "2 takes the second one")
+	# Two nights slept through with the backpack open
+	_game().get_node("InventoryScreen").open()
+	await _ask("t._finds_screen().close_and_take()")
+	await _ask("t.end_night(3)")
+	await _ask("t.end_night(4)")
+	await _wait(4.0)
+	_check(not screen.is_open(), "it waits until the backpack is shut")
+	_game().get_node("InventoryScreen").close()
+	await _until(func() -> bool: return screen.is_open(), "the third choice")
+	screen.pick(0)
+	await _until(func() -> bool: return screen.is_open(), "the fourth choice")
+	screen.pick(0)
+	await _wait(0.2)
+	var count := 0
+	for id: StringName in me.boons.owned:
+		count += me.boons.owned[id]
+	_check(count == 4 and me.boons.pending.is_empty(), "four nights, four finds (%d)" % count)
+
+
+func _finds_screen() -> BoonScreen:
+	return _game().get_node("BoonScreen") as BoonScreen
+
+
+## The host's night comes to its end, the way the horde ends it.
+func end_night(number: int) -> void:
+	_game().spawner.wave = number
+	_game().spawner._finish_wave()
+	_game().spawner.stop()
+
+
+func dawn(day: int) -> void:
+	_game().clock.day = day
+	Events.day_started.emit(day)
+	_game().spawner.stop()
+
+
+func _click(on: Control) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = on.get_global_rect().get_center() * get_viewport().get_final_transform().get_scale()
+		event.global_position = event.position
+		Input.parse_input_event(event)
+
+
+func _tap(key: Key) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.pressed = true
+	Input.parse_input_event(event)
+	event = event.duplicate()
+	event.pressed = false
+	Input.parse_input_event(event)
 
 
 func _test_items() -> void:

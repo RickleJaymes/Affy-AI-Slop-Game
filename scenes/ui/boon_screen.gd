@@ -13,13 +13,12 @@ var _player: Player
 var _root: Control
 var _cards: HBoxContainer
 var _foot: Control
-var _wait := -1.0
+var _wait := DELAY
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	_player = get_tree().get_first_node_in_group("player") as Player
-	_player.boons.offered.connect(func() -> void: _wait = DELAY)
 	Events.player_died.connect(close)
 
 
@@ -28,16 +27,20 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	if _wait < 0.0 or App.is_frozen(get_tree()) or not GameState.running:
+	if is_open():
+		if _player.health.is_dead():       # with friends the world goes on; the choice waits for better times
+			close()
+		return
+	if _player.boons.hand.is_empty() or _player.health.is_dead():
+		_wait = DELAY
+		return
+	if App.is_frozen(get_tree()) or not GameState.running:
 		return
 	_wait -= delta
-	if _wait <= 0.0:
-		if _player.menu_open:              # finish with the backpack first
-			_wait = 0.5
-			return
-		_wait = -1.0
+	if _wait <= 0.0 and not _player.menu_open:       # finish with the backpack first
+		_wait = DELAY
 		if automatic:
-			_player.boons.take(randi() % maxi(_player.boons.hand.size(), 1))
+			_player.boons.take(randi() % _player.boons.hand.size())
 		else:
 			open()
 
@@ -60,6 +63,13 @@ func close() -> void:
 	_player.menu_open = false
 	App.freeze(get_tree(), false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## For tests: whatever is still open is settled.
+func close_and_take() -> void:
+	close()
+	while not _player.boons.hand.is_empty():
+		_player.boons.take(0)
 
 
 func pick(index: int) -> void:

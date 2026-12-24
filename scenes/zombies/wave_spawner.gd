@@ -148,6 +148,10 @@ func _watch_skip(delta: float) -> void:
 		_skip = 0.0
 
 
+func nights_done() -> int:
+	return wave - int(phase in [Phase.SPAWNING, Phase.CLEARING])
+
+
 func remaining() -> int:
 	return _to_spawn + _members.size()
 

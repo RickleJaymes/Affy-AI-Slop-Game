@@ -4,7 +4,6 @@ class_name RunBoons
 extends Node
 
 signal changed
-signal offered
 
 const HAND := 3
 const WEIGHTS: Array[float] = [60.0, 30.0, 7.0]
@@ -33,12 +32,14 @@ func _ready() -> void:
 			_deal())
 
 
+## One find for this night and for every one before it that wasn't paid out yet. Being down doesn't matter.
 func reward_night(night: int) -> void:
-	if night <= _rewarded or _player.role.data == null or _player.health.is_dead():
+	if night <= _rewarded or _player.role.data == null:
 		return
+	for missed in range(_rewarded + 1, night + 1):       # whoever joins later isn't left behind
+		pending.append(missed)
 	_rewarded = night
 	luck = night
-	pending.append(night)
 	_deal()
 
 
@@ -46,7 +47,6 @@ func _deal() -> void:
 	if hand.is_empty() and not pending.is_empty():
 		rerolled = false
 		hand = draw(pending[0] < 0)
-		offered.emit()
 
 
 ## Three different boons that still have room. Bosses drop nothing common.
