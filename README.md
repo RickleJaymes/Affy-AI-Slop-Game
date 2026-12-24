@@ -49,7 +49,7 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
 - `tools/make_portraits.sh` — photograph the characters again for the choice screen (needs a display).
-- `cd tools/art && python3 -m heroes.build all` — sculpt and paint the six main characters (needs numba and xatlas too, ~8 min), then `python3 tools/art/import_settings.py`, import, and `tools/bake_models.gd`.
+- `cd tools/art && python3 -m figures.build <name>` — model, dress and paint one of the seven townspeople in Blender (needs `pip install bpy meshoptimizer xatlas numba scipy pillow`; 2–4 min each, longer the first time because the clothes have to fall; `python3 -m figures.sew <name> <garments>` does that part on several cores), then import and `godot --headless --path . --script tools/bake_models.gd -- npc_<name>`.
 - `godot --path . res://tools/reel.tscn -- <out.png> <character> <motions>` — contact sheet of walks and reloads (needs a display).
 - `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).

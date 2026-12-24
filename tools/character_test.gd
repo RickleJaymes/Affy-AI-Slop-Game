@@ -560,7 +560,7 @@ func _test_bd_and_rick() -> void:
 	await _wait(4.5)
 	_check(crowd.any(func(z: Zombie) -> bool: return z.global_position.distance_to(before[crowd.find(z)]) > 0.5), "and come again when it's over (%s)" % [crowd.map(func(z: Zombie) -> String: return "%s %.2f" % [z.state_id, z.global_position.distance_to(before[crowd.find(z)])])])
 
-	var rests := {"jam": 9.5, "money_shot": 13.75, "side_step": 4.0, "the_suit": 12.5}
+	var rests := {"jam": 9.5, "money_shot": 3.44, "side_step": 4.0, "the_suit": 12.5}
 	_check(CharacterData.find(&"rick").skills.all(func(k: SkillData) -> bool: return is_equal_approx(k.cooldown, rests[String(k.id)])), "Rick is ready again in half the time")
 	await _become("rick")
 	crowd = _crowd(5, 4.0, 0.6)

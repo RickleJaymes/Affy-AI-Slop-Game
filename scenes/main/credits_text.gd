@@ -13,6 +13,7 @@ ON THE JUKEBOXES
 
 MADE WITH
 Godot Engine
+Blender, and the MakeHuman base mesh (CC0) for the bodies
 Flite speech synthesizer (Carnegie Mellon University) and SoX for the voices
 Open Sans, the engine's font (SIL Open Font License 1.1)"""
 

@@ -1,11 +1,12 @@
 """Packs files into one folder of a zip and reads it back.
 Usage: python3 tools/make_zip.py <out.zip> <folder> <files...>   (.txt files get Windows line ends)
 The zip is plain Deflate, which every Windows opens by itself; libdeflate (pip install deflate) just does it more thoroughly."""
+import os
 import pathlib
 import sys
 import zipfile
 
-LIMIT = 100e6                    # bytes; bigger files are hard to send around
+LIMIT = float(os.environ.get("ZIP_LIMIT", "inf"))      # bytes; tools/export_windows.sh sets it for the small version
 
 try:
     import deflate

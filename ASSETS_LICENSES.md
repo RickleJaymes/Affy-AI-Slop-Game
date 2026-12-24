@@ -5,6 +5,7 @@ Every third-party asset used by the game is listed here with its source and lice
 | Asset | Path | Source | License |
 |---|---|---|---|
 | Song "BBB" | `assets/audio/jukebox/bbb.mp3` | Supplied by the project's owner as an MP3 (tagged: Big Orca, "Necessary Hate", 2025) | Used with permission: the project's owner states that they own the rights |
+| MakeHuman base mesh, its shape targets, bone weights | not in the game as such: `tools/art/figures/human.npz`, the starting point of the seven townspeople's bodies in `assets/models/npc_*.res` | github.com/makehumancommunity/makehuman | CC0 1.0 (its base mesh, targets and rigs) |
 | Song "WHER TF IS MY BBB" | `assets/audio/jukebox/wher_tf_is_my_bbb.mp3` | Supplied by the project's owner as an MP3 | Same as above |
 
 ## Original / generated content (no third-party license)
@@ -14,7 +15,7 @@ characters wear the drawings of their own reference sheets, which belong to the 
 | Content | Path | Made by |
 |---|---|---|
 | App icon | `icon.png`, `icon.ico` | `tools/make_app_icon.sh`: photographed from the game's own zombie |
-| Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/heroes/`, sculpted by script; faces and clothes are taken from the reference sheets supplied by the owner of the game (`tools/art/heroes/sheets/`) and laid onto the sculpts. The sheets themselves are not in the game |
+| Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar, This Old Man | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/figures/`, modelled in Blender by script: bodies shaped from the MakeHuman base (see above), clothes sewn and draped, hair grown lock by lock. The faces come from the reference sheets supplied by the owner of the game (`tools/art/heroes/sheets/`), the clothes are painted after them; This Old Man has no sheet. The sheets themselves are not in the game |
 | Other characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
 | Surface, foliage and blood textures | `assets/textures/*` | `tools/art/textures.py` |
 | Shaders and materials | `assets/shaders/`, `assets/materials/` | Hand-written |
