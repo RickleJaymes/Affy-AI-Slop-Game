@@ -7,10 +7,11 @@
 script = ExtResource("1")
 id = &"sniper"
 display_name = "Ridgeline Sniper"
-description = "Bolt action with a scope. Goes through four of them in a row."
+description = "One round, a whole row of them. One shot in four hits twice as hard."
 category = 0
-weight = 4.6
+weight = 5.0
 max_stack = 1
 icon = 0
 color = Color(0.62, 0.6, 0.52, 1)
 weapon = ExtResource("2")
+legendary = true

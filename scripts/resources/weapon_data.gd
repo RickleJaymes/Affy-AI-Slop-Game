@@ -37,6 +37,8 @@ const RELOADS := {
 @export var pierce := 0               ## bodies a shot goes through before it stops
 @export var falloff_from := 0.0       ## full damage up to here, 40% at `range`; 0 = no falloff
 @export var tracer := true
+@export var beam := false             ## a bolt of lightning instead of a tracer
+@export var modifiers := {}           ## what it does for whoever holds it, see PlayerRole.STATS
 @export var recover := 0.0            ## chance to get the round back from what it hit
 
 @export_group("Ammo")

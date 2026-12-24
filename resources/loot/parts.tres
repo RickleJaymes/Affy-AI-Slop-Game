@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://resources/items/pistol_parts.tres" id="i_pistol_parts"]
+[ext_resource type="Resource" path="res://resources/items/rifle_parts.tres" id="i_rifle_parts"]
+[ext_resource type="Resource" path="res://resources/items/sniper_parts.tres" id="i_sniper_parts"]
+
+[sub_resource type="Resource" id="e_pistol_parts"]
+script = ExtResource("2")
+item = ExtResource("i_pistol_parts")
+weight = 1.1
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_rifle_parts"]
+script = ExtResource("2")
+item = ExtResource("i_rifle_parts")
+weight = 1.2
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e_sniper_parts"]
+script = ExtResource("2")
+item = ExtResource("i_sniper_parts")
+weight = 0.9
+min_count = 1
+max_count = 2
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("e_pistol_parts"), SubResource("e_rifle_parts"), SubResource("e_sniper_parts")])
+min_rolls = 1
+max_rolls = 1
+nothing_weight = 0.0

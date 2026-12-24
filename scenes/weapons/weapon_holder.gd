@@ -56,6 +56,7 @@ var _clip_loads := 0
 var _shots := 0
 var _last_hit := Vector3.ZERO
 var _swings := 0
+var _special := false            # the gun in hand does something for its owner
 var _ends := PackedVector3Array()    # where the bullets of the last shot went
 
 
@@ -344,7 +345,9 @@ func _trace(origin: Vector3, dir: Vector3, muzzle: Vector3) -> bool:
 		if (body == null or left <= 0) and hit:
 			_ends.append(hit.position)
 		if body == null or left <= 0:
-			if current.tracer:
+			if current.beam:
+				SkillFx.spark(_player.get_parent(), muzzle, hit.position)
+			elif current.tracer:
 				Fx.tracer(muzzle, hit.position)
 		if not hit or hit.get("miss", false):
 			break
@@ -513,7 +516,10 @@ func show_shot(ends: PackedVector3Array) -> void:
 		_eject(current)
 	if current.tracer:
 		for at in ends:
-			Fx.tracer(from, at)
+			if current.beam:
+				SkillFx.spark(_player.get_parent(), from, at)
+			else:
+				Fx.tracer(from, at)
 	AudioManager.play_3d(current.fire_sound, from, current.fire_volume_db + 2.0, 0.04, 16.0, 160.0)
 
 
@@ -606,6 +612,9 @@ func _throw_magazine(mag: MeshInstance3D, grip: Vector3) -> void:
 
 
 func _swap_model() -> void:
+	if _special or (current and current.modifiers):
+		_special = current != null and not current.modifiers.is_empty()
+		_player.role.refresh()
 	if _model:
 		_model.queue_free()
 	_model = null

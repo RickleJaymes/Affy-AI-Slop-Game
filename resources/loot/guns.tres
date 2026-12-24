@@ -9,9 +9,6 @@
 [ext_resource type="Resource" path="res://resources/items/rifle.tres" id="i_rifle"]
 [ext_resource type="Resource" path="res://resources/items/dual_pistols.tres" id="i_dual_pistols"]
 [ext_resource type="Resource" path="res://resources/items/crossbow.tres" id="i_crossbow"]
-[ext_resource type="Resource" path="res://resources/items/spas.tres" id="i_spas"]
-[ext_resource type="Resource" path="res://resources/items/sniper.tres" id="i_sniper"]
-[ext_resource type="Resource" path="res://resources/items/lmg.tres" id="i_lmg"]
 
 [sub_resource type="Resource" id="e_pistol"]
 script = ExtResource("2")
@@ -62,30 +59,9 @@ weight = 0.6
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_spas"]
-script = ExtResource("2")
-item = ExtResource("i_spas")
-weight = 0.45
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_sniper"]
-script = ExtResource("2")
-item = ExtResource("i_sniper")
-weight = 0.5
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_lmg"]
-script = ExtResource("2")
-item = ExtResource("i_lmg")
-weight = 0.2
-min_count = 1
-max_count = 1
-
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_pistol"), SubResource("e_revolver"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_rifle"), SubResource("e_dual_pistols"), SubResource("e_crossbow"), SubResource("e_spas"), SubResource("e_sniper"), SubResource("e_lmg")])
+entries = Array[ExtResource("2")]([SubResource("e_pistol"), SubResource("e_revolver"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_rifle"), SubResource("e_dual_pistols"), SubResource("e_crossbow")])
 min_rolls = 1
 max_rolls = 1
 nothing_weight = 0.0

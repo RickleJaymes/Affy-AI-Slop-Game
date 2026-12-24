@@ -170,6 +170,8 @@ func _recompute() -> void:
 			_add_all(data.skills[i].modifiers)
 	if habit and habit.active():
 		_add_all(habit.modifiers)
+	if _player.weapons.current:
+		_add_all(_player.weapons.current.modifiers)
 	if _base_health <= 0.0:              # a friend's body was never asked to choose
 		_base_health = _player.health.max_health
 		_base_stamina = _player.stats.max_stamina

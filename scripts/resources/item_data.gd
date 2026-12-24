@@ -6,7 +6,7 @@ extends Resource
 enum Category { WEAPON, AMMO, MEDICAL, FOOD, DRINK, MATERIAL, STRUCTURE }
 ## Which drawing ItemIcon uses.
 enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTLE, SCRAP, WOOD,
-		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET, BOLTS, MOLOTOV, PIPE_BOMB, KEY, GAS_CAN }
+		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET, BOLTS, MOLOTOV, PIPE_BOMB, KEY, GAS_CAN, PARTS }
 
 @export var id: StringName
 @export var display_name := "Item"
@@ -16,6 +16,7 @@ enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTL
 @export var max_stack := 1
 @export var icon := Icon.SCRAP
 @export var color := Color(0.7, 0.7, 0.7)
+@export var legendary := false          ## can't be found, only made from gun parts
 
 @export_group("Weapon")
 @export var weapon: WeaponData

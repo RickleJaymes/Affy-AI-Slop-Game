@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="LootTable" format=3]
 
+[ext_resource type="Resource" path="res://resources/loot/parts.tres" id="parts"]
 [ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
@@ -76,3 +77,5 @@ max_rolls = 3
 nothing_weight = 0.0
 guns = ExtResource("guns")
 gun_chance = 0.12
+parts = ExtResource("parts")
+parts_chance = 0.16

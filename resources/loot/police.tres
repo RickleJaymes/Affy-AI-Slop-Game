@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="LootTable" format=3]
 
+[ext_resource type="Resource" path="res://resources/loot/parts.tres" id="parts"]
 [ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
 [ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
@@ -7,7 +8,6 @@
 [ext_resource type="Resource" path="res://resources/items/shells.tres" id="i_shells"]
 [ext_resource type="Resource" path="res://resources/items/pistol.tres" id="i_pistol"]
 [ext_resource type="Resource" path="res://resources/items/shotgun.tres" id="i_shotgun"]
-[ext_resource type="Resource" path="res://resources/items/spas.tres" id="i_spas"]
 [ext_resource type="Resource" path="res://resources/items/smg.tres" id="i_smg"]
 [ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
 [ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
@@ -49,13 +49,6 @@ weight = 0.6
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_spas"]
-script = ExtResource("2")
-item = ExtResource("i_spas")
-weight = 0.35
-min_count = 1
-max_count = 1
-
 [sub_resource type="Resource" id="e_smg"]
 script = ExtResource("2")
 item = ExtResource("i_smg")
@@ -86,9 +79,11 @@ max_count = 1
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_pistol_ammo"), SubResource("e_rifle_ammo"), SubResource("e_shells"), SubResource("e_pistol"), SubResource("e_shotgun"), SubResource("e_spas"), SubResource("e_smg"), SubResource("e_revolver"), SubResource("e_bandage"), SubResource("e_medkit")])
+entries = Array[ExtResource("2")]([SubResource("e_pistol_ammo"), SubResource("e_rifle_ammo"), SubResource("e_shells"), SubResource("e_pistol"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_revolver"), SubResource("e_bandage"), SubResource("e_medkit")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.3
 guns = ExtResource("guns")
 gun_chance = 0.75
+parts = ExtResource("parts")
+parts_chance = 0.4

@@ -6,7 +6,7 @@ extends PanelContainer
 
 const WIDTH := 510.0
 const COLUMNS := 6
-const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemData.Category.AMMO], "Weapons": [ItemData.Category.WEAPON], "Medical": [ItemData.Category.MEDICAL]}
+const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemData.Category.AMMO], "Weapons": [ItemData.Category.WEAPON], "Medical": [ItemData.Category.MEDICAL], "Legends": []}
 
 var chosen: RecipeData
 var amount := 1
@@ -81,11 +81,16 @@ func _show_kind(kind: String) -> void:
 		tab.button_pressed = tab.text == kind.to_upper()
 	var first: RecipeTile = null
 	for tile in tiles:
-		tile.visible = TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category)
+		tile.visible = is_legend(tile.recipe) == (kind == "Legends") and (TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category))
 		if tile.visible and first == null:
 			first = tile
 	if chosen == null or not _tile(chosen).visible:
 		choose(first.recipe)
+
+
+## Legendary guns, and taking others apart for what they need, have a page to themselves.
+static func is_legend(recipe: RecipeData) -> bool:
+	return recipe.result.legendary or recipe.result.icon == ItemData.Icon.PARTS
 
 
 func _tile(recipe: RecipeData) -> RecipeTile:
@@ -115,7 +120,7 @@ func _build() -> void:
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	grid.custom_minimum_size.y = ceilf(Items.recipes.size() / float(COLUMNS)) * (RecipeTile.SIDE + 6) - 6
+	grid.custom_minimum_size.y = ceilf(Items.recipes.filter(func(r: RecipeData) -> bool: return not is_legend(r)).size() / float(COLUMNS)) * (RecipeTile.SIDE + 6) - 6
 	box.add_child(grid)
 	for recipe in Items.recipes:
 		var tile := RecipeTile.new(recipe)
@@ -185,7 +190,7 @@ func _draw_detail() -> void:
 	ItemIcon.paint(_detail, item, Rect2(12, 10, 92, 92))
 	var x := 118.0
 	var title := item.display_name.to_upper() + (" x%d" % (chosen.amount * amount) if chosen.amount * amount > 1 else "")
-	HudDraw.text(_detail, Vector2(x, 32), title, 24, HudDraw.BONE)
+	HudDraw.text(_detail, Vector2(x, 32), title, 24, HudDraw.GOLD if item.legendary else HudDraw.BONE)
 	HudDraw.text(_detail, Vector2(WIDTH - 14, 31), "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17, HudDraw.MUTED, 1)
 	HudDraw.paragraph(_detail, Vector2(x, 40), item.description, WIDTH - x - 14, 14, HudDraw.MUTED)
 	HudDraw.text(_detail, Vector2(x, 100), _facts(item), 16, HudDraw.AMBER)

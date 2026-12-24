@@ -13,10 +13,20 @@ static var _cache := {}
 static func mesh(item: ItemData) -> ArrayMesh:
 	if item.is_weapon():
 		return null
+	if item.icon == ItemData.Icon.PARTS:
+		return _sculpted(item)
 	if not _cache.has(item.id):
 		var kit := MeshKit.new()
 		_shape(kit, item)
 		_cache[item.id] = kit.commit()
+	return _cache[item.id]
+
+
+static func _sculpted(item: ItemData) -> ArrayMesh:
+	if not _cache.has(item.id):
+		var m := (load("res://assets/models/%s.res" % item.id) as ArrayMesh).duplicate() as ArrayMesh
+		m.surface_set_material(0, preload("res://assets/materials/gun.tres"))
+		_cache[item.id] = m
 	return _cache[item.id]
 
 

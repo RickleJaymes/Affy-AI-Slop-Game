@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"big_gun"
-display_name = "The Big One"
-description = "Handed over now: a machine gun and 300 rifle rounds."
+display_name = "Rifle Crate"
+description = "Handed over now: 6 rifle parts and 300 rifle rounds."
 icon = &"bullet"
 modifiers = {}
 when = 0
 rarity = 2
 stacks = 1
-gifts = {&"lmg": 1, &"rifle_ammo": 300}
+gifts = {&"rifle_parts": 6, &"rifle_ammo": 300}

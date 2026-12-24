@@ -92,6 +92,11 @@ func _init() -> void:
 	_save("car_squash", _car_squash(0.38))
 	_save("generator", _engine(0.8, 45.0, 0.35))
 	_save("fence_zap", _zap(0.35))
+	rng.seed = 57
+	_save("choir_shot", _gunshot(0.34, 0.8, 104.0, 17.0))
+	_save("judgement_shot", _gunshot(1.3, 0.55, 44.0, 5.0))
+	_save("night_shot", _silenced(0.3))
+	_save("power_shot", _discharge(1.3))
 	print("generate_sounds: done")
 	quit()
 
@@ -113,6 +118,32 @@ func _gunshot(length: float, brightness: float, thump_hz: float, decay: float) -
 		var attack := minf(t * RATE / 40.0, 1.0)
 		out[i] = (crack * 0.9 + thump * 0.8 + tail * 0.45) * attack
 	return _normalize(out, 0.95)
+
+
+## A can on the barrel: a dull cough and the clack of the bolt.
+func _silenced(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var noise := rng.randf_range(-1.0, 1.0)
+		lp += (noise - lp) * 0.16
+		out[i] = lp * exp(-t * 38.0) * 2.2 + sin(TAU * 92.0 * t) * exp(-t * 34.0) * 0.8 + noise * 0.22 * exp(-absf(t - 0.055) * 260.0)
+	return _normalize(out, 0.62)
+
+
+## A substation letting go: crack, buzz and thunder.
+func _discharge(length: float) -> PackedFloat32Array:
+	var shot := _gunshot(length, 0.7, 38.0, 5.0)
+	var phase := 0.0
+	for i in shot.size():
+		var t := float(i) / RATE
+		phase += (2600.0 * exp(-t * 16.0) + 120.0) / RATE
+		var buzz := signf(sin(TAU * 60.0 * t)) * rng.randf_range(0.2, 1.0) * exp(-t * 5.5)
+		shot[i] = shot[i] * 0.75 + sin(TAU * phase) * exp(-t * 9.0) * 0.45 + buzz * 0.3
+	return _normalize(shot, 0.95)
 
 
 ## Bow string: a low pluck and the slap of the limbs.

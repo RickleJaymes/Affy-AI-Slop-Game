@@ -4,6 +4,7 @@ extends Resource
 
 const MAGS_MIN := 2          ## a gun is never found without something to load it with
 const MAGS_MAX := 4
+const PARTS_PER_FRIEND := 0.35     ## everybody wants a gun of their own
 
 @export var entries: Array[LootEntry] = []
 @export var min_rolls := 1
@@ -11,6 +12,8 @@ const MAGS_MAX := 4
 @export var nothing_weight := 0.0   ## relative chance that a roll finds nothing
 @export var guns: LootTable         ## rolled as well, every so often
 @export_range(0, 1) var gun_chance := 0.0
+@export var parts: LootTable        ## gun parts, the same way
+@export_range(0, 1) var parts_chance := 0.0
 
 
 func roll() -> Array[ItemStack]:
@@ -27,6 +30,8 @@ func roll() -> Array[ItemStack]:
 				break
 	if guns and randf() < gun_chance:
 		result.append_array(guns.roll())
+	if parts and randf() < parts_chance * (1.0 + PARTS_PER_FRIEND * (Net.headcount() - 1)):
+		result.append_array(parts.roll())
 	return result
 
 

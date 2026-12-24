@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"small_case"
+display_name = "The Little Case"
+description = "Handed over now: 6 pistol parts and 200 pistol rounds."
+icon = &"bullet"
+modifiers = {}
+when = 0
+rarity = 2
+stacks = 1
+gifts = {&"pistol_parts": 6, &"pistol_ammo": 200}
