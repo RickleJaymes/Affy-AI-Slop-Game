@@ -115,6 +115,7 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	_last_vertical_speed = velocity.y
 	move_and_slide()
+	_slip_off_heads()
 	_check_landing()
 	_catch_fall()
 	_update_facing(delta)
@@ -221,6 +222,18 @@ func drop_slot(index: int, amount := -1) -> void:
 
 
 ## Where shots are traced from (roughly the right shoulder height).
+## Nobody stands on a crowd: down between them.
+func _slip_off_heads() -> void:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var z := hit.get_collider() as Zombie
+		if z and hit.get_normal().y > 0.5:
+			var off := (global_position - z.global_position) * Vector3(1, 0, 1)
+			velocity += (off.normalized() if off.length() > 0.05 else Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)) * 2.5
+			z.add_knockback(-off.normalized() * 2.0)
+			return
+
+
 ## Knocked about by something big.
 func shove(speed: Vector3) -> void:
 	if vehicle:

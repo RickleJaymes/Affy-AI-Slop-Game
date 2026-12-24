@@ -8,6 +8,9 @@ const GOOD := Color(0.35, 0.9, 0.45, 0.45)
 const BAD := Color(0.95, 0.25, 0.2, 0.45)
 ## How far a structure may sink into its neighbours (corners, door frames) and still fit.
 const TOLERANCE := 0.24
+const JOIN_REACH := 1.9                  ## how far off the line of sight stairs and floors still join on
+const EDGE_REACH := 1.5                  ## metres from the edge of a floor at which walls stand on it
+const JOIN_FAR := 5.5                    ## metres from the player
 
 @export var min_distance := 1.1
 @export var max_distance := 4.5
@@ -88,7 +91,13 @@ func _physics_process(_delta: float) -> void:
 func update_ghost() -> void:
 	var data := _stack.item.structure
 	var yaw := snappedf(_player.camera_rig.yaw, TURN) + _turns * TURN
-	var pos := _aim_point()
+	if data.kind in [StructureData.Kind.FLOOR, StructureData.Kind.STAIRS]:
+		var joined := _join_on(data)
+		if joined != Transform3D.IDENTITY or data.kind == StructureData.Kind.FLOOR:
+			problem = "" if joined != Transform3D.IDENTITY else "Needs a wall, stairs or another floor to rest on"
+			_show(joined if problem == "" else Transform3D(Basis(Vector3.UP, yaw), _aim_point(data) + Vector3.UP * Platforms.RISE))
+			return
+	var pos := _aim_point(data)
 	var snapped := _snap_to_neighbour(data, pos, yaw) if data.snaps else Vector3.INF
 	pos = snapped if snapped.is_finite() else Vector3(snappedf(pos.x, GRID), pos.y, snappedf(pos.z, GRID))
 	problem = ""
@@ -99,10 +108,46 @@ func update_ghost() -> void:
 		problem = "Too steep"
 	else:
 		pos.y = ground.position.y
-	_ghost.global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
-	if problem == "" and _is_blocked(data, _ghost.global_transform):
+	var at := Transform3D(Basis(Vector3.UP, yaw), pos)
+	var off_the_edge: bool = ground.is_empty() or ground.position.y < _player.global_position.y - 1.0
+	var under := _edge_near(pos, EDGE_REACH * (2.2 if off_the_edge else 1.0)) if data.snaps else null
+	if under:                                 # upstairs: along the edge
+		problem = ""
+		at = Platforms.edge_spot(under, pos)
+		at.basis = at.basis * Basis(Vector3.UP, PI * (_turns % 2))
+	if problem == "" and _is_blocked(data, at):
 		problem = "Something is in the way"
+	_show(at)
+
+
+func _show(at: Transform3D) -> void:
+	_ghost.global_transform = at
 	_ghost_mat.albedo_color = GOOD if problem == "" else BAD
+
+
+## Stairs and floors join on to what is there: the free place closest to where the player looks.
+func _join_on(data: StructureData) -> Transform3D:
+	var aim := _player.camera_rig.get_aim_ray()
+	var best := Transform3D.IDENTITY
+	var closest := JOIN_REACH
+	for at in Platforms.spots(get_tree(), data, _player.global_position):
+		var middle := at.origin + Vector3.UP * data.size.y * 0.5
+		var to: Vector3 = middle - aim.origin
+		if to.dot(aim.direction) < 0.0 or Vector2(middle.x - _player.global_position.x, middle.z - _player.global_position.z).length() > JOIN_FAR:
+			continue
+		var off := to.cross(aim.direction).length()
+		if off >= closest:
+			continue
+		if data.kind == StructureData.Kind.STAIRS:
+			var ground := _ground_at(at.origin + Vector3.UP * 1.0, 2.0)
+			if ground.is_empty() or absf(ground.position.y - at.origin.y) > Platforms.NEAR or ground.normal.y < 0.94:
+				continue
+			at.origin.y = ground.position.y
+		if _is_blocked(data, at):
+			continue
+		best = at
+		closest = off
+	return best
 
 
 ## Builds at the ghost's position and uses up one kit. Returns null if it doesn't fit, or if it is
@@ -139,7 +184,7 @@ func place() -> Structure:
 # ---------------------------------------------------------------- placement rules
 
 ## Spot on the ground the camera points at, kept within reach of the player.
-func _aim_point() -> Vector3:
+func _aim_point(data: StructureData) -> Vector3:
 	var aim := _player.camera_rig.get_aim_ray()
 	var space := _player.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(aim.origin, aim.origin + aim.direction * 14.0,
@@ -152,7 +197,7 @@ func _aim_point() -> Vector3:
 	# Something between camera and player (or straight down): use the view direction instead.
 	if flat.dot(ahead) < 0.1:
 		flat = ahead
-	return from + flat.normalized() * clampf(flat.length(), min_distance, max_distance)
+	return from + flat.normalized() * clampf(flat.length(), maxf(min_distance, data.size.z * 0.5 + 0.55), max_distance)
 
 
 ## Position that puts one end of the new piece on an end of a nearby one, or INF.
@@ -161,7 +206,7 @@ func _snap_to_neighbour(data: StructureData, pos: Vector3, yaw: float) -> Vector
 	var best_distance := snap_distance
 	var along := Basis(Vector3.UP, yaw).x * data.size.x * 0.5
 	for s: Structure in get_tree().get_nodes_in_group("structure"):
-		if not s.data.snaps or s.global_position.distance_to(pos) > 4.0:
+		if not s.data.snaps or s.global_position.distance_to(pos) > 4.0 or absf(s.global_position.y - pos.y) > 1.2:
 			continue
 		var reach := s.global_basis.x * s.data.size.x * 0.5
 		for end in [s.global_position + reach, s.global_position - reach]:
@@ -174,17 +219,44 @@ func _snap_to_neighbour(data: StructureData, pos: Vector3, yaw: float) -> Vector
 	return best
 
 
+## The floor on the player's level whose edge is close to `pos`.
+func _edge_near(pos: Vector3, closest: float) -> Structure:
+	var best: Structure = null
+	for s in Platforms.all(get_tree()):
+		if Platforms.is_floor(s) and absf(s.global_position.y + Platforms.THICK - _player.global_position.y) < 0.5:
+			var off := Platforms.edge_spot(s, pos).origin - pos
+			if Vector2(off.x, off.z).length() < closest and not _is_blocked(_stack.item.structure, Platforms.edge_spot(s, pos)):
+				closest = Vector2(off.x, off.z).length()
+				best = s
+	return best
+
+
 func _ground_below(pos: Vector3) -> Dictionary:
-	var top := Vector3(pos.x, _player.global_position.y + 1.5, pos.z)
-	return _player.get_world_3d().direct_space_state.intersect_ray(
-			PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 4.0, Layers.WORLD))
+	return _ground_at(Vector3(pos.x + 0.013, _player.global_position.y + 1.5, pos.z + 0.017), 4.0)       # never right on an edge
+
+
+## The ground, or a floor somebody built. Other buildings don't count: nothing goes on top of a generator.
+func _ground_at(top: Vector3, deep: float) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * deep, Layers.WORLD | Layers.STRUCTURE)
+	for i in 6:
+		var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
+		var s := hit.get("collider") as Structure
+		if s == null or Platforms.is_floor(s):
+			return hit
+		q.exclude = q.exclude + [s.get_rid()]
+	return {}
 
 
 func _is_blocked(data: StructureData, xform: Transform3D) -> bool:
 	var box := BoxShape3D.new()
-	box.size = Vector3(maxf(data.size.x - TOLERANCE, 0.05), data.size.y - 0.3, maxf(data.size.z - TOLERANCE, 0.05))
+	box.size = Vector3(maxf(data.size.x - TOLERANCE, 0.05), maxf(data.size.y - 0.3, 0.06), maxf(data.size.z - TOLERANCE, 0.05))
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
 	q.transform = xform * Transform3D(Basis.IDENTITY, Vector3.UP * (data.size.y * 0.5 + 0.05))
+	if data.kind == StructureData.Kind.FLOOR:
+		q.transform = xform * Transform3D(Basis.IDENTITY, Vector3.UP * 0.07)
+	elif data.kind == StructureData.Kind.STAIRS:
+		q.shape = Platforms.ramp(data.size - Vector3(TOLERANCE, 0.3, TOLERANCE))
+		q.transform = xform * Transform3D(Basis.IDENTITY, Vector3.UP * 0.12)
 	q.collision_mask = Layers.WORLD | Layers.STRUCTURE | Layers.TRAP | Layers.PLAYER | Layers.ZOMBIE
 	return not _player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()

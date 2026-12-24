@@ -5,6 +5,8 @@ extends Node
 @export var reach := 2.3
 @export var min_facing := 0.72       ## how close to the view direction a target must be (dot product)
 
+const EXACT := 0.95
+
 var focused: Interactable
 var _hold := 0.0
 var _hold_needed := 0.0
@@ -87,7 +89,7 @@ func _find_target() -> Interactable:
 		if it == null:
 			continue
 		var facing: float = (it.global_position - aim.origin).normalized().dot(aim.direction)
-		if maxf(facing, _body_facing(it, eye, aim.direction)) < min_facing:
+		if facing < EXACT if it.exact else maxf(facing, _body_facing(it, eye, aim.direction)) < min_facing:
 			continue
 		var score := facing - it.global_position.distance_to(_player.global_position) * 0.05
 		if score > best_score and not _is_blocked(space, eye, it):

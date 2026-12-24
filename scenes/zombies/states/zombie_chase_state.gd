@@ -30,6 +30,8 @@ func think(z: Zombie, delta: float) -> void:
 		z.change_state(&"special")
 	elif z.in_attack_range() and z.has_clear_line():
 		z.change_state(&"attack")
+	elif ZombieClimb.go_up(z):
+		pass
 	elif z.can_see_player and z.distance_to_player() < DIRECT_RANGE \
 			and absf(player.global_position.y - z.global_position.y) < 0.6:
 		z.move_directly_to(player.global_position, z.data.chase_speed)
@@ -39,3 +41,5 @@ func think(z: Zombie, delta: float) -> void:
 
 func tick(z: Zombie, delta: float) -> void:
 	z.model.animate(delta, z.flat_speed(), 1.0)
+	if z.scaling != 0.0:
+		z.model.pose_attack(fposmod(z.state_time * 1.3, 1.0), 0.45)

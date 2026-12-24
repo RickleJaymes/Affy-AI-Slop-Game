@@ -13,6 +13,8 @@ var body: CollisionObject3D
 ## Set when the box surrounds something solid, like a truck: what lies inside the box then doesn't
 ## count as being in the way.
 var around_solid := false
+## Only when the player really looks at it, for things one stands on.
+var exact := false
 ## More things to do here, on other keys. Each has action, prompt, hold, run and repeat.
 var extras: Array[Dictionary] = []
 

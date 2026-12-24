@@ -19,6 +19,8 @@ const SHOTS := {
 	"forest": [7.0, Vector3(-92, 0, -46), 10.0, 0.0, []],
 	"farm": [16.5, Vector3(-52, 0, 66), 128.0, -4.0, []],
 	"build": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["base"]],
+	"tower": [13.0, Vector3(-13.5, 0, 60.5), -38.0, 2.0, ["tower"]],
+	"tower_top": [13.0, Vector3(-9.2, 2.7, 51.6), -30.0, -14.0, ["tower"]],
 	"inventory": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory"]],
 	"container": [13.0, Vector3(-28.6, 0.05, -13.4), 62.0, -12.0, ["loot", "open"]],
 	"map": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["map"]],
@@ -419,6 +421,15 @@ func _do(what: String) -> void:
 				st.health.health = st.data.max_health * p[2]
 				st._on_health_changed()
 			Structure.spawn(root, Items.get_item(&"spikes").structure, Transform3D(Basis.IDENTITY, Vector3(-8, 0, 50.6)))
+			await _frames(4)
+		"tower":
+			var root := get_tree().get_first_node_in_group("structure_root")
+			var at := Vector3(-9, 0, 53)
+			for p: Array in [["wood_wall", Vector3(0, 0, 0), 0.0], ["wood_wall", Vector3(2, 0, 0), 0.0], ["metal_wall", Vector3(0, 0, -4), 0.0], ["metal_wall", Vector3(2, 0, -4), 0.0],
+					["wood_wall", Vector3(3, 0, -1), PI / 2], ["wood_wall", Vector3(3, 0, -3), PI / 2], ["wood_floor", Vector3(0, 2.4, -1), 0.0], ["wood_floor", Vector3(2, 2.4, -1), 0.0],
+					["wood_floor", Vector3(0, 2.4, -3), 0.0], ["wood_floor", Vector3(2, 2.4, -3), 0.0], ["wood_stairs", Vector3(0, 0, 1.6), 0.0], ["turret", Vector3(2.2, 2.55, -0.9), PI],
+					["wood_wall", Vector3(2, 2.55, -3.98), 0.0], ["barricade", Vector3(0, 2.55, -3.6), 0.0], ["wood_floor", Vector3(2, 4.95, -2.98), 0.0]]:
+				Structure.spawn(root, Items.get_item(p[0]).structure, Transform3D(Basis(Vector3.UP, p[2]), at + p[1]))
 			await _frames(4)
 		"loot":
 			_give_loot()

@@ -6,6 +6,8 @@ extends Node
 const REST := 11.0                    ## seconds between two remarks
 const STREAK := 4                     ## kills within STREAK_TIME worth a remark
 const STREAK_TIME := 5.0
+const SWARM := 22                     ## of them close by are worth a word
+const LOOK_EVERY := 1.5               ## seconds between two looks around
 const QUIET := Vector2(75.0, 130.0)   ## this long without a word and without trouble
 
 ## Occasion -> [chance, seconds before it may come up again, how long the remark may wait for its turn]
@@ -14,6 +16,8 @@ const OCCASIONS := {
 	&"reload": [0.22, 60.0, 0.8], &"hurt": [0.4, 28.0, 1.5], &"low": [1.0, 45.0, 3.0], &"night": [1.0, 0.0, 25.0],
 	&"dawn": [1.0, 0.0, 25.0], &"gun": [0.75, 50.0, 4.0], &"special": [0.85, 20.0, 4.0], &"foreman": [1.0, 0.0, 20.0],
 	&"idle": [1.0, 0.0, 5.0], &"heal": [0.4, 70.0, 2.0], &"build": [0.4, 90.0, 3.0], &"level": [0.7, 90.0, 8.0], &"self": [1.0, 0.0, 8.0],
+	&"throw": [0.55, 30.0, 1.0], &"swarm": [1.0, 75.0, 3.0], &"loot": [0.12, 120.0, 2.0], &"music": [1.0, 150.0, 6.0], &"hungry": [0.8, 240.0, 8.0],
+	&"joined": [1.0, 20.0, 15.0], &"friend_down": [1.0, 25.0, 4.0], &"saved": [1.0, 20.0, 6.0],
 	&"car": [0.7, 70.0, 3.0], &"roadkill": [0.35, 28.0, 1.2], &"wreck": [1.0, 20.0, 5.0],
 }
 
@@ -35,6 +39,11 @@ var _time := 0.0
 var _quiet := 90.0
 var _level := 1
 var _weak := false
+var _look := 0.0
+var _friends := 0                      # who were there when it last looked
+var _fallen := 0
+var _music := false
+var _was_down := false
 
 
 static func create(p_radio: Radio) -> Banter:
@@ -79,6 +88,8 @@ func _ready() -> void:
 		car.driver_changed.connect(func() -> void:
 			if car.driver:
 				wish(&"car", 1.6))
+	Events.container_searched.connect(wish.bind(&"loot", 1.0))
+	_player.item_use.thrown.connect(func(_item: StringName, _from: Vector3, _speed: Vector3) -> void: wish(&"throw", 0.1))
 	Events.player_died.connect(hush)
 	_player.role.changed.connect(func() -> void:
 		if _player.role.level > _level and _time > 5.0:
@@ -113,6 +124,10 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	_rest -= delta
 	_quiet -= delta
+	_look -= delta
+	if _look <= 0.0:
+		_look = LOOK_EVERY
+		_look_around()
 	if radio.is_talking() or (_quiet < 6.0 and _near(22.0)):
 		_quiet = maxf(_quiet, 25.0)
 	if _quiet <= 0.0:
@@ -127,6 +142,31 @@ func _physics_process(delta: float) -> void:
 	elif _wish_delay <= 0.0 and _rest <= 0.0 and not radio.is_talking() and not _voice.playing and not Net.crew.is_talking():
 		say(_wish)
 		_wish = &""
+
+
+## Things nobody announces: friends, music, a crowd, an empty stomach.
+func _look_around() -> void:
+	var mates := get_tree().get_nodes_in_group("teammate")
+	var fallen := mates.filter(func(m: Teammate) -> bool: return m.downed and m.global_position.distance_to(_player.global_position) < 40.0).size()
+	if mates.size() > _friends:
+		wish(&"joined", 2.5)
+	if fallen > _fallen:
+		wish(&"friend_down", 0.4)
+	_friends = mates.size()
+	_fallen = fallen
+	var line := Net.crew.lifeline
+	var down := is_instance_valid(line) and line.is_down()
+	if _was_down and not down:
+		wish(&"saved", 1.0)
+	_was_down = down
+	var music := get_tree().get_nodes_in_group(Jukebox.GROUP).any(func(j: Jukebox) -> bool: return j.is_playing())
+	if music and not _music:
+		wish(&"music", 2.0)
+	_music = music
+	if _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.global_position.distance_to(_player.global_position) < 20.0).size() >= SWARM:
+		wish(&"swarm")
+	if minf(_player.needs.food, _player.needs.water) < 25.0:
+		wish(&"hungry", 1.0)
 
 
 func say(occasion: StringName) -> void:

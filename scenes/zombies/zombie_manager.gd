@@ -33,6 +33,7 @@ const GROAN_GAP := 0.7         # at most one idle groan this often
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
+var perches := {}                      ## player -> where they are out of reach, see ZombieClimb
 var alive_count := 0
 var met := {}                  # special infected already introduced, by id
 
@@ -172,6 +173,9 @@ func _physics_process(delta: float) -> void:
 	people = Party.standing(get_tree())
 	if _frame % RANK_EVERY == 0:
 		_rank_all()
+		if not Net.guest:
+			for p in people:
+				perches[p] = ZombieClimb.look_up_to(p, nav_map)
 	if Net.guest:
 		_echo(delta)
 		return
@@ -248,6 +252,8 @@ func _tier_for(pos: Vector3) -> int:
 
 ## In the open, bodies further off check what they bump into only now and then (see Zombie._move).
 func _slide_rate(z: Zombie) -> int:
+	if z.climbing:
+		return 1
 	if z.pace > 1:
 		return 2
 	var d := z.distance_to_player()

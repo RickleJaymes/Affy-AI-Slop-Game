@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/wood_floor.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wood_floor"
+display_name = "Wooden Floor"
+description = "Look at the top of a wall, at stairs or at another floor to lay it there. Walls, stairs and turrets can stand on it. Break what holds it, and it all comes down."
+category = 6
+weight = 1.0
+max_stack = 50
+icon = 12
+color = Color(0.62, 0.45, 0.28, 1)
+structure = ExtResource("2")

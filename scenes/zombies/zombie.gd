@@ -68,6 +68,8 @@ var last_known := Vector3.ZERO
 var lost_time := 0.0
 var attack_landed := false
 var hit_dir_local := Vector3.BACK
+var climbing := false                    # on its way up to somebody
+var scaling := 0.0                       # climbs a wall up to this height, 0 = no
 var special_wait := 0.0                  # until its trick is ready again
 var leap := Vector3.ZERO                 # flies or charges at this speed instead of walking
 var hit_someone := false
@@ -155,6 +157,8 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	can_see_player = false
 	lost_time = 0.0
 	_slow_time = 0.0
+	climbing = false
+	scaling = 0.0
 	_burning = 0.0
 	_frenzy = 0.0
 	_frozen = 0.0
@@ -250,6 +254,13 @@ func change_state(id: StringName) -> void:
 	state_time = 0.0
 	state_duration = 0.0
 	_state.enter(self)
+
+
+## Tears at something of its own choice.
+func wreck(s: Structure, at: Vector3) -> void:
+	target_structure = s
+	target_point = Vector3(at.x, global_position.y, at.z)
+	change_state(&"break")
 
 
 ## Whoever it is after.
@@ -462,6 +473,9 @@ func _check_sight() -> bool:
 
 
 func _move(delta: float) -> void:
+	if scaling != 0.0:
+		ZombieClimb.scale_wall(self, delta)
+		return
 	if leap != Vector3.ZERO:
 		leap.y -= 14.0 * delta if data.special.kind == SpecialData.Kind.POUNCE else 0.0
 		velocity = leap if leap.y != 0.0 else leap + Vector3.DOWN * 2.0
@@ -519,7 +533,7 @@ func _note_obstacle() -> void:
 		var hit := get_slide_collision(i)
 		var s := hit.get_collider() as CollisionObject3D
 		# Only what is ahead counts, not a wall it is brushing along.
-		if (s is Structure or s is Vehicle) and hit.get_normal().dot(_move_dir) < -0.35:
+		if (s is Structure or s is Vehicle) and hit.get_normal().y < 0.6 and hit.get_normal().dot(_move_dir) < -0.35:
 			_blocked_by = s
 			target_point = Vector3(hit.get_position().x, global_position.y, hit.get_position().z)
 
@@ -527,6 +541,9 @@ func _note_obstacle() -> void:
 ## Bumped into something that isn't on its map. A car: walk around it. Something the player built: the same
 ## if there is a gap, else break it.
 func _handle_blocked() -> void:
+	if not is_instance_valid(_blocked_by):         # fell to pieces meanwhile
+		_blocked_by = null
+		return
 	if _blocked_by is Vehicle:
 		_blocked_by = null
 		if player().vehicle == null and _detour_cooldown <= 0.0 and _find_detour([1.8, 2.6, 3.4]):
@@ -587,6 +604,8 @@ func _check_stuck(delta: float) -> void:
 	_stuck_time += delta
 	if _stuck_time > 2.5:
 		_stuck_time = 0.0
+		if climbing:                                    # queueing on the stairs
+			return
 		nav.clear()
 		global_position = NavigationServer3D.map_get_closest_point(manager.nav_map, global_position)
 		reset_physics_interpolation()

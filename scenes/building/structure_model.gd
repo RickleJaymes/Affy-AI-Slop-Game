@@ -68,6 +68,10 @@ func _build(d: StructureData) -> void:
 			_floodlight(d.size)
 		StructureData.Look.FENCE:
 			_fence(d.size)
+		StructureData.Look.STAIRS:
+			_stairs(d.size)
+		StructureData.Look.FLOOR:
+			_floor(d.size)
 
 
 func _wood_wall(s: Vector3) -> void:
@@ -82,6 +86,47 @@ func _wood_wall(s: Vector3) -> void:
 		var part := MeshKit.new() if i in [7, 3, 5] else k
 		part.board(Vector3(s.x + _rng.randf_range(-0.05, 0.03), h - _rng.randf_range(0.008, 0.022), 0.045), x, PINE * _rng.randf_range(0.72, 1.05))
 		_nails(part, x, [-s.x * 0.5 + 0.07, 0.0, s.x * 0.5 - 0.07])
+		if part != k:
+			_loose.append(part.instance(self))
+	k.instance(self)
+
+
+func _stairs(s: Vector3) -> void:
+	var k := MeshKit.new()
+	var steps := 11
+	var rise := s.y / steps
+	var run := s.z / steps
+	var slope := atan2(s.y, s.z)
+	var long := Vector2(s.y, s.z).length()
+	for x: float in [-1.0, 1.0]:                     # what carries the treads
+		k.board(Vector3(0.07, 0.24, long - 0.12), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.05), s.y * 0.5 - 0.17, 0.02), Vector3(slope, 0, 0)), OLD)
+		for z: float in [-s.z * 0.5 + 0.06, -0.1]:
+			var tall := s.y * (0.5 - z / s.z) - 0.2
+			k.board(Vector3(0.1, tall, 0.1), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.06), tall * 0.5, z)), OLD)
+	k.board(Vector3(2.6, 0.12, 0.05), MeshKit.place(Vector3(0, s.y * 0.45, -s.z * 0.5 + 0.03), Vector3(0, 0, 0.75)), DARK)
+	for i in steps:
+		var x := MeshKit.place(Vector3(_rng.randf_range(-0.015, 0.015), rise * (i + 1) - 0.03, s.z * 0.5 - run * (i + 0.5)), Vector3(0, _rng.randf_range(-0.015, 0.015), 0))
+		var part := MeshKit.new() if i in [8, 5, 2] else k
+		part.board(Vector3(s.x + _rng.randf_range(-0.04, 0.02), 0.05, run + 0.05), x, PINE * _rng.randf_range(0.72, 1.05))
+		for at: float in [-s.x * 0.5 + 0.06, s.x * 0.5 - 0.06]:
+			part.block(Vector3(0.018, 0.006, 0.018), x * MeshKit.place(Vector3(at, 0.027, 0)), STEEL, 0.9, 0.5, 0.002)
+		if part != k:
+			_loose.append(part.instance(self))
+	k.instance(self)
+
+
+func _floor(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 0.0, 1.0]:
+		k.board(Vector3(0.09, 0.09, s.z), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.06), 0.045, 0)), OLD)
+	var rows := 10
+	var wide := s.z / rows
+	for i in rows:
+		var x := MeshKit.place(Vector3(_rng.randf_range(-0.01, 0.01), s.y - 0.028, -s.z * 0.5 + wide * (i + 0.5)), Vector3(0, _rng.randf_range(-0.006, 0.006), 0))
+		var part := MeshKit.new() if i in [7, 2, 5] else k
+		part.board(Vector3(s.x, 0.05, wide - _rng.randf_range(0.006, 0.016)), x, PINE * _rng.randf_range(0.7, 1.02))
+		for at: float in [-s.x * 0.5 + 0.06, 0.0, s.x * 0.5 - 0.06]:
+			part.block(Vector3(0.018, 0.006, 0.018), x * MeshKit.place(Vector3(at, 0.027, 0)), STEEL, 0.9, 0.5, 0.002)
 		if part != k:
 			_loose.append(part.instance(self))
 	k.instance(self)

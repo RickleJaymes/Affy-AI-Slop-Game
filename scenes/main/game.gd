@@ -15,6 +15,7 @@ const TOOLS := {
 	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
+	"--stairs-test": ["res://tools/stairs_test.gd", TEST_RANGE],
 	"--character-test": ["res://tools/character_test.gd", TEST_RANGE],
 	"--weapon-test": ["res://tools/weapon_test.gd", TEST_RANGE],
 	"--car-test": ["res://tools/car_test.gd", TEST_RANGE],

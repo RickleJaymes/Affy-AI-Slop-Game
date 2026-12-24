@@ -241,6 +241,8 @@ func _visit(file: String, part: String) -> void:
 			await _test_music()
 			await _test_voices()
 			await _test_cars()
+		"homes":
+			await _test_shared_buildings()
 		"three":
 			await _test_three()
 		"cost":
@@ -634,6 +636,123 @@ func _test_buildings() -> void:
 	_check(turret.gun.rounds == 0, "an empty turret is empty here, too")
 	turret.reload(me)
 	await _ask_until("t.turret_rounds() > 0", "and can be loaded from here")
+
+
+## With the keys, on what the other one built: neither side owns anything alone.
+func _test_shared_buildings() -> void:
+	var me := _me()
+	me.health.invulnerable = true
+	await _ask("p.health.set('invulnerable', true)")
+	await _ask("z.despawn_all()")
+	await _ask("t.clear_structures()")
+	await _until(func() -> bool: return structures().is_empty(), "an empty lot")
+	var spot := Vector3(40, 0, 18)
+	me.inventory.clear()
+	for theirs: bool in [true, false]:
+		var whose := "the host's" if theirs else "the guest's"
+		var hands: String = "guest" if theirs else "host"
+		for id: StringName in ([&"wood_wall", &"barricade", &"turret", &"generator", &"wood_stairs"] if theirs else [&"wood_wall", &"turret", &"wood_floor"]):
+			me.inventory.clear()
+			if theirs:
+				await _ask("t.host_builds(%s, '%s')" % ["%f, %f" % [spot.x, spot.z], id])
+			else:
+				Net.town.build(id, Transform3D(Basis(), spot))
+			await _until(func() -> bool: return structures().size() == 1 and structures()[0].net_id != 0, "the " + id)
+			await _ask_until("t.structures().size() == 1", "%s %s, %s takes it" % [whose, id, hands])
+			if theirs:
+				place(me, spot + Vector3(0, 0.1, structures()[0].data.size.z * 0.5 + 1.3))
+				await use_key(&"dismantle", 1.4)
+			else:
+				await _ask("t.host_takes_down(%f, %f)" % [spot.x, spot.z])
+			await _until(func() -> bool: return structures().is_empty(), "the %s to be gone" % id)
+			var kit: int = me.inventory.count(id) if theirs else int(await _ask("p.inventory.count('%s')" % id))
+			_check(structures().is_empty() and await _ask("t.structures().is_empty()") and kit > 0, "%s %s taken down by the %s: gone on both sides, kit in the pocket" % [whose, id, hands])
+			if not structures().is_empty():
+				structures()[0].dismantle(me)
+				await _wait(0.4)
+	# a turret somebody else built, filled up with the key
+	await _ask("t.host_builds(%f, %f, 'turret')" % [spot.x, spot.z])
+	await _until(func() -> bool: return structures().size() == 1, "a turret")
+	await _ask("t.empty_turret()")
+	await _wait(0.5)
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"rifle_ammo", 90))
+	place(me, spot + Vector3(0, 0.1, 1.7))
+	await use_key(&"interact", 1.2)
+	await _ask_until("t.turret_rounds() > 0", "the host's turret is loaded by the guest, with the key")
+	await _ask("t.clear_structures()")
+	await _until(func() -> bool: return structures().is_empty(), "an empty lot")
+	await _ask("t.host_builds(%f, %f, 'wood_wall')" % [spot.x, spot.z])
+	await _until(func() -> bool: return structures().size() == 1, "a wall")
+	await _ask("t.structures()[0].health.take_damage(t.blow(200.0))")
+	await _until(func() -> bool: return structures()[0].health_ratio() < 0.9, "the damage")
+	me.inventory.clear()
+	place(me, spot + Vector3(0, 0.1, 1.5))
+	await use_key(&"dismantle", 1.4)
+	await _until(func() -> bool: return structures().is_empty(), "the damaged wall to be gone")
+	_check(structures().is_empty() and me.inventory.count(&"wood") > 0, "a damaged one is torn down for its wood")
+	await _ask("t.clear_structures()")
+	await _until(func() -> bool: return structures().is_empty(), "an empty lot")
+	# upwards, from here
+	spot = Vector3(-9, 0, 53)
+	Net.town.build(&"wood_wall", Transform3D(Basis(), spot))
+	Net.town.build(&"wood_floor", Transform3D(Basis(), spot + Vector3(0, 2.4, -1)))
+	Net.town.build(&"wood_stairs", Transform3D(Basis(), spot + Vector3(0, 0, 1.6)))
+	await _until(func() -> bool: return structures().size() == 3, "stairs and a floor")
+	_check(structures().size() == 3 and await _ask("t.structures().size()") == 3, "stairs and a floor stand on both sides")
+	place(me, spot + Vector3(0, 0.1, 4.2))
+	me.camera_rig.yaw = 0.0
+	Input.action_press("move_forward")
+	await _until(func() -> bool: return me.global_position.y > 2.4, "the top")
+	Input.action_release("move_forward")
+	await _wait(0.3)
+	_check(me.global_position.y > 2.3 and await _ask("mate.global_position.y > 2.3"), "the guest walks up, and the host sees it")
+	for s: Structure in structures():
+		if not Platforms.is_floor(s):
+			s.dismantle(me)
+	await _until(func() -> bool: return structures().is_empty(), "the floor to fall")
+	_check(structures().is_empty() and await _ask("t.structures().is_empty()"), "nothing holds the floor: down on both sides")
+
+
+func clear_structures() -> void:
+	for s: Structure in structures():
+		Net.town.broke(s)
+		s.take_away()
+
+
+func host_builds(x: float, z: float, id: StringName) -> void:
+	var s := Structure.spawn(get_tree().get_first_node_in_group("structure_root"), Items.get_item(id).structure, Transform3D(Basis(), Vector3(x, 0, z)))
+	s.strengthen(_game().player.role)
+	Events.structure_built.emit(s)
+
+
+func host_takes_down(x: float, z: float) -> void:
+	var p := _game().player
+	p.input_override = true
+	place(p, Vector3(x, 0.1, z + structures()[0].data.size.z * 0.5 + 1.3))
+	use_key(&"dismantle", 1.4)
+
+
+## Looks at what stands there and holds a key, like somebody playing.
+func use_key(action: StringName, seconds: float) -> void:
+	if not structures().is_empty() and action != &"fire":
+		await aim_at(structures()[0].global_position + Vector3.UP * minf(structures()[0].data.size.y * 0.5, 1.0))
+	await _wait(0.3)
+	if not structures().is_empty() and action != &"fire":        # the camera has arrived now
+		await aim_at(structures()[0].global_position + Vector3.UP * minf(structures()[0].data.size.y * 0.5, 1.0))
+	Input.action_press(action)
+	await _wait(seconds)
+	Input.action_release(action)
+	await _wait(0.1)
+
+
+func aim_at(target: Vector3) -> void:
+	var rig := _game().player.camera_rig
+	for i in 14:
+		var dir := target - rig.camera.global_position
+		rig.yaw = atan2(-dir.x, -dir.z)
+		rig.pitch = asin(dir.normalized().y)
+		await get_tree().process_frame
 
 
 func blow(amount: float) -> DamageInfo:
@@ -1169,6 +1288,13 @@ func _take_pictures() -> void:
 	me.camera_rig.yaw = 0.0
 	me.camera_rig.pitch = -0.05
 	await _picture("friend")
+	await _ask("t.show_off()")
+	await _wait(0.4)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://skill.png")
+	_game().get_node("HUD").find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.has_method("toggle"))[0].toggle()
+	await _picture("map")
+	_game().get_node("HUD").find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.has_method("toggle"))[0].toggle()
 	await _ask("p.health.set('invulnerable', false)")
 	await _ask("t.hurt(p, 9999.0)")
 	place(me, Vector3(-0.6, 0.1, 27.0))
@@ -1180,6 +1306,15 @@ func _take_pictures() -> void:
 	hurt(me, 9999.0)
 	await _wait(1.0)
 	await _picture("me_down")
+
+
+## The host: a skill that lasts and a bottle in the air.
+func show_off() -> void:
+	var p := _game().player
+	var lasting := p.role.data.skills.find_custom(func(s: SkillData) -> bool: return s.duration > 3.0)
+	p.role.skill_used.emit(lasting, 30.0)
+	await _wait(1.0)
+	p.item_use.thrown.emit(&"molotov", p.get_shoulder_position(), Vector3(4, 5, -3))
 
 
 func _picture(called: String) -> void:

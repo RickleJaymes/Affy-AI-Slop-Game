@@ -59,14 +59,18 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	health.health_changed.connect(func(_c: float, _m: float) -> void: _on_health_changed())
-	var box := BoxShape3D.new()
-	box.size = data.size
-	_shape.shape = box
-	_shape.position.y = data.size.y * 0.5
+	if data.kind == StructureData.Kind.STAIRS:
+		_shape.shape = Platforms.ramp(data.size)
+	else:
+		var box := BoxShape3D.new()
+		box.size = data.size
+		_shape.shape = box
+		_shape.position.y = data.size.y * 0.5
 	add_child(_shape)
 	model = StructureModel.create(data)
 	add_child(model)
 	_interactable = Interactable.create(data.size + Vector3.ONE * 0.2, Vector3.UP * minf(data.size.y * 0.5, 1.2), "", self)
+	_interactable.exact = data.kind == StructureData.Kind.FLOOR
 	add_child(_interactable)
 	_update_options()
 
@@ -152,6 +156,7 @@ func fall_apart() -> void:
 func take_away() -> void:
 	remove_from_group("structure")
 	collision_layer = 0
+	Platforms.settle(get_tree(), global_position)
 	queue_free()
 
 
