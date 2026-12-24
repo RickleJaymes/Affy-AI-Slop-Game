@@ -28,6 +28,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 9 – Cars and power (asked for after 1.8.0) | ✅ done |
 | 10 – Playing together (asked for after 1.9.0) | ✅ done |
 | "Bigger nights, everything shared, building upwards" (asked for after 2.0.1) | ✅ done |
+| "Something to work towards" (asked for after 2.1.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -593,3 +594,18 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - Fixed on the way: a zombie blocked by a wall that broke at that moment raised an error; players could stand on a crowd's heads.
 - Tests: `--stairs-test=build|zombies`, `tools/net_test.sh homes`, more in `world`, `plot`, `horde`; `cost` now with 150 zombies.
 - Measured here, processor time only: 245 zombies 11.6 ms a frame. Not tested: a real graphics card with that many, and more than three players at once.
+
+### 2.2.0 – Something to work towards
+- **Nights** five times as big alone, six times for two, seven for three (`WaveSpawner.nights()`), up to 280 at once. They come in surges, mostly from one side, with a breather in between.
+- **Runners** from the first night on, soon more than half of them. Nobody hits out of a run: `zombie_brace_state.gd` gives 0.7 s with raised arms first, and the crowd takes turns on one player
+  (`ZombieManager.may_strike`). **Shove** (F or middle mouse, `shove.gd`) throws back what stands in front, for 24 stamina.
+- **Skills** rest between 5 and 20 seconds (Money Shot 4, `SkillData.fastest`, `PlayerRole.LONGEST_REST`). Stamina and its recovery three times what they were. Crashes cost half.
+- **Start** with one gun, its ammunition, three bandages and a med kit. Scrap and wood weigh a quarter.
+- **Legendary guns** (`ItemData.legendary`, `WeaponData.modifiers`): LMG, SPAS, sniper and four new ones (Choir Boys, Judgement Day, Night Shift, The Power Bill) are only made, from pistol, rifle and
+  sniper parts. A full sweep of the town holds about 140 parts, a gun takes 10 to 16 of one kind.
+- **Perks** (`PerkBook`, `resources/perks/`): a page of 21 for everybody, 11 of them for carrying more; 34 levels, a second point every fourth level, one to start with.
+- **Legends** (`Deed`): 18 perks and 3 skills (Air Mail, June's Last Dose, Dead Air) for chapters, favours and side jobs. Read from the story, so friends, newcomers and saves all agree.
+- **Frame rate**: vertical sync is off by default, there never was another limit.
+- **Finds** after a night: whoever was down at dawn got none; now everybody picks, with one swap.
+- Tests: `--character-test=legends`, `tools/net_test.sh finds`, more in `zombie-test`, `loot-test` and `plot`.
+- Measured here, processor time only: 275 to 280 zombies 13.4 ms a frame (2.1.0: 285 took 15). Not tested: a real graphics card with that many.

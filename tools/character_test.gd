@@ -39,6 +39,8 @@ func _run() -> void:
 	if argument in ["", "extra"]:
 		await _test_new_skills()
 		await _test_boons()
+	if argument in ["", "legends"]:
+		await _test_legends()
 
 
 func _become(id: String) -> void:
@@ -49,9 +51,10 @@ func _become(id: String) -> void:
 	_role.level = 1
 	_role.xp = 0
 	_role.points = 0
+	_role.legends.clear()
 	_player.boons.load_state({})
 	_player.health.max_health = 100.0
-	_player.stats.max_stamina = 100.0
+	_player.stats.max_stamina = 300.0
 	for fire in _player.get_parent().get_children().filter(func(n: Node) -> bool: return n is FirePool):
 		fire.queue_free()
 	_role.data = null             # so that the base values are taken again
@@ -76,7 +79,7 @@ func _test_data() -> void:
 	var problems: Array[String] = []
 	var skills := {}
 	for c in _people:
-		if c.passives.size() != 2 or c.skills.size() != 4 or c.perks.size() != PlayerRole.MAX_LEVEL - 1 or c.portrait == null or c.tagline == "" or c.known_for() == null:
+		if c.passives.size() != 2 or c.skills.size() != 4 or c.perks.size() != 21 or c.portrait == null or c.tagline == "" or c.known_for() == null:
 			problems.append("%s is incomplete" % c.id)
 		if not NpcData.all().has(c.looks) or c.looks.id != c.id:
 			problems.append("%s looks like somebody else" % c.id)
@@ -86,7 +89,7 @@ func _test_data() -> void:
 		for s in c.skills:
 			for end: String in ["_time", "_power", "_reach", "_rest", "_count"]:
 				stats.append(StringName(s.id + end))
-			if s.effect == null or s.cooldown < s.duration or not skills.get_or_add(s.id, c.id) == c.id:
+			if s.effect == null or s.cooldown < s.duration or s.cooldown > PlayerRole.LONGEST_REST or s.cooldown < 4.0 or not skills.get_or_add(s.id, c.id) == c.id:
 				problems.append("%s skill" % s.id)
 			all_modifiers.append(s.modifiers)
 		for p: PerkData in c.passives + c.perks:
@@ -113,11 +116,12 @@ func _test_data() -> void:
 func _test_moist() -> void:
 	await _become("moist")
 	var w := _player.weapons
-	_check(w.current != null and w.current.id == &"rifle" and _player.inventory.count(&"rifle_ammo") == 180, "Big Moist starts with a rifle and 180 rounds")
+	_check(w.current != null and w.current.id == &"rifle" and _player.inventory.count(&"rifle_ammo") == 240, "Big Moist starts with a rifle and 240 rounds")
+	_check(_people.all(func(c: CharacterData) -> bool: return c.kit.size() == 4 and c.kit[&"bandage"] == 3 and c.kit[&"medkit"] == 1), "everybody starts with one gun, ammo, 3 bandages and a med kit")
 	_check(is_equal_approx(w.reload_time(), w.current.reload_time / 1.25), "Big Moist reloads 25% faster")
 	_check(is_equal_approx(_role.mult(&"spread"), 0.8), "Big Moist has 20% less spread")
 	await _tap("skill_1")
-	_check(_role.active_ratio(0) > 0.9 and _role.cooldown_left(0) > 29.0, "G starts Cheat Codes")
+	_check(_role.active_ratio(0) > 0.9 and _role.cooldown_left(0) > 17.0, "G starts Cheat Codes")
 	var before := w.get_mag()
 	w._fire()
 	_check(w.get_mag() == before and is_equal_approx(w._cooldown, w.current.fire_interval() / 1.35), "Cheat Codes: free, faster shots")
@@ -158,7 +162,7 @@ func _test_bunny() -> void:
 	_check(_player.health.max_health == 175.0 and _player.health.health == 175.0, "Big Bunny Bar has 175 health")
 	_player.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.ZOMBIE, _spot, Vector3.BACK, null))
 	_check(absf(_player.health.health - 137.5) < 0.1, "and takes 25% less damage")
-	_check(_player.weapons.current.id == &"shotgun" and _player.inventory.count(&"sledge") == 1, "she starts with a shotgun and a sledgehammer")
+	_check(_player.weapons.current.id == &"shotgun" and _player.inventory.count(&"sledge") == 0, "she starts with a shotgun")
 	var ring: Array[Zombie] = []
 	for i in 6:
 		ring.append(_spawn(Vector3(0, 0, -4.6).rotated(Vector3.UP, i * TAU / 6.0)))
@@ -209,7 +213,7 @@ func _test_old_man() -> void:
 	await _wait(0.1)
 	_check(_role.use(0), "the sentry gun can be set up")
 	var gun := get_tree().get_first_node_in_group("sentry") as SentryGun
-	_check(gun != null and is_equal_approx(gun.damage, 16.0 * 1.4), "and does 40% more damage")
+	_check(gun != null and is_equal_approx(gun.damage, 20.0 * 1.4), "and does 40% more damage")
 	var victims: Array[Zombie] = [_spawn(Vector3(0.6, 0, 9)), _spawn(Vector3(-0.8, 0, 10))]
 	await _wait(5.0)
 	_check(gun != null and victims.all(func(z: Zombie) -> bool: return not z.is_alive()), "the sentry gun kills zombies by itself")
@@ -280,6 +284,8 @@ func _test_bd() -> void:
 func _test_levels() -> void:
 	await _become("moist")
 	var perks := _role.data.perks
+	_check(_role.points == 1, "everybody starts with one perk to pick")
+	_role.points = 0
 	_check(_role.perk_problem(perks[0]) != "" and not _role.take_perk(perks[0]), "no perk without a level")
 	_role.add_xp(_role.xp_needed())
 	_check(_role.level == 2 and _role.points == 1 and _role.xp == 0, "enough experience is level 2")
@@ -287,10 +293,10 @@ func _test_levels() -> void:
 	_check(_role.take_perk(perks[0]) and is_equal_approx(_role.mult(&"gun_damage"), 1.15) and _role.points == 0, "picking a perk works at once")
 	_check(not _role.take_perk(perks[0]), "a perk can't be bought twice")
 	_role.add_xp(100000)
-	_check(_role.level == PlayerRole.MAX_LEVEL and _role.points == PlayerRole.MAX_LEVEL - 2, "the last level gives the last perk")
-	for p in perks:
+	_check(_role.level == PlayerRole.MAX_LEVEL and _role.points == perks.size() + PlayerRole.BASICS.perks.size() - 2, "the last level gives the last perk")     # one given away above
+	for p: PerkData in perks + PlayerRole.BASICS.perks:
 		_role.take_perk(p)
-	_check(_role.owned.size() == perks.size() and _role.points == 0, "every perk can be owned in the end")
+	_check(_role.owned.size() == perks.size() + PlayerRole.BASICS.perks.size() - 1 and _role.points == 0, "all but one perk can be owned in the end")
 	_check(perks.size() == 21 and perks.slice(14).all(func(p: PerkData) -> bool: return p.needs >= 8), "the third row opens after eight perks")
 	var z := _spawn(Vector3(0, 0, -6), false, TANK)
 	z.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
@@ -304,10 +310,9 @@ func _test_screens() -> void:
 	_check(screen.is_open() and _player.menu_open and not _player.has_control(), "K opens the skill screen")
 	get_parent().get_node("InventoryScreen").open()
 	_check(not get_parent().get_node("InventoryScreen").is_open(), "the backpack can't open on top of it")
-	_role.add_xp(_role.xp_needed())
 	var cards := screen.find_children("*", "PerkCard", true, false).filter(func(c: PerkCard) -> bool: return not c.fixed)
 	(cards[1] as PerkCard).pressed.emit()
-	_check(cards.size() == 25 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
+	_check(cards.size() == 21 * 3 + 4 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
 	await _tap("skills")
 	_check(not screen.is_open() and _player.has_control(), "K closes it")
 
@@ -324,7 +329,7 @@ func _test_screens() -> void:
 
 func _learn(id: String, slot := 0) -> void:
 	_role.level = 10
-	_role.equip(_role.data.skills[_role.data.skills.find_custom(func(s: SkillData) -> bool: return s.id == id)], slot)
+	_role.equip(_role.skills[_role.skills.find_custom(func(s: SkillData) -> bool: return s.id == id)], slot)
 
 
 func _crowd(count: int, distance: float, spread := 0.9) -> Array[Zombie]:
@@ -415,11 +420,88 @@ func _test_new_skills() -> void:
 	_check(crowd.filter(func(c: Zombie) -> bool: return c.health.health < c.health.max_health).size() >= 4, "Kitchen Drawer hits the whole row")
 
 
+# ---------------------------------------------------------------- what the story hands out
+
+func _test_legends() -> void:
+	var problems: Array[String] = []
+	var ids := {}
+	for x: Resource in PlayerRole.BASICS.perks + PlayerRole.LEGENDS.perks:
+		for stat: StringName in x.modifiers:
+			if not PlayerRole.STATS.has(stat):
+				problems.append("%s: %s" % [x.id, stat])
+	for x: Resource in (PlayerRole.BASICS.perks as Array) + (PlayerRole.LEGENDS.perks as Array) + (PlayerRole.LEGENDS.skills as Array):
+		if ids.has(x.id) or x.description == "" or not ResourceLoader.exists("res://assets/ui/glyphs/%s.png" % x.icon):
+			problems.append(x.id)
+		ids[x.id] = true
+		if x.deed != &"" and (Deed.text(x.deed) == "" or Deed.done(x.deed, get_tree())):
+			problems.append(x.deed)
+	for c in _people:
+		for p in c.perks:
+			if ids.has(p.id):
+				problems.append("%s twice" % p.id)
+	_check(ids.size() == 42 and problems.is_empty(), "21 perks for everybody and 21 legends with complete data %s" % [problems])
+	var weight := PlayerRole.BASICS.perks.filter(func(p: PerkData) -> bool: return p.modifiers.has(&"carry"))
+	_check(weight.size() >= 9, "%d of them are for carrying more" % weight.size())
+
+	await _become("affy")
+	var room := _player.inventory.max_weight
+	_role.points = 1
+	_check(_role.take_perk(PlayerRole.BASICS.perks[0]) and is_equal_approx(_player.inventory.max_weight, room + 10.0), "Big Pockets: 10 kg more")
+	var legend := PlayerRole.LEGENDS.perks[1]
+	_role.points = 1
+	_check(not _role.take_perk(legend) and _role.perk_problem(legend).contains("night shift"), "a legend can't be bought (%s)" % _role.perk_problem(legend))
+	var story := StoryLine.new()                # there is no town here
+	story.automatic = false
+	get_parent().add_child(story)
+	var board := get_tree().get_first_node_in_group("job_board") as JobBoard
+	_check(not _role.equip(PlayerRole.LEGENDS.skills[0], 0), "Air Mail is locked")
+	story.step = 10
+	story.favours.steps[&"rick"] = Favours.Step.DONE
+	board.finished = 2
+	await _wait(0.7)
+	_check(_role.legends.size() == 12 and _role.legends.has(&"ricks_shoes") and _role.legends.has(&"odd_jobs") and not _role.legends.has(&"one_more_seat"), "the story, a favour and two jobs hand out %d" % _role.legends.size())
+	_check(is_equal_approx(_player.inventory.max_weight, room + 40.0) and _role.mult(&"gun_damage") > 1.19, "and they work at once")
+	_check(_role.equip(PlayerRole.LEGENDS.skills[0], 0) and _role.equip(PlayerRole.LEGENDS.skills[2], 1), "so do the skills")
+	var state := _player.save_state()
+	story.step = 0
+	story.favours.steps.clear()
+	board.finished = 0
+	await _become("affy")
+	_check(_role.legends.is_empty(), "a new run starts without")
+	_player.load_state(state)
+	_check(_role.legends.size() == 12 and _role.skill_in(0).id == &"air_mail", "a saved run keeps them")
+
+	_player.camera_rig.yaw = 0.0
+	_player.camera_rig.pitch = deg_to_rad(-9.0)
+	_player.global_position = _spot
+	_player.health.reset()
+	var crowd := _crowd(7, 9.0, 1.1)
+	await _wait(0.2)
+	var before := _player.health.health
+	_role._cooldown.fill(0.0)
+	_check(_role.use(0) and is_equal_approx(_role.cooldown_left(0), 20.0), "Air Mail is on its way")
+	await _wait(3.8)
+	_check(_dead(crowd) >= 6 and _player.health.health >= before, "ten shells clear the street (%d of 7)" % _dead(crowd))
+	crowd = _crowd(5, 8.0, 1.2)
+	for z in crowd:
+		z.health.max_health = 600.0
+		z.health.reset()
+	await _wait(0.2)
+	_check(_role.use(1) and crowd.all(func(z: Zombie) -> bool: return z.is_frozen() and z.health.health < 600.0), "Dead Air stops all of them")
+	_manager.despawn_all()
+	_learn("junes_dose")
+	_player.health.health = 20.0
+	_role._cooldown.fill(0.0)
+	_check(_role.use(0) and _player.health.health == _player.health.max_health and _role.mult(&"fire_rate") >= 1.3, "June's Last Dose")
+
+
 # ---------------------------------------------------------------- finds after each night
 
 func _test_boons() -> void:
 	await _become("moist")
 	_manager.despawn_all()
+	GameState.running = true
+	_role.points = 0
 	var problems: Array[String] = []
 	for b in BoonData.all():
 		for stat: StringName in b.modifiers:
@@ -480,7 +562,7 @@ func _test_boons() -> void:
 		missed += int(_player.health.health == 100.0)
 	_check(missed > 55 and missed < 130, "Loose Jacket: %d of 300 attacks miss" % missed)
 	boons.add(BoonData.find(&"long_gun"))
-	_check(_player.inventory.count(&"sniper") == 1, "gifts go into the backpack")
+	_check(_player.inventory.count(&"sniper_parts") == 6, "gifts go into the backpack")
 	screen.automatic = true
 
 
@@ -562,8 +644,8 @@ func _test_bd_and_rick() -> void:
 	await _wait(4.5)
 	_check(crowd.any(func(z: Zombie) -> bool: return z.global_position.distance_to(before[crowd.find(z)]) > 0.5), "and come again when it's over (%s)" % [crowd.map(func(z: Zombie) -> String: return "%s %.2f" % [z.state_id, z.global_position.distance_to(before[crowd.find(z)])])])
 
-	var rests := {"jam": 9.5, "money_shot": 3.44, "side_step": 4.0, "the_suit": 12.5}
-	_check(CharacterData.find(&"rick").skills.all(func(k: SkillData) -> bool: return is_equal_approx(k.cooldown, rests[String(k.id)])), "Rick is ready again in half the time")
+	var rests := {"jam": 13.0, "money_shot": 4.0, "side_step": 5.0, "the_suit": 16.0}
+	_check(CharacterData.find(&"rick").skills.all(func(k: SkillData) -> bool: return is_equal_approx(k.cooldown, rests[String(k.id)])), "Rick's skills rest as long as they should")
 	await _become("rick")
 	crowd = _crowd(5, 4.0, 0.6)
 	var walk := _role.mult(&"move_speed")

@@ -1,0 +1,191 @@
+[gd_resource type="Resource" script_class="PerkBook" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/perk_book.gd" id="book"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+
+[sub_resource type="Resource" id="big_pockets"]
+script = ExtResource("perk")
+id = &"big_pockets"
+display_name = "Big Pockets"
+description = "Carry 10 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 10.0}
+
+[sub_resource type="Resource" id="tool_belt"]
+script = ExtResource("perk")
+id = &"tool_belt"
+display_name = "Tool Belt"
+description = "Carry 8 kg more, and search and repair 20% faster."
+icon = &"wrench"
+modifiers = {&"carry": 8.0, &"interact_speed": 0.2}
+
+[sub_resource type="Resource" id="cardio"]
+script = ExtResource("perk")
+id = &"cardio"
+display_name = "Cardio"
+description = "90 more stamina, and it comes back 20% faster."
+icon = &"boot"
+modifiers = {&"max_stamina": 90.0, &"stamina_regen": 0.2}
+
+[sub_resource type="Resource" id="thick_skin"]
+script = ExtResource("perk")
+id = &"thick_skin"
+display_name = "Thick Skin"
+description = "25 more health."
+icon = &"shield"
+modifiers = {&"max_health": 25.0}
+
+[sub_resource type="Resource" id="back_into_it"]
+script = ExtResource("perk")
+id = &"back_into_it"
+display_name = "Put Your Back Into It"
+description = "Shoving hurts, and reaches further."
+icon = &"hand"
+modifiers = {&"shove_damage": 60.0, &"shove_reach": 0.6}
+
+[sub_resource type="Resource" id="range_day"]
+script = ExtResource("perk")
+id = &"range_day"
+display_name = "Range Day"
+description = "Guns do 8% more damage."
+icon = &"target"
+modifiers = {&"gun_damage": 0.08}
+
+[sub_resource type="Resource" id="trail_mix"]
+script = ExtResource("perk")
+id = &"trail_mix"
+display_name = "Trail Mix"
+description = "Food, drink and medicine work 25% better, and hunger takes 25% longer."
+icon = &"leaf"
+modifiers = {&"nourish": 0.25, &"hunger": -0.25}
+
+[sub_resource type="Resource" id="hiking_frame"]
+script = ExtResource("perk")
+id = &"hiking_frame"
+display_name = "Hiking Frame"
+description = "Carry 15 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 15.0}
+needs = 2
+
+[sub_resource type="Resource" id="ammo_pouches"]
+script = ExtResource("perk")
+id = &"ammo_pouches"
+display_name = "Ammo Pouches"
+description = "Every stack is 40% bigger, and 6 kg more fit on top."
+icon = &"bullet"
+modifiers = {&"stacks": 0.4, &"carry": 6.0}
+needs = 2
+
+[sub_resource type="Resource" id="suspenders"]
+script = ExtResource("perk")
+id = &"suspenders"
+display_name = "Belt and Suspenders"
+description = "Carry 10 kg more, with 20 more health."
+icon = &"suit"
+modifiers = {&"carry": 10.0, &"max_health": 20.0}
+needs = 2
+
+[sub_resource type="Resource" id="extra_slings"]
+script = ExtResource("perk")
+id = &"extra_slings"
+display_name = "Extra Slings"
+description = "Carry 8 kg more and draw 40% faster."
+icon = &"reload"
+modifiers = {&"carry": 8.0, &"draw_speed": 0.4}
+needs = 2
+
+[sub_resource type="Resource" id="calluses"]
+script = ExtResource("perk")
+id = &"calluses"
+display_name = "Calluses"
+description = "15% less recoil and spread."
+icon = &"fist"
+modifiers = {&"recoil": -0.15, &"spread": -0.15}
+needs = 2
+
+[sub_resource type="Resource" id="long_distance"]
+script = ExtResource("perk")
+id = &"long_distance"
+display_name = "Long Distance"
+description = "Sprinting costs 25% less stamina, and every kill gives back 15."
+icon = &"rush"
+modifiers = {&"sprint_cost": -0.25, &"kill_stamina": 15.0}
+needs = 2
+
+[sub_resource type="Resource" id="stretching"]
+script = ExtResource("perk")
+id = &"stretching"
+display_name = "Stretch First"
+description = "Move 5% faster."
+icon = &"boot"
+modifiers = {&"move_speed": 0.05}
+needs = 2
+
+[sub_resource type="Resource" id="pack_mule"]
+script = ExtResource("perk")
+id = &"pack_mule"
+display_name = "Pack Mule"
+description = "Carry 25 kg more."
+icon = &"crate"
+modifiers = {&"carry": 25.0}
+needs = 6
+
+[sub_resource type="Resource" id="vacuum_packed"]
+script = ExtResource("perk")
+id = &"vacuum_packed"
+display_name = "Vacuum Packed"
+description = "Every stack is 75% bigger, and 10 kg more fit on top."
+icon = &"crate"
+modifiers = {&"stacks": 0.75, &"carry": 10.0}
+needs = 6
+
+[sub_resource type="Resource" id="leg_day"]
+script = ExtResource("perk")
+id = &"leg_day"
+display_name = "Leg Day"
+description = "Carry 15 kg more, with 90 more stamina."
+icon = &"boot"
+modifiers = {&"carry": 15.0, &"max_stamina": 90.0}
+needs = 6
+
+[sub_resource type="Resource" id="first_aid"]
+script = ExtResource("perk")
+id = &"first_aid"
+display_name = "First Aid Course"
+description = "Wounds close by themselves, slowly."
+icon = &"plus"
+modifiers = {&"regen": 0.6}
+needs = 6
+
+[sub_resource type="Resource" id="nose_for_it"]
+script = ExtResource("perk")
+id = &"nose_for_it"
+display_name = "A Nose for It"
+description = "Finds 30% more ammo and materials, and now and then something extra."
+icon = &"clover"
+modifiers = {&"haul": 0.3, &"loot_chance": 0.15}
+needs = 6
+
+[sub_resource type="Resource" id="freight_elevator"]
+script = ExtResource("perk")
+id = &"freight_elevator"
+display_name = "Freight Elevator"
+description = "Carry 40 kg more."
+icon = &"crate"
+modifiers = {&"carry": 40.0}
+needs = 12
+
+[sub_resource type="Resource" id="whole_house"]
+script = ExtResource("perk")
+id = &"whole_house"
+display_name = "The Whole House"
+description = "Carry another 50 kg, and every stack is twice as big."
+icon = &"wall"
+modifiers = {&"carry": 50.0, &"stacks": 1.0}
+needs = 12
+
+[resource]
+script = ExtResource("book")
+perks = Array[ExtResource("perk")]([SubResource("big_pockets"), SubResource("tool_belt"), SubResource("cardio"), SubResource("thick_skin"), SubResource("back_into_it"), SubResource("range_day"), SubResource("trail_mix"), SubResource("hiking_frame"), SubResource("ammo_pouches"), SubResource("suspenders"), SubResource("extra_slings"), SubResource("calluses"), SubResource("long_distance"), SubResource("stretching"), SubResource("pack_mule"), SubResource("vacuum_packed"), SubResource("leg_day"), SubResource("first_aid"), SubResource("nose_for_it"), SubResource("freight_elevator"), SubResource("whole_house")])

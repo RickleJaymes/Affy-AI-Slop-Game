@@ -142,7 +142,7 @@ func _test_guns() -> void:
 		var used := data.mag_size - w.get_mag()
 		_check(used >= 1 and used <= 4 and parts.has("Muzzle") and parts.has("Bolt"), "%s fires" % data.display_name)
 		await _wait(0.2)
-	_check(guns == 10, "ten guns (%d)" % guns)
+	_check(guns == 14, "fourteen guns (%d)" % guns)
 
 
 func _test_aiming() -> void:

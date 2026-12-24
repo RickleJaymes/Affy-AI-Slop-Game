@@ -97,6 +97,9 @@ func _init() -> void:
 	_save("judgement_shot", _gunshot(1.3, 0.55, 44.0, 5.0))
 	_save("night_shot", _silenced(0.3))
 	_save("power_shot", _discharge(1.3))
+	rng.seed = 58
+	_save("incoming", _incoming(1.05))
+	_save("dead_air", _radio_scream(1.5))
 	print("generate_sounds: done")
 	quit()
 
@@ -118,6 +121,33 @@ func _gunshot(length: float, brightness: float, thump_hz: float, decay: float) -
 		var attack := minf(t * RATE / 40.0, 1.0)
 		out[i] = (crack * 0.9 + thump * 0.8 + tail * 0.45) * attack
 	return _normalize(out, 0.95)
+
+
+## A mortar shell on its way down.
+func _incoming(length: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(length * RATE))
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		phase += lerpf(1900.0, 620.0, t / length) / RATE
+		out[i] = (sin(TAU * phase) * 0.7 + sin(TAU * phase * 1.01) * 0.3 + rng.randf_range(-0.12, 0.12)) * minf(t * 4.0, 1.0) * clampf((length - t) * 12.0, 0.0, 1.0)
+	return _normalize(out, 0.55)
+
+
+## Feedback and static from every radio at once.
+func _radio_scream(length: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(length * RATE))
+	var phase := 0.0
+	var held := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		phase += (1250.0 + 380.0 * sin(TAU * 7.0 * t) - 420.0 * t) / RATE
+		if i % 9 == 0:
+			held = rng.randf_range(-1.0, 1.0)
+		out[i] = (tanh(sin(TAU * phase) * 2.5) * 0.45 + held * 0.4 + signf(sin(TAU * 55.0 * t)) * 0.18) * minf(t * 30.0, 1.0) * exp(-t * 2.2)
+	return _normalize(out, 0.8)
 
 
 ## A can on the barrel: a dull cough and the clack of the bolt.

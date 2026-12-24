@@ -1106,7 +1106,7 @@ func _test_clock() -> void:
 	_check("night 1" in heard and heard.any(func(h: String) -> bool: return h.begins_with("wave 1")), "night falls for everybody: %s" % ", ".join(heard))
 	var spawner := _game().spawner
 	_check(spawner.wave == 1 and GameState.wave == 1 and spawner.remaining() > 0 and spawner.phase == WaveSpawner.Phase.SPAWNING, "with the host's horde (%d left)" % spawner.remaining())
-	_check(await _ask("g.spawner.size_of(1) == 6 * g.spawner.config.count_for(1)"), "four times the numbers in the plan for two")
+	_check(await _ask("g.spawner.size_of(1) == 6 * g.spawner.config.count_for(1)"), "six times the numbers in the plan for two")
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")
@@ -1161,6 +1161,10 @@ func _test_story() -> void:
 		if story.step != i + 1:
 			break
 	_check(story.step == story.chapters.size() - 1 and await _ask("g.story.step") == story.step, "the whole story together, %d chapters" % story.step)
+	await _wait(1.6)
+	var mine := Party.me(get_tree()).role.legends
+	_check(mine.size() >= 11 and mine.has(&"air_mail"), "%d legends for the guest" % mine.size())
+	_check(await _ask("p.role.legends.size()") >= 11 and await _ask("mate.role.owned.has(&'one_more_seat')"), "and for the host, who knows about the guest's")
 	_check(_me().role.level * 100000 + _me().role.xp > xp, "with experience for everybody")
 	await _ask("z.despawn_all()")
 	var favours := story.favours
@@ -1258,6 +1262,8 @@ func _test_the_end() -> void:
 	_dead = false
 	_me().health.invulnerable = false
 	await _ask("p.health.set('invulnerable', false)")
+	_me().role._cheated = 9                      # nothing saves them a second time
+	await _ask("p.role.set('_cheated', 9)")
 	hurt(_me(), 9999.0)
 	await _wait(0.4)
 	_check(not _dead, "one down: it goes on")

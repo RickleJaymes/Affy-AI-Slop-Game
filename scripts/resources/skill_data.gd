@@ -7,6 +7,7 @@ extends Resource
 @export_multiline var description := ""
 @export var icon := &"bolt"
 @export var level := 1                     ## level that unlocks it
+@export var deed: StringName              ## unlocked by this instead, see Deed
 @export var effect: GDScript              ## extends SkillEffect; empty = only the modifiers below
 @export var cooldown := 15.0
 @export var fastest := 5.0                ## never ready sooner than this, whatever perks and finds say

@@ -33,6 +33,9 @@ const SHOTS := {
 	"choose_rick": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:rick"]],
 	"choose_moist": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:moist"]],
 	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:old_man", "perks"]],
+	"air_mail": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:14", "learn:air_mail", "skill:0", "wait:36"]],
+	"dead_air": [21.5, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:9", "learn:dead_air", "skill:0", "wait:3"]],
+	"legends": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory", "legends"]],
 	"perks_tdog": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:tdog", "perks"]],
 	"perks_rick": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:rick", "perks"]],
 	"sentry": [18.8, Vector3(4, 0, -6), 0.0, -7.0, ["as:old_man", "skill:0", "zombies:10:7", "wait:16"]],
@@ -270,7 +273,16 @@ func _do(what: String) -> void:
 		"perks":
 			_player.role.add_xp(280)
 			_player.role.take_perk(_player.role.data.perks[0])
+			_player.role.take_perk(PlayerRole.BASICS.perks[0])
+			_player.role.legends.assign([&"badge", &"odd_jobs", &"air_mail"])
+			_player.role.equip(PlayerRole.LEGENDS.skills[0], 1)
 			_game.get_node("SkillScreen").open()
+			if argument.get_slice(":", 2).is_valid_int():
+				_game.get_node("SkillScreen").show_page(int(argument.get_slice(":", 2)))
+		"legends":
+			for id: StringName in [&"rifle_parts", &"pistol_parts", &"scrap"]:
+				_player.inventory.add(Items.stack(id, 40 if id == &"scrap" else 9))
+			(_game.get_node("InventoryScreen").crafting_panel as CraftingPanel)._show_kind("Legends")
 		"cars":
 			var x := -6.0
 			for id: StringName in [&"sedan", &"police", &"pickup", &"van"]:
@@ -369,7 +381,8 @@ func _do(what: String) -> void:
 			await _frames(30)
 		"learn":              # puts a skill on the first key
 			_player.role.level = 15
-			_player.role.equip(_player.role.data.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
+			_player.role.legends.assign([&"air_mail", &"dead_air", &"junes_dose"])
+			_player.role.equip(_player.role.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
 		"skill":
 			_player.role.use(int(parts[1]))
 		"power":

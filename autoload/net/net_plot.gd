@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 func greet(id: int) -> void:
 	_nights_done.rpc_id(id, _game().spawner.nights_done())
 	if _game().story:
-		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.favours.steps)
+		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.favours.steps, _game().jobs.finished)
 	for job in _game().jobs.active:
 		_job.rpc_id(id, job.id, job.brief())
 	var out := _game().extraction
@@ -203,10 +203,11 @@ func _act() -> void:
 
 ## What happened while the newcomer was still loading.
 @rpc("authority", "reliable")
-func _so_far(pages: Array, favours: Dictionary) -> void:
+func _so_far(pages: Array, favours: Dictionary, jobs_done: int) -> void:
 	var game := _game()
 	if game == null or game.story == null:
 		return
+	game.jobs.finished = jobs_done
 	for id: StringName in pages:
 		game.story.found[id] = true
 	for id: StringName in favours:

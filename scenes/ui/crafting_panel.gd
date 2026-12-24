@@ -206,10 +206,14 @@ func _draw_cost(r: Rect2, item: ItemData, need: int) -> void:
 	var tone := HudDraw.GREEN if have >= need else HudDraw.RED.lightened(0.15)
 	HudDraw.plate(_detail, r, Color(tone, 0.1), 7)
 	ItemIcon.paint(_detail, item, Rect2(r.position + Vector2(5, 4), Vector2(38, 38)))
-	HudDraw.text(_detail, r.position + Vector2(52, 29), item.display_name, 16, HudDraw.BONE)
 	var end := r.position + Vector2(r.size.x - 10, 30)
 	end.x -= HudDraw.text(_detail, end, " / %d" % need, 16, HudDraw.MUTED, 1)
-	HudDraw.text(_detail, end, str(have), 21, tone, 1)
+	end.x -= HudDraw.text(_detail, end, str(have), 21, tone, 1) + 6.0
+	var room := end.x - r.position.x - 52.0
+	var size_ := 16
+	while size_ > 10 and HudDraw.HEAD.get_string_size(item.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x > room:
+		size_ -= 1
+	HudDraw.text(_detail, r.position + Vector2(52, 29), item.display_name, size_, HudDraw.BONE)
 
 
 func _facts(item: ItemData) -> String:

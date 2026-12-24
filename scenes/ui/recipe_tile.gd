@@ -55,7 +55,7 @@ func _draw() -> void:
 	HudDraw.plate(self, box, Color(HudDraw.AMBER, 0.2) if selected else Color(0.13, 0.135, 0.14, 0.9) if _hover else Color(HudDraw.PLATE, 0.66), 9)
 	if recipe.result.legendary:
 		draw_rect(box.grow(-1), Color(HudDraw.GOLD, 0.6 if ready else 0.25), false, 2.0)
-	ItemIcon.paint(self, recipe.result, box.grow(-10), 1.0 if ready else 0.3)
+	ItemIcon.paint(self, recipe.result, box.grow(-10), 1.0 if ready else 0.65 if recipe.result.legendary else 0.3)
 	if recipe.amount > 1:
 		HudDraw.text(self, Vector2(7, 19), "x%d" % recipe.amount, 15, HudDraw.MUTED)
 	if ready:

@@ -139,10 +139,10 @@ func _share_role() -> void:
 	if role.data == null:
 		return
 	var ammo := AmmoLuck.carried(_me.inventory)
-	var now := hash([role.data.id, role.owned, role.level, _me.boons.owned, ammo])
+	var now := hash([role.data.id, role.owned, role.legends, role.level, _me.boons.owned, ammo])
 	if now != _role_sent:
 		_role_sent = now
-		_perks.rpc(role.data.id, role.owned, _me.boons.owned, ammo)
+		_perks.rpc(role.data.id, role.owned + role.legends, _me.boons.owned, ammo)
 
 
 @rpc("any_peer", "reliable")
@@ -197,7 +197,7 @@ func _throw(item: StringName, from: Vector3, speed: Vector3) -> void:
 @rpc("any_peer", "reliable")
 func _skill(index: int, lasts: float, view: Transform3D, at: Vector3) -> void:
 	var mate := _sender()
-	if mate == null or mate.role.data == null or index < 0 or index >= mate.role.data.skills.size():
+	if mate == null or mate.role.data == null or index < 0 or index >= mate.role.skills.size():
 		return
 	mate.aim_from(view, at)
 	_as_ghost(mate, func() -> void: mate.role.show_skill(index, lasts))

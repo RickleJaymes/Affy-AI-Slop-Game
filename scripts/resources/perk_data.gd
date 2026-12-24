@@ -12,4 +12,5 @@ enum When { ALWAYS, NIGHT }
 @export var modifiers := {}
 @export var habit: GDScript               ## a passive that does something by itself: extends RoleHabit
 @export var when := When.ALWAYS
+@export var deed: StringName              ## a legend: nobody can buy it, see Deed
 @export var needs := 0                    ## perks that must be owned before this one

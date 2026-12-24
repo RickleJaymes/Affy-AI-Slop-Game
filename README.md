@@ -12,7 +12,7 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 ### With friends
 Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no server, no VPN: the game
 opens the port on the host's router by itself with UPnP. Games in the same house are found without a code. If a router refuses, let somebody else host.
-Zombies, loot, buildings, story, jukebox and voices are the same for everybody. Nights are three times as big as they used to be alone, four times for two, five for three, and so on.
+Zombies, loot, buildings, story, jukebox and voices are the same for everybody. Nights are five times as big as they once were alone, six times for two, seven for three, and so on.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
@@ -21,7 +21,8 @@ Twelve chapters, told by the voice on the radio, by pages and by the tapes your 
 will stand next to you when the helicopter comes. The journal (J) keeps track. The characters swear.
 
 ## Characters
-Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them.
+Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them and 21 for everybody, many of those for carrying more. 21 **legends** (three of them skills) can't be bought: the story, favours and side jobs hand them out, to everybody in the game.
+Everybody starts with one gun, ammunition for it, three bandages and a med kit.
 
 | Who | Known for |
 |---|---|
@@ -33,12 +34,16 @@ Everybody in town can be played, and you can still meet them (or yourself) out t
 | **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
 | **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
 
+## Legendary guns
+Seven guns can't be found, only made (Tab, page LEGENDS): two from pistol parts, three from rifle parts, two from sniper parts. The parts are all over town, and a spare pistol or rifle
+can be taken apart for some. Each of these guns does something no other does.
+
 ## Run from source
 1. Install Godot **4.8 stable** (standard build, not .NET).
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload ·
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove ·
 1-8 quick use · E interact/search · Tab inventory and crafting · G / V skills · K level and perks ·
 T flashlight · M map · J journal · Q (or X while aiming) swap shoulder · hold N skip the wait ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.

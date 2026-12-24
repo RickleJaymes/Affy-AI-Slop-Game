@@ -30,7 +30,7 @@ Joining:
 - The code changes when the host's internet address does, so send a fresh one each time.
 - At zero health you are down, not dead: a friend has 45 seconds to help you up (hold E).
   Too late means you are out until morning. It is over when nobody is left standing.
-- More friends, more zombies: 4 times the usual horde for two, 5 times for three, and so on. Nothing stands still while you are in a menu.
+- More friends, more zombies: each one makes every night a good deal bigger. Nothing stands still while you are in a menu.
 - Loot, containers, the jukebox and the story are shared. What one takes is gone for the others, so drop
   things from the backpack to share them. Anybody can repair, load or take down what somebody built.
 - Friends are the coloured arrows with a letter on the map, the minimap and the compass. Up to four fit in a car.
@@ -48,6 +48,7 @@ Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack and crafting
 G and V ............ your two skills      K ................. level and perks
+F .................. shove them off       Middle mouse ...... the same
 T .................. flashlight           M ................. map
 J .................. journal              X while aiming .... swap shoulder
 Hold N ............. skip the wait        Esc ............... menu
@@ -73,7 +74,13 @@ HOW TO LAST TEN NIGHTS
 - The nights are crowded. Zombies take your stairs, tear at the walls under you and climb up to roofs,
   so a tower buys time, not safety.
 - Aim for the head. Noise draws them in, a crouched walk doesn't.
+- Most of them run now. They need a moment to swing once they reach you: shove (F), step back, shoot.
+- You start with one gun, some ammunition, three bandages and a med kit. Everything else is out there.
 - After each night you pick one of three finds. They last for the whole run.
+- The best guns can't be found. Collect pistol, rifle and sniper parts and make them: backpack, page LEGENDS.
+  A spare pistol or rifle can be taken apart for parts.
+- Level up and press K. There is a page of perks of your own, one for everybody (carry more!), and one with
+  legends: the story, favours and side jobs unlock those, for everybody you play with.
 - After night ten, call the helicopter at the landing zone and hold out until it is there.
 - The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
 - Talk to them more than once. Everybody has lost something, and whoever gets it back
@@ -93,6 +100,7 @@ HOW TO LAST TEN NIGHTS
 
 IF IT DOESN'T RUN WELL
 - Choppy: Settings > Graphics, pick a lower quality or a smaller render scale.
+- There is no limit on the frame rate. If the picture tears, switch on vertical sync there.
 - Black window or a crash at the start: update the graphics driver. If that doesn't help, start the game
   with DirectX 12 instead: make a shortcut to the .exe and add  --rendering-driver d3d12  to its target.
 

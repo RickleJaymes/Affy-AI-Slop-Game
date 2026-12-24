@@ -1,4 +1,5 @@
-## Skill screen (K): perks to pick as tiles, one line about the selected one, and below it the
+## Skill screen (K): perks to pick as tiles on three pages (the character's own, the ones for
+## everybody, and the legends the story hands out), one line about the selected one, and below it the
 ## skills to put on the two keys, the passives, and what was found on this run.
 ## Like the backpack, the game keeps running behind it.
 class_name SkillScreen
@@ -15,6 +16,8 @@ var _head: Control
 var _detail: Control
 var _found: Control
 var _current: PerkCard
+var _tabs: Array[Button] = []
+var _pages: Array[VBoxContainer] = []
 
 
 func _ready() -> void:
@@ -92,24 +95,15 @@ func _build() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
+	column.add_theme_constant_override("separation", 12)
 	center.add_child(column)
 
 	_head = _canvas(Vector2(WIDTH, 84), _draw_head)
 	column.add_child(_head)
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 10)
-	column.add_child(rows)
-	var first: PerkCard = null
-	var perks: HBoxContainer = null
-	for i in role.data.perks.size():
-		if i % PER_ROW == 0:
-			perks = _row(rows, 10)
-		var perk := role.data.perks[i]
-		var card := _card(perks, PerkCard.new(perk, role))
-		card.pressed.connect(func() -> void: role.take_perk(perk))
-		if first == null:
-			first = card
+	var tab_row := _row(column, 6)
+	_add_page(column, tab_row, role.data.display_name, role.data.perks)
+	_add_page(column, tab_row, "For everybody", PlayerRole.BASICS.perks)
+	_add_page(column, tab_row, "Legends", (PlayerRole.LEGENDS.skills as Array) + (PlayerRole.LEGENDS.perks as Array))
 	_detail = _canvas(Vector2(WIDTH, 104), _draw_detail)
 	column.add_child(_detail)
 	var have := _row(column, 14)
@@ -120,8 +114,38 @@ func _build() -> void:
 		_card(have, PerkCard.new(passive, role, true))
 	_found = _canvas(Vector2(WIDTH, 58), _draw_found)
 	column.add_child(_found)
-	_select(first)
+	show_page(0)
 	role.changed.connect(_refresh)
+
+
+func _add_page(column: Node, tab_row: Node, title: String, items: Array) -> void:
+	var role := _player.role
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 10)
+	column.add_child(page)
+	var row: HBoxContainer = null
+	for i in items.size():
+		if i % PER_ROW == 0:
+			row = _row(page, 10)
+		var item: Resource = items[i]
+		var card := _card(row, PerkCard.new(item, role))
+		card.pressed.connect(func() -> void: _put_on_key(item) if item is SkillData else role.take_perk(item))
+	var tab := Button.new()
+	tab.text = title.to_upper()
+	tab.toggle_mode = true
+	tab.focus_mode = Control.FOCUS_NONE
+	tab.custom_minimum_size = Vector2(200, 34)
+	tab.pressed.connect(show_page.bind(_pages.size()))
+	tab_row.add_child(tab)
+	_tabs.append(tab)
+	_pages.append(page)
+
+
+func show_page(which: int) -> void:
+	for i in _pages.size():
+		_pages[i].visible = i == which
+		_tabs[i].button_pressed = i == which
+	_select(_pages[which].get_child(0).get_child(0))
 
 
 func _canvas(size: Vector2, painter: Callable) -> Control:
@@ -156,6 +180,8 @@ func _select(card: PerkCard) -> void:
 ## A click brings a skill onto the first key; what was there moves to the second.
 func _put_on_key(skill: SkillData) -> void:
 	var role := _player.role
+	if not role.is_unlocked(skill):
+		return
 	var before := role.skill_in(0)
 	if role.is_unlocked(skill) and before != skill:
 		if role.skill_in(1) != skill:
@@ -186,7 +212,7 @@ func _draw_head() -> void:
 	_head.draw_rect(Rect2(0, 56, WIDTH * (1.0 if top else float(role.xp) / role.xp_needed()), 3), role.data.color)
 	var status := "%d perk%s to pick" % [role.points, "" if role.points == 1 else "s"]
 	if role.points == 0:
-		status = "All perks owned" if top else "Next perk at level %d" % (role.level + 1)
+		status = "All perks owned" if top else "Next perk at level %d  ·  %d of %d legends earned" % [role.level + 1, role.legends.size(), PlayerRole.LEGENDS.perks.size() + PlayerRole.LEGENDS.skills.size()]
 	HudDraw.text(_head, Vector2(0, 80), status, 16, role.data.color if role.points > 0 else HudDraw.MUTED, -1, HudDraw.BODY)
 	if not top:
 		HudDraw.text(_head, Vector2(WIDTH, 80), "%d / %d XP" % [role.xp, role.xp_needed()], 16, HudDraw.MUTED, 1, HudDraw.BODY)
@@ -206,12 +232,15 @@ func _draw_detail() -> void:
 		var role := _player.role
 		note = "Ready again after %d seconds  ·  " % roundi(role.rest(item))
 		if not role.is_unlocked(item):
-			note += "comes with level %d" % item.level
+			note += "comes with level %d" % item.level if item.deed == &"" else Deed.text(item.deed)
 		else:
 			note += "press %s or %s to put it on that key" % [Controls.key_name(&"skill_1"), Controls.key_name(&"skill_2")]
 			tone = role.data.color
 	elif _current.fixed:
 		note = "Always on"
+	elif item.deed != &"":
+		note = _player.role.perk_problem(item)
+		tone = HudDraw.GOLD
 	elif _current.is_open():
 		note = "Click to pick"
 		tone = _player.role.data.color
