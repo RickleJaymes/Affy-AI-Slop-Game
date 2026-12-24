@@ -40,14 +40,16 @@ def drawn(L, col, shade=.55, tint=(.60, .62, .72), ink=.75, light=.10, sketch=0.
     col = mix(col, 1 - (1 - col) * .8, np.clip(L.wide / deep * folds * calm - .25 + wob * .3, 0, 1) * light * 2)
     if sketch:
         # folds as the drawings show them: bundles of long slanting wedges with an inked edge
-        q = np.where(L.arm[:, None] > .5, L.a, L.rest).astype(np.float32)
-        lean = np.where(q[:, 0] > 0, 1.0, -1.0) * np.where(L.arm > .5, 1.3, .55)
-        far = np.stack([(q[:, 0] + q[:, 1] * lean) * 34, q[:, 1] * 6.5, q[:, 2] * 26], 1).astype(np.float32)
-        k = fbm(far, 1.0, seed + 11, 2)
-        where = step(fbm(q, 7.5, seed + 12, 2), .46, .60)
-        g = step(k, .56, .575) * (1 - step(k, .62, .76)) * where
+        # (only one direction may be busy, or the strokes turn into scribbles on anything round)
+        on = L.arm > .5
+        q = np.where(on[:, None], L.a, L.rest).astype(np.float32)
+        lean = np.where(L.p[:, 0] > 0, 1.0, -1.0)
+        body = np.stack([(q[:, 0] + q[:, 1] * lean * .55) * 34, q[:, 1] * 6.0, q[:, 2] * 7], 1)
+        arm = np.stack([(q[:, 1] + q[:, 0] * lean * .7 + q[:, 2] * .45) * 30, q[:, 0] * 7, q[:, 2] * 7], 1)
+        k = fbm(np.where(on[:, None], arm, body).astype(np.float32), 1.0, seed + 11, 1)
+        where = step(fbm(q, 7.5, seed + 12, 2), .46, .62)
+        g = step(k, .60, .625) * (1 - .55 * step(k, .64, .84)) * where
         col = mix(col, col * np.asarray(tint, np.float32), g * sketch)
-        col = mix(col, col * .2, (1 - step(np.abs(k - .560), .003, .010)) * where * step(noise(L.p, 30, seed + 13), .35, .5) * sketch * ink * .8)
     crease = step(-L.fine / .0011 * folds + wob * .4, .75, 1.35)
     dark = col * .16
     col = mix(col, dark, crease * ink)
