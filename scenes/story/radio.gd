@@ -1,16 +1,17 @@
-## The hand radio: Wren's lines, one after the other, with a subtitle. Waits its turn when more
-## is said at once.
+## Everything that is said while the game goes on, one line after the other: Wren on the hand radio,
+## June's tapes, and what the player has to say to it. Waits its turn when more is said at once.
 class_name Radio
 extends Node
 
 const WHO := "Wren  (radio)"
 const VOICES := "res://assets/audio/radio/%s.ogg"
 const CLICK := preload("res://assets/audio/generated/radio.wav")
+const PEN := preload("res://assets/audio/generated/marker.wav")
 const GAP := 0.5
 
 var said := 0
 
-var _queue: Array[Array] = []        # [clip name, line]
+var _queue: Array[Array] = []        # [who, line, recording or null]
 var _busy := 0.0
 var _voice := AudioStreamPlayer.new()
 
@@ -24,19 +25,27 @@ func _ready() -> void:
 
 ## `name` + "_<number>" are the recordings that go with these lines.
 func say(name: String, lines: Array[String], after := 0.0) -> void:
-	if lines.is_empty():
-		return
-	if _queue.is_empty():
-		_busy = maxf(_busy, after)
 	for i in lines.size():
-		_queue.append(["%s_%d" % [name, i], lines[i]])
+		say_one(name, lines, i, after)
 
 
 func say_one(name: String, lines: Array[String], index: int, after := 0.0) -> void:
 	if index >= 0 and index < lines.size() and lines[index] != "":
-		if _queue.is_empty():
-			_busy = maxf(_busy, after)
-		_queue.append(["%s_%d" % [name, index], lines[index]])
+		var path := VOICES % ("%s_%d" % [name, index])
+		add(WHO, lines[index], load(path) if ResourceLoader.exists(path) else null, after)
+
+
+## Any line by anybody.
+func add(who: String, line: String, recording: AudioStream, after := 0.0) -> void:
+	if _queue.is_empty():
+		_busy = maxf(_busy, after)
+	_queue.append([who, line, recording])
+
+
+## The player says something, in the voice of whoever they play. BD writes it down.
+func add_player(role: PlayerRole, line: String, after := 0.0) -> void:
+	if role.data and line != "":
+		add(role.data.display_name, line, role.data.looks.words.clip(line), after)
 
 
 func is_talking() -> bool:
@@ -54,13 +63,14 @@ func _process(delta: float) -> void:
 		return
 	var next: Array = _queue.pop_front()
 	var length: float = 1.4 + next[1].length() * 0.055
-	if not _voice.playing:
+	if next[0] == WHO:
 		AudioManager.play_2d(CLICK, -16.0)
-	var path: String = VOICES % next[0]
-	if ResourceLoader.exists(path):
-		_voice.stream = load(path)
+	elif next[2] == null:
+		AudioManager.play_2d(PEN, -12.0, 0.1)
+	if next[2]:
+		_voice.stream = next[2]
 		_voice.play()
 		length = maxf(_voice.stream.get_length(), 1.0)
 	_busy = length + GAP
 	said += 1
-	Events.spoken.emit(WHO, next[1], length + 0.4)
+	Events.spoken.emit(next[0], next[1], length + 0.4)

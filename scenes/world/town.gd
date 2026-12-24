@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_child(SecurityCameras.new())
 	add_child(StoreLights.new())
 	add_child(Haunts.new())
+	add_child(Life.new())
 	for m: Node3D in get_tree().get_nodes_in_group("beacon_lamp"):
 		_light_beacon(m)
 	Graphics.changed.connect(_apply_quality)

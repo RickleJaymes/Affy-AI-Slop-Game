@@ -20,7 +20,7 @@ def jobs():
         n = os.path.basename(path)[:-5]
         for name, lines in lists(path):
             for i, line in enumerate(lines):
-                yield f"{n}_{'done' if name == 'done_calls' else 'start'}_{i}", line
+                yield f"{n}_{ {'done_calls': 'done', 'hold_calls': 'hold'}.get(name, 'start')}_{i}", line
     for name, lines in lists(os.path.join(ROOT, "resources/story/radio.tres")):
         for i, line in enumerate(lines):
             yield f"{name}_{i}", line

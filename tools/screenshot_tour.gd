@@ -54,9 +54,11 @@ const SHOTS := {
 	"moist": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist"]],
 	"moist_face": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist:0.3"]],
 	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "journal"]],
+	"allies": [15.0, Vector3(174, 0, 46), 0.0, -5.0, ["as:moist", "allies", "wait:20"]],
+	"tape": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "tape"]],
 	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "page"]],
 	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "intro"]],
-	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "ending", "wait:150"]],
+	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "ending", "wait:14"]],
 	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:moist", "radio"]],
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["as:old_man", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["as:old_man", "special:retcher:0:-9", "wait:34"]],
@@ -185,11 +187,21 @@ func _do(what: String) -> void:
 			await _frames(26)
 		"journal":
 			var tale := get_parent().story as StoryLine
-			tale.step = 4
+			tale.step = 9
+			for f in tale.favours.all.slice(0, 5):
+				tale.favours.steps[f.id] = mini(tale.favours.all.find(f) + 1, 3)
 			for id: StringName in [&"clinic", &"police", &"pharmacy", &"school", &"bar", &"taco", &"gas", &"guns"]:
 				tale.found[id] = true
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[5])
+		"allies":
+			var tale := get_parent().story as StoryLine
+			for f in tale.favours.all:
+				tale.favours._arrive(f)
+		"tape":
+			(get_parent().get_node("Journal") as Journal).close()
+			(get_parent().get_node("Journal") as Journal).open(NoteData.all().filter(func(n: NoteData) -> bool: return n.tape)[0], true)
 		"page":
+			(get_parent().get_node("Journal") as Journal).close()
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[4], true)
 		"intro":
 			var card := IntroCard.new()
@@ -200,14 +212,21 @@ func _do(what: String) -> void:
 			tale.step = 2
 			tale._started = true
 			tale._begin(true)
+			for f in tale.favours.all.slice(0, 2):
+				tale.favours.steps[f.id] = tale.favours.all.find(f) + 1
+				tale.favours._resume(f)
 			Events.spoken.emit(Radio.WHO, tale.chapters[1].done_calls[1], 30.0)
 		"ending":
 			var tale := get_parent().story as StoryLine
 			tale.step = tale.chapters.size()
+			for f in tale.favours.all:
+				tale.favours.steps[f.id] = Favours.Step.DONE
 			GameState.wave = 10
 			var over := get_parent().find_child("GameOver", true, false)
 			if over:
-				over._show(true)
+				Engine.time_scale = 20.0             # the wait for the helicopter
+				await over._show(true)
+				Engine.time_scale = 1.0
 		"tree":
 			for id: StringName in [&"sharp_rounds", &"matchbook", &"matchbook", &"storm_cloud", &"thick_coat"]:
 				_player.boons.add(BoonData.find(id))

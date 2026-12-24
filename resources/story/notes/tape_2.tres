@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tape_2"
+title = "Tape 2: Thirst"
+place = "Motel"
+text = "The man in the last room drank the fish tank.\n\nI asked him how he felt, and he said: tall.\n\nI have been a doctor for eleven years. I wrote it down. What else do you do?"
+story = false
+paper = Color(0.78, 0.77, 0.74, 1)
+tape = true

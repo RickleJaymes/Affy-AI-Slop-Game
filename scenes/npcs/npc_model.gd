@@ -20,6 +20,7 @@ var _talk := 0.0
 var _twitch := 0.0
 var _tilt := 0.0
 var _held: MeshInstance3D
+var _gun: Node3D
 var _gait := Gait.new()
 
 
@@ -69,6 +70,27 @@ func talk(seconds: float) -> void:
 	_talk = seconds
 
 
+## A gun in the right hand, which points at `point_at` while `pointing`.
+func arm(weapon: WeaponData) -> void:
+	CharacterBody.pose_fingers(_skeleton, 1, 1.0, 0.7)
+	if _held:
+		_held.queue_free()
+		_held = null
+	_gun = weapon.model.instantiate()
+	add_child(_gun)
+
+
+func muzzle() -> Vector3:
+	var m := _gun.get_node_or_null("Muzzle") as Node3D
+	return m.global_position if m else _gun.global_position
+
+
+func _hold_gun() -> void:
+	var hand := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones.grip_a_r)
+	var dir := (point_at - hand.origin).normalized() if pointing else (-global_basis.z + Vector3.DOWN * 1.2).normalized()
+	_gun.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP), hand.origin)
+
+
 func eye_height() -> float:
 	return _data.body.joints.hips.y + _data.body.joints.spine.y + _data.body.joints.head.y + 0.13
 
@@ -109,7 +131,7 @@ func _process(delta: float) -> void:
 		var s := -1.0 if side == "l" else 1.0
 		_pose("arm_" + side, ARM_DOWN["arm_" + side] + Vector3(sin(_time * 0.9 + s) * 0.03 + _gait.style.hunch * 0.7, 0, s * _gait.style.arms_out))
 		_pose("forearm_" + side, Vector3(0.3, 0, 0))
-	if _data.manner == NpcData.Manner.LOITER:       # thumbs behind the straps
+	if _data.manner == NpcData.Manner.LOITER and _gun == null:       # thumbs behind the straps
 		_pose("arm_l", Vector3(0.3, 0.35, -0.42))
 		_pose("forearm_l", Vector3(2.05, 0.0, 0))
 		_pose("arm_r", Vector3(0.45 + 0.5 * float(_talk > 0.0) * absf(sin(_time * 3.0)), -0.2, 0.25))
@@ -126,6 +148,8 @@ func _process(delta: float) -> void:
 	_point = lerpf(_point, float(pointing), smooth)
 	if _point > 0.01:
 		_raise_arm()
+	if _gun:
+		_hold_gun()
 
 
 ## The right arm swings up until the hand points at `point_at`.
@@ -137,6 +161,8 @@ func _raise_arm() -> void:
 	_skeleton.set_bone_pose_rotation(i, _skeleton.get_bone_pose_rotation(i).slerp(arm, _point))
 	var wobble := sin(_time * 7.0) * 0.03
 	_pose("forearm_r", Vector3(lerpf(0.3, 0.06 + wobble, _point), 0, 0))
+	if _gun:
+		return
 	# Index finger out, the others closed.
 	for bone: String in ["index_a_r", "index_b_r", "grip_a_r", "grip_b_r"]:
 		_skeleton.set_bone_pose_rotation(_bones[bone], Quaternion(Vector3.FORWARD, lerpf(0.3, 0.05 if bone.begins_with("index") else 1.3, _point)))

@@ -44,7 +44,13 @@ HOW TO LAST TEN NIGHTS
 - After each night you pick one of three finds. They last for the whole run.
 - After night ten, call the helicopter at the landing zone and hold out until it is there.
 - The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
+- Talk to them more than once. Everybody has lost something, and whoever gets it back
+  comes to the landing zone with a gun when the helicopter is on its way.
+- Pet the dog. He smells them long before you see them.
+- Kick a car with working lights and they all go for the car.
 - If a phone rings, pick it up.
+- Your sister left tapes. The journal (J) keeps everything you find.
+- The characters swear and talk a lot. Settings > Sound > Character comments turns the chatter off.
 - The Big Bunny Bar has two jukeboxes, a song each. Press E at one
   and it plays instead of the game's music, wherever you go, until it ends.
 - Get the substation running and every street lamp in town comes back on.

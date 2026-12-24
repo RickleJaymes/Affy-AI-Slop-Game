@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tape_1"
+title = "Tape 1: The deer"
+place = "Hunting lodge"
+text = "House call at the lodge. Harlan shot a deer, and it would not fall down.\n\nHe shot it four times. He says it looked embarrassed for him.\n\nI opened it up. White thread, all through the lungs. I did not finish my lunch."
+story = false
+paper = Color(0.78, 0.77, 0.74, 1)
+tape = true

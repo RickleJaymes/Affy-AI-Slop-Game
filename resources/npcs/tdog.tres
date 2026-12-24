@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://assets/models/npc_tdog.res" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/tdog.wav" id="3"]
 [ext_resource type="Resource" path="res://resources/motion/tdog.tres" id="motion"]
+[ext_resource type="Resource" path="res://resources/voices/tdog.tres" id="words"]
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +12,7 @@ id = &"tdog"
 display_name = "TDOG"
 line = "I GOT BEANS, GREENS, POTATO, TOMATO"
 voice = ExtResource("3")
+words = ExtResource("words")
 manner = 3
 lamp = Color(1, 0.74, 0.46, 1)
 holds = &"fork"

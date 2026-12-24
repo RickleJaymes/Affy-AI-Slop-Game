@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dispatch"
+title = "Night desk, county dispatch"
+place = "Fire station"
+text = "OPERATOR: W. Abel\n\nTHU 23:20  Dr. Hale, clinic. Wants the mill closed and the water off. Told her to call in office hours.\n\nTHU 23:59  Engine 13. Passengers acting strange. Told him to hold.\n\nFRI 00:20  Dr. Hale. Told her I'd pass it on. Did not pass it on.\n\nFRI 02:40  Dr. Hale. She said: Wren, if you won't send anybody, then at least listen for the one who's coming.\n\nSo I'm listening. I took the spare set up to the mast.\n\nThere is a jug on this desk. Tap water. It was full on Monday."
+story = true
+paper = Color(0.84, 0.82, 0.76, 1)

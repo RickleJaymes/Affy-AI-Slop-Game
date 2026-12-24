@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://assets/models/npc_affy.res" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/affy.wav" id="3"]
 [ext_resource type="Resource" path="res://resources/motion/affy.tres" id="motion"]
+[ext_resource type="Resource" path="res://resources/voices/affy.tres" id="words"]
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +12,7 @@ id = &"affy"
 display_name = "Affy"
 line = "I KNOW WHATS WRONG WITH IT, IT AINT GOT NO GAS IN IT"
 voice = ExtResource("3")
+words = ExtResource("words")
 manner = 0
 body = ExtResource("2")
 motion = ExtResource("motion")

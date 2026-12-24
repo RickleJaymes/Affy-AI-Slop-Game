@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fort"
+title = "Orders. Burn after reading"
+place = "Fort Maybe, armoury tent"
+text = "TO THE OFFICER COMMANDING, BRANNOCK\n\n1. Nobody leaves the valley.\n2. Hold until relieved.\n3. You will not be relieved.\n4. On the morning after the tenth night the valley will be burned from the air, hill to hill. It will have been a forest fire.\n\nIn pencil, underneath:\n\nRead this out to my people at half past three. We voted. Nobody here signed up to be a forest fire. We leave at four. The guns stay for whoever needs them.\n\nIf somebody walks out of here with something that WORKS, they won't dare to drop a match. So somebody had better.\n\n- Sgt. D. Pell"
+story = true
+paper = Color(0.78, 0.78, 0.68, 1)

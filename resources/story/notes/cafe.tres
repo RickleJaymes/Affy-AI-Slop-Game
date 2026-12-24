@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cafe"
+title = "Camera log"
+place = "Big Bunny Bar"
+text = "CAM 04  THU 23:31  Eleven men. Walking in step.\nCAM 09  FRI 02:10  Deer (?)\nCAM 11  FRI 03:00  The wheel starts.\nCAM 11  FRI 03:01  I check the breaker. The breaker is in my hand.\nCAM 02  TUE 04:00  Army leaves. I wave. Nobody waves back.\nCAM 07  TUE 04:44  Somebody stands in front of the lens for six hours. It's BD. It's just BD.\nCAM 16  NOW  You, reading this. Hi, sugar."
+story = false
+paper = Color(0.9, 0.76, 0.8, 1)

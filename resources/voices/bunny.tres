@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bunny"
+lines = {
+&"start": ["Cafe's locked, cameras are on, and I've got a sledgehammer. Let's have a nice day.", "Nobody tracks blood into my place. So I'm coming out here to you."],
+&"kill": ["I said WIPE your FEET!", "That's for the rug! And that's for the OTHER rug!", "I've thrown bigger than you out at closing time!", "Smile! You're on camera!", "Take a number, sweetheart, and then take a seat!"],
+&"headshot": ["Bless your heart. And your head. Where'd it go?", "That one's going on the highlight reel.", "Right in the talker."],
+&"empty": ["Empty. Fine. I've got hands.", "Well, shit. Somebody hand me something heavy."],
+&"reload": ["Hold still, sugar, I'm loading.", "Give me a second, or I'll give you a reason."],
+&"hurt": ["Oh, you want to wrestle? I will fold you like a lawn chair!", "That was a mistake, and it's on TAPE!", "Is that all? I've had espresso hit harder!"],
+&"low": ["I'm not going down. I've never gone down. I don't know how it's done.", "If I drop, somebody feed the rabbits. TO nobody. Feed THEM."],
+&"night": ["Sixteen cameras, and every one of them just saw something.", "Lock the doors, count the bunnies, load the shotgun. In that order.", "Here comes the late crowd. They never tip."],
+&"dawn": ["Good morning! Coffee's on. Step over the bodies.", "Another night, and not one rabbit missing. That's called management.", "My hair's a mess, and I have some of a man in it."],
+&"gun": ["Ooh. That's going behind the counter.", "Come here, gorgeous."],
+&"special": ["Now who let THAT in?", "Look at the size of that. I want its license plate.", "That's not a customer. That's a health code violation."],
+&"foreman": ["There he is! Eleven men on his tab, and he never paid it once!"],
+&"idle": ["There should be a camera on that pole. And that one. And THAT one.", "I've had men run away from me faster than these things run at me.", "One of my rabbits is named Deputy. He's done more than the deputies.", "Nobody's watching this street. That's how you get zombies.", "I could lift that car. I'm not going to. I'm just saying it out loud."],
+&"heal": ["Kiss it better. Ugh. No. Bandage.", "I've had paper cuts meaner than that."],
+&"build": ["Now THAT'S a door policy.", "Build it like you're mad at it. That's what I do."],
+&"level": ["Bigger, badder and bunnier!"],
+&"self": ["Well, hello, beautiful. Who's watching my cafe? Right. You are."],
+&"talk": ["I've got sixteen cameras in here, and you've stood in front of all of them.", "Coffee's free. Touching a rabbit costs you a finger. They take it themselves.", "I know where everybody in this town was on Thursday night. Ask me. Actually, don't.", "The wheel at the fair? Nobody turned it on. I've got the footage. NOBODY turned it on.", "You're too thin, you're filthy, and you're bleeding on my floor. Sit down, baby."],
+&"hail": ["There you are. Camera nine said you were coming.", "Door's open, sugar. Close it behind you. CLOSE it."]
+}
+after = {
+&"message": "June Hale got her coffee here every morning. Two sugars. She always sat facing the mill.",
+&"shift": "Eleven men walked past camera four on Thursday. In step. Not one of them blinked.",
+&"dispatch": "Wren Abel, night desk. She used to call me at three in the morning to hear the rabbits."
+}
+replies = {
+&"message": "June's my baby sister. If she's got a scratch on her, I'm billing the whole town.",
+&"shift": "Eleven men, and I've got them on camera walking out. Not one of them blinked.",
+&"grove": "It came out of the wood. And I've got wood floors. Shit.",
+&"children": "Nineteen on that bus. That's my girl. That's my goddamn girl.",
+&"train": "That conductor drinks free at my place for the rest of time.",
+&"fort": "They want to burn my cafe? With my rabbits in it? Give me an address.",
+&"foreman": "That's closing time, big man. Keys on the counter.",
+&"case": "Oh, baby girl. No. Okay. Okay. Chin up. We've got a case to carry.",
+&"valve": "Water's off. Anybody who wants some can come and ask ME for it.",
+&"dispatch": "You turned her away three times. Honey, I'm going to hug you till something cracks.",
+&"wren": "There she is. You're coming with me, you're eating something, and that's final.",
+&"out": "One helicopter. I hope that pilot's ready for rabbits."
+}

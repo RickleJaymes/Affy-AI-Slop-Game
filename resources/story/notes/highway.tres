@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"highway"
+title = "Work order 118"
+place = "The highway to nowhere"
+text = "EXIT 9 OVERPASS\n\nREQUEST: finish it.\nSTATUS: next year.\nSTATUS: next year.\nSTATUS: next year.\n\nREMARKS: Somebody keeps jumping the gap in a truck. We know who. Everybody knows who. He put up the STOP sign himself and then he jumped it.\n\nHe has made it zero times.\n\n- Road crew, District 4"
+story = false
+paper = Color(0.92, 0.8, 0.5, 1)

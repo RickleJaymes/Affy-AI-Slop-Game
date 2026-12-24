@@ -3,6 +3,12 @@
 class_name Extraction
 extends Node3D
 
+## The helicopter has been called, and the horde with it.
+signal called
+## The player stayed behind; it can be called again.
+signal reopened
+signal landed
+
 enum State { CLOSED, OPEN, CALLED, LANDED, GONE }
 
 const WAIT := 75.0
@@ -55,6 +61,10 @@ func open() -> void:
 	Events.extraction_open.emit()
 
 
+func pad() -> Vector3:
+	return _pad
+
+
 func call_helicopter() -> void:
 	if state != State.OPEN:
 		return
@@ -66,6 +76,7 @@ func call_helicopter() -> void:
 	spawner.start_siege(spawner.config.max_alive * 7 / 10)
 	_flare = _make_flare()
 	Events.notice.emit("Helicopter on its way. Hold the landing zone!", Events.NOTICE_WARN)
+	called.emit()
 
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +100,7 @@ func _on_landed() -> void:
 	_door.around_solid = true
 	_door.interacted.connect(func(_p: Player) -> void: board())
 	add_child(_door)
+	landed.emit()
 
 
 ## The run is won. The player watches the town shrink; GameOver shows the result.
@@ -121,6 +133,7 @@ func stay() -> void:
 	if spawner.clock:
 		spawner.clock.running = true
 	spawner.end_siege()
+	reopened.emit()
 
 
 func _make_flare() -> Node3D:

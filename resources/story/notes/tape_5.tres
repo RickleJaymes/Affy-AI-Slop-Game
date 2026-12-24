@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tape_5"
+title = "Tape 5: The bridge"
+place = "The highway to nowhere"
+text = "They blew up the bridge one hour after my bus went over it. One hour.\n\nI sat down in the road and laughed like a lunatic.\n\nNow I am going back for the sample. I know. I KNOW."
+story = false
+paper = Color(0.78, 0.77, 0.74, 1)
+tape = true

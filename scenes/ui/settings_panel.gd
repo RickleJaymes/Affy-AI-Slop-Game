@@ -27,6 +27,7 @@ const TABS := {
 		{"key": "show_hints", "label": "Show controls when a run starts", "type": "toggle"},
 	],
 	"SOUND": [
+		{"key": "comments", "label": "Character comments", "type": "toggle"},
 		{"key": "volume_master", "label": "Master volume", "type": "slider", "min": 0.0, "max": 1.0, "step": 0.05},
 		{"key": "volume_effects", "label": "Effects", "type": "slider", "min": 0.0, "max": 1.0, "step": 0.05},
 		{"key": "volume_ambience", "label": "Ambience", "type": "slider", "min": 0.0, "max": 1.0, "step": 0.05},

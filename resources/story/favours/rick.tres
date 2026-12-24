@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rick"
+title = "The good shoes"
+thing = "the good shoes"
+label = "NIGHT TRAIN"
+hint = "Rescue Rick's shoes from the night train"
+ask = Array[String](["My good shoes were on that night train. Alligator. The alligator was well dressed too.", "I can't leave town in these. I can't DIE in these. Go get my shoes."])
+found = "Alligator shoes. Not a scratch on them."
+thanks = Array[String](["Look at that. The whole train fell over, and they landed on their feet.", "You're good people. Badly dressed, but good people. Here."])
+arrives = "Y'all started without me? Good shoes on. Everybody back up."
+later = "Rick walked into quarantine like it was a hotel. They gave him the good room."
+weapon = "pistol"
+xp = 260
+reward = {&"heavy_ammo": 30, &"pistol_ammo": 120}

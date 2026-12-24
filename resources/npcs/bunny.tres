@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://assets/models/npc_bunny.res" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/bunny.wav" id="3"]
 [ext_resource type="Resource" path="res://resources/motion/bunny.tres" id="motion"]
+[ext_resource type="Resource" path="res://resources/voices/bunny.tres" id="words"]
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +12,7 @@ id = &"bunny"
 display_name = "Big Bunny Bar"
 line = "Make sure you get your bunny rabbits and flock cameras installed"
 voice = ExtResource("3")
+words = ExtResource("words")
 manner = 3
 lamp = Color(1, 0.8, 0.6, 1)
 body = ExtResource("2")

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rick"
+lines = {
+&"start": ["I put on a whole suit for this. Somebody's gonna die today.", "World ended on a Friday. I had plans Friday."],
+&"kill": ["Move. I'm working.", "Y'all are bleeding near the suit. Don't bleed near the suit.", "I do this in dress shoes. Think about that.", "Line up. No, for real, line up, you're wasting my time.", "That was somebody's husband. She'll thank me."],
+&"headshot": ["That's a whole haircut.", "See, now you can't even wear a hat.", "I'd say no hard feelings, but where would you put them?"],
+&"empty": ["I'm out? I don't run out. Who wrote this?", "Empty. Of course it's empty. Motherfucker."],
+&"reload": ["One second, baby, let me get dressed.", "Don't touch me while I'm reloading."],
+&"hurt": ["Hey! This is silk, motherfucker!", "You did not just put your mouth on me.", "Okay. Now it's personal, and it's dry cleaning."],
+&"low": ["I'm straight. That's somebody else's blood. Some of it.", "If I go out, I go out in purple. Write that down."],
+&"night": ["Lights out. Good. I look better in the dark anyway.", "Here they come. Nobody even called first.", "All that moaning, and not one of y'all in tune."],
+&"dawn": ["Morning. Still here, still pretty.", "Sun's up. I need a coffee, a cigar and an apology.", "That was a long-ass night. Somebody better have taken pictures."],
+&"gun": ["Now THAT'S jewelry.", "Oh, she's mine. Look at her."],
+&"special": ["Now what the fuck did they feed you?", "Nah. Somebody else can dance with that one.", "That is the ugliest shit I've seen since my cousin's wedding."],
+&"foreman": ["Big man in a hard hat. You're late, you're ugly, and you're fired."],
+&"idle": ["Whole town dead, and I still can't find parking.", "You know what I miss? Valet.", "Somebody out here is wearing my cologne. That's a problem.", "This curl takes forty minutes. Nobody respects that.", "Too quiet. Even the crows are minding their business."],
+&"heal": ["There. Good as new. Better, it's got me in it.", "Don't look at me while I'm healing."],
+&"build": ["I don't build. This is me supervising myself.", "Put the wall there. No, there. Perfect. I'm a genius."],
+&"level": ["I was already perfect. Now I'm just showing off."],
+&"self": ["Finally. Somebody in this town with some taste."],
+&"talk": ["I've been first in this jam for a week. First, and I still ain't moving.", "You see that car? Purple. Not a scratch. Walk around her, not near her.", "That van honked at me. Look at the van now.", "Everybody back there left home in pajamas. I packed. That's the difference.", "I'd drive off, but then who would y'all look at?"],
+&"hail": ["Watch the car.", "Look who's still breathing. Badly dressed, but breathing."]
+}
+after = {
+&"train": "That conductor pulled the brake with my shoes on board. I respect it. It hurts.",
+&"fort": "Burn the whole town? With the car in it? Oh, fuck those people.",
+&"wren": "So that's the voice. I pictured somebody taller."
+}
+replies = {
+&"message": "June's my sister. She got the brains, I got everything else. On my way.",
+&"shift": "Eleven men and nobody saw shit. That's not a mystery, that's a cover-up.",
+&"grove": "So a tree did this. I got dressed up for a tree.",
+&"children": "Nineteen out. That's my sister. Somebody put that on a wall.",
+&"train": "Full speed, hand on the brake. That man had style.",
+&"fort": "They set a date to burn us. Cool. I've been late to everything my whole life.",
+&"foreman": "He's down. I took the key. I'm leaving the hat. The hat's ugly.",
+&"case": "She left me a note with jokes in it. God damn, June. Give me a minute.",
+&"valve": "Water's off. Nobody shower. That's mostly a message for the dead.",
+&"dispatch": "You told my sister office hours. We're gonna talk about that. Put your shoes on.",
+&"wren": "You look like shit, Wren. Come on. I saved you the window.",
+&"out": "Then I leave this town in a helicopter. Like I should've arrived."
+}

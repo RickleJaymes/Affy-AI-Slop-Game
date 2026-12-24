@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fair"
+title = "Ride inspection"
+place = "Hollow Fair, ticket booth"
+text = "RIDE: The big wheel\nMOTOR: taken out in 1996\nPOWER: none\nSPEED: two turns a minute\nPASSED / FAILED: I don't know what you want me to write here\n\nThere's somebody in car 7. There has been somebody in car 7 since I got here. They're waving.\n\nI'm not going to wave."
+story = false
+paper = Color(0.84, 0.82, 0.74, 1)

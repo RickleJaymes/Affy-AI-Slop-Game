@@ -1,4 +1,4 @@
-## The journal (J): what happened so far on the left, the page in hand on the right. Pages found in
+## The journal (J): what happened so far and who is waiting for what on the left, the page in hand on the right. Pages found in
 ## town open here as well. The game waits while it is open.
 class_name Journal
 extends CanvasLayer
@@ -7,6 +7,7 @@ const FROST := preload("res://assets/shaders/frost.gdshader")
 const THEME := preload("res://assets/ui/theme.tres")
 const INK := Color(0.13, 0.11, 0.09)
 const SHEET := Vector2(560, 700)
+const ROW := 50.0
 
 var story: StoryLine
 
@@ -112,29 +113,35 @@ func _build() -> void:
 func _make_index() -> Control:
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(620, SHEET.y)
-	box.add_theme_constant_override("separation", 14)
+	box.add_theme_constant_override("separation", 10)
+	var title := Label.new()
+	title.text = "JOURNAL"
+	title.add_theme_font_size_override("font_size", 38)
+	box.add_child(title)
 	var chapters := Control.new()
 	var shown := mini(story.step + 1, story.chapters.size())
-	chapters.custom_minimum_size = Vector2(620, 60 + shown * 50)
+	chapters.custom_minimum_size = Vector2(604, shown * ROW)
 	chapters.draw.connect(_draw_chapters.bind(chapters, shown))
-	box.add_child(chapters)
-	var head := Label.new()
-	head.text = "PAGES   %d / %d" % [story.found.size(), NoteData.ORDER.size()]
-	head.add_theme_color_override("font_color", HudDraw.AMBER)
-	box.add_child(head)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
+	var story_scroll := _scroll(box, chapters)
+	story_scroll.custom_minimum_size.y = minf(shown * ROW, ROW * 6.0)
+	(func() -> void: story_scroll.scroll_vertical = int(shown * ROW)).call_deferred()       # now is at the bottom
+	var known := story.favours.all.filter(func(f: FavourData) -> bool: return story.favours.step_of(f) != Favours.Step.UNASKED)
+	if not known.is_empty():
+		_head(box, "FAVOURS   %d / %d" % [story.favours.endings().size(), FavourData.ORDER.size()], Favours.COLOR)
+		var list := Control.new()
+		list.custom_minimum_size = Vector2(604, ceilf(known.size() / 2.0) * 24.0)
+		list.draw.connect(_draw_favours.bind(list, known))
+		box.add_child(list)
+	_head(box, "PAGES AND TAPES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(grid)
+	_scroll(box, grid).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for note in _pages():
 		var b := Button.new()
-		b.text = note.title
+		b.text = note.title if not note.tape else "TAPE  " + note.title
 		b.clip_text = true
 		b.custom_minimum_size = Vector2(300, 36)
 		b.add_theme_font_size_override("font_size", 16)
@@ -147,18 +154,42 @@ func _make_index() -> Control:
 	return box
 
 
+func _head(box: Control, text: String, color: Color) -> void:
+	var head := Label.new()
+	head.text = text
+	head.add_theme_color_override("font_color", color)
+	box.add_child(head)
+
+
+func _scroll(box: Control, what: Control) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	scroll.add_child(what)
+	return scroll
+
+
+## Two to a row: who, and what is missing.
+func _draw_favours(c: Control, known: Array) -> void:
+	for i in known.size():
+		var f: FavourData = known[i]
+		var done := story.favours.step_of(f) == Favours.Step.DONE
+		var at := Vector2((i % 2) * 306.0, (i / 2) * 24.0 + 17.0)
+		HudDraw.text(c, at, f.title, 15, HudDraw.MUTED if done else Favours.COLOR)
+		HudDraw.text(c, at + Vector2(292, 0), "DONE" if done else "BRING IT" if story.favours.step_of(f) == Favours.Step.CARRYING else "LOOKING", 12, HudDraw.MUTED if done else HudDraw.BONE, 1)
+
+
 func _draw_chapters(c: Control, shown: int) -> void:
-	HudDraw.text(c, Vector2(0, 34), "JOURNAL", 38, HudDraw.BONE)
-	var y := 60.0
+	var y := 0.0
 	for i in shown:
 		var ch := story.chapters[i]
 		var done := i < story.step
 		var tone := HudDraw.MUTED if done else StoryLine.COLOR
-		HudDraw.plate(c, Rect2(0, y, 620, 44), Color(HudDraw.PLATE, 0.7), 7, tone)
+		HudDraw.plate(c, Rect2(0, y, 600, 44), Color(HudDraw.PLATE, 0.7), 7, tone)
 		HudDraw.text(c, Vector2(16, y + 19), ch.title.to_upper(), 17, HudDraw.BONE if done else tone)
 		HudDraw.text(c, Vector2(16, y + 37), ch.summary if done else ch.hint, 14, Color(HudDraw.BONE, 0.75), -1, HudDraw.BODY)
-		HudDraw.text(c, Vector2(606, y + 27), "DONE" if done else "NOW", 13, tone, 1)
-		y += 50.0
+		HudDraw.text(c, Vector2(586, y + 18), "DONE" if done else "NOW", 13, tone, 1)
+		y += ROW
 
 
 func _draw_sheet(c: Control) -> void:

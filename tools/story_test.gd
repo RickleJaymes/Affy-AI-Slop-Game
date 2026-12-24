@@ -1,5 +1,5 @@
 ## Automated test of townspeople, turret shop, side jobs, skipping the wait and the way out.
-## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|cafe|bbq|escape|tale]
+## Run: godot --headless --fixed-fps 60 --path . -- --story-test[=people|jobs|cafe|bbq|escape|tale|favours|voices]
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -37,6 +37,11 @@ func _run() -> void:
 		await _test_bbq()
 	if argument in ["", "tale"]:
 		await _test_tale()
+	if argument in ["", "favours"]:
+		await _test_favours()
+	if argument in ["", "voices"]:
+		await _test_words()
+		await _test_banter()
 	if argument in ["", "escape"]:
 		await _test_skip()
 		await _test_escape()
@@ -188,10 +193,16 @@ func _test_people() -> void:
 	_said.clear()
 	await _talk(moist)
 	_check(_said == ["BIG MOIST: GAMES OVER, I QUIT, I AM AFK"] and moist.data.voice != null, "Big Moist quits %s" % [_said])
-	for t in 2:
+	_said.clear()
+	await _talk(affy)
+	_check(_said == ["Affy: I KNOW WHATS WRONG WITH IT, IT AINT GOT NO GAS IN IT"], "Affy says his line first %s" % [_said])
+	var heard := {}
+	for t in 5:
 		_said.clear()
 		await _talk(affy)
-		_check(_said == ["Affy: I KNOW WHATS WRONG WITH IT, IT AINT GOT NO GAS IN IT"], "Affy says his one line %s" % [_said])
+		_check(_said.size() == 1 and _said[0].trim_prefix("Affy: ") in affy.data.words.lines[&"talk"], "then he runs his mouth %s" % [_said])
+		heard[_said[0]] = true
+	_check(heard.size() == 5, "without saying the same thing twice")
 	_said.clear()
 	await _talk(bd)
 	_check(_said == ["BD: ..."] and bd.data.voice == null, "BD doesn't answer %s" % [_said])
@@ -214,7 +225,13 @@ func _test_tale() -> void:
 	var journal := get_parent().get_node("Journal") as Journal
 	_player.role.choose(CharacterData.all()[0])
 	var pages := get_tree().get_nodes_in_group("page")
-	_check(pages.size() == NoteData.ORDER.size() - 1, "every page lies somewhere (%d)" % pages.size())
+	_check(pages.size() == NoteData.ORDER.size() - 2, "every page and tape lies somewhere, two of them turn up later (%d)" % pages.size())
+	for p: Page in pages:
+		var near := NavigationServer3D.map_get_closest_point(_manager.nav_map, p.global_position)
+		_check(near.distance_to(p.global_position) < 2.3, "'%s' can be reached (%.1f m from where you can stand)" % [p.data.title, near.distance_to(p.global_position)])
+	for note in NoteData.all():
+		if note.tape:
+			_check(note.spoken_lines().all(func(s: String) -> bool: return VoiceSet.recording(&"june", s) != null), "June recorded '%s'" % note.title)
 	for c in story.chapters:
 		for name: StringName in c.reward:
 			_check(Items.has(name), "chapter reward %s exists" % name)
@@ -224,23 +241,15 @@ func _test_tale() -> void:
 	story.automatic = true
 	await _wait(0.2)
 	_check(story.current().id == &"message" and Waypoint.all(get_tree()).any(func(w: Waypoint) -> bool: return w.label == "JUNE'S CLINIC"), "the story starts at the clinic")
-	for i in 4:
+	for i in 6:
 		var c := story.current()
-		var page: Page = pages.filter(func(p: Page) -> bool: return p.data == c.note)[0]
-		await _go(NavigationServer3D.map_get_closest_point(_manager.nav_map, page.global_position) + Vector3.UP * 0.05)
-		_check(_player.global_position.distance_to(page.global_position) < 2.4, "'%s' is within reach (%.1f m)" % [c.note.title, _player.global_position.distance_to(page.global_position)])
-		for t in 12:
-			await _aim_at(page.global_position + Vector3.UP * 0.1, 20)
-			await _wait(0.1)
-			if _player.interactor.focused and _player.interactor.focused.prompt.begins_with("Read"):
-				break
-		await _tap("interact")
+		await _read(c.note, pages)
 		_check(journal.is_open() and get_tree().paused, "reading '%s' opens it" % c.note.title)
 		journal.close()
 		await _wait(0.2)
 		_check(story.step == i + 1, "chapter %d is done" % (i + 1))
 	await _wait(12.0)
-	_check(story.radio.said > 0, "Wren calls on the radio")
+	_check(story.radio.said > 0 and _said.any(func(s: String) -> bool: return s.begins_with(Radio.WHO)), "Wren calls on the radio")
 	_check(story.current().kind == ChapterData.Kind.BOSS, "now it is the Foreman's turn")
 	_spawner.stop()
 	_check(not _manager.alive_zombies().any(func(z: Zombie) -> bool: return z.data.boss), "he isn't there before")
@@ -255,6 +264,7 @@ func _test_tale() -> void:
 	_check(story._foreman and story._foreman.is_alive() and story._foreman.data.boss, "if he gets lost he comes again")
 	_kill(story._foreman)
 	await _wait(0.3)
+	_check(_said.any(func(s: String) -> bool: return s.begins_with(_player.role.data.display_name)), "and the player answers her")
 	_check(story.current().id == &"case", "his key opens the saw room")
 	_check(await _stand_at(story._spot), "the case can be reached")
 	await _hold_key(story._spot)
@@ -269,15 +279,154 @@ func _test_tale() -> void:
 	await _wait(27.0)
 	_check(story.is_done(&"valve") and _spawner.weakness < 1.0, "with the water off the horde gets weaker")
 	_manager.despawn_all()
+	_check(story.epilogue()[0] == "YOU GOT IT OUT", "leaving now would leave Wren behind")
+	_check(story.current().id == &"dispatch" and get_tree().get_nodes_in_group("page").any(func(p: Page) -> bool: return p.data.id == &"tape_6"), "June's last tape turns up, and Wren goes quiet")
+	await _read(story.current().note, get_tree().get_nodes_in_group("page"))
+	journal.close()
+	await _wait(0.2)
+	_check(story.current().id == &"wren" and await _stand_at(story._spot), "Wren's door can be reached")
+	await _hold_key(story._spot)
+	story.radio.hush()                   # what the hurry of this test has piled up
+	_said.clear()
+	await _wait(20.0)
+	_check(_manager.alive_count >= 6 and story.fraction() > 0.35 and story.hint() == story.current().hold_hint, "the noise draws them in (%d, %d%%)" % [_manager.alive_count, story.fraction() * 100])
+	await _wait(21.0)
+	_check(story.is_done(&"wren") and _said.has(Radio.WHO + ": " + story.chapters[10].hold_calls[2]), "the chain gives, and she has opinions about it")
+	_manager.despawn_all()
+	_check(story.epilogue()[0] == "YOU GOT HER OUT", "she will be on board")
 	var saved: Dictionary = bytes_to_var(var_to_bytes(story.save_state()))
 	story.step = 0
 	story.found.clear()
 	story._clear_place()
 	story.load_state(saved)
-	_check(story.step == 7 and story.found.size() == 5, "the story is saved")
+	_check(story.current().id == &"out" and story.found.size() == 8, "the story is saved (%s, %d pages)" % [story.current().id, story.found.size()])
+	var old := {"step": 4, "found": [&"clinic"], "foreman": false}
+	_check(story.chapters[story._step_of(old)].id == &"foreman" and story._step_of({"step": 8}) == 12 and story._step_of({}) == 0, "saves from before 1.6 still work")
 	story._on_extracted()
 	_check(story.current() == null and story.epilogue()[0] == "THE CASE IS OUT", "and it has an ending")
 	story.automatic = false
+
+
+## Goes there and presses the real key.
+func _read(note: NoteData, pages: Array) -> void:
+	var page: Page = pages.filter(func(p: Page) -> bool: return p.data == note)[0]
+	await _go(NavigationServer3D.map_get_closest_point(_manager.nav_map, page.global_position) + Vector3.UP * 0.05)
+	_check(_player.global_position.distance_to(page.global_position) < 2.4, "'%s' is within reach (%.1f m)" % [note.title, _player.global_position.distance_to(page.global_position)])
+	for t in 12:
+		await _aim_at(page.global_position + Vector3.UP * 0.1, 20)
+		await _wait(0.1)
+		if _player.interactor.focused and _player.interactor.focused.prompt.begins_with(page.verb()):
+			break
+	await _tap("interact")
+
+
+## Everybody asks for something, gets it back, and turns up at the end with a gun.
+func _test_favours() -> void:
+	var story := get_parent().story as StoryLine
+	var out := get_parent().get_node("Extraction") as Extraction
+	_player.role.choose(CharacterData.all()[0])
+	_spawner.stop()
+	story.favours.active = true
+	for f in story.favours.all:
+		var n := _npc(f.id)
+		n.talks = f.talks
+		_said.clear()
+		await _talk(n)
+		_check(story.favours.step_of(f) == Favours.Step.LOOKING, "%s asks for %s" % [n.data.display_name, f.thing])
+		await _wait(1.0)
+		n._busy = 0.0
+		await _wait(0.5)
+		_check(_said.size() >= 2 or f.ask.size() == 1 and f.talks > 0, "in their own words %s" % [_said.slice(0, 2)])
+		var it: Interactable = story.favours._things.get(f.id)
+		_check(it != null and await _stand_at(it), "%s can be reached at %s" % [f.thing, f.label])
+		await _hold_key(it)
+		_check(story.favours.step_of(f) == Favours.Step.CARRYING, "and taken")
+		_manager.despawn_all()
+		n._busy = 0.0
+		n._queue.clear()
+		_said.clear()
+		await _talk(n)
+		_check(story.favours.step_of(f) == Favours.Step.DONE and _said.any(func(s: String) -> bool: return f.thanks[0] in s), "%s has it back %s" % [n.data.display_name, _said.slice(0, 2)])
+	_check(story.favours.open().is_empty() and story.favours.endings().size() == 7, "all seven are happy")
+	var saved: Dictionary = bytes_to_var(var_to_bytes(story.save_state()))
+	story.favours.load_state({})
+	story.load_state(saved)
+	_check(story.favours.endings().size() == 7, "and that is saved")
+	Events.wave_cleared.emit(10)
+	await _stand_at(out._radio)
+	await _hold_key(out._radio)
+	_check(out.state == Extraction.State.CALLED, "the helicopter is called")
+	await _wait(56.0)
+	var allies := story.favours.allies
+	_check(allies.size() == 7, "everybody turns up (%d)" % allies.size())
+	var off := allies.map(func(a: Ally) -> float: return Vector2(a.global_position.x - out.pad().x, a.global_position.z - out.pad().z).length())
+	_check(off.min() > 5.5 and off.max() < 14.0, "around the landing zone (%.1f to %.1f m)" % [off.min(), off.max()])
+	_check(allies.all(func(a: Ally) -> bool: return absf(a.global_position.y) < 0.5 and a._model._gun != null), "on their feet, armed")
+	_manager.despawn_all()
+	_spawner.stop()
+	_player.global_position = out.pad() + Vector3(0, 0.1, 40)
+	var z := _manager.spawn(WALKER, out.pad() + Vector3(0, 0, -16), false)
+	for i in 60:
+		if not z.is_alive():
+			break
+		await _wait(0.1)
+	_check(not z.is_alive(), "and they shoot")
+	out.time_left = 1.0
+	await _wait(8.0)
+	out.stay()
+	await _wait(0.2)
+	_check(story.favours.allies.is_empty() and out.state != Extraction.State.CALLED, "they go home if you stay")
+
+
+## Every character has something to say about everything, and everything is recorded.
+func _test_words() -> void:
+	for c in CharacterData.all():
+		var words := c.looks.words
+		var missing := 0
+		var count := 0
+		var all: Array = words.after.values() + words.replies.values()
+		for occasion: StringName in words.lines:
+			all.append_array(words.lines[occasion])
+		for s: String in all:
+			count += 1
+			missing += int(words.clip(s) == null)
+		_check(count >= 45 and missing == (count if c.looks.id == &"bd" else 0), "%s: %d lines, %d not recorded" % [c.display_name, count, missing])
+		_check(Banter.OCCASIONS.keys().all(func(o: StringName) -> bool: return words.lines.has(o)), "%s has a word for every occasion" % c.display_name)
+		_check(ChapterData.ORDER.all(func(id: String) -> bool: return words.replies.has(StringName(id))), "%s answers Wren in every chapter" % c.display_name)
+	for f in FavourData.all():
+		var words := CharacterData.all().filter(func(c: CharacterData) -> bool: return c.looks.id == f.id)[0].looks.words as VoiceSet
+		_check(f.id == &"bd" or (f.ask + f.thanks + [f.arrives]).all(func(s: String) -> bool: return words.clip(s) != null), "%s's favour is recorded" % f.id)
+		for id: StringName in f.reward:
+			_check(Items.has(id), "favour reward %s exists" % id)
+
+
+func _test_banter() -> void:
+	var talk := Banter.create(get_parent().story.radio)
+	get_parent().add_child(talk)
+	_player.role.choose(CharacterData.all()[4])
+	_said.clear()
+	await _wait(1.0)
+	talk.wish(&"night")
+	await _wait(1.0)
+	_check(talk.said == [&"night"] and _said.size() == 1 and _said[0].begins_with(_player.role.data.display_name), "the player has a word about the night %s" % [_said])
+	talk.wish(&"low")
+	await _wait(1.0)
+	_check(talk.said.size() == 1, "and then takes a breath")
+	await _wait(30.0)
+	for i in 5:
+		Events.zombie_killed.emit(WALKER, false, Vector3.ZERO)
+	await _wait(40.0)
+	Settings.set_value("comments", false)
+	_said.clear()
+	talk.say(&"idle")
+	_check(_said.is_empty(), "the setting keeps them quiet")
+	Settings.set_value("comments", true)
+	talk.radio.add("Wren", "Testing.", null)
+	talk.wish(&"idle")
+	talk._rest = 0.0
+	await _wait(1.0)
+	_check(_said.size() == 1 and _said[0].begins_with("Wren"), "nobody talks over the radio %s" % [_said])
+	talk.queue_free()
 
 
 func _test_shop() -> void:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bbq"
+title = "The recipe. DO NOT SHARE"
+place = "TDOGS BBQ"
+text = "1 brisket\nsalt, pepper\nthe rub (my cousin's flying it in)\n14 hours\noak\n\nNOT the new wood from the mill. Tried it once. That smoke smelled like somebody thinking.\n\nIf you are reading this you're standing in my kitchen. Wash your hands. Get a plate."
+story = false
+paper = Color(0.9, 0.72, 0.5, 1)

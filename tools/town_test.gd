@@ -1,6 +1,6 @@
 ## Automated test of the town: every place can be reached, the day turns into night and back, the
 ## horde arrives, and light, sound and maps follow.
-## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts|spawns]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts|life|spawns]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const REACH := 1.3
@@ -39,6 +39,8 @@ func _run() -> void:
 		await _test_zombie_routes()
 	if argument in ["", "haunts"]:
 		await _test_haunts()
+	if argument in ["", "life"]:
+		await _test_life()
 	if argument in ["", "spawns"]:
 		await _test_spawns()
 	if argument in ["", "night"]:
@@ -472,3 +474,76 @@ func _test_haunts() -> void:
 	_check(not stranger._body.visible and stranger.lamp == null, "the lamp fails and they are gone")
 	await _wait(1.6)
 	_check(under.visible, "the lamp comes back")
+
+
+## The dog, the deer, the rats and the car that still has a battery.
+func _test_life() -> void:
+	var life := get_tree().get_first_node_in_group("life") as Life
+	_spawner.stop()
+	_manager.despawn_all()
+	_check(life != null and life.dog != null and life.herds.size() == DeerHerd.HERDS, "a dog and deer live here")
+	for g: String in ["cloth", "leaves", "flies", "fireflies", "chimes", "rocking_chair", "rats", "car_alarm", "circling_birds", "steam"]:
+		_check(get_tree().get_nodes_in_group(g).size() > 0, "there are places for %s (%d)" % [g, get_tree().get_nodes_in_group(g).size()])
+	var dog := life.dog
+	_put(NavigationServer3D.map_get_closest_point(_manager.nav_map, dog.global_position + Vector3(0, 0, -1.6)))
+	await _wait(0.5)
+	_check(dog.mood == Dog.Mood.HOME, "the dog waits at the kennel")
+	dog.pet()
+	_put(NavigationServer3D.map_get_closest_point(_manager.nav_map, _start_pos))
+	dog.global_position = NavigationServer3D.map_get_closest_point(_manager.nav_map, _start_pos + Vector3(12, 0, 0))
+	await _wait(4.0)
+	_check(dog.global_position.distance_to(_player.global_position) < 4.5, "once petted he follows (%.1f m)" % dog.global_position.distance_to(_player.global_position))
+	var on := NavigationServer3D.map_get_closest_point(_manager.nav_map, dog.global_position)
+	_check(on.distance_to(dog.global_position) < 0.5, "with his feet on the ground")
+	var barks := [0]
+	dog.warned.connect(func() -> void: barks[0] += 1)
+	var walker := load("res://resources/zombies/walker.tres") as ZombieData
+	_manager.spawn(walker, NavigationServer3D.map_get_closest_point(_manager.nav_map, dog.global_position + Vector3(14, 0, 0)), false)
+	await _wait(2.0)
+	_check(barks[0] > 0, "he barks at zombies")
+	_manager.despawn_all()
+	dog._dig = 0.1
+	var root := get_tree().get_first_node_in_group("structure_root")
+	var before := root.get_child_count()
+	await _wait(0.5)
+	_check(root.get_child_count() > before, "and digs things up")
+	for i in 7:
+		_manager.spawn(walker, NavigationServer3D.map_get_closest_point(_manager.nav_map, dog.global_position + Vector3(cos(i), 0, sin(i)) * 2.5), false).freeze(20.0)
+	await _wait(1.0)
+	_check(dog.mood == Dog.Mood.RUN_HOME, "too many of them and he runs")
+	_manager.despawn_all()
+	await _wait(1.0)
+
+	_clock.set_time(1, 14.0)
+	var herd := life.herds[0]
+	_put(NavigationServer3D.map_get_closest_point(_manager.nav_map, herd.global_position + Vector3(0, 0, 32)))
+	await _wait(1.0)
+	_check(not herd.fleeing and herd.visible, "deer graze from a distance")
+	_put(NavigationServer3D.map_get_closest_point(_manager.nav_map, herd.global_position + Vector3(0, 0, 12)))
+	await _wait(0.5)
+	_check(herd.fleeing, "and run when somebody comes close")
+	await _wait(6.0)
+	_check(not herd.visible, "until they are gone")
+	_put(_start_pos)
+	herd._gone = 0.1
+	await _wait(0.5)
+	_check(herd.visible or herd._gone > 0.0, "and turn up somewhere else")
+
+	var car := life.get_children().filter(func(n: Node) -> bool: return n is CarAlarm)[0] as CarAlarm
+	_put(NavigationServer3D.map_get_closest_point(_manager.nav_map, car.global_position + Vector3(0, 0, 30)))
+	var from := NavigationServer3D.map_get_closest_point(_manager.nav_map, car.global_position + Vector3(14, 0, 4))
+	var z := _manager.spawn(walker, from, false)
+	car.start()
+	await _wait(8.0)
+	_check(z.global_position.distance_to(car.global_position) < from.distance_to(car.global_position) - 3.0, "the car alarm draws them in (%.1f m, was %.1f m)" % [z.global_position.distance_to(car.global_position), from.distance_to(car.global_position)])
+	await _wait(8.0)
+	_check(car.ringing <= 0.0 and car._rest > 0.0, "until the battery needs a rest")
+	_manager.despawn_all()
+
+	var rats := life.get_children().filter(func(n: Node) -> bool: return n is RatPack)[0] as RatPack
+	_put(rats.global_position + Vector3(12, 0.1, 0))
+	await _wait(0.5)
+	_check(rats.out, "rats sit at the bins")
+	_put(rats.global_position + Vector3(2, 0.1, 0))
+	await _wait(0.5)
+	_check(not rats.out, "and hide when you come")

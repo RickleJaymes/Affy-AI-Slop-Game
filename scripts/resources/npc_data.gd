@@ -8,6 +8,7 @@ enum Manner { LOITER, STARE, POINT, HOST }
 @export var display_name := "Someone"
 @export_multiline var line := ""        ## empty = says nothing at all
 @export var voice: AudioStream
+@export var words: VoiceSet             ## everything else they say
 @export var manner := Manner.LOITER
 @export var body: CharacterBody
 @export var motion: MotionStyle         ## posture and walk

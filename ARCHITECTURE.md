@@ -34,19 +34,20 @@ affy-ai-slop-game/
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
 │  │  └─ haunts/             # what moves by itself: wheel, movie screen, crows, phones, swing, bus stop, stranger
-│  ├─ npcs/                  # npc (talk, stare, point, host), npc_model; data in resources/npcs/
+│  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
+│  ├─ npcs/                  # npc (talk, stare, point, host), ally (fights at the landing zone), npc_model; data in resources/npcs/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
-│  ├─ story/                 # story_line (chapters, pages, endings), radio, journal, page, intro_card
+│  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), favours + keepsake, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
-├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/, npcs/, motion/ (posture and walk), shops/
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/ (chapters, notes, favours), voices/, npcs/, motion/ (posture and walk), shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
-│  └─ town/                  # the town, by script: layout (streets), buildings/homes/shops, outskirts, places, frontier (big places), dressing (clutter), litter, land
+│  └─ town/                  # the town, by script: layout (streets), buildings/homes/shops, outskirts, places, frontier (big places), dressing (clutter), lived_in (yards, camps, story places, animals), litter, land
 └─ build/windows/            # export output (M8, git-ignored)
 ```
 
@@ -58,6 +59,8 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 ├─ Weather (weather.gd)                – rain, lightning, crows, distant gunfire
 ├─ Jobs (job_board.gd)                 – side jobs
 ├─ Story (story_line.gd), Journal      – chapters, radio, pages; what the journal shows
+│  ├─ Radio, Banter                    – who speaks when; one voice at a time
+│  └─ Favours                          – errands for townspeople; brings the Allies when the helicopter is called
 ├─ Extraction (extraction.gd)          – landing zone and helicopter after the last wave
 ├─ World (instanced map scene)
 │  ├─ WorldEnvironment / DirectionalLight3D (Sun)
@@ -105,6 +108,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `SpecialData` | trick of a special infected: kind, warning, reach, cooldown, power |
 | `BoonData` | a find for the rest of the run: rarity, stat changes, how often it stacks |
 | `ChapterData` / `NoteData` / `RadioData` | story step: what to do where, radio lines, reward / a page to read / daily radio lines |
+| `VoiceSet` / `FavourData` | lines per occasion, answers to the radio, comments on chapters / what somebody lost, where, reward, weapon at the end |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |

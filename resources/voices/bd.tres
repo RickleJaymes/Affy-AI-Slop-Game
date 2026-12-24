@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bd"
+lines = {
+&"start": ["(looks at the town. The town looks away first.)"],
+&"kill": ["(does not blink)", "(counts on his fingers, runs out, looks at yours)", "(sign: NEXT)"],
+&"headshot": ["(slow nod)", "(sign: BYE)"],
+&"empty": ["(looks into the barrel)"],
+&"reload": [],
+&"hurt": ["(looks at the bite. Looks at the biter.)", "(sign: RUDE)"],
+&"low": ["(sign: OW)"],
+&"night": ["(sign: THEY ARE HERE)", "(turns his collar up)", "(sign: GOOD EVENING)"],
+&"dawn": ["(sign: STILL HERE)", "(stares at the sun until the sun gives up)"],
+&"gun": ["(sniffs it)", "(sign: MINE)"],
+&"special": ["(raises one eyebrow. It is the first time.)", "(sign: UGLY)"],
+&"foreman": ["(sign: BIG)"],
+&"idle": ["(stares at you. Yes, you. Behind the screen.)", "(hums one note for a while)", "(has found a button. Keeps the button.)", "(sign: SOMEBODY IS BEHIND THE THIRD TREE)"],
+&"heal": ["(chews the bandage first)"],
+&"build": ["(sign: WALL)"],
+&"level": ["(sign: MORE)"],
+&"self": ["(neither of them moves for a very long time)"],
+&"talk": ["(sign: I LIVE IN THE WALL AT THE MOTEL. NICE WALL.)", "(sign: YOU SNORE)", "(sign: THE WHEEL LOOKED FIRST)", "(sign: I FOUND 412 TEETH TODAY)", "(turns the sign round. The back says: WHAT)"],
+&"hail": []
+}
+after = {
+&"case": "(sign: SHE GAVE ME A SANDWICH ONCE)",
+&"fort": "(sign: I DO NOT BURN)",
+&"wren": "(sign: I KNEW. SHE HUMS.)"
+}
+replies = {
+&"message": "(sign: SISTER)",
+&"shift": "(sign: 11. He underlines it.)",
+&"grove": "(sign: TREES ARE RUDE)",
+&"children": "(draws nineteen small dots, and a heart)",
+&"train": "(bows his head)",
+&"fort": "(sign: NO)",
+&"foreman": "(sign: BIG. NOW FLAT.)",
+&"case": "(sits down on the floor. Stays there a while.)",
+&"valve": "(sign: SHHH)",
+&"dispatch": "(presses the talk button. Says nothing. Does not let go.)",
+&"wren": "(sign: HI)",
+&"out": "(sign: WINDOW SEAT)"
+}

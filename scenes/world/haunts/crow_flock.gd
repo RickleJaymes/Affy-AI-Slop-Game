@@ -32,7 +32,6 @@ static func create(p_count: int) -> CrowFlock:
 func _ready() -> void:
 	if _sitting == null:
 		_sitting = _make_sitting()
-		_winged = _make_winged()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _sitting
@@ -81,7 +80,7 @@ func scatter() -> void:
 		return
 	flying = true
 	_time = 0.0
-	_birds.multimesh.mesh = _winged
+	_birds.multimesh.mesh = winged()
 	if _player and _player.global_position.distance_to(global_position) < 40.0:
 		AudioManager.play_3d(WINGS, global_position + Vector3.UP, 0.0, 0.05, 9.0, 60.0)
 		AudioManager.play_3d(CAW, global_position + Vector3.UP * 3.0, 0.0, 0.1, 12.0, 90.0)
@@ -124,6 +123,13 @@ static func _make_sitting() -> Mesh:
 	for s: float in [-0.03, 0.03]:
 		k.rod(Vector3(s, 0.1, 0), Vector3(s, 0.0, -0.01), 0.006, Color(0.04, 0.04, 0.04), 0.0, 0.6, 4)
 	return k.commit()
+
+
+## A bird in the air. Shared with everything else that flies.
+static func winged() -> Mesh:
+	if _winged == null:
+		_winged = _make_winged()
+	return _winged
 
 
 static func _make_winged() -> Mesh:

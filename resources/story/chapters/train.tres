@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/train.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"train"
+title = "The last train"
+hint = "Find out what left on the night train"
+kind = 0
+place = "story_train"
+label = "NIGHT TRAIN"
+calls = Array[String]([])
+done_calls = Array[String](["He stopped it. One man, with one hand on the brake. He called it in first. He was told to hold.", "The guard came the next day and built a fort, east of here. Somebody gave them orders. Go and read them."])
+summary = "Eleven men tried to carry it out of town. The conductor crashed the train."
+xp = 300
+reward = {&"rifle_ammo": 90, &"bandage": 3}
+note = ExtResource("2")

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tdog"
+lines = {
+&"start": ["Nobody fights on an empty stomach! I brought four cans and a shotgun!", "Fire's lit, belly's full. Let's go serve somebody!"],
+&"kill": ["Order up!", "Low and slow? Nah, y'all get the fast one!", "That's a whole rack of dumbass right there!", "Come hungry, leave in pieces!", "Don't eat that one, he's mostly gristle!"],
+&"headshot": ["Pulled pork!", "Took the lid right off the pot!", "That boy got served upside down!"],
+&"empty": ["Kitchen's out! Kitchen's OUT!", "No more shells? What kind of restaurant is this?"],
+&"reload": ["Hold on, let me restock the buffet!", "Refill coming up!"],
+&"hurt": ["Hey! Don't bite the cook!", "Did you just SAMPLE me?", "Ain't no free samples, motherfucker!"],
+&"low": ["I'm medium rare. I'm a little past medium rare.", "Somebody turn me over, I think I'm done on this side."],
+&"night": ["Dinner rush! Everybody wants a table, and nobody's got a reservation!", "Dark out. Good smoking weather.", "Look at that line! That's how you know the food's good!"],
+&"dawn": ["Breakfast! Who's alive? Raise a hand, if it's still yours!", "Made it to morning, and I only cried in the greens a little.", "I smell like smoke, sweat and victory. Mostly sweat."],
+&"gun": ["Ooh, look what came out the kitchen!", "That's got some smoke on it!"],
+&"special": ["Lord, that one's been EATING!", "That ain't on my menu. I ain't cooking that.", "Who overcooked THAT?"],
+&"foreman": ["Big boy! I'm gonna need a bigger smoker!"],
+&"idle": ["Secret's in the sauce. Secret's also paprika. Shit.", "I'd trade this whole town for one good onion.", "My stomach just growled, and I drew down on it.", "Fourteen hours on that brisket, and the world ends at hour twelve.", "You know what this street needs? A buffet."],
+&"heal": ["Rub it in good. That's what I tell everybody.", "Little butter on it. Don't argue, it works."],
+&"build": ["There. Nobody's cutting in line now.", "Fence around the pit. Keep the riffraff off my ribs."],
+&"level": ["Getting thicker! In a GOOD way!"],
+&"self": ["Damn. That man looks like he can COOK."],
+&"talk": ["Plate's on the counter. You ain't leaving till I see the bottom of it.", "Affy says it ain't got no gas in it. Well, eat my beans. Problem solved.", "Twenty-two cameras on one brisket. Best protected meat in America.", "What kind of meat is it? It's GOOD meat. Next question.", "I don't do vegan. I do greens. There's a ham in the greens."],
+&"hail": ["I smell somebody hungry!", "Get in here before it gets cold!"]
+}
+after = {
+&"children": "Everybody off Elm Street? I packed that bus forty sandwiches. Tell me they ate.",
+&"fort": "Burn the place down? That ain't barbecue, that's just rude.",
+&"valve": "Water's off? Good thing I baste with beer."
+}
+replies = {
+&"message": "June's my sister. Skinny little thing, lives on crackers. I'm bringing her a plate.",
+&"shift": "Eleven men, eleven waters, and nobody ordered FOOD. That's how you know it's evil.",
+&"grove": "Never burn wood you don't know. First rule of barbecue. They should've asked.",
+&"children": "Nineteen! I'm making nineteen plates, I don't care where they are!",
+&"train": "That conductor's got a seat at my table. Head of it. Forever.",
+&"fort": "They're gonna smoke the whole valley? Amateurs.",
+&"foreman": "Stick a fork in him! No, really, make sure.",
+&"case": "I had her plate wrapped up. I had it in foil. Give me that case.",
+&"valve": "Shut the tap. Nobody drinks that, and nobody cooks in it.",
+&"dispatch": "Girl, you've been up there a week with no DINNER? That's what I'm mad about.",
+&"wren": "Here. Eat this. Then be sorry. You can't be sorry on an empty stomach.",
+&"out": "Ten nights, one chopper. I'm gonna need two seats and a cooler."
+}

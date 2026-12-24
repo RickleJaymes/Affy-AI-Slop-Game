@@ -22,6 +22,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Jukeboxes, more perks, quicker skills (asked for after 1.2.0) | ✅ done |
 | "Characters like their reference sheets" (asked for after 1.3.0) | ✅ done |
 | "More guns, more map, better looks" (asked for after 1.4.0) | ✅ done |
+| "A deeper story and a town that lives" (asked for after 1.5.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -377,6 +378,23 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **What it costs**, measured with the same views in the software renderer: shaders 2% more, woods 7% less than before, main crossing 8% more draw calls
   and the same number of triangles.
 
+## A deeper story and a town that lives, 1.6.0 (done)
+- **Twelve chapters instead of eight.** New ones: the last train, Fort Maybe, off the air and one more seat. They explain how the sickness tried to leave town, what
+  happens to the valley after the tenth night, and who the voice on the radio really is. The last new chapter ends with a siege at a chained door.
+- **Six tapes June recorded**, spoken in her own voice, and more pages in the places that had none: 34 in all. The journal (J) scrolls and lists favours too.
+- **A favour for everybody.** After a chat or two each of the seven asks for something they lost. Bring it back for a reward, and they turn up at the landing zone
+  with a gun when the helicopter is called. (`scenes/story/favours.gd`, `scenes/npcs/ally.gd`)
+- **Endings that remember**: how far the story got, whether Wren is on board, and a line for every friend made.
+- **Hundreds of new lines** (`resources/voices/`). The one you play talks while playing (`scenes/story/banter.gd`): killing, reloading, bleeding, night, rain, finds. They
+  answer Wren on the radio in every chapter. The ones in town say their famous line first and then something new, comment on what has happened in the story, and
+  call out when you walk by. BD holds up signs. "Character comments" in Settings > Sound turns the chatter off; nobody talks over the radio.
+- **More in the same town** (`tools/town/lived_in.gd`): not a metre bigger. Washing on lines, vegetable beds, tyre swings, grills, gnomes, camps, a chess game nobody
+  finished, a raft, tarps, memorials, and a mark each of the seven left on the town.
+- **Things that live** (`scenes/world/life/`): Gravy, a dog who follows once petted, barks at zombies before you see them and digs things up; deer that graze, run, and after
+  dark only stare; rats, flies, fireflies, leaves, wind chimes, rocking chairs, birds over something dead, and cars whose alarm lures the horde away when kicked.
+- **Tests**: `--story-test=tale|favours|voices` play all twelve chapters and all seven favours; `--town-test=life` covers the animals and the car.
+- `tools/town_view.gd` can photograph every page and lost thing from close by (`pages=0=41`).
+
 ## Known issues
 - The new sounds and songs were made and measured by scripts; nobody has listened to them on speakers yet.
 - The .exe isn't signed, so Windows warns before the first start.
@@ -419,6 +437,10 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Open or close a door | E |
 
 ## Decisions made (ambiguities resolved)
+- **Famous lines stay first**: whatever new things people say, the line they are known for is what they open with.
+- **Old saves go on where they were**: the story is saved by chapter name now, and saves from before 1.6 are translated.
+- **Favours are optional** and never block the story; the dog can't be hurt.
+- **Strong language**: Rick and Affy swear, because that is who they are.
 - **Weapon crates are marked on the map** until they are opened: finding guns was the complaint, so no hunting for them either.
 - **The big clutter shares the materials the town already had**, because every new material costs a draw call in every part of the map.
 - **Jukebox music doesn't attract zombies**, and its volume follows the Music slider.
@@ -468,4 +490,4 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 
 ## Next
 All eight milestones are done. Stretch goals from the brief that are still open, when asked for: a car to drive, generator and lights for the
-base, survivors who fight along, co-op.
+base, co-op.

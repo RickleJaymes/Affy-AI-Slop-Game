@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plane"
+title = "Safety card, Flight 9"
+place = "Flight 9, seat pocket"
+text = "1. Stay seated.\n2. If the person next to you asks for water, say no.\n3. If they ask again, change seats.\n4. The captain has switched off the seat belt sign. Nobody has switched off the captain.\n5. Cornfield: acceptable.\n\nOn the back, in lipstick:\n\nROW 12 MADE IT. ROW 12 WENT WEST. IF YOU ARE FROM ROW 12 AND YOU WENT EAST, OH HONEY"
+story = false
+paper = Color(0.8, 0.86, 0.88, 1)

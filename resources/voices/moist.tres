@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moist"
+lines = {
+&"start": ["New run. No tutorial. Love that for me.", "Hard mode, one life, and my chair's at home. Great."],
+&"kill": ["Spawn camped! Cry about it!", "Multi kill! Somebody clip that!", "Sit down! Sit down! You too, grandma, sit DOWN!", "Trash mob! Trash loot! Trash!", "I've had LAG hit harder than you!"],
+&"headshot": ["Critical! That's a critical!", "Aim assist my ass, that was all me!", "Delete your account!"],
+&"empty": ["No ammo? Who designed this shit?", "Out! I'm out! This is rigged!"],
+&"reload": ["Reloading! Cover me! Right. Single player.", "Don't push me while I'm reloading, that's cheap!"],
+&"hurt": ["That did not hit me! That did NOT hit me!", "Hitbox! Look at that hitbox! Bullshit!", "Ow! Okay! You're on the list!"],
+&"low": ["One hit left. I've won with less. I've rage quit with more.", "Where's the health pack? There's always a health pack!"],
+&"night": ["Boss music. I can feel boss music.", "Night wave. Nobody go AFK. That's my thing.", "Everybody shut up, I'm locking in."],
+&"dawn": ["Tell me that saved. Somebody tell me that saved.", "Night cleared, and no loot chest? Cool. Cool, cool, cool.", "I have been awake for two days and I smell like a wet couch."],
+&"gun": ["Legendary drop! Mine! I called it!", "Ooh. That's going in the build."],
+&"special": ["Elite mob! Elite mob! Kill the elite mob!", "How much health does that thing have? That's not fair!", "Nerf that! Somebody nerf that!"],
+&"foreman": ["Final boss energy. Please have one phase. Please have ONE phase."],
+&"idle": ["I could eat. I could always eat. That's not a flaw, that's a build.", "My knees are making a sound. Is that normal? That's probably normal.", "Two weeks without internet. And you people wonder why I'm like this.", "I'm sweating in places I don't have a map for.", "If this was a game I'd give it a six. Good guns, smells like ass."],
+&"heal": ["Don't look at me, I make a noise when I heal.", "Tastes like cough drops and betrayal."],
+&"build": ["Base building. Finally, something with no people in it.", "That wall is ugly and it's load-bearing. Like me."],
+&"level": ["Level up! Finally! Put it all in damage!"],
+&"self": ["Nope. One of us has to change, and I'm not getting up."],
+&"talk": ["Grill's on. Machine's on. I'm off. Order something or leave.", "High score's mine. Second one's mine. Third one's Kyle, and Kyle bit a customer.", "Extra sauce is a dollar. Money's dead? Then it's two dollars.", "I'm not hiding. I'm camping. It's a strategy.", "Do I look like I want to go outside? I didn't want to when it was NICE."],
+&"hail": ["We're open. Don't make it weird.", "Wipe your feet. That's somebody's uncle you're tracking in."]
+}
+after = {
+&"grove": "It's a mushroom? I've got a mushroom taco. I HAD a mushroom taco.",
+&"foreman": "You killed the Foreman? He tipped four percent. Good.",
+&"valve": "Water's off? I only sell bottles. You just made me rich in a dead economy."
+}
+replies = {
+&"message": "June's my sister. I tell people I'm an only child. She started it. I'm going.",
+&"shift": "Eleven guys log off at the same second? That's not people. That's a server.",
+&"grove": "So it's a fungus. I've had one of those. Mine didn't run at people.",
+&"children": "June cleared the escort mission. NOBODY clears the escort mission.",
+&"train": "Dude crashed a train to save a city he wasn't even in. That's an ending.",
+&"fort": "There's a timer? There's been a timer this WHOLE time?",
+&"foreman": "Sit down, hard hat! Loot the key! Loot the key!",
+&"case": "No. No, she was supposed to... I need a second. I'm AFK. I'm AFK.",
+&"valve": "Quest complete. Everybody gets a debuff. Eat shit.",
+&"dispatch": "You put my sister on HOLD? I've been mad at customer service my whole life, and it was YOU?",
+&"wren": "Get in the party, Wren. Don't touch my snacks.",
+&"out": "Final wave, then credits. Nobody skips the credits."
+}

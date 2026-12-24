@@ -102,6 +102,8 @@ func _ready() -> void:
 		story.name = "Story"
 		story.automatic = _tool in ["", UNSCRIPTED]
 		add_child(story)
+		if story.automatic:
+			add_child(Banter.create(story.radio))
 		var journal := Journal.new()
 		journal.name = "Journal"
 		journal.story = story

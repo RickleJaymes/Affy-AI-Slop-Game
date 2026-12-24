@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tape_3"
+title = "Tape 3: The wheel"
+place = "Hollow Fair"
+text = "I walked past the fair tonight. The wheel was turning, and there is no power out there.\n\nThey were all standing under it, looking up. Forty people, and nobody said a word.\n\nI think it likes things that go round. Like the rings in a tree. I am very tired."
+story = false
+paper = Color(0.78, 0.77, 0.74, 1)
+tape = true

@@ -11,6 +11,10 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
+## Story
+Twelve chapters, told by the voice on the radio, by pages and by the tapes your sister left behind. Everybody in town has lost something; bring it back, and they
+will stand next to you when the helicopter comes. The journal (J) keeps track. The characters swear.
+
 ## Characters
 Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them.
 
@@ -40,7 +44,7 @@ Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB
 At a structure: hold F repair, hold X dismantle, E open/close a door.
 
 ## Development
-- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~3 min).
+- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~4 min).
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
@@ -49,6 +53,7 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 - `godot --path . res://tools/reel.tscn -- <out.png> <character> <motions>` — contact sheet of walks and reloads (needs a display).
 - `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).
+- `python3 tools/art/lines.py` — speak the lines of the seven characters that are missing (needs `flite` and `sox`); the words are in `resources/voices/`.
 - `python3 tools/art/radio.py` — speak the radio lines of the story that are missing (needs `flite` and `sox`).
 - `tools/make_icons.sh` — redo the item pictures after adding an item (needs a display).
 - `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).

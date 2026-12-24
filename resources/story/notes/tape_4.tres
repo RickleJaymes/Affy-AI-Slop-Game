@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tape_4"
+title = "Tape 4: For my idiot"
+place = "Chapel"
+text = "This one is for you. I know you are listening. You never could leave a button alone.\n\nRemember when we borrowed that rowing boat? You rowed, I did the map, and we sank.\n\nThat is how I feel about this plan. I love you. Do not tell anybody."
+story = false
+paper = Color(0.78, 0.77, 0.74, 1)
+tape = true

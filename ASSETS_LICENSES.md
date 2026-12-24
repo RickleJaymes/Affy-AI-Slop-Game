@@ -30,6 +30,9 @@ Everything below was made for this game by the scripts named here. Nothing is sa
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
 | Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
 | Voices of Affy, This Old Man, Big Moist, Big Bunny Bar, TDOG and Rick; the callers on the phones; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
+| Everything else the seven characters say, and June's tapes | `assets/audio/lines/*.ogg` | `tools/art/lines.py`: Flite and SoX as above |
+| Dog, deer, rats | `assets/models/{dog_*,deer_*,rat}.res` | `tools/art/animals.py`, baked like the other models |
+| Dog, rat, tape and car alarm sounds; flies and wind chimes | `assets/audio/generated/{dog_*,squeak,tape,marker,car_alarm}.wav`, `assets/audio/loops/{flies,chimes}.ogg` | `tools/art/world_sounds.py` |
 | Effect textures (bullet hole, flash, smoke) | `autoload/fx.gd`, `scenes/weapons/muzzle_flash.gd` | Generated in code at run time |
 
 Godot Engine is MIT licensed (https://godotengine.org/license). Its default font, Open Sans, is under the SIL Open Font License 1.1.

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/fort.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"fort"
+title = "Fort Maybe"
+hint = "Read the orders at Fort Maybe"
+kind = 0
+place = "story_fort"
+label = "FORT MAYBE"
+calls = Array[String]([])
+done_calls = Array[String](["Ten nights. So that is why the pilot would not give me a later date.", "Then we need something they do not dare to burn. June went to the saw room for it. The Foreman has the only key."])
+summary = "After the tenth night they burn the valley. Unless somebody walks out with proof."
+xp = 320
+reward = {&"shells": 40, &"heavy_ammo": 18, &"pipe_bomb": 2}
+note = ExtResource("2")

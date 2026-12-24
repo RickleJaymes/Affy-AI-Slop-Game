@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"affy"
+title = "The first stop sign"
+thing = "the stop sign"
+label = "HIGHWAY"
+hint = "Get Affy's stop sign off the highway"
+talks = 1
+ask = Array[String](["There's a stop sign of mine up on that highway to nowhere. First one I ever put up.", "Everything else in this county's broke. I'd like to have the one thing I did right."])
+found = "A stop sign. Signed on the back, twice."
+thanks = Array[String](["There she is. Little crooked. Always was. So am I.", "Take this. Don't ask where I got it. Don't ask who's lookin' for it."])
+arrives = "I GOT GAS IN IT! Everybody move, I'm comin' through!"
+later = "Affy put the sign up outside the lab. Everybody stops. He is very proud."
+weapon = "shotgun"
+xp = 260
+reward = {&"molotov": 4, &"scrap": 30, &"shells": 30}

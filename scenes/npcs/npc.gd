@@ -1,5 +1,6 @@
 ## A townsperson. Zombies take no interest in them and bullets don't hurt them.
-## Talk to them with the Interact key and they say their line, whatever it is.
+## Talk to them with the Interact key and they say the line they are known for first, and after that
+## whatever is on their mind: the news, what they want back, or nothing useful at all.
 class_name Npc
 extends StaticBody3D
 
@@ -7,11 +8,19 @@ signal talked
 
 const NOTICE_RANGE := 9.0
 const LAMP := 1.1
+const PAUSE := 1.0           ## between two lines, part of `_busy`
+const HAIL_RANGE := 6.5
+const HAIL_AGAIN := 150.0    ## seconds before they call out to the player again
+const EARSHOT := 14.0         ## nobody talks to somebody who has walked off
 const FAR := 60.0          ## nobody sees them move from here
 
 var data: NpcData
 ## What the pointing kind points at (world position).
 var point_target := Vector3.INF
+var talks := 0                        ## conversations so far
+## Returns lines that go before the usual ones (see Favours). Not set in most tests.
+var errand := Callable()
+var story: StoryLine
 
 var _model := NpcModel.new()
 var _player: Player
@@ -20,6 +29,10 @@ var _turn := 0.0
 var _voice: AudioStreamPlayer3D
 var _lamp: OmniLight3D
 var _time := 0.0
+var _queue: Array[String] = []         # still to be said in this conversation
+var _bag: Array = []                   # small talk not used yet
+var _news := {}                        # chapters already commented on
+var _hail := 4.0
 
 
 static func spawn(parent: Node, p_data: NpcData, at: Transform3D) -> Npc:
@@ -52,7 +65,6 @@ func _ready() -> void:
 		_hang_lamp()
 	if data.voice:
 		_voice = AudioStreamPlayer3D.new()
-		_voice.stream = data.voice
 		_voice.bus = AudioManager.EFFECTS
 		_voice.unit_size = 5.0
 		_voice.volume_db = 4.0
@@ -104,12 +116,19 @@ func _physics_process(delta: float) -> void:
 		return
 	var away := global_position.distance_to(_player.global_position)
 	_model.set_process(away < FAR)
+	if away > EARSHOT:
+		_queue.clear()
 	if away > FAR:
 		return
 	_busy = maxf(_busy - delta, 0.0)
+	if not _queue.is_empty() and _busy <= PAUSE:
+		_say(_queue.pop_front())
 	var eyes := _player.global_position + Vector3.UP * lerpf(1.62, 1.0, _player.crouch_amount)
 	var distance := global_position.distance_to(_player.global_position)
 	_model.watching = distance < NOTICE_RANGE or _busy > 0.0
+	_hail -= delta
+	if _hail <= 0.0 and _busy <= 0.0 and distance < HAIL_RANGE and story and story.automatic:
+		_call_out()
 	_model.look_at_point = eyes
 	if data.manner == NpcData.Manner.POINT:
 		_model.pointing = _busy > 0.0 and point_target != Vector3.INF
@@ -126,14 +145,55 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_talk(_by: Player) -> void:
+	_queue.clear()
+	var wants: Array[String] = []
+	if errand.is_valid():
+		wants.assign(errand.call())
+	if talks == 0:
+		_queue.append("")                    # the line everybody knows them for
+	_queue.append_array(wants)
+	if _queue.is_empty():
+		_queue.append(_something_to_say())
+	talks += 1
+	_hail = HAIL_AGAIN
+	_say(_queue.pop_front())
 	talked.emit()
-	if data.line == "":
-		_busy = 4.0
-		Events.spoken.emit(data.display_name, "...", 3.5)
-		return
-	var seconds := maxf(data.voice.get_length() if data.voice else 0.0, 2.2) + 0.8
-	_busy = seconds + 1.5
-	_model.talk(seconds - 0.8)
-	if _voice:
+
+
+## News first, then small talk, and now and then the old line again.
+func _something_to_say() -> String:
+	if data.words == null:
+		return ""
+	if story:
+		for chapter: StringName in data.words.after:
+			if story.is_done(chapter) and not _news.has(chapter):
+				_news[chapter] = true
+				return data.words.after[chapter]
+	if _bag.is_empty():
+		_bag = (data.words.lines.get(&"talk", []) as Array).duplicate()
+		_bag.shuffle()
+		_bag.append("")
+	return _bag.pop_front()
+
+
+## "" is the line they are known for. BD doesn't even say that one.
+func _say(line: String) -> void:
+	var clip := data.voice if line == "" else data.words.clip(line)
+	var words := line if line != "" else data.line if data.line != "" else "..."
+	var seconds := maxf(clip.get_length() if clip else 0.0, 2.2) + 0.8
+	if clip == null:
+		seconds = 2.2 + words.length() * 0.045
+	_busy = seconds + PAUSE
+	if clip and _voice:
+		_model.talk(seconds - 0.8)
+		_voice.stream = clip
 		_voice.play()
-	Events.spoken.emit(data.display_name, data.line, seconds)
+	Events.spoken.emit(data.display_name, words, seconds)
+
+
+## Somebody is coming!
+func _call_out() -> void:
+	_hail = HAIL_AGAIN
+	var line := data.words.pick(&"hail") if data.words else ""
+	if line != "" and not story.radio.is_talking():
+		_say(line)

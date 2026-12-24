@@ -44,6 +44,12 @@ const VIEWS := {
 	"highway": [Vector3(-3, 2.2, 150), Vector3(-1, 4.0, 178)], "highway_up": [Vector3(20, 7.6, 180), Vector3(-20, 7.0, 177.5)], "highway_s": [Vector3(-20, 2.4, 198), Vector3(-3, 3.4, 180)], "ramp": [Vector3(52, 2.4, 172), Vector3(28, 4, 179)],
 	"fire": [Vector3(38, 2.4, 137), Vector3(28, 2.4, 122)], "fire_in": [Vector3(33.4, 1.8, 121), Vector3(24, 1.4, 113)], "lodge": [Vector3(-106, 2.2, -73), Vector3(-117, 2.2, -86)], "lodge_in": [Vector3(-112, 1.8, -84.6), Vector3(-119.6, 1.4, -91)],
 	"bb1": [Vector3(132, 2, -1), Vector3(148, 4, -9)], "bb2": [Vector3(1, 2, 94), Vector3(9, 4.5, 108)], "roofs": [Vector3(8, 11, 6), Vector3(-34, 3, -16)], "bb3": [Vector3(-104, 2, 1), Vector3(-120, 4.6, 11)],
+	"hut": [Vector3(-169.6, 1.8, -167.6), Vector3(-174, 1.3, -166.2)], "desk": [Vector3(34.4, 1.8, 121.8), Vector3(37.4, 1.0, 119.6)], "fort_desk": [Vector3(100.2, 1.7, -57.8), Vector3(98.4, 0.8, -57.0)],
+	"yard1": [Vector3(-60, 1.9, -70.6), Vector3(-64, 1.0, -76)], "yard2": [Vector3(38, 1.9, -71), Vector3(42, 1.0, -76)], "gnomes": [Vector3(-14.4, 1.5, -56.4), Vector3(-19, 0.4, -60.5)],
+	"kennel": [Vector3(22.0, 1.2, 35.6), Vector3(23.8, 0.5, 38.6)], "chess": [Vector3(-58.8, 1.7, 3.8), Vector3(-61.4, 0.5, 6.6)], "raft": [Vector3(-145, 1.9, -52), Vector3(-151, 1.0, -57.5)],
+	"june": [Vector3(-3.0, 1.8, -30.6), Vector3(-6.4, 0.1, -34.6)], "posters": [Vector3(37.8, 1.7, 15.4), Vector3(36.4, 1.4, 19)], "flies": [Vector3(-84, 1.7, 42), Vector3(-92, 1.0, 50)], "leaves": [Vector3(-3.5, 1.7, -30), Vector3(-9, 1.6, -40)], "eyes": [Vector3(-17.4, 1.5, -28.6), Vector3(-19.2, 0.7, -32)], "camping": [Vector3(-62, 1.7, -27.4), Vector3(-63.6, 1.2, -32)], "deer": [Vector3(-93, 1.8, -89), Vector3(-92, 1.2, -100)],
+	"moistpc": [Vector3(110.2, 1.7, 114.8), Vector3(112.6, 0.7, 116.9)], "altar": [Vector3(-61.8, 1.8, 26.8), Vector3(-59.8, 0.9, 23.8)], "cards": [Vector3(78.4, 1.8, -85.4), Vector3(81, 0.5, -88.2)],
+	"tarp": [Vector3(27.6, 1.8, 48.6), Vector3(30.6, 1.0, 44.6)], "tail_in": [Vector3(129.4, 1.9, 31.0), Vector3(126.4, 0.5, 31.0)], "mantel": [Vector3(-116.6, 1.8, -88.4), Vector3(-117.4, 1.3, -92)],
 	"pole": [Vector3(0, 2.4, -8), Vector3(0, 2.4, 20)],
 	"top": [Vector3(0, 175, 0.1), Vector3(0, 0, 0)],
 }
@@ -73,6 +79,8 @@ func _ready() -> void:
 			clock.set_time(1, float(v.substr(2)))
 	for a: String in (args.slice(1) if args.size() > 1 else PackedStringArray(VIEWS.keys())):
 		var v := a.get_slice("@", 0)
+		if v.begins_with("pages="):
+			await _look_at_pages(cam, args[0], int(v.get_slice("=", 1)), int(v.get_slice("=", 2)))
 		if not VIEWS.has(v):
 			continue
 		if "@" in a:
@@ -87,3 +95,43 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_jpg("%s/%s%s.jpg" % [args[0], v, int(clock.hour)], 0.9)
 		print(v, " draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " ms ", int(ms))
 	get_tree().quit()
+
+
+## Every page, tape and lost thing from close by, to see that each lies on something: pages=<from>=<how many>
+func _look_at_pages(cam: Camera3D, dir: String, from: int, count: int) -> void:
+	var at := {}
+	for note in NoteData.all():
+		var m := get_tree().get_first_node_in_group(note.place_group()) as Node3D
+		if m:
+			var p := Page.new()
+			p.data = note
+			add_child(p)
+			p.global_transform = m.global_transform
+			at[note.id] = m.global_position
+	for f in FavourData.all():
+		var m := get_tree().get_first_node_in_group("favour_" + f.id) as Node3D
+		if m:
+			var thing := Keepsake.make(f.id)
+			add_child(thing)
+			thing.global_transform = m.global_transform
+			at["favour_" + f.id] = m.global_position
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 6.0
+	cam.add_child(lamp)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for id: String in at.keys().slice(from, from + count):
+		var p: Vector3 = at[id]
+		var best := p + Vector3(0, 1.2, 0.4)
+		var room := 0.0
+		for i in 12:
+			var to := p + Vector3(sin(i * TAU / 12.0) * 1.3, 0.9, cos(i * TAU / 12.0) * 1.3)
+			var hit := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.12, to))
+			var free: float = p.distance_to(hit.position) if hit else 2.0
+			if free > room:
+				room = free
+				best = p.lerp(to, clampf((free - 0.15) / 1.58, 0.3, 1.0))
+		cam.look_at_from_position(best, p)
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%02d_%s.jpg" % [dir, at.keys().find(id), id], 0.9)

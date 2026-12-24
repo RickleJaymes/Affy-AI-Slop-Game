@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"valve"
+title = "Shut the valve"
+hint = "Turn the water off and hold the tower"
+kind = 3
+place = "story_valve"
+label = "WATER TOWER"
+prompt = "Shut the valve"
+hold_seconds = 45.0
+hold_hint = "Stay close until the pipes are empty"
+left_hint = "Go back to the valve!"
+calls = Array[String]([])
+done_calls = Array[String](["That is it. The water is off. Listen, even the pipes went quiet.", "No more of it gets into them. They should get weaker from now on.", "I have to go off the air for a while. It is nothing. I am only thirsty."])
+summary = "The water is off. The horde grows weaker."
+xp = 500
+reward = {&"turret": 1, &"rifle_ammo": 150}

@@ -35,6 +35,12 @@ static func text(ci: CanvasItem, pos: Vector2, what: String, size: int, color :=
 	return w
 
 
+## The same, in smaller letters if it would be wider than that.
+static func text_fit(ci: CanvasItem, pos: Vector2, what: String, size: int, room: float, color := BONE, font: Font = HEAD) -> void:
+	var w := font.get_string_size(what, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	text(ci, pos, what, maxi(int(size * minf(room / w, 1.0)), 10), color, -1, font)
+
+
 ## Slanted bar split into segments, with the recently lost part shown behind it.
 static func bar(ci: CanvasItem, r: Rect2, value: float, color: Color, trail := 0.0, segments := 1, slant := 6.0) -> void:
 	var gap := 2.0 if segments > 1 else 0.0

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_man"
+lines = {
+&"start": ["Built half this town. Suppose I'll be the one to board it up.", "Got my tools, got my teeth. Let's go."],
+&"kill": ["Get off my lawn! And that lawn. I laid that one too.", "My wife does this quicker.", "I've pulled stumps with more fight in 'em.", "Should've stretched first, friend.", "I used to do five of these before breakfast. Had better knees."],
+&"headshot": ["Nail on the head.", "Loose screw. Fixed it.", "Measure once, shoot once."],
+&"empty": ["Dry. Like her sister's pot roast.", "Out of bullets. In my day we had one, and we shared it."],
+&"reload": ["Hold your horses. The fingers aren't what they were.", "Don't rush a man with arthritis."],
+&"hurt": ["Ow! That hip's original, you bastard!", "You hit like my son-in-law, and he sells insurance!", "Careful! I'm a goddamn antique!"],
+&"low": ["I've been dying since eighty-one. Get in line.", "Tell my wife I'll be late. She's got a motion sensor, she'll know."],
+&"night": ["I'm usually asleep by now, so you've already pissed me off.", "Here they come, up past their bedtime. So am I.", "Keep the porch light on, dear."],
+&"dawn": ["Woke up again. Every morning it's the damnedest thing.", "Everything hurts, so everything's still attached.", "Sun's up. That'll be the first thing in this town that's on time."],
+&"gun": ["They don't make them like this any more. I know. I asked.", "That'll do. Wants a drop of oil."],
+&"special": ["That one's not up to code.", "What in the name of plywood is that?", "I've had kidney stones that looked like that."],
+&"foreman": ["I told him thirty years ago that mill wasn't level! He didn't take it well then either!"],
+&"idle": ["See that porch? I built that porch. Fella still owes me for that porch.", "She's a good listener, my wife. Full traverse, too.", "Knees say rain. Knees said rain last week, and it was the end of the world.", "Something's squeaking, and it's not one of mine.", "Fifty years married, near enough. The secret is ammunition."],
+&"heal": ["At my age that's not a bandage, that's structural.", "Rub some sawdust on it."],
+&"build": ["Measure twice, hammer once, swear the whole time.", "That'll be standing when I'm not."],
+&"level": ["Old dog, new trick. Don't clap."],
+&"self": ["Handsome devil. Stand up straight."],
+&"talk": ["She was a quiet girl when we met. Then I put in the belt feed.", "Don't stand in front of her, friend. She's got a temper and a ninety-degree arc.", "I built the school, the chapel and the bar. Guess which one paid me.", "We don't fight, the wife and I. We cool down first. She glows a bit, otherwise.", "You want one like her? Eighteen scrap. No, not HER. She's taken."],
+&"hail": ["Evening. She saw you before I did.", "Come in, come in. Slowly. She startles."]
+}
+after = {
+&"grove": "The old grove? My father wouldn't piss on those trees without asking first.",
+&"foreman": "You killed him? Well. He never did fix that floor.",
+&"valve": "That valve? I put that in, in sixty-eight. Did it squeak? Good. I left it that way."
+}
+replies = {
+&"message": "June's my little sister. Forty years between us. Our father was a busy man.",
+&"shift": "Eleven men on a night shift, and I bet not one guard rail. I told them.",
+&"grove": "That grove was old when old things were young. Damn fools.",
+&"children": "Nineteen. I built that school, you know. Good doors.",
+&"train": "Hand on the brake the whole way down. That's a craftsman.",
+&"fort": "Burn it? I just painted it!",
+&"foreman": "Stay down, big fella. Let an old man catch his breath.",
+&"case": "I'm supposed to go first, Junie. That was the whole arrangement.",
+&"valve": "Quarter turn more. There. I told them I left it squeaky.",
+&"dispatch": "I've sat by a phone and not picked up. It gets heavy. Put it down, girl.",
+&"wren": "Mind the step. I didn't build that one.",
+&"out": "Is there room for the wife? She folds."
+}

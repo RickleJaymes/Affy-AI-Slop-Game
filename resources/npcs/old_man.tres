@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://assets/models/npc_old_man.res" id="2"]
 [ext_resource type="AudioStream" path="res://assets/audio/voices/old_man.wav" id="3"]
 [ext_resource type="Resource" path="res://resources/motion/old_man.tres" id="motion"]
+[ext_resource type="Resource" path="res://resources/voices/old_man.tres" id="words"]
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +12,7 @@ id = &"old_man"
 display_name = "This Old Man"
 line = "Have you met my wife?"
 voice = ExtResource("3")
+words = ExtResource("words")
 manner = 2
 lamp = Color(1, 0.76, 0.46, 1)
 body = ExtResource("2")

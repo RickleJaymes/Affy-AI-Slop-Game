@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trailers"
+title = "Stuck to a trailer door"
+place = "Trailer park"
+text = "Moist,\n\nyour game has been yelling since Tuesday.\n\nSince Wednesday something has been yelling back.\n\nPlease turn one of them off.\n\n- Lot 4"
+story = false
+paper = Color(0.95, 0.86, 0.5, 1)

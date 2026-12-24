@@ -26,6 +26,7 @@ func _draw() -> void:
 		return
 	var y := _draw_main()
 	y = _draw_story(y)
+	y = _draw_favours(y)
 	for job in _board.active:
 		y = _draw_job(job, y)
 
@@ -81,6 +82,18 @@ func _draw_story(y: float) -> float:
 	if f >= 0.0:
 		HudDraw.bar(self, Rect2(14, y + 47, size.x - 30, 4), f, StoryLine.COLOR, 0.0, 1, 3.0)
 	return y + h + 8.0
+
+
+## What people in town are waiting for: one line each, three at most.
+func _draw_favours(y: float) -> float:
+	if _story == null:
+		return y
+	var open := _story.favours.open()
+	for f: FavourData in open.slice(0, 3):
+		HudDraw.plate(self, Rect2(0, y, size.x, 26), Color(HudDraw.PLATE, 0.6), 6, Favours.COLOR)
+		HudDraw.text_fit(self, Vector2(14, y + 18), _story.favours.hint(f), 14, size.x - 24, Color(HudDraw.BONE, 0.85), HudDraw.BODY)
+		y += 31.0
+	return y + (4.0 if not open.is_empty() else 0.0)
 
 
 func _draw_job(job: Job, y: float) -> float:

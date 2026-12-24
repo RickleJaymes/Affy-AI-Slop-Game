@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bunny"
+title = "Camera seventeen"
+thing = "camera seventeen"
+label = "THE FAIR"
+hint = "Bring camera seventeen back from the fair"
+ask = Array[String](["Camera seventeen went dark. It's out at the fair. I want to know who's riding that wheel.", "Bring it home, sugar. And don't wave at anybody."])
+found = "Flock camera no. 17. The lens is warm."
+thanks = Array[String](["Six hours of footage, and the wheel's empty in every frame. So who's been waving?", "Here. You've earned the good bandages."])
+arrives = "You're on camera seventeen, sugar, and I am NOT watching you die on it!"
+later = "Big Bunny Bar brought every rabbit. The helicopter still smells of hay."
+weapon = "shotgun"
+xp = 260
+reward = {&"medkit": 2, &"shells": 40}

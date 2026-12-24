@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"affy"
+lines = {
+&"start": ["Alright. Got a shotgun, got a crowbar, got no plan. That's a Tuesday.", "This town's got eleven stop signs, and I put up every goddamn one of 'em."],
+&"kill": ["That's what you get for standin' in a work zone!", "Hoo! Went down like a porta-john off a flatbed!", "Somebody write that down! I ain't never gonna do that again!", "I've scraped worse than you off Route Nine with a flat shovel!", "Stack 'em up, boys, county pays by the load!"],
+&"headshot": ["Right in the hard hat!", "Well, he wasn't usin' it.", "Popped like a tick on a hot tailpipe!"],
+&"empty": ["I know what's wrong with it. It ain't got no bullets in it!", "Click? The fuck you mean, click?"],
+&"reload": ["Hang on, hang on, hang on, hang on!", "Keep your shirt on, dead man, I'm loadin'!"],
+&"hurt": ["Ow! That's my good arm, you son of a bitch!", "That's it, I'm callin' the safety office!", "Quit it! I bruise like a damn banana!"],
+&"low": ["I'm fine. I'm fine! I'm leakin', but I'm fine.", "If I die, do not let my cousin have the truck."],
+&"night": ["Sun's goin' down. I hate this part. Did I say that yesterday? I hate this part.", "If y'all hear screamin', that's me. Come help.", "Dark as the inside of a boot out here, and it smells like one too."],
+&"dawn": ["Would you look at that. Still got both my nuts.", "Mornin'! Who wants to help me hose off the truck?", "I made it! Don't nobody act so surprised!"],
+&"gun": ["Oh, hell yes. Come here, darlin'.", "Finders keepers, and he ain't keepin' shit."],
+&"special": ["What in the deep-fried fuck is that?", "That one's different. I don't like different!", "Nope. That's a nope with legs."],
+&"foreman": ["I paved that man's driveway! He still owes me two hundred bucks!"],
+&"idle": ["You ever notice a culvert'll hold about six of 'em? I'm just sayin'.", "Worst pothole in the county's right over there. I know 'cause I skipped it.", "I could go for a gas station burrito. A bad one. From the back.", "Quiet. I don't trust quiet. Quiet's how I got married.", "My uncle got bit by a dog once and turned out nicer. So there's hope."],
+&"heal": ["Duct tape's cheaper, but alright.", "Rub some dirt on it. There. Medicine."],
+&"build": ["That ain't code, but there ain't no inspector neither.", "It's level if you tilt your head."],
+&"level": ["I'm learnin'! Don't tell nobody!"],
+&"self": ["Well, I'll be damned. That is one good-lookin' son of a bitch."],
+&"talk": ["Truck's fine. Truck's perfect. Truck's thirsty, is what she is.", "Don't go in the swamp. I ain't sayin' why. I lost a backhoe in there.", "That bump in the road by the school? Don't ask what's in it.", "If it's broke, hit it. If it's still broke, that was the wrong hammer.", "I ain't scared. I always talk this fast. I ALWAYS talk this fast!"],
+&"hail": ["Hey! Hey, you got any gas?", "Psst! You breathin'? Prove it!"]
+}
+after = {
+&"shift": "Eleven fellas off the night shift. I used to plow that lot for 'em. Damn.",
+&"foreman": "You dropped the Foreman? Did he have two hundred dollars on him?",
+&"valve": "Town water's off? Good. I been drinkin' out the radiator anyhow."
+}
+replies = {
+&"message": "June's my sister. She don't tell folks that, and I don't blame her. I'm goin'.",
+&"shift": "Eleven men don't just quit. You can't get eleven men to agree on lunch.",
+&"grove": "You don't cut the old grove. Every drunk in this county knows that.",
+&"children": "Nineteen. Hot damn, June. You did that with one bus?",
+&"train": "He crashed it on purpose. I'd like to buy that dead man a beer.",
+&"fort": "A forest fire. They're gonna call me a goddamn forest fire.",
+&"foreman": "That's for my sister. The two hundred bucks, we'll call it even.",
+&"case": "She went up there by herself. God damn it, June. God damn it.",
+&"valve": "That's a six-inch gate valve. Righty tighty, you thirsty bastards.",
+&"dispatch": "You told her office hours? Well, I told her I'd fix her porch. We're both assholes.",
+&"wren": "Shut up and get your coat, lady. We're leavin'.",
+&"out": "One helicopter, one case, and nobody's asked who's drivin'."
+}

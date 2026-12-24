@@ -11,7 +11,7 @@ enum Kind {
 }
 
 const FOLDER := "res://resources/story/chapters/"
-const COUNT := 8
+const ORDER: Array[String] = ["message", "shift", "grove", "children", "train", "fort", "foreman", "case", "valve", "dispatch", "wren", "out"]
 
 @export var id: StringName
 @export var title := ""
@@ -22,8 +22,12 @@ const COUNT := 8
 @export var note: NoteData
 @export var prompt := ""                  ## for TAKE and HOLD
 @export var hold_seconds := 0.0
+@export var hold_hint := ""               ## while it runs
+@export var left_hint := ""               ## and when the player has walked off
+@export var hold_calls: Array[String] = []     ## said along the way
 @export var calls: Array[String] = []          ## said on the radio when it begins
 @export var done_calls: Array[String] = []     ## and once it is done
+@export var answer_first := false         ## the player answers when it begins instead of when it is done
 @export var summary := ""                 ## what the journal says afterwards
 @export var xp := 200
 @export var reward := {}                  ## item id -> amount
@@ -31,6 +35,6 @@ const COUNT := 8
 
 static func all() -> Array[ChapterData]:
 	var list: Array[ChapterData] = []
-	for i in COUNT:
-		list.append(load(FOLDER + "%d.tres" % (i + 1)))
+	for id in ORDER:
+		list.append(load(FOLDER + id + ".tres"))
 	return list

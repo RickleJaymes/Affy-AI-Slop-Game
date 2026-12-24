@@ -11,9 +11,11 @@ const COLOR := Color(0.95, 0.52, 0.36)
 const RADIO := preload("res://resources/story/radio.tres")
 const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
 const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
+const TAPE_SOUND := preload("res://assets/audio/generated/tape.wav")
 const HOLD_REACH := 15.0
 const PAGE_XP := 40
 const FOREMAN_DELAY := 14.0       ## time to hear the radio and reload
+const FORMER: Array[StringName] = [&"message", &"shift", &"grove", &"children", &"foreman", &"case", &"valve", &"out"]
 const WEAKER := 0.85              ## horde health once the valve is shut
 
 var chapters := ChapterData.all()
@@ -22,8 +24,13 @@ var step := 0
 var found := {}                   ## note id -> true
 var foreman_dead := false
 var radio := Radio.new()
+var favours := Favours.new()
 ## Off in tests, which want the radio to be quiet.
-var automatic := true
+var automatic := true:
+	set(on):
+		automatic = on
+		if favours:
+			favours.active = on
 ## Nobody is there to close the pages.
 var unattended := false
 
@@ -37,29 +44,41 @@ var _foreman: Zombie
 var _foreman_in := 0.0           # seconds until he sets out
 var _held := -1.0                 # seconds the place has been held, below 0 = not started
 var _next_guests := 0.0
+var _hold_said := 0
+var _small_talk := 150.0          # seconds of silence before Wren thinks aloud
 var _started := false
 var _cried := false
+var _thought := randi() % 6
 
 
 func _ready() -> void:
 	add_to_group("story")
 	add_child(radio)
+	favours.story = self
+	favours.active = automatic
+	add_child(favours)
 	_player = get_tree().get_first_node_in_group("player") as Player
 	_spawner = get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	for note in NoteData.all():
-		if note.id != &"mill":        # June's letter turns up with the case
+		if note.id != &"mill" and note.needs == &"":        # June's letter turns up with the case
 			_lay_out(note)
 	Events.day_started.connect(_on_day)
 	Events.night_started.connect(func(day: int) -> void: _chat("nights", RADIO.nights, day - 1, 5.0))
 	Events.extracted.connect(_on_extracted)
+	(func() -> void:
+		var way_out := get_tree().get_first_node_in_group("extraction") as Extraction
+		if way_out:
+			way_out.landed.connect(func() -> void:
+				if is_done(&"wren"):
+					_chat("landed", RADIO.landed, 0, 1.0))).call_deferred()
 	Events.zombie_killed.connect(func(data: ZombieData, _head: bool, _at: Vector3) -> void:
 		if data.boss:
 			foreman_dead = true)
 	Events.player_health_changed.connect(func(now: float, most: float) -> void:
 		if not _cried and now > 0.0 and now < most * 0.22:
 			_cried = true
-			_chat("wounded", RADIO.wounded, 0, 1.0))
+			_chat("wounded", RADIO.wounded, randi() % RADIO.wounded.size(), 1.0))
 
 
 func current() -> ChapterData:
@@ -76,7 +95,7 @@ func hint() -> String:
 	if c == null:
 		return ""
 	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
-		return "Stay close until the pipes are empty" if _near() else "Go back to the valve!"
+		return c.hold_hint if _near() else c.left_hint
 	return c.hint
 
 
@@ -86,6 +105,7 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		_started = true
 		_begin(false)
+	_think_aloud(delta)
 	var c := current()
 	if c == null:
 		return
@@ -109,7 +129,9 @@ func _begin(quiet: bool) -> void:
 	_foreman_in = FOREMAN_DELAY
 	chapter_started.emit(c)
 	if not quiet:
-		radio.say("%d_start" % (step + 1), c.calls, 9.0 if step == 0 else 1.0)
+		radio.say(c.id + "_start", c.calls, 9.0 if step == 0 else 1.0)
+		if c.answer_first:
+			_answer(c)
 	var place := get_tree().get_first_node_in_group(c.place) as Node3D if c.place != "" else null
 	if place == null:
 		return
@@ -126,6 +148,7 @@ func _begin(quiet: bool) -> void:
 			_held = -1.0
 			_offer(c, place.global_position + Vector3.UP * 1.1, func() -> void:
 				_held = 0.0
+				_hold_said = 0
 				_next_guests = 1.0
 				_spot.queue_free()
 				Events.noise_emitted.emit(place.global_position, 70.0, self))
@@ -145,6 +168,10 @@ func _hold(delta: float) -> void:
 		return
 	if _near():
 		_held += delta
+		var c := current()
+		if _hold_said < c.hold_calls.size() and _held > (_hold_said + 0.3) * c.hold_seconds / c.hold_calls.size():
+			radio.say_one(c.id + "_hold", c.hold_calls, _hold_said)
+			_hold_said += 1
 	_next_guests -= delta
 	if _next_guests <= 0.0:
 		_next_guests = 6.5
@@ -177,19 +204,32 @@ func _call_foreman(delta: float) -> void:
 func finish() -> void:
 	var c := current()
 	_clear_place()
-	for item: StringName in c.reward:
-		var stack := Items.stack(item, c.reward[item])
+	hand_out(c.reward)
+	_player.role.add_xp(c.xp)
+	AudioManager.play_2d(DONE_SOUND, -5.0)
+	radio.say(c.id + "_done", c.done_calls, 1.2)
+	if not c.answer_first:
+		_answer(c)
+	step += 1
+	_apply_effects()
+	_lay_out_late(c.id)
+	chapter_done.emit(c)
+	_begin(false)
+
+
+## Into the backpack, or at the player's feet if it is full.
+func hand_out(reward: Dictionary) -> void:
+	for item: StringName in reward:
+		var stack := Items.stack(item, reward[item])
 		AmmoLuck.fit(stack, _player, 1.0)
 		_player.pick_up(stack)
 		if stack.count > 0:
 			Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, stack, _player.global_position)
-	_player.role.add_xp(c.xp)
-	AudioManager.play_2d(DONE_SOUND, -5.0)
-	radio.say("%d_done" % (step + 1), c.done_calls, 1.2)
-	step += 1
-	_apply_effects()
-	chapter_done.emit(c)
-	_begin(false)
+
+
+## Something made a noise: `count` of them come to see.
+func invite(count: int) -> void:
+	_visit(count)
 
 
 func _clear_place() -> void:
@@ -216,7 +256,7 @@ func _apply_effects() -> void:
 # ---------------------------------------------------------------- pages
 
 func _lay_out(note: NoteData) -> void:
-	var spot := get_tree().get_first_node_in_group(("story_" if note.story else "note_") + note.id) as Node3D
+	var spot := get_tree().get_first_node_in_group(note.place_group()) as Node3D
 	if spot == null:
 		return
 	Page.place(self, note, spot.global_transform).read.connect(_open_note.bind(note))
@@ -226,11 +266,48 @@ func _open_note(note: NoteData) -> void:
 	if not found.has(note.id):
 		found[note.id] = true
 		_player.role.add_xp(PAGE_XP)
+	if note.tape:
+		_play_tape(note)
+		Events.notice.emit("June's tape \"%s\", kept in the journal" % note.title, Events.NOTICE_ITEM)
+		return
 	AudioManager.play_2d(PAGE_SOUND, -6.0)
 	page_found.emit(note)
 
 
+## June's voice, while you walk on. The words are kept in the journal as well.
+func _play_tape(note: NoteData) -> void:
+	AudioManager.play_2d(TAPE_SOUND, -8.0)
+	for line in note.spoken_lines():
+		radio.add("June  (tape)", line, VoiceSet.recording(&"june", line), 0.8)
+
+
+## Pages that only turn up once a chapter is done.
+func _lay_out_late(chapter: StringName) -> void:
+	for note in NoteData.all():
+		if note.needs == chapter:
+			_lay_out(note)
+
+
 # ---------------------------------------------------------------- radio, ending
+
+## The player's own word on it.
+func _answer(c: ChapterData) -> void:
+	if _player.role.data:
+		radio.add_player(_player.role, _player.role.data.looks.words.replies.get(c.id, ""))
+
+
+## Wren is alone up there. On a quiet day she talks, until the story makes her stop.
+func _think_aloud(delta: float) -> void:
+	_small_talk -= delta
+	if radio.is_talking():
+		_small_talk = maxf(_small_talk, 60.0)
+	if _small_talk <= 0.0:
+		_small_talk = randf_range(200.0, 320.0)
+		if current() == null or current().id != &"dispatch":
+			_chat("quiet", RADIO.quiet, _thought % RADIO.quiet.size(), 0.0)
+			_thought += 1
+
+
 
 func _on_day(day: int) -> void:
 	_cried = false
@@ -249,10 +326,24 @@ func _on_extracted() -> void:
 		step += 1
 
 
-## [heading, text] for the end of a run that got out.
+## [heading, text] for the end of a run that got out: the town, then everybody who came along.
 func epilogue() -> Array[String]:
+	var ending := _town_ending()
+	var friends := favours.endings()
+	if not friends.is_empty():
+		ending[1] += "\n\n" + "\n".join(friends)
+	if friends.size() == FavourData.ORDER.size() and step >= chapters.size():
+		ending[0] = "EVERYBODY GOT OUT"
+	return ending
+
+
+func _town_ending() -> Array[String]:
 	if step >= chapters.size():
-		return ["THE CASE IS OUT", "Four months later the first shots are handed out in a school gym. The label says HALE-1.\nNineteen children are first in line."]
+		return ["THE CASE IS OUT", "Four months later the first shots are handed out in a school gym. The label says HALE-1.\nNineteen children are first in line. Number twenty is a dispatcher with black fingernails, and she cries the whole time."]
+	if is_done(&"wren"):
+		return ["YOU GOT HER OUT", "Wren sat by the window and named every street she could see. The case was on her knees."]
+	if is_done(&"valve"):
+		return ["YOU GOT IT OUT", "The case reaches the lab, and nobody drops a match on Brannock. The voice on the radio stayed behind.\nYou could hear her until the hills got in the way."]
 	if is_done(&"case"):
 		return ["YOU GOT IT OUT", "The case reaches the lab. The water in Brannock still runs, and it runs downhill.\nIt will do. It has to."]
 	if step > 0:
@@ -286,14 +377,30 @@ func _make_case(at: Transform3D) -> Node3D:
 
 
 func save_state() -> Dictionary:
-	return {"step": step, "found": found.keys(), "foreman": foreman_dead}
+	return {"chapter": current().id if current() else &"", "favours": favours.save_state(), "found": found.keys(), "foreman": foreman_dead}
 
 
 func load_state(s: Dictionary) -> void:
-	step = clampi(s.get("step", 0), 0, chapters.size())
+	step = _step_of(s)
 	for id: StringName in s.get("found", []):
 		found[id] = true
 	foreman_dead = s.get("foreman", false)
+	favours.load_state(s.get("favours", {}))
+	for i in step:
+		_lay_out_late(chapters[i].id)
 	_started = true
 	_apply_effects()
 	_begin(true)
+
+
+## Saves from before 1.6 counted eight chapters.
+func _step_of(s: Dictionary) -> int:
+	var id: StringName = s.get("chapter", &"")
+	if s.has("step"):
+		id = FORMER[s.step] if s.step < FORMER.size() else &""
+	elif not s.has("chapter"):
+		return 0
+	for i in chapters.size():
+		if chapters[i].id == id:
+			return i
+	return chapters.size()

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tdog"
+title = "Four generations of paprika"
+thing = "the family rub"
+label = "FLIGHT 9"
+hint = "Find TDOG's family rub in Flight 9"
+ask = Array[String](["My cousin put the family rub on Flight Nine. The plane came down. The rub did NOT die.", "Red tin, in the tail. That's four generations of paprika. Go get her."])
+found = "A dented red tin. It smells like a Sunday."
+thanks = Array[String](["Smell that! That's my granny, that's Sunday, that's the Lord with a side of slaw!", "Now sit down. You're getting the end piece."])
+arrives = "Hot plate coming through! Get your dead ass OFF my customer!"
+later = "TDOG feeds the whole quarantine camp. Nobody asks what kind of meat it is."
+weapon = "spas"
+xp = 260
+reward = {&"canned_food": 4, &"medkit": 1, &"shells": 48}

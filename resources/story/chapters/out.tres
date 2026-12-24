@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"out"
+title = "Get it out"
+hint = "Survive 10 nights, then carry the case out"
+kind = 4
+place = ""
+label = ""
+prompt = ""
+hold_seconds = 0.0
+calls = Array[String](["The helicopter will only land once the big hordes are beaten. Ten nights. June trusted you with this. So do I."])
+done_calls = Array[String]([])
+summary = "The case is out. They are working on a cure, and it has June's name on it."
+answer_first = true
+xp = 600
+reward = {}

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barn"
+title = "Feed chart"
+place = "Barn"
+text = "COWS 14   off their feed. All facing the mill.\nCOWS 14   gave milk. Smelled of pine.\nCOWS 11\nCOWS 11, and three things that are nearly cows\n\nSold the farm. Nobody bought it. Left anyway."
+story = false
+paper = Color(0.82, 0.76, 0.62, 1)

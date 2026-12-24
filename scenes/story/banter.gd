@@ -1,0 +1,174 @@
+## What the player's character says without being asked: about the dead, the dark, an empty gun or
+## nothing at all. Never talks over the radio, and never twice in a row about the same thing.
+class_name Banter
+extends Node
+
+const REST := 11.0                    ## seconds between two remarks
+const STREAK := 4                     ## kills within STREAK_TIME worth a remark
+const STREAK_TIME := 5.0
+const QUIET := Vector2(75.0, 130.0)   ## this long without a word and without trouble
+
+## Occasion -> [chance, seconds before it may come up again, how long the remark may wait for its turn]
+const OCCASIONS := {
+	&"start": [1.0, 0.0, 30.0], &"kill": [0.8, 32.0, 2.0], &"headshot": [0.16, 45.0, 1.2], &"empty": [0.9, 40.0, 2.0],
+	&"reload": [0.22, 60.0, 0.8], &"hurt": [0.4, 28.0, 1.5], &"low": [1.0, 45.0, 3.0], &"night": [1.0, 0.0, 25.0],
+	&"dawn": [1.0, 0.0, 25.0], &"gun": [0.75, 50.0, 4.0], &"special": [0.85, 20.0, 4.0], &"foreman": [1.0, 0.0, 20.0],
+	&"idle": [1.0, 0.0, 5.0], &"heal": [0.4, 70.0, 2.0], &"build": [0.4, 90.0, 3.0], &"level": [0.7, 90.0, 8.0], &"self": [1.0, 0.0, 8.0],
+}
+
+var radio: Radio
+## Remarks made so far, for tests.
+var said: Array[StringName] = []
+
+var _player: Player
+var _manager: ZombieManager
+var _voice := AudioStreamPlayer.new()
+var _wish: StringName                  # what is waiting to be said
+var _wish_left := 0.0
+var _wish_delay := 0.0
+var _rest := 0.0
+var _ready_at := {}                    # occasion -> time it may come up again
+var _bags := {}                        # occasion -> lines not said yet
+var _kills: Array[float] = []
+var _time := 0.0
+var _quiet := 90.0
+var _level := 1
+var _weak := false
+
+
+static func create(p_radio: Radio) -> Banter:
+	var b := Banter.new()
+	b.name = "Banter"
+	b.radio = p_radio
+	return b
+
+
+func _ready() -> void:
+	_player = get_tree().get_first_node_in_group("player") as Player
+	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	_voice.bus = AudioManager.EFFECTS
+	_voice.volume_db = -1.0
+	add_child(_voice)
+	Events.run_started.connect(wish.bind(&"start", 3.0))
+	Events.night_started.connect(func(_night: int) -> void: wish(&"night", 7.0))
+	Events.day_started.connect(func(_day: int) -> void: wish(&"dawn", 8.0))
+	Events.zombie_killed.connect(_on_kill)
+	Events.special_met.connect(func(_z: ZombieData) -> void: wish(&"special", 0.5))
+	Events.boss_appeared.connect(func(_z: Zombie) -> void: wish(&"foreman", 5.0))
+	Events.player_damaged.connect(func(info: DamageInfo) -> void:
+		if info.amount >= 6.0:
+			wish(&"hurt"))
+	Events.player_health_changed.connect(_on_health)
+	Events.ammo_changed.connect(func(mag: int, reserve: int) -> void:
+		var w := _player.weapons.current
+		if mag == 0 and reserve == 0 and w and w.mag_size > 0:
+			wish(&"empty", 0.3))
+	Events.reload_started.connect(func(_time_needed: float) -> void:
+		if _near(9.0):
+			wish(&"reload"))
+	Events.item_gained.connect(func(item: ItemData, _count: int) -> void:
+		if item.is_weapon() and _time > 5.0:
+			wish(&"gun", 0.6))
+	Events.structure_built.connect(func(_s: Structure) -> void: wish(&"build", 0.4))
+	Events.player_died.connect(hush)
+	_player.role.changed.connect(func() -> void:
+		if _player.role.level > _level and _time > 5.0:
+			wish(&"level", 1.0)
+		_level = _player.role.level)
+
+
+## Asks for a remark. It is made as soon as nobody else is talking, or not at all.
+func wish(occasion: StringName, delay := 0.0) -> void:
+	var o: Array = OCCASIONS[occasion]
+	if _time < _ready_at.get(occasion, 0.0) or randf() > o[0]:
+		return
+	if _wish != &"" and OCCASIONS[_wish][2] > o[2]:
+		return                         # something that can't be put off as easily is waiting
+	_wish = occasion
+	_wish_delay = delay
+	_wish_left = delay + o[2]
+
+
+func hush() -> void:
+	_wish = &""
+	_voice.stop()
+
+
+func is_talking() -> bool:
+	return _voice.playing
+
+
+func _physics_process(delta: float) -> void:
+	if not GameState.running or _player.role.data == null:
+		return
+	_time += delta
+	_rest -= delta
+	_quiet -= delta
+	if radio.is_talking() or (_quiet < 6.0 and _near(22.0)):
+		_quiet = maxf(_quiet, 25.0)
+	if _quiet <= 0.0:
+		_quiet = randf_range(QUIET.x, QUIET.y)
+		wish(&"idle")
+	if _wish == &"":
+		return
+	_wish_delay -= delta
+	_wish_left -= delta
+	if _wish_left <= 0.0:
+		_wish = &""
+	elif _wish_delay <= 0.0 and _rest <= 0.0 and not radio.is_talking() and not _voice.playing:
+		say(_wish)
+		_wish = &""
+
+
+func say(occasion: StringName) -> void:
+	_ready_at[occasion] = _time + OCCASIONS[occasion][1]
+	if not Settings.get_value("comments"):
+		return
+	var line := _draw(occasion)
+	if line == "":
+		return
+	var words := _player.role.data.looks.words
+	var clip := words.clip(line)
+	var length := 1.8 + line.length() * 0.045
+	if clip:
+		_voice.stream = clip
+		_voice.play()
+		length = clip.get_length()
+	else:
+		AudioManager.play_2d(Radio.PEN, -14.0, 0.1)
+	_rest = length + REST
+	_quiet = randf_range(QUIET.x, QUIET.y)
+	said.append(occasion)
+	Events.spoken.emit(_player.role.data.display_name, line, length + 0.4)
+
+
+## Goes through all lines of an occasion before one comes back.
+func _draw(occasion: StringName) -> String:
+	var bag: Array = _bags.get(occasion, [])
+	if bag.is_empty():
+		bag = (_player.role.data.looks.words.lines.get(occasion, []) as Array).duplicate()
+		bag.shuffle()
+		_bags[occasion] = bag
+	return bag.pop_back() if not bag.is_empty() else ""
+
+
+func _near(reach: float) -> bool:
+	return _manager.alive_zombies().any(func(z: Zombie) -> bool: return z.global_position.distance_to(_player.global_position) < reach)
+
+
+func _on_kill(_data: ZombieData, headshot: bool, _at: Vector3) -> void:
+	_kills.append(_time)
+	while _kills[0] < _time - STREAK_TIME:
+		_kills.pop_front()
+	if _kills.size() >= STREAK:
+		wish(&"kill")
+	elif headshot:
+		wish(&"headshot")
+
+
+func _on_health(now: float, most: float) -> void:
+	if now > most * 0.5:
+		_weak = false
+	elif now > 0.0 and now < most * 0.25 and not _weak:
+		_weak = true
+		wish(&"low", 0.4)

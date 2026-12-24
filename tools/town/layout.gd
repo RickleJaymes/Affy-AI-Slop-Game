@@ -4,6 +4,7 @@ extends RefCounted
 const Buildings := preload("res://tools/town/buildings.gd")
 const Homes := preload("res://tools/town/homes.gd")
 const Shops := preload("res://tools/town/shops.gd")
+const LivedIn := preload("res://tools/town/lived_in.gd")
 const Litter := preload("res://tools/town/litter.gd")
 const Outskirts := preload("res://tools/town/outskirts.gd")
 const Dressing := preload("res://tools/town/dressing.gd")
@@ -42,6 +43,7 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	Dressing.new().build(self)
 	_spawns()
 	Places.new().build(self)
+	LivedIn.new().build(self)
 	Litter.new().build(self)
 	for f in b.footprints:
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(0.4, 0.4), "kind": "clear", "wood": f.wood})

@@ -6,12 +6,13 @@ from multiprocessing import Pool
 
 os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")       # one model per core
 
+import animals
 import characters
 import foliage
 import guns
 import props
 
-JOBS = {b.name: (characters.build, b) for b in characters.BODIES} | {q.name: (props.build, q) for q in props.PROPS + guns.WEAPONS} | {n: (foliage.build, n) for n in foliage.PLANTS}
+JOBS = {b.name: (characters.build, b) for b in characters.BODIES} | {q.name: (props.build, q) for q in props.PROPS + animals.ANIMALS + guns.WEAPONS} | {n: (foliage.build, n) for n in foliage.PLANTS}
 
 
 def run(name):

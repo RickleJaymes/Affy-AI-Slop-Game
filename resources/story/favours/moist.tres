@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moist"
+title = "Save file"
+thing = "the memory card"
+label = "MOIST'S TRAILER"
+hint = "Fetch the memory card from Moist's trailer"
+ask = Array[String](["My memory card's in my trailer, south-east. Four thousand hours on it. I'd go, but I'm not going.", "Don't touch anything else in there. Don't LOOK at anything else in there."])
+found = "A memory card. It is sticky."
+thanks = Array[String](["Four thousand hours! You're the only person I'd let join my party. Don't cry, it's gross.", "Take this. I was saving it for the final boss, but I'm not going outside."])
+arrives = "Player two has entered the game! That's me! I came OUTSIDE for this!"
+later = "Big Moist opened a taco stand behind the lab. He has banned two people."
+weapon = "revolver"
+xp = 260
+reward = {&"heavy_ammo": 36, &"pipe_bomb": 3}
