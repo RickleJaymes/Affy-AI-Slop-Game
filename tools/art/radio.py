@@ -40,7 +40,7 @@ def speak(job):
         length = subprocess.run(["soxi", "-D", t + "/r.wav"], capture_output=True, text=True, check=True).stdout.strip()
         subprocess.run(["sox", "-n", "-r", "22050", "-c", "1", t + "/h.wav", "synth", length, "pinknoise", "highpass", "900",
                         "lowpass", "4200", "tremolo", "7", "40", "gain", "-23", "fade", "t", "0.01", length, "0.05"], check=True)
-        subprocess.run(["sox", "-m", t + "/r.wav", t + "/h.wav", "-C", "3", out, "norm", "-3"], check=True)
+        subprocess.run(["sox", "-m", t + "/r.wav", t + "/h.wav", "-C", "0", out, "norm", "-3"], check=True)
 
 
 if __name__ == "__main__":

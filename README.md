@@ -5,7 +5,7 @@ Scavenge a dead town by day, fortify, and hold out against a bigger horde every 
 Last ten nights and a helicopter can get you out. Find out what happened to your sister, if you dare. Whatever you do, don't look at the wheel.
 
 ## Play
-Unzip `AFFY-AI-SLOP.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
+Unzip `AFFY-AI-SLOP-<version>.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
 The first start may show "Windows protected your PC", since the game isn't signed: More info > Run anyway.
 Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 
@@ -65,8 +65,10 @@ At a structure: hold F repair, hold X dismantle, E open/close a door.
 
 ## Windows build
 1. Install Godot 4.8 with its export templates (Editor > Manage Export Templates), and Python 3.
-2. Run `tools/export_windows.sh`. It takes about three minutes.
+2. Run `tools/export_windows.sh`. It takes about four minutes, and needs git, g++ and
+   `pip install zstandard deflate numpy scipy numba pillow`.
 
 That writes `build/windows/AFFY AI SLOP.exe`: one file with everything in it, no installer, no extra DLLs. The script checks
-that, plays the packed game's tests, and then makes `build/AFFY-AI-SLOP.zip` for players. For a new version, change the number in
+that, plays the packed game's tests, and then makes `build/AFFY-AI-SLOP-<version>.zip` for players, which has to stay under 100 MB
+(`tools/squeeze.py` packs textures and models tighter in a copy of the project). For a new version, change the number in
 `project.godot` and `export_presets.cfg`. Settings and saves are kept in `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`.

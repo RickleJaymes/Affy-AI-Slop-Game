@@ -155,6 +155,7 @@ func _test_state() -> void:
 	_check(loose.size() == 1 and loose[0].stack.count == 9, "what lay on the ground still does, nothing else appeared (%d)" % loose.size())
 	_check(game.jobs.finished == 2 and game.jobs._spent.has(&"power"), "finished jobs stay finished")
 	# A night in progress starts over, a finished one doesn't.
+	await _until(func() -> bool: return game.spawner.phase == WaveSpawner.Phase.RESTING, 10.0)      # it waits for the navigation map
 	game.clock.set_time(4, 23.0)
 	game.spawner.start_wave(4)
 	await _wait(1.0)

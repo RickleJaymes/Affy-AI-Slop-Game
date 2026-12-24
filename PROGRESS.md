@@ -292,7 +292,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **App icon**: one of the game's own zombies, in six sizes (`tools/make_app_icon.sh`), in the .exe, the window and the taskbar.
 - **Credits** in the main menu, with the licenses of the engine and its parts.
 - **Export**: one portable .exe with the data embedded. `tools/export_windows.sh` checks that, its size, its libraries and its icon,
-  play-tests the packed data, and only then makes `build/AFFY-AI-SLOP.zip` with `release/README.txt` for players.
+  play-tests the packed data, and only then makes `build/AFFY-AI-SLOP-<version>.zip` with `release/README.txt` for players.
 
 ## Characters, crafting and a town with secrets, 1.1.0 (done)
 - **The four classes are gone, seven characters took their place** (`resources/characters/`): Big Moist, Bunny Lady, Affy, BD, Rick, This Old Man
@@ -494,3 +494,19 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 ## Next
 All eight milestones are done. Stretch goals from the brief that are still open, when asked for: a car to drive, generator and lights for the
 base, co-op.
+
+## Smaller download (1.6.0, same game)
+- The zip went from 157 MB to under 100 MB, and is now **named after the version** (`AFFY-AI-SLOP-1.6.0.zip`), read from `project.godot`.
+  `tools/make_zip.py` fails when a zip reaches 100 MB.
+- The project itself stays as it was. `tools/export_windows.sh` makes a copy in `build/stage`, and `tools/squeeze.py` works on that one:
+  colours and the relief of walls and floors as Basis Universal (ETC1S), models rounded to 1/8 mm and compressed in one piece, icons, portraits
+  and the map as high-quality WebP. All textures keep their resolution. Results are cached in `build/squeeze`.
+- Basis turned out too coarse for the relief of the painted people: Rick's white suit got dark blotches. Those sheets keep their graphics-card
+  format; `tools/squeeze_blocks.py` empties the 40% of them that no triangle uses and repeats near-identical blocks. `WORTH` in there is the
+  dial between size and quality.
+- The spoken lines and the story radio were saved again at a lower Vorbis quality (lines: 7 MB instead of 10).
+- `tools/get_basisu.sh` builds the Basis encoder in the version that Godot 4.8 reads.
+- Models are compared before and after rounding (positions, normals, tangents); a difference stops the export. The play tests can't see one:
+  a first version turned flat ground upside down and black, which only showed in a picture.
+- Fix: about one test run in ten had a zombie appear in plain sight. `SpawnScout` checked the spot it had in mind, but zombies start on the
+  nearest walkable ground, metres closer at the edge of the map. It now checks that place, and knees as well as head and chest.

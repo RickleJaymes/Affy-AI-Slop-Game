@@ -63,7 +63,7 @@ def speak(job):
     with tempfile.TemporaryDirectory() as t:
         subprocess.run(["flite", "-voice", voice, "--setf", f"duration_stretch={stretch}", "--setf", f"int_f0_target_mean={pitch}",
                         "--setf", f"int_f0_target_stddev={life}", "-t", aloud(line), "-o", t + "/v.wav"], check=True)
-        subprocess.run(["sox", t + "/v.wav", "-r", "24000", "-C", "3", out, "gain", "-6", *effects.split(), "norm", "-2", "pad", "0", "0.08"],
+        subprocess.run(["sox", t + "/v.wav", "-r", "24000", "-C", "0", out, "gain", "-6", *effects.split(), "norm", "-2", "pad", "0", "0.08"],
                        check=True, stderr=subprocess.DEVNULL)
 
 

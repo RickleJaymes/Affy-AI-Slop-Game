@@ -1,23 +1,32 @@
 #!/usr/bin/env bash
 # Exports the game as one portable .exe, checks that it really is self-contained and that the packed game
 # passes the play tests, and only then puts it in a zip together with release/README.txt.
-# Usage: tools/export_windows.sh     (needs `godot` and its export templates installed)
+# Usage: tools/export_windows.sh     (needs `godot` and its export templates installed,
+#        git, g++ and `pip install zstandard deflate`). The zip is named after the version in project.godot.
 set -eu
 GODOT="${GODOT:-godot}"
 cd "$(dirname "$0")/.."
 OUT="build/windows"
+VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+ZIP="build/AFFY-AI-SLOP-$VERSION.zip"
 EXE="$OUT/AFFY AI SLOP.exe"
 mkdir -p "$OUT"
 rm -f "$EXE"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
-"$GODOT" --headless --path . --export-release Windows "$EXE" >"$OUT/../export.log" 2>&1 \
+# What gets exported is a copy in which textures and models take less space (see tools/squeeze.py)
+rm -rf build/stage
+mkdir -p build/stage
+tar cf - --exclude=./.git --exclude=./build . | tar xf - -C build/stage
+bash tools/get_basisu.sh build/basisu
+python3 tools/squeeze.py build/stage build/squeeze build/basisu
+"$GODOT" --headless --path build/stage --export-release Windows "$PWD/$EXE" >"$OUT/../export.log" 2>&1 \
   || { cat "$OUT/../export.log"; exit 1; }
 python3 -I tools/check_portable.py "$EXE" icon.ico
 
 make_zip() {
-  python3 -I tools/make_zip.py "$OUT/../AFFY-AI-SLOP.zip" "AFFY AI SLOP" "$EXE" release/README.txt
+  python3 -I tools/make_zip.py "$ZIP" "AFFY AI SLOP" "$EXE" release/README.txt
 }
-rm -f "$OUT/../AFFY-AI-SLOP.zip"
+rm -f "$ZIP"
 
 # Play-test the data inside the .exe with the matching Linux engine, which finds a .pck of its own name.
 # (The Windows program itself can only be tried on Windows.)

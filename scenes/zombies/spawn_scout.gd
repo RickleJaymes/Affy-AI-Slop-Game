@@ -8,8 +8,10 @@ const LOST := 100.0          ## beyond this a figure is too small to notice
 const EDGE := 12.0           ## degrees of margin around the picture
 
 
-## True if nobody would notice a zombie appearing here right now.
+## True if nobody would notice a zombie appearing here right now. Zombies start on the walkable
+## ground nearest to `at`, which can be metres away at the edge of the map, so that is the place that counts.
 static func hidden(player: Player, at: Vector3, nearest := NEAREST) -> bool:
+	at = NavigationServer3D.map_get_closest_point(player.get_world_3d().navigation_map, at)
 	var away := at.distance_to(player.global_position)
 	if away < nearest:
 		return false
@@ -24,7 +26,7 @@ static func hidden(player: Player, at: Vector3, nearest := NEAREST) -> bool:
 	if rad_to_deg(absf(Vector2(ahead.x, ahead.z).angle_to(Vector2(to.x, to.z)))) > half + EDGE:
 		return true
 	var space := player.get_world_3d().direct_space_state
-	for height: float in [1.8, 0.9]:
+	for height: float in [1.7, 1.0, 0.5]:      # through a fence or under a car, a pair of legs is enough
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, at + Vector3.UP * height, Layers.WORLD | Layers.STRUCTURE)):
 			return false
 	return true

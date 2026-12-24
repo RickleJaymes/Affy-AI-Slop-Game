@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _collect(dir: String, out: Array[String]) -> void:
 	for sub in DirAccess.get_directories_at(dir):
-		if not sub.begins_with("."):
+		if not sub.begins_with(".") and sub != "build":
 			_collect(dir.path_join(sub), out)
 	for f in DirAccess.get_files_at(dir):
 		if f.ends_with(".gd") and f != "script_check.gd":   # it can't reload itself while running
