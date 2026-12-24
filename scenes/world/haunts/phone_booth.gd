@@ -74,5 +74,5 @@ func _pick_up(player: Player) -> void:
 	await get_tree().create_timer(call[0].get_length(), false).timeout
 	if not is_instance_valid(player) or not is_inside_tree():
 		return
-	Pickup.spawn(get_parent(), Items.stack(call[2], call[3]), global_position + global_basis.z * 0.7 + Vector3.UP * 0.9)
+	Net.loot.drop(Items.stack(call[2], call[3]), global_position + global_basis.z * 0.7 + Vector3.UP * 0.9)
 	Events.notice.emit("Something drops into the coin tray", Events.NOTICE_ITEM)

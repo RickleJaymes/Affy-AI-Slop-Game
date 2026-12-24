@@ -608,7 +608,7 @@ func _test_skip() -> void:
 	await _wait(6.0)
 	_check(_clock.is_night and _spawner.wave == 1 and _spawner.phase == WaveSpawner.Phase.SPAWNING and not _spawner.can_skip(), "night one starts within seconds")
 	await _wait(25.0)
-	_check(_spawner.config.count_for(1) >= 40 and _manager.alive_count >= 15, "and it is a big one (%d in all, %d alive)" % [_spawner.config.count_for(1), _manager.alive_count])
+	_check(_spawner.size_of(1) >= 130 and _manager.alive_count >= 25, "and it is a big one (%d in all, %d alive)" % [_spawner.size_of(1), _manager.alive_count])
 	_spawner.stop()
 	_manager.despawn_all()
 	_clock.running = false

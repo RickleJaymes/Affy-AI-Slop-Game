@@ -216,7 +216,7 @@ func drop_slot(index: int, amount := -1) -> void:
 	var ahead := chest - model.global_basis.z * 0.9
 	var hit := get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(chest, ahead, Layers.WORLD | Layers.STRUCTURE))
-	Net.town.drop(stack, chest if hit else ahead)
+	Net.loot.drop(stack, chest if hit else ahead)
 	AudioManager.play_2d(DROP_SOUND, -6.0, 0.1)
 
 

@@ -18,7 +18,7 @@ static func carried(inventory: Inventory) -> Array[StringName]:
 static func fit(stack: ItemStack, player: Player, chance := CHANCE) -> void:
 	if player == null or stack.item.category != ItemData.Category.AMMO or randf() > chance:
 		return
-	var kinds := carried(player.inventory)
+	var kinds := (player as Teammate).ammo if player is Teammate else carried(player.inventory)
 	if kinds.is_empty() or stack.item.id in kinds:
 		return
 	var kind: StringName = kinds.pick_random()

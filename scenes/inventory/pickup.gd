@@ -7,7 +7,7 @@ const PICKUP_SOUND := preload("res://assets/audio/generated/item_pickup.wav")
 var stack: ItemStack
 ## Seconds until it disappears; 0 = never.
 var lifetime := 0.0
-## Set for things put down by hand: friends see them too, and only one can have them.
+## The same on every computer, see NetLoot: only one can have it.
 var net_id := 0
 
 var _interactable: Interactable
@@ -44,7 +44,7 @@ func _ready() -> void:
 func _on_interacted(player: Player) -> void:
 	if net_id != 0 and Net.active:
 		if player.inventory.room_for(stack) > 0:
-			Net.town.claim(self)
+			Net.loot.claim(self)
 		else:
 			player.pick_up(ItemStack.from_state(stack.save_state()))        # says what is wrong
 		return
@@ -58,7 +58,7 @@ func take(player: Player) -> void:
 	if stack.count <= 0:
 		queue_free()
 	elif net_id != 0 and Net.active:
-		Net.town.drop(stack, global_position + Vector3.UP * 0.2)
+		Net.loot.drop(stack, global_position + Vector3.UP * 0.2)
 	else:
 		_update_prompt()
 

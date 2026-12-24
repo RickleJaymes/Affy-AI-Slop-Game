@@ -342,14 +342,14 @@ func _test_day_and_night() -> void:
 	_clock.running = true
 	await _wait(_clock.seconds_until_dusk() + 1.0)
 	_check(heard.night == 1 and _clock.is_night, "night falls")
-	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
+	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= 3 * _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
 	await _wait(75.0)
 	_check(_clock.darkness > 0.8 and _clock._sun.light_energy < bright, "it gets properly dark")
 	_check(sound.intensity > 0.2, "the music follows the danger (%.2f)" % sound.intensity)
 	_check(_manager.alive_zombies().any(func(z: Zombie) -> bool: return z.distance_to_player() < 6.0), "the horde reaches the player")
 	# Killing everything early makes the rest of the night pass quickly.
 	var guard := 0
-	while _spawner.phase in [WaveSpawner.Phase.SPAWNING, WaveSpawner.Phase.CLEARING] and guard < 200:
+	while _spawner.phase in [WaveSpawner.Phase.SPAWNING, WaveSpawner.Phase.CLEARING] and guard < 400:
 		_spawner.timer = 0.0
 		for z in _manager.alive_zombies():
 			z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))

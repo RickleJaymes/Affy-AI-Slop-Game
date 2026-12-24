@@ -157,6 +157,20 @@ func crowd() -> float:
 	return 1.0 + 0.45 * (Net.headcount() - 1)
 
 
+## A night alone brings three times what the numbers in the config say, and every friend once more of them.
+static func nights() -> float:
+	return 2.0 + Net.headcount()
+
+
+func size_of(number: int) -> int:
+	return roundi(config.count_for(number) * (nights() if clock else crowd()))
+
+
+## How many of the night's horde may be up at the same time.
+func room() -> int:
+	return mini(roundi(config.alive_cap(wave) * (nights() if clock else crowd())), config.most_at_once)
+
+
 ## Zombies in a group stand a little more, too: everybody shoots at the same ones.
 func toughness() -> float:
 	return weakness * (1.0 + 0.1 * (Net.headcount() - 1))
@@ -177,7 +191,7 @@ func stop() -> void:
 func start_wave(number: int) -> void:
 	wave = number
 	GameState.wave = wave
-	_to_spawn = roundi(config.count_for(wave) * crowd())
+	_to_spawn = size_of(wave)
 	_wave_size = _to_spawn
 	_members.clear()
 	_entry_points = SpawnScout.entries(manager.player, mini(3 + wave / 2, 7))
@@ -278,7 +292,7 @@ func _spawn_next() -> void:
 	timer = config.interval_for(wave)
 	if clock:
 		timer = clock.night_seconds * config.night_share / _wave_size * randf_range(0.3, 1.7)
-	if _members.size() >= roundi(config.alive_cap(wave) * crowd()) or manager.alive_count > manager.pool_size - RESERVE:
+	if _members.size() >= room() or manager.alive_count > manager.pool_size - RESERVE:
 		timer = 0.25           # as soon as there is room again
 		return
 	if randf() < 0.04:         # now and then the horde comes from somewhere else

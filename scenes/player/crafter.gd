@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	var stack := ItemStack.create(recipe.result, recipe.amount)
 	_player.pick_up(stack)
 	if stack.count > 0:
-		Pickup.spawn(_player.get_parent() as Node3D, stack, _player.global_position)
+		Net.loot.drop(stack, _player.global_position)
 	AudioManager.play_2d(DONE_SOUND, -6.0, 0.05)
 
 

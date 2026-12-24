@@ -35,7 +35,7 @@ func buy(player: Player) -> bool:
 	var stack := Items.stack(&"turret")
 	player.pick_up(stack)
 	if stack.count > 0:
-		Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, stack, player.global_position)
+		Net.loot.drop(stack, player.global_position)
 	AudioManager.play_2d(preload("res://assets/audio/generated/craft_done.wav"), -6.0)
 	return true
 

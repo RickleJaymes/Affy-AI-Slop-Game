@@ -14,6 +14,9 @@ var _saved := {}                  # what lay around when the run was saved
 
 
 func _ready() -> void:
+	if Net.guest:                # it is the host's loot
+		Events.wave_cleared.connect(func(_wave: int) -> void: Events.notice.emit("Some places are worth searching again", Events.NOTICE_INFO))
+		return
 	Events.zombie_killed.connect(_on_zombie_killed)
 	Events.wave_cleared.connect(func(_wave: int) -> void: restock())
 	_place_initial.call_deferred()
@@ -49,20 +52,20 @@ func _fill_spots(chance: float) -> void:
 			table = load("res://resources/loot/%s.tres" % m.get_meta("loot"))
 		var beside := Vector3.ZERO
 		for stack in table.roll():
-			_spots[m] = Pickup.spawn(self, stack, m.global_position + beside)
+			_spots[m] = Net.loot.drop(stack, m.global_position + beside)
 			beside += Vector3(0.32, 0, 0.12)
 
 
 func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
 	if data.loot == null or randf() > data.loot_chance:
 		return
-	var player := get_tree().get_first_node_in_group("player") as Player
+	var player := Party.random(get_tree())
 	for stack in data.loot.roll():
 		AmmoLuck.fit(stack, player)
 		var offset := Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
-		_drops.append(Pickup.spawn(self, stack, pos + offset, drop_lifetime))
+		_drops.append(Net.loot.drop(stack, pos + offset, drop_lifetime))
 	_drops = _drops.filter(func(p: Variant) -> bool: return is_instance_valid(p))
-	while _drops.size() > max_drops:
+	while _drops.size() > max_drops + 10 * (Net.headcount() - 1):
 		_drops.pop_front().queue_free()
 
 
@@ -87,7 +90,7 @@ func _put_back() -> void:
 		var stack := ItemStack.from_state(entry[0])
 		if stack == null:
 			continue
-		var p := Pickup.spawn(self, stack, entry[1], drop_lifetime if entry[3] else 0.0)
+		var p := Net.loot.drop(stack, entry[1], drop_lifetime if entry[3] else 0.0)
 		if entry[2] >= 0 and entry[2] < spots.size():
 			_spots[spots[entry[2]]] = p
 		elif entry[3]:

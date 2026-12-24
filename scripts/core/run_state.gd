@@ -16,8 +16,7 @@ static func can_capture_player(game: Game) -> bool:
 	return game.is_node_ready() and GameState.running and game.player.role.data != null and not game.player.health.is_dead()
 
 
-## What a friend who joins has to know. Buildings come right after (see NetTown), and what lies in
-## drawers and trunks is everybody's own.
+## What a friend who joins has to know. Buildings and loot come right after (see NetTown and NetLoot).
 static func capture_world(game: Game) -> Dictionary:
 	var state := {
 		"stats": {"kills": 0, "headshots": 0, "time": GameState.time_survived},
@@ -27,7 +26,7 @@ static func capture_world(game: Game) -> Dictionary:
 		"story": game.story.save_state(),
 		"exit_open": game.extraction != null and not game.extraction.state in [Extraction.State.CLOSED, Extraction.State.GONE],
 		"structures": [],
-		"containers": [],
+		"containers": _containers(game).filter(func(c: Dictionary) -> bool: return c.has("dropped")),
 		"cars": MotorPool.of(game.get_tree()).save_state(),
 	}
 	for car: Dictionary in state.cars.cars:
@@ -37,7 +36,7 @@ static func capture_world(game: Game) -> Dictionary:
 
 ## A guest's own things, kept by the host for the next time they play.
 static func capture_guest(game: Game) -> Dictionary:
-	return {"player": game.player.save_state(), "containers": _containers(game), "loot": (game.get_node("Loot") as LootDirector).save_state()}
+	return {"player": game.player.save_state()}
 
 
 static func _containers(game: Game) -> Array:
@@ -97,6 +96,8 @@ static func apply(game: Game, state: Dictionary) -> void:
 			box = LootContainer.new()
 			box.data = load(c.dropped)
 			box.transform = c.at
+			if c.get("crate", "") != "":
+				box.set_meta(&"crate", c.crate)
 			game.add_child(box)
 		if box:
 			box.load_state(c)

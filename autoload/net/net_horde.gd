@@ -6,8 +6,8 @@ extends Node
 
 const EVERY := 5                      ## physics ticks between two snapshots
 const PER_PACKET := 90                ## zombies, so that it fits into one packet
-const RECORD := 13                    ## bytes per zombie
-const HEAD := 19                      ## bytes: who is around at all, one bit each
+const RECORD := 14                    ## bytes per zombie
+const CLOSE := 90                     ## so many of the closest are in every snapshot, the others in every third
 const STATES: Array[StringName] = [&"idle", &"wander", &"investigate", &"chase", &"attack", &"break", &"stagger", &"special", &"dead"]
 const CREDIT := 6.0                   ## seconds a hit counts for whoever made it, if fire does the rest
 
@@ -15,6 +15,7 @@ var _tick := 0
 var _absent := {}                     # Zombie -> snapshots without it
 var _manager: ZombieManager
 var _noises := 0
+var _round := 0
 
 
 func zombie(index: int) -> Zombie:
@@ -39,26 +40,34 @@ func _physics_process(_delta: float) -> void:
 
 # ---------------------------------------------------------------- snapshots
 
+## Bytes at the start of a snapshot: who is around at all, one bit each.
+static func _head(m: ZombieManager) -> int:
+	return (m.pool().size() + 7) >> 3
+
+
 func _send_all() -> void:
+	_round += 1
 	var around := PackedByteArray()
-	around.resize(HEAD)
+	around.resize(_head(_horde()))
 	var records := PackedByteArray()
 	for z in _horde().pool():
 		if not z.is_alive():
 			continue
 		around[z.index >> 3] |= 1 << (z.index & 7)
+		if z.rank >= CLOSE and (z.index + _round) % 3 != 0:
+			continue
 		var at := records.size()
 		records.resize(at + RECORD)
-		records[at] = z.index
-		records[at + 1] = z.generation & 255
-		records[at + 2] = ZombieData.number_of(z.data)
-		records[at + 3] = STATES.find(z.state_id) | (z.entries & 15) << 4
-		records.encode_s16(at + 4, clampi(roundi(z.global_position.x * 100.0), -32768, 32767))
-		records.encode_s16(at + 6, clampi(roundi(z.global_position.y * 100.0), -32768, 32767))
-		records.encode_s16(at + 8, clampi(roundi(z.global_position.z * 100.0), -32768, 32767))
-		records[at + 10] = roundi(wrapf(z.rotation.y, 0.0, TAU) / TAU * 255.0)
-		records[at + 11] = clampi(ceili(z.health.health / z.health.max_health * 255.0), 1, 255)
-		records[at + 12] = int(z.is_burning()) | int(z.is_frozen()) << 1 | int(z.hunting) << 2
+		records.encode_u16(at, z.index)
+		records[at + 2] = z.generation & 255
+		records[at + 3] = ZombieData.number_of(z.data)
+		records[at + 4] = STATES.find(z.state_id) | (z.entries & 15) << 4
+		records.encode_s16(at + 5, clampi(roundi(z.global_position.x * 100.0), -32768, 32767))
+		records.encode_s16(at + 7, clampi(roundi(z.global_position.y * 100.0), -32768, 32767))
+		records.encode_s16(at + 9, clampi(roundi(z.global_position.z * 100.0), -32768, 32767))
+		records[at + 11] = roundi(wrapf(z.rotation.y, 0.0, TAU) / TAU * 255.0)
+		records[at + 12] = clampi(ceili(z.health.health / z.health.max_health * 255.0), 1, 255)
+		records[at + 13] = int(z.is_burning()) | int(z.is_frozen()) << 1 | int(z.hunting) << 2
 	var step := PER_PACKET * RECORD
 	for from in range(0, maxi(records.size(), 1), step):
 		_snapshot.rpc(around + records.slice(from, from + step))
@@ -67,21 +76,21 @@ func _send_all() -> void:
 @rpc("authority", "unreliable_ordered", "call_remote", 3)
 func _snapshot(data: PackedByteArray) -> void:
 	var m := _horde()
-	if m == null or data.size() < HEAD or not m.is_inside_tree():
+	if m == null or data.size() < _head(m) or not m.is_inside_tree():
 		return
-	for i in range(HEAD, data.size() - RECORD + 1, RECORD):
-		var z := zombie(data[i])
+	for i in range(_head(m), data.size() - RECORD + 1, RECORD):
+		var z := zombie(data.decode_u16(i))
 		if z == null:
 			continue
-		var at := Vector3(data.decode_s16(i + 4), data.decode_s16(i + 6), data.decode_s16(i + 8)) * 0.01
-		var kind := ZombieData.by_number(data[i + 2])
+		var at := Vector3(data.decode_s16(i + 5), data.decode_s16(i + 7), data.decode_s16(i + 9)) * 0.01
+		var kind := ZombieData.by_number(data[i + 3])
 		if kind == null:
 			continue
-		if not z.active or z.generation & 255 != data[i + 1]:
+		if not z.active or z.generation & 255 != data[i + 2]:
 			if z.active:
 				z.release()
-			m.spawn_echo(z, kind, at, data[i + 1])
-		ZombieEcho.hear(z, at, data[i + 10] / 255.0 * TAU, STATES[data[i + 3] & 15], data[i + 3] >> 4, data[i + 11] / 255.0, data[i + 12])
+			m.spawn_echo(z, kind, at, data[i + 2])
+		ZombieEcho.hear(z, at, data[i + 11] / 255.0 * TAU, STATES[data[i + 4] & 15], data[i + 4] >> 4, data[i + 12] / 255.0, data[i + 13])
 	# Somebody who was taken away without dying.
 	for z in m.pool():
 		if not z.active or z.state_id == &"dead" or data[z.index >> 3] & 1 << (z.index & 7):

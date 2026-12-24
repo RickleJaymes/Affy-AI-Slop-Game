@@ -131,7 +131,7 @@ func _look_for_things(delta: float, away: float) -> void:
 		return
 	_dig = randf_range(110.0, 170.0)
 	var id: StringName = FINDS.keys().pick_random()
-	Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, Items.stack(id, FINDS[id]), global_position + Vector3.UP * 0.2)
+	Net.loot.drop(Items.stack(id, FINDS[id]), global_position + Vector3.UP * 0.2)
 	_joy = 5.0
 	AudioManager.play_3d(BARKS[0], global_position, -8.0, 0.05, 6.0, 30.0)
 	Events.notice.emit("Gravy found something", Events.NOTICE_ITEM)

@@ -170,6 +170,10 @@ func _take(from: Inventory, index: int) -> void:
 	if from.slots[index] == null:
 		return
 	var stack := from.slots[index]
+	if from.keeper:
+		if not Net.loot.move(from, index, _player.inventory, -1, -1):
+			_player.pick_up(ItemStack.from_state(stack.save_state()))        # says what is wrong
+		return
 	if _player.pick_up(stack) > 0:
 		if stack.count <= 0:
 			from.remove_at(index)

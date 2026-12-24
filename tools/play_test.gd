@@ -46,7 +46,7 @@ func _run() -> void:
 	_playing = true
 	var start := {}
 	for night in range(_from, _to + 1):
-		var sent := _game.spawner.config.count_for(night)
+		var sent := _game.spawner.size_of(night)
 		_kills = 0
 		_hurt = 0.0
 		_deaths = 0

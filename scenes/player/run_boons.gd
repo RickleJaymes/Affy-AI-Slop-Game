@@ -110,7 +110,7 @@ func add(b: BoonData) -> void:
 		var stack := Items.stack(id, b.gifts[id])
 		_player.pick_up(stack)
 		if stack.count > 0:              # what doesn't fit lies at the player's feet
-			Pickup.spawn(_player.get_parent() as Node3D, stack, _player.global_position + Vector3.UP * 0.6)
+			Net.loot.drop(stack, _player.global_position + Vector3.UP * 0.6)
 	changed.emit()
 
 

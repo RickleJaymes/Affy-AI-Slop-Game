@@ -75,8 +75,7 @@ func _draw_tape() -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -7), at + Vector2(6, 0), at + Vector2(0, 7), at + Vector2(-6, 0)]), w.color)
 	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
 		var way := clampf(wrapf(bearing(mate.global_position - _player.global_position) - heading, -180.0, 180.0), -VIEW_DEGREES * 0.5, VIEW_DEGREES * 0.5)
-		draw_circle(Vector2(mid + way / VIEW_DEGREES * size.x, 14), 6.5, Color(0, 0, 0, 0.7))
-		draw_circle(Vector2(mid + way / VIEW_DEGREES * size.x, 14), 5.0, HudDraw.RED if mate.downed else Net.color_of(mate.peer))
+		HudDraw.mate_mark(self, Vector2(mid + way / VIEW_DEGREES * size.x, 14), 0.0, 7.5, mate)
 	for t in _threats:
 		var offset := clampf(wrapf(t.x - heading, -180.0, 180.0), -VIEW_DEGREES * 0.5, VIEW_DEGREES * 0.5)
 		var x := mid + offset / VIEW_DEGREES * size.x
@@ -101,7 +100,7 @@ func _draw_status() -> void:
 	HudDraw.text(self, Vector2(mid - 20, y), "DAY %d" % _clock.day, 18, HudDraw.BONE, 1)
 	HudDraw.text(self, Vector2(mid + 20, y), _clock.clock_text(), 18, HudDraw.BONE, -1)
 	if fighting:
-		var total := maxi(roundi(_spawner.config.count_for(_spawner.wave) * _spawner.crowd()), 1)
+		var total := maxi(_spawner.size_of(_spawner.wave), 1)
 		var left := _spawner.remaining()
 		HudDraw.bar(self, Rect2(mid - 104, y + 13, 204, 8), float(left) / total, HudDraw.RED, 0.0, 1, 4.0)
 		HudDraw.text(self, Vector2(mid, y + 46), "HORDE  %d LEFT   ·   DAWN IN %s" % [left, HudDraw.clock(_clock.seconds_until_dawn())], 14, Color(1, 0.72, 0.62, 0.95), 0)

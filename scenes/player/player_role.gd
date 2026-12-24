@@ -54,6 +54,7 @@ var _base_health := 0.0
 var _base_stamina := 0.0
 var _night := false
 var _shown := {}                     # skill index -> SkillEffect of a friend that lasts
+var _auras := {}                     # skill index -> SkillAura of a friend
 var _cheated := false                # death was refused since the last dawn
 
 @onready var _player := get_parent() as Player
@@ -346,8 +347,13 @@ func show_skill(index: int, lasts: float) -> void:
 	var effect: SkillEffect = skill.effect.new() if skill.effect else SkillEffect.new()
 	effect.start(_player, skill)
 	if skill.shout and data.looks.voice:
-		AudioManager.play_2d(data.looks.voice, 1.0, 0.0)
+		(_player as Teammate).speak(data.looks.line, data.looks.voice)
+	var mate := _player as Teammate
+	mate.call_out(skill, lasts)
 	if lasts > 0.0:
+		if _auras.has(index) and is_instance_valid(_auras[index]):
+			_auras[index].queue_free()
+		_auras[index] = SkillAura.on(mate, lasts)
 		_shown[index] = effect
 
 
@@ -355,6 +361,9 @@ func show_skill_over(index: int) -> void:
 	if _shown.has(index):
 		_shown[index].stop(_player)
 		_shown.erase(index)
+	if _auras.has(index) and is_instance_valid(_auras[index]):
+		_auras[index].queue_free()
+	_auras.erase(index)
 
 
 # ---------------------------------------------------------------- what happens in a fight

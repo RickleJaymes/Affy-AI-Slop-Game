@@ -9,6 +9,8 @@ var slots: Array[ItemStack] = []
 var max_weight := 0.0          ## 0 = unlimited
 var stack_factor := 1.0        ## how much taller than usual the stacks get
 var hotbar_size := 0
+## Set where somebody else keeps the books (a container in a visited town, see NetLoot): asks instead of doing it.
+var keeper: LootContainer
 
 
 func _init(slot_count: int, p_max_weight := 0.0, p_hotbar_size := 0) -> void:
@@ -126,6 +128,8 @@ func move_to(from: int, target: Inventory, to: int, amount := -1) -> bool:
 	var src := slots[from]
 	if src == null or (target == self and from == to):
 		return false
+	if keeper or target.keeper:
+		return Net.loot.move(self, from, target, to, amount)
 	var want := src.count if amount < 0 else mini(amount, src.count)
 	var dst := target.slots[to]
 	if dst and not src.can_merge(dst):
@@ -154,6 +158,8 @@ func transfer(from: int, target: Inventory) -> int:
 	var src := slots[from]
 	if src == null:
 		return 0
+	if keeper or target.keeper:
+		return src.count if Net.loot.move(self, from, target, -1, -1) else 0
 	var moved := target.add(src)
 	if src.count <= 0:
 		slots[from] = null

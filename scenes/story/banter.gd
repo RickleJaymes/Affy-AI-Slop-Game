@@ -94,8 +94,8 @@ func wish(occasion: StringName, delay := 0.0) -> void:
 	if _wish != &"" and OCCASIONS[_wish][2] > o[2]:
 		return                         # something that can't be put off as easily is waiting
 	_wish = occasion
-	_wish_delay = delay
-	_wish_left = delay + o[2]
+	_wish_delay = delay + (randf() * 3.0 if Net.active and OCCASIONS[occasion][2] > 5.0 else 0.0)       # not all at once
+	_wish_left = _wish_delay + o[2]
 
 
 func hush() -> void:
@@ -124,7 +124,7 @@ func _physics_process(delta: float) -> void:
 	_wish_left -= delta
 	if _wish_left <= 0.0:
 		_wish = &""
-	elif _wish_delay <= 0.0 and _rest <= 0.0 and not radio.is_talking() and not _voice.playing:
+	elif _wish_delay <= 0.0 and _rest <= 0.0 and not radio.is_talking() and not _voice.playing and not Net.crew.is_talking():
 		say(_wish)
 		_wish = &""
 
@@ -149,6 +149,7 @@ func say(occasion: StringName) -> void:
 	_quiet = randf_range(QUIET.x, QUIET.y)
 	said.append(occasion)
 	Events.spoken.emit(_player.role.data.display_name, line, length + 0.4)
+	Net.crew.said(line)
 
 
 ## Goes through all lines of an occasion before one comes back.

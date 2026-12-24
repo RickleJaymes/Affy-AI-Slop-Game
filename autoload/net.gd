@@ -39,6 +39,7 @@ var crew := NetCrew.new()
 var horde := NetHorde.new()
 var town := NetTown.new()
 var plot := NetPlot.new()
+var loot := NetLoot.new()
 
 var _opener: PortOpener
 var _lan := LanFinder.new()
@@ -52,7 +53,7 @@ var _kept := false                   # the host has the character as it is now
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for part: Array in [["Crew", crew], ["Horde", horde], ["Town", town], ["Plot", plot], ["Lan", _lan]]:
+	for part: Array in [["Crew", crew], ["Horde", horde], ["Town", town], ["Plot", plot], ["Loot", loot], ["Lan", _lan]]:
 		part[1].name = part[0]
 		add_child(part[1])
 	_lan.found.connect(_on_lan_found)
@@ -309,6 +310,7 @@ func _on_gone(id: int) -> void:
 	_waiting.erase(id)
 	_tokens.erase(id)
 	crew.remove(id)
+	loot.gone(id)
 	_share_roster()
 
 
@@ -362,7 +364,7 @@ func _let_in(id: int) -> void:
 	var state := RunState.capture_world(_game())
 	state.meet_at = crew.spot_near_host()
 	if guests.has(_tokens[id]):
-		state.merge(guests[_tokens[id]], true)
+		state.player = guests[_tokens[id]].player
 	_welcome.rpc_id(id, var_to_bytes(state).compress(FileAccess.COMPRESSION_DEFLATE), roster)
 
 
@@ -406,6 +408,7 @@ func _entered(character: StringName) -> void:
 	Events.notice.emit("%s is here as %s" % [name_of(id), CharacterData.find(character).display_name], Events.NOTICE_ITEM)
 	_share_roster()
 	town.greet(id)
+	loot.greet(id)
 	plot.greet(id)
 
 

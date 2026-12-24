@@ -7,7 +7,7 @@ signal spawned(zombie: Zombie)
 
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
-@export var pool_size := 150                ## alive cap plus room for corpses
+@export var pool_size := 300                ## alive cap plus room for corpses
 @export var paths_per_tick := 7             ## navmesh queries allowed per physics tick
 @export_group("Update tiers (meters)")
 @export var near_distance := 22.0
@@ -22,6 +22,12 @@ const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
 const CLOSE := 5.0              # metres; full collision checks every tick
+## The closest ones move on every tick, those behind them on every second, the rest of the crowd on every third.
+const FRONT_ROW := 45
+const SECOND_ROW := 120
+const RANK_EVERY := 12          # ticks between two looks at who stands where
+const SHADOWS := 40             # so many of the closest have one
+const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 var player: Player
@@ -164,6 +170,8 @@ func _physics_process(delta: float) -> void:
 	_path_time = 0
 	_voice_timer -= delta
 	people = Party.standing(get_tree())
+	if _frame % RANK_EVERY == 0:
+		_rank_all()
 	if Net.guest:
 		_echo(delta)
 		return
@@ -181,12 +189,37 @@ func _physics_process(delta: float) -> void:
 				z.tier = _tier_for(z.global_position)
 				z.max_slides = 4 if z.tier == 0 else 2
 				z.slide_every = _slide_rate(z)
-				z.model.set_lod(_lod_for(z.global_position))
+				z.model.set_lod(_lod_for(z))
 				z.model.pose_every = _pose_rate(z)
 				z.think(elapsed)
-			if z.tier < 2 and (_frame + i) % 3 == 0:
+			if z.tier < 2 and (_frame + i) % (3 * z.pace) == 0:
 				z.separation = _separation_for(z)
-		z.tick(delta)
+		if z.pace == 1 or z.leap != Vector3.ZERO:
+			z.tick(delta)
+		elif (_frame + i) % z.pace == 0:
+			z.tick(delta * z.pace)
+
+
+## How far forward in the crowd everybody is, seen from the closest player.
+func _rank_all() -> void:
+	var order := []
+	var spots: Array[Vector3] = []
+	for p in people:
+		spots.append(p.global_position)
+	if spots.is_empty():
+		spots.append(player.global_position)
+	for z in alive_zombies():
+		var at := z.global_position
+		var d := INF
+		for s in spots:
+			d = minf(d, at.distance_squared_to(s))
+		order.append([d, z.index])
+	order.sort()
+	var front := FRONT_ROW * mini(spots.size(), 2)
+	for i in order.size():
+		var z := _all[order[i][1]]
+		z.rank = i
+		z.pace = 1 if i < front else (2 if i < SECOND_ROW else 3)
 
 
 ## Guest: moves the host's zombies along and keeps an eye on what they cost to draw.
@@ -196,11 +229,14 @@ func _echo(delta: float) -> void:
 		if not z.active:
 			continue
 		if (_frame + i) % 15 == 0 and z.state_id != &"dead":
-			z.model.set_lod(_lod_for(z.global_position))
+			z.model.set_lod(_lod_for(z))
 			z.model.pose_every = _pose_rate(z)
 			if z.data.tip and z.global_position.distance_to(player.global_position) < 26.0:
 				introduce(z.data)
-		ZombieEcho.tick(z, delta)
+		if z.pace == 1 or z.state_id == &"special":
+			ZombieEcho.tick(z, delta)
+		elif (_frame + i) % z.pace == 0:
+			ZombieEcho.tick(z, delta * z.pace)
 
 
 func _tier_for(pos: Vector3) -> int:
@@ -212,6 +248,8 @@ func _tier_for(pos: Vector3) -> int:
 
 ## In the open, bodies further off check what they bump into only now and then (see Zombie._move).
 func _slide_rate(z: Zombie) -> int:
+	if z.pace > 1:
+		return 2
 	var d := z.distance_to_player()
 	return 1 if d < CLOSE else (2 if d < near_distance else 3)
 
@@ -222,15 +260,15 @@ func _pose_rate(z: Zombie) -> int:
 	var to := z.global_position - camera.global_position
 	var distance := z.global_position.distance_to(player.global_position)
 	if distance > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
-		return 5
-	return 1 if distance < 12.0 else (2 if distance < 32.0 else 3)
+		return 5 if z.pace == 1 else 3
+	return 1 if distance < 12.0 or z.pace == 3 else (2 if distance < 32.0 or z.pace == 2 else 3)
 
 
-func _lod_for(pos: Vector3) -> ZombieModel.Lod:
-	var d := pos.distance_to(player.global_position)
-	if d < lod_reduced:
+func _lod_for(z: Zombie) -> ZombieModel.Lod:
+	var d := z.global_position.distance_to(player.global_position)
+	if d < lod_reduced and z.rank < SHADOWS:
 		return ZombieModel.Lod.FULL
-	return ZombieModel.Lod.REDUCED if d < lod_far else ZombieModel.Lod.FAR
+	return ZombieModel.Lod.REDUCED if d < (lod_far if z.rank < DETAILED else lod_reduced) else ZombieModel.Lod.FAR
 
 
 # ---------------------------------------------------------------- crowd separation

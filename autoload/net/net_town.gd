@@ -1,4 +1,4 @@
-## Things in the town everybody shares: buildings, items somebody dropped, cars and the gas pumps.
+## Things in the town everybody shares: buildings, cars and the gas pumps.
 ## The host keeps the books. It looks a few times a second at what changed and tells the others; they
 ## ask when they want to build, open or load something. A car belongs to whoever drives it.
 class_name NetTown
@@ -6,6 +6,7 @@ extends Node
 
 const POLL := 12                      ## physics ticks between two looks around
 const CAR_EVERY := 3
+const SONGS_EVERY := 25               ## looks around between two words on what the jukeboxes play
 
 var _tick := 0
 var _next := 1
@@ -13,15 +14,14 @@ var _known := {}                      # net id -> Structure
 var _sent := {}                       # net id -> last state told
 var _broken := {}                     # net id -> it was destroyed, not taken down
 var _away := {}                       # guest: net ids taken down here already
-var _loose := {}                      # net id -> Pickup
-var _drops := 0
 var _cars_sent := {}                  # car index -> last state told
 var _gas_sent := -1.0
+var _songs_in := 0
 
 
 ## A new game scene: nothing from the last one counts any more.
 func clear() -> void:
-	for d: Dictionary in [_known, _sent, _broken, _away, _loose, _cars_sent]:
+	for d: Dictionary in [_known, _sent, _broken, _away, _cars_sent]:
 		d.clear()
 	_gas_sent = -1.0
 
@@ -37,6 +37,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _look_around() -> void:
+	_songs_in -= 1
+	if _songs_in <= 0:
+		_tell_songs()
 	var news := []
 	var there := {}
 	for s: Structure in get_tree().get_nodes_in_group("structure"):
@@ -82,9 +85,7 @@ func greet(id: int) -> void:
 		_register(s)
 		all.append([s.net_id, s.net_state()])
 	_everything.rpc_id(id, all)
-	for net_id: int in _loose:
-		if is_instance_valid(_loose[net_id]) and not _loose[net_id].is_queued_for_deletion():
-			_dropped.rpc_id(id, net_id, _loose[net_id].stack.save_state(), _loose[net_id].global_position)
+	_songs_in = 0
 	var pool := MotorPool.of(get_tree())
 	if pool == null:
 		return
@@ -188,59 +189,41 @@ func _asked(id: int, what: StringName, amount: float) -> void:
 		s.do_for_friend(what, amount)
 
 
-# ---------------------------------------------------------------- dropped items
+# ---------------------------------------------------------------- jukeboxes
 
-## Something the player puts down, for anybody to take.
-func drop(stack: ItemStack, at: Vector3) -> void:
-	var root := Party.me(get_tree()).get_parent() as Node3D
-	var p := Pickup.spawn(root, stack, at)
-	_drops += 1
-	p.net_id = Net.my_id() * 4096 + _drops if Net.active else -_drops
-	_loose[p.net_id] = p
-	if Net.active:
-		_dropped.rpc(p.net_id, stack.save_state(), p.global_position)
-
-
-@rpc("any_peer", "reliable")
-func _dropped(id: int, state: Array, at: Vector3) -> void:
-	var stack := ItemStack.from_state(state)
-	var me := Party.me(get_tree())
-	if stack == null or me == null or _loose.has(id):
-		return
-	var p := Pickup.spawn(me.get_parent() as Node3D, stack, at)
-	p.net_id = id
-	_loose[id] = p
-
-
-## Two may reach for the same thing: the host says who got it.
-func claim(p: Pickup) -> void:
+## Somebody pressed the button: the host puts the song on, for everybody.
+func ask_song(title: String) -> void:
 	if Net.guest:
-		_claim.rpc_id(1, p.net_id)
+		_song_please.rpc_id(1, title)
 	else:
-		_award(p.net_id, 1)
+		_put_on(title)
 
 
 @rpc("any_peer", "reliable")
-func _claim(id: int) -> void:
+func _song_please(title: String) -> void:
 	if not Net.guest:
-		_award(id, multiplayer.get_remote_sender_id())
+		_put_on(title)
 
 
-func _award(id: int, peer: int) -> void:
-	if is_instance_valid(_loose.get(id)):
-		_taken.rpc(id, peer)
-		_taken(id, peer)
+func _put_on(title: String) -> void:
+	for j: Jukebox in get_tree().get_nodes_in_group(Jukebox.GROUP):
+		if j.title == title:
+			j.put_on()
+	_tell_songs()
+
+
+func _tell_songs() -> void:
+	_songs_in = SONGS_EVERY
+	if Net.active and not Net.guest:
+		_songs.rpc(get_tree().get_nodes_in_group(Jukebox.GROUP).map(func(j: Jukebox) -> Array: return j.net_state()))
 
 
 @rpc("authority", "reliable")
-func _taken(id: int, peer: int) -> void:
-	var p: Variant = _loose.get(id)
-	_loose.erase(id)
-	if not is_instance_valid(p):
-		return
-	if peer == Net.my_id():
-		p.take(Party.me(get_tree()))
-	p.queue_free()
+func _songs(states: Array) -> void:
+	for j: Jukebox in get_tree().get_nodes_in_group(Jukebox.GROUP):
+		for s: Array in states:
+			if s[0] == j.title:
+				j.follow(s[1], s[2], s[3])
 
 
 # ---------------------------------------------------------------- cars

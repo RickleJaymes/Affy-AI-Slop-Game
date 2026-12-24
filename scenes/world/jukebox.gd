@@ -12,6 +12,7 @@ const GROUP := &"jukebox_player"
 const TUNES := &"town_tune"          ## radios and the music box, quiet while a song is on
 const BARS := 8
 const IDLE_GLOW := 0.2
+const DRIFT := 1.5                   ## seconds friends may be apart in a song
 const VOLUME := -5.0           ## leaves room for footsteps and groans
 
 var title := ""
@@ -57,10 +58,10 @@ func is_playing() -> bool:
 	return _voice.playing
 
 
-func play() -> void:
+func play(from := 0.0) -> void:
 	queued = false
 	_peak = 0.0
-	_voice.play()
+	_voice.play(from)
 	get_tree().set_group(TUNES, "stream_paused", true)
 	_refresh()
 
@@ -70,11 +71,36 @@ func _on_pressed(_player: Player) -> void:
 	if is_playing():
 		var left := ceili(_voice.stream.get_length() - _voice.get_playback_position())
 		Events.notice.emit("%s  ·  %d:%02d left" % [title, left / 60, left % 60], Events.NOTICE_INFO)
-	elif is_on(get_tree()):
+	else:
+		Net.town.ask_song(title)
+
+
+## Now, or as soon as the other one is over.
+func put_on() -> void:
+	if is_playing() or queued:
+		return
+	if is_on(get_tree()):
 		queued = true
 		_refresh()
 	else:
 		play()
+
+
+## What friends have to know to hear the same.
+func net_state() -> Array:
+	return [title, is_playing(), _voice.get_playback_position(), queued]
+
+
+## Guest: the host's word on it. The same song at the same place, give or take.
+func follow(on: bool, at: float, p_queued: bool) -> void:
+	if on and (not is_playing() or absf(_voice.get_playback_position() - at) > DRIFT) and at < _voice.stream.get_length() - 1.0:
+		for j: Jukebox in get_tree().get_nodes_in_group(GROUP):
+			if j != self:
+				j._voice.stop()
+				j._refresh()
+		play(at)
+	queued = p_queued and not is_playing()
+	_refresh()
 
 
 func _on_finished() -> void:

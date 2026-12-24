@@ -80,7 +80,7 @@ static func tick(z: Zombie, delta: float) -> void:
 static func _move(z: Zombie, delta: float) -> void:
 	if not z.echo_goal.is_finite():
 		return
-	var to := z.echo_goal + z.echo_speed * minf(z.echo_age, 0.2)
+	var to := z.echo_goal + z.echo_speed * minf(z.echo_age, 0.3)
 	if z.global_position.distance_to(to) > TOO_FAR:
 		z.global_position = to
 		z.reset_physics_interpolation()

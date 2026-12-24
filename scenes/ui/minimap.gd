@@ -76,9 +76,8 @@ func _draw_overlay() -> void:
 		_overlay.draw_colored_polygon(PackedVector2Array([c + p + Vector2(0, -6), c + p + Vector2(5, 0), c + p + Vector2(0, 6), c + p + Vector2(-5, 0)]), w.color)
 	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
 		var to := mate.global_position - _player.global_position
-		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 7.0)
-		_overlay.draw_circle(c + p, 6.5, Color(0, 0, 0, 0.75))
-		_overlay.draw_circle(c + p, 5.0, HudDraw.RED if mate.downed else Net.color_of(mate.peer))
+		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 12.0)
+		HudDraw.mate_mark(_overlay, c + p, yaw - mate.camera_rig.yaw, 8.5, mate)
 	var north := Vector2(0, -radius + 1).rotated(yaw)
 	_overlay.draw_circle(c + north, 9.0, Color(0.05, 0.05, 0.055, 0.9))
 	HudDraw.text(_overlay, c + north + Vector2(0, 5), "N", 14, HudDraw.AMBER, 0)

@@ -109,7 +109,7 @@ func dismantle(player: Player) -> void:
 	for stack in stacks:
 		player.pick_up(stack)
 		if stack.count > 0:
-			Pickup.spawn(get_parent() as Node3D, stack, player.global_position)
+			Net.loot.drop(stack, player.global_position)
 	AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0, 0.8)
 	if Net.guest:
 		Net.town.ask(self, &"remove")

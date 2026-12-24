@@ -5,6 +5,7 @@ class_name LootContainer
 extends StaticBody3D
 
 const DOOR := 0.045      ## door thickness
+const FRIEND_SHARE := 0.6      ## chance of another helping for every friend in the game
 const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
 @export var data: ContainerData
@@ -12,6 +13,7 @@ const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
 var inventory: Inventory
 var searched := false
+var visitors := 0                      ## host: friends who are looking into it
 
 var _interactable: Interactable
 var _hinge: Node3D
@@ -29,6 +31,9 @@ func _ready() -> void:
 		add_to_group("marked_loot")
 	inventory = Inventory.new(data.slots)
 	inventory.changed.connect(_update_prompt)
+	inventory.changed.connect(func() -> void: Net.loot.touched(self))
+	if Net.guest:
+		inventory.keeper = self
 	_build()
 	if has_meta("indoors"):
 		for mesh: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
@@ -42,32 +47,61 @@ func _ready() -> void:
 ## Called when the player leaves the container screen.
 func close() -> void:
 	_is_open = false
-	_swing(0.0)
+	if Net.guest:
+		Net.loot.close()
+	swing(false)
 
 
 ## Fills an already searched, emptied container again. Leaves anything the player stored alone.
 func try_restock() -> bool:
-	if not searched or _is_open or not inventory.is_empty() or randf() > data.restock_chance:
+	if not searched or _is_open or visitors > 0 or not inventory.is_empty() or randf() > data.restock_chance:
 		return false
 	searched = false
 	_update_prompt()
+	Net.loot.touched(self)
 	return true
 
 
 func _on_interacted(player: Player) -> void:
-	_is_open = true
+	if Net.guest:
+		Net.loot.open(self)
+		return
 	if not searched:
-		searched = true
-		var had_gun := false
-		for stack in _table().roll() + _role_finds(player.role):
-			AmmoLuck.fit(stack, player, 0.0 if had_gun else AmmoLuck.CHANCE)
-			had_gun = stack.item.is_weapon()        # what follows a gun is made for it
-			if stack.item.max_stack > 1:
-				stack.count = roundi(stack.count * player.role.mult(&"haul"))
-			inventory.add(stack)
+		fill(player)
 		Events.container_searched.emit()
+	look_inside()
+
+
+## Rolls what is in it, once. With friends there is more in everything, since it has to do for all of them.
+func fill(player: Player) -> void:
+	if searched:
+		return
+	searched = true
+	var found := _table().roll() + _role_finds(player.role)
+	for i in Net.headcount() - 1:
+		if randf() < FRIEND_SHARE:
+			found += _table().roll()
+	var had_gun := false
+	for stack in found:
+		AmmoLuck.fit(stack, player, 0.0 if had_gun else AmmoLuck.CHANCE)
+		had_gun = stack.item.is_weapon()        # what follows a gun is made for it
+		if stack.item.max_stack > 1:
+			stack.count = roundi(stack.count * player.role.mult(&"haul"))
+		inventory.add(stack)
 	_update_prompt()
-	_swing(-1.25 if data.top_lid else -1.9)
+	Net.loot.touched(self)
+
+
+## Guest: the host's word on what is in it.
+func show_contents(p_searched: bool, items: Array) -> void:
+	searched = p_searched
+	inventory.load_state(items)
+
+
+func look_inside() -> void:
+	_is_open = true
+	_update_prompt()
+	swing(true)
 	AudioManager.play_3d(OPEN_SOUND, global_position, -4.0, 0.08, 5.0, 30.0)
 	Events.container_opened.emit(self)
 
@@ -97,7 +131,10 @@ func _update_prompt() -> void:
 		_interactable.prompt = "Open %s%s" % [data.display_name, " (empty)" if inventory.is_empty() else ""]
 
 
-func _swing(angle: float) -> void:
+## The lid or door, which stays open as long as anybody needs it.
+func swing(open: bool) -> void:
+	open = open or _is_open or visitors > 0
+	var angle := (-1.25 if data.top_lid else -1.9) if open else 0.0
 	var axis := "rotation:x" if data.top_lid else "rotation:y"
 	create_tween().tween_property(_hinge, axis, angle, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -114,6 +151,7 @@ func save_state(world: Node) -> Dictionary:
 	if not world.is_ancestor_of(self):         # came down by parachute
 		s.dropped = data.resource_path
 		s.at = global_transform
+		s.crate = get_meta(&"crate", "")
 	return s
 
 

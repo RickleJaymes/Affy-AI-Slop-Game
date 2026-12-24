@@ -8,6 +8,7 @@ const FALL := 6.5
 var _crate: LootContainer
 var _chute: MeshInstance3D
 var _ground := Vector3.ZERO
+var _name := "crate_%d" % randi()              # the same on every computer, see NetLoot
 var _landed := false
 
 
@@ -31,6 +32,7 @@ func _begin() -> bool:
 func _send_down() -> void:
 	_crate = LootContainer.new()
 	_crate.data = DATA
+	_crate.set_meta(&"crate", _name)
 	_crate.position = _ground + Vector3.UP * HEIGHT
 	add_child(_crate)
 	_chute = _make_chute()
@@ -47,13 +49,14 @@ func _send_down() -> void:
 
 
 func _own() -> Dictionary:
-	return {"ground": _ground, "landed": _landed}
+	return {"ground": _ground, "landed": _landed, "crate": _name}
 
 
-## The crate comes down on every screen, and everybody finds something in it.
+## The crate comes down on every screen, with the same things in it.
 func _mirror(state: Dictionary) -> void:
 	if _crate == null:
 		_ground = state.ground
+		_name = state.crate
 		_send_down()
 		if state.landed:
 			_crate.position.y = 0.1

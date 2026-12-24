@@ -14,6 +14,7 @@ const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
 const TAPE_SOUND := preload("res://assets/audio/generated/tape.wav")
 const HOLD_REACH := 15.0
 const PAGE_XP := 40
+const MOST_ANSWERS := 3           ## friends who have something to say to one chapter
 const FOREMAN_DELAY := 14.0       ## time to hear the radio and reload
 const FORMER: Array[StringName] = [&"message", &"shift", &"grove", &"children", &"foreman", &"case", &"valve", &"out"]
 const WEAKER := 0.85              ## horde health once the valve is shut
@@ -79,7 +80,10 @@ func _ready() -> void:
 	Events.player_health_changed.connect(func(now: float, most: float) -> void:
 		if not _cried and now > 0.0 and now < most * 0.22:
 			_cried = true
-			_chat("wounded", RADIO.wounded, randi() % RADIO.wounded.size(), 1.0))
+			var which := randi() % RADIO.wounded.size()
+			_chat("wounded", RADIO.wounded, which, 1.0)
+			if automatic:
+				Net.plot.chat(&"wounded", which))
 
 
 func current() -> ChapterData:
@@ -145,7 +149,8 @@ func _begin(quiet: bool) -> void:
 			_lay_out(c.note)
 			_case = _make_case(place.global_transform)
 			_offer(c, place.global_position + place.global_basis.x * 0.5 + Vector3.UP * 0.2, func() -> void:
-				_open_note(c.note)
+				if not found.has(c.note.id):
+					_open_note(c.note)
 				_visit(6)
 				finish())
 		ChapterData.Kind.HOLD:
@@ -165,6 +170,8 @@ func _offer(c: ChapterData, at: Vector3, run: Callable) -> void:
 	_run = run
 	_spot.interacted.connect(func(_p: Player) -> void:
 		if Net.guest:
+			if c.kind == ChapterData.Kind.TAKE:
+				_open_note(c.note)             # it is in these hands, the host's take it from there
 			Net.plot.act_chapter()
 		else:
 			run.call())
@@ -184,7 +191,9 @@ func held() -> float:
 
 
 ## Guest: how long the host says the place has been held.
-func follow(p_held: float) -> void:
+func follow(p_held: float, p_step: int) -> void:
+	if _started and p_step > step and GameState.running:      # missed something
+		finish()
 	if current() == null or current().kind != ChapterData.Kind.HOLD:
 		return
 	if p_held >= 0.0 and _held < 0.0:
@@ -210,13 +219,20 @@ func _go_along(_delta: float) -> void:
 
 
 ## Somebody else read this one.
-func hear_of(id: StringName) -> void:
+func hear_of(id: StringName, who := "Somebody") -> void:
 	if found.has(id):
 		return
 	found[id] = true
+	_player.role.add_xp(PAGE_XP)
 	for note in NoteData.all():
-		if note.id == id:
-			Events.notice.emit("A friend found \"%s\". It is in the journal" % note.title, Events.NOTICE_ITEM)
+		if note.id != id:
+			continue
+		if note.tape:
+			_play_tape(note)
+			Events.notice.emit("%s found June's tape \"%s\"" % [who, note.title], Events.NOTICE_ITEM)
+		else:
+			AudioManager.play_2d(PAGE_SOUND, -10.0)
+			Events.notice.emit("%s found \"%s\"  ·  %s to read it" % [who, note.title, Controls.key_name(&"journal")], Events.NOTICE_ITEM)
 
 
 ## Water runs out while everything within earshot comes to see.
@@ -293,7 +309,7 @@ func hand_out(reward: Dictionary) -> void:
 		AmmoLuck.fit(stack, _player, 1.0)
 		_player.pick_up(stack)
 		if stack.count > 0:
-			Pickup.spawn(get_tree().get_first_node_in_group("structure_root") as Node3D, stack, _player.global_position)
+			Net.loot.drop(stack, _player.global_position)
 
 
 ## Something made a noise: `count` of them come to see.
@@ -360,10 +376,18 @@ func _lay_out_late(chapter: StringName) -> void:
 
 # ---------------------------------------------------------------- radio, ending
 
-## The player's own word on it.
+## The player's own word on it, and the friends' as well: in the same order on every computer.
 func _answer(c: ChapterData) -> void:
-	if _player.role.data:
-		radio.add_player(_player.role, _player.role.data.looks.words.replies.get(c.id, ""))
+	var people := {Net.my_id(): _player}
+	people.merge(Net.crew.mates)
+	var ids := people.keys()
+	ids.sort()
+	var said := {}
+	for id: int in ids:
+		if not is_instance_valid(people[id]) or people[id].role.data == null or said.has(people[id].role.data.id) or said.size() >= MOST_ANSWERS:
+			continue
+		said[people[id].role.data.id] = true
+		radio.add_player(people[id].role, people[id].role.data.looks.words.replies.get(c.id, ""))
 
 
 ## Wren is alone up there. On a quiet day she talks, until the story makes her stop.
@@ -371,10 +395,12 @@ func _think_aloud(delta: float) -> void:
 	_small_talk -= delta
 	if radio.is_talking():
 		_small_talk = maxf(_small_talk, 60.0)
-	if _small_talk <= 0.0:
+	if _small_talk <= 0.0 and not Net.guest:
 		_small_talk = randf_range(200.0, 320.0)
 		if current() == null or current().id != &"dispatch":
 			_chat("quiet", RADIO.quiet, _thought % RADIO.quiet.size(), 0.0)
+			if automatic:
+				Net.plot.chat(&"quiet", _thought % RADIO.quiet.size())
 			_thought += 1
 
 

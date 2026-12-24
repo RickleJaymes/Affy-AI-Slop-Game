@@ -43,10 +43,8 @@ static func vapour(radius: float, amount: int) -> GPUParticles3D:
 
 ## Flat ring that races outwards over the ground.
 static func ring(parent: Node, at: Vector3, radius: float, color: Color, seconds: float) -> void:
-	if _ring_mesh == null:
-		_ring_mesh = _make_ring()
 	var mi := MeshInstance3D.new()
-	_place(parent, mi, at, _ring_mesh)
+	_place(parent, mi, at, ring_mesh())
 	mi.rotation.x = -PI * 0.5
 	mi.scale = Vector3.ONE * radius * 0.3
 	mi.set_instance_shader_parameter("tint", color)
@@ -147,6 +145,12 @@ static func _place(parent: Node, mi: MeshInstance3D, at: Vector3, mesh: Mesh) ->
 	mi.position = at
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+
+static func ring_mesh() -> QuadMesh:
+	if _ring_mesh == null:
+		_ring_mesh = _make_ring()
+	return _ring_mesh
 
 
 static func _make_ring() -> QuadMesh:

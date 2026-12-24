@@ -51,6 +51,8 @@ func _physics_process(delta: float) -> void:
 
 
 func greet(id: int) -> void:
+	if _game().story:
+		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.favours.steps)
 	for job in _game().jobs.active:
 		_job.rpc_id(id, job.id, job.brief())
 	var out := _game().extraction
@@ -67,11 +69,11 @@ func _tell_time() -> void:
 	var e := game.extraction
 	if c:
 		_now.rpc([c.day, c.hour, c.running, c.speed, c.hurrying, c.rain, c.cover()], [s.wave, s.phase, s.remaining()],
-				e.time_left if e else 0.0, game.story.held() if game.story else -1.0)
+				e.time_left if e else 0.0, game.story.held() if game.story else -1.0, game.story.step if game.story else 0)
 
 
 @rpc("authority", "unreliable_ordered", "call_remote", 5)
-func _now(clock: Array, horde: Array, heli: float, held: float) -> void:
+func _now(clock: Array, horde: Array, heli: float, held: float, step: int) -> void:
 	var game := _game()
 	if game == null or game.clock == null:
 		return
@@ -80,7 +82,7 @@ func _now(clock: Array, horde: Array, heli: float, held: float) -> void:
 	if game.extraction:
 		game.extraction.time_left = heli
 	if game.story:
-		game.story.follow(held)
+		game.story.follow(held, step)
 
 
 func _pass_on(event: StringName, args: Array) -> void:
@@ -191,6 +193,56 @@ func _act() -> void:
 		_game().story.act()
 
 
+## What happened while the newcomer was still loading.
+@rpc("authority", "reliable")
+func _so_far(pages: Array, favours: Dictionary) -> void:
+	var game := _game()
+	if game == null or game.story == null:
+		return
+	for id: StringName in pages:
+		game.story.found[id] = true
+	for id: StringName in favours:
+		game.story.favours.hear(id, favours[id])
+
+
+## Wren says something that isn't part of a chapter: everybody hears the same.
+func chat(topic: StringName, index: int) -> void:
+	if Net.active:
+		_chat.rpc(topic, index)
+
+
+@rpc("any_peer", "reliable")
+func _chat(topic: StringName, index: int) -> void:
+	if _game() and _game().story and StoryLine.RADIO.get(topic) is Array:
+		_game().story.radio.say_one(topic, StoryLine.RADIO.get(topic), index, 0.5)
+
+
+## Whoever stands close by hears what somebody in town tells a friend.
+func npc_said(who: StringName, line: String) -> void:
+	if Net.active:
+		_npc_said.rpc(who, line)
+
+
+@rpc("any_peer", "reliable")
+func _npc_said(who: StringName, line: String) -> void:
+	for n: Npc in get_tree().get_nodes_in_group("npc"):
+		if n.data.id == who:
+			n.overheard(line)
+
+
+## They remember having talked, no matter to whom.
+func npc_talked(who: StringName, times: int) -> void:
+	if Net.active:
+		_npc_talked.rpc(who, times)
+
+
+@rpc("any_peer", "reliable")
+func _npc_talked(who: StringName, times: int) -> void:
+	for n: Npc in get_tree().get_nodes_in_group("npc"):
+		if n.data.id == who:
+			n.talks = maxi(n.talks, times)
+
+
 ## Whatever one of them reads, all of them know.
 func page(id: StringName) -> void:
 	if Net.active:
@@ -200,7 +252,7 @@ func page(id: StringName) -> void:
 @rpc("any_peer", "reliable")
 func _page(id: StringName) -> void:
 	if _game() and _game().story:
-		_game().story.hear_of(id)
+		_game().story.hear_of(id, Net.name_of(multiplayer.get_remote_sender_id()))
 
 
 func favour(id: StringName, step: int) -> void:

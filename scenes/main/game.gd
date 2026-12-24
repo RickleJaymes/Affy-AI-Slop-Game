@@ -80,6 +80,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	Net.town.clear()
 	Net.plot.clear()
+	Net.loot.clear()
 	Net.start_over()
 	GameState.start_run()
 	var sound := Soundscape.new()
@@ -115,8 +116,7 @@ func _ready() -> void:
 		add_child(journal)
 		if _tool == "" and _character == "":
 			Events.run_started.connect(func() -> void:
-				if not Net.guest:
-					add_child(IntroCard.new()))
+				add_child(IntroCard.new()))
 		story.unattended = _character != "" or _tool == UNSCRIPTED
 	SaveSystem.enabled = _tool == "" and _character == "" and not Net.guest
 	Records.enabled = _tool == "" and _character == ""

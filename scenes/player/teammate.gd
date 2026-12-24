@@ -5,11 +5,15 @@ extends Player
 
 const CATCH_UP := 15.0               ## how briskly the body follows the last known place
 const TOO_FAR := 5.0                 ## metres after which it is put there at once
+const EARSHOT := 32.0                ## metres within which one hears what they say
+const CALL_OUT := 2.6                ## seconds the name of a skill shows at least
+const THROW_SOUND := preload("res://assets/audio/generated/melee_swing.wav")
 const BAR := 1.95                    ## height of the name over the feet
 
 var peer := 0
 var on_ground := true
 var downed := false
+var ammo: Array[StringName] = []      ## what the friend's guns take
 var bleeding := 0.0                  ## seconds left to help them, 0 = too late or not needed
 
 var _goal := Vector3.ZERO
@@ -19,6 +23,10 @@ var _age := 0.0
 var _speed := Vector3.ZERO
 var _tag := Label3D.new()
 var _help: Interactable
+var _voice := AudioStreamPlayer3D.new()
+var _talks := 0.0
+var _doing := ""                      # the skill in use, or what was thrown
+var _doing_left := 0.0
 
 
 static func create(p_peer: int) -> Teammate:
@@ -50,6 +58,12 @@ func _ready() -> void:
 	_tag.position.y = BAR
 	_tag.modulate = Color(HudDraw.BONE, 0.85)
 	add_child(_tag)
+	_voice.bus = AudioManager.EFFECTS
+	_voice.unit_size = 9.0
+	_voice.volume_db = 3.0
+	_voice.max_distance = 60.0
+	_voice.position.y = 1.6
+	add_child(_voice)
 	_help = Interactable.create(Vector3(1.6, 1.0, 1.6), Vector3.UP * 0.45, "")
 	_help.interacted.connect(func(_p: Player) -> void: Net.crew.revive(self))
 	_help.collision_layer = 0
@@ -81,6 +95,40 @@ func become(who: CharacterData, perks: Array, finds: Dictionary) -> void:
 	role.refresh()
 	if fresh:
 		model.dress(who.looks)
+
+
+## Says a line where it stands. Without a recording there is only the subtitle.
+func speak(line: String, clip: AudioStream) -> void:
+	var me := Party.me(get_tree())
+	if me == null or line == "" or me.global_position.distance_to(global_position) > EARSHOT:
+		return
+	var length := clip.get_length() if clip else 1.8 + line.length() * 0.045
+	if clip:
+		_voice.stream = clip
+		_voice.play()
+	_talks = length
+	Events.spoken.emit("%s  (%s)" % [role.data.display_name, Net.name_of(peer)] if Net.name_of(peer) != role.data.display_name else role.data.display_name, line, length + 0.4)
+
+
+## Shows over the head and in the team list what they are doing.
+func call_out(skill: SkillData, lasts: float) -> void:
+	_doing = skill.display_name
+	_doing_left = maxf(lasts, CALL_OUT)
+
+
+func threw(item: ItemData) -> void:
+	_doing = item.display_name
+	_doing_left = CALL_OUT
+	model.kick(1.2)
+	AudioManager.play_2d(THROW_SOUND, -4.0, 0.1)          # from where they are, see AudioManager
+
+
+func doing() -> String:
+	return _doing if _doing_left > 0.0 and not downed else ""
+
+
+func is_talking() -> bool:
+	return _talks > 0.0
 
 
 # ---------------------------------------------------------------- news from its owner
@@ -124,6 +172,8 @@ func set_downed(down: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
+	_talks -= delta
+	_doing_left -= delta
 	bleeding = maxf(bleeding - delta, 0.0)
 	crouch_amount = lerpf(crouch_amount, 1.0 if crouching else 0.0, 1.0 - exp(-crouch_sharpness * delta))
 	_capsule.height = lerpf(stand_height, crouch_height, crouch_amount)
@@ -172,12 +222,14 @@ func _update_tag() -> void:
 		return
 	var far := eye.global_position.distance_to(global_position)
 	_tag.text = Net.name_of(peer) + ("" if far < 25.0 else "\n%d m" % roundi(far))
+	if doing() != "":
+		_tag.text = "%s\n%s" % [doing().to_upper(), _tag.text]
 	if downed:
 		_tag.text = "%s\n%s" % [Net.name_of(peer), "DOWN  %d" % ceili(bleeding) if bleeding > 0.0 else "OUT"]
 		_help.prompt = "Help %s up" % Net.name_of(peer)
 		_help.hold_time = Lifeline.HELP
 	_tag.position.y = 1.2 if downed else (2.6 if vehicle else BAR)
-	_tag.modulate = Color(HudDraw.RED if downed else Net.color_of(peer), 0.9 if downed else clampf(far / 6.0, 0.25, 0.8))
+	_tag.modulate = Color(HudDraw.RED if downed else Net.color_of(peer), 0.9 if downed else (1.0 if doing() != "" else clampf(far / 6.0, 0.45, 0.95)))
 
 
 func board(car: Vehicle) -> void:

@@ -67,9 +67,11 @@ func _draw() -> void:
 		HudDraw.text(self, c + Vector2(0, 28), w.label, 16, w.color, 0)
 	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
 		var m := _at(r, Vector2(mate.global_position.x, mate.global_position.z))
-		draw_circle(m, 9.0, Color(0, 0, 0, 0.75))
-		draw_circle(m, 7.0, HudDraw.RED if mate.downed else Net.color_of(mate.peer))
-		HudDraw.text(self, m + Vector2(0, -13), Net.name_of(mate.peer), 16, Net.color_of(mate.peer), 0)
+		HudDraw.mate_mark(self, m, -mate.camera_rig.yaw, 12.0, mate)
+		var tag := Net.name_of(mate.peer) + ("  DOWN" if mate.downed else "")
+		var wide := HudDraw.HEAD.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 14.0
+		draw_rect(Rect2(m.x - wide * 0.5, m.y - 45, wide, 23), Color(0, 0, 0, 0.8))
+		HudDraw.text(self, m + Vector2(0, -28), tag, 20, HudDraw.RED if mate.downed else Net.color_of(mate.peer), 0)
 	var p := _at(r, Vector2(_player.global_position.x, _player.global_position.z))
 	var arrow := PackedVector2Array()
 	for v: Vector2 in [Vector2(0, -13), Vector2(8, 9), Vector2(0, 5), Vector2(-8, 9)]:

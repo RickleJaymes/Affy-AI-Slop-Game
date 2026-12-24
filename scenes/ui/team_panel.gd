@@ -34,6 +34,8 @@ func _draw() -> void:
 		else:
 			HudDraw.bar(self, Rect2(10, y + ROW - 11, WIDTH - 24, 4), mate.health.health / mate.health.max_health, color, 0.0, 1, 2.0)
 		HudDraw.text_fit(self, Vector2(12, y + 16), Net.name_of(mate.peer), 15, room, HudDraw.BONE)
+		if mate.doing() != "":
+			HudDraw.text(self, Vector2(WIDTH + 10, y + 17), mate.doing().to_upper(), 15, color)
 		y += ROW
 	_draw_down()
 

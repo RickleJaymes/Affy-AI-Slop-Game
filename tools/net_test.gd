@@ -236,7 +236,10 @@ func _visit(file: String, part: String) -> void:
 			await _test_crowd()
 		"world":
 			await _test_buildings()
+			await _test_loot()
 			await _test_items()
+			await _test_music()
+			await _test_voices()
 			await _test_cars()
 		"three":
 			await _test_three()
@@ -551,10 +554,10 @@ func _test_specials() -> void:
 func _test_crowd() -> void:
 	var me := _me()
 	me.health.invulnerable = true
-	await _ask("t.crowd(90)")
+	await _ask("t.crowd(230)")
 	await _wait(1.5)
 	var manager := _game().get_node("Zombies") as ZombieManager
-	_check(manager.alive_count >= 88, "%d zombies arrive" % manager.alive_count)
+	_check(manager.alive_count >= 228, "%d zombies arrive" % manager.alive_count)
 	var host := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
 	host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
 	host.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
@@ -573,7 +576,7 @@ func _test_crowd() -> void:
 func crowd(count: int) -> void:
 	_game().player.health.invulnerable = true
 	for i in count:
-		put_zombie("runner" if i % 4 == 0 else "walker", NavigationServer3D.map_get_closest_point(_game().get_node("Zombies").nav_map, _game().player.global_position + Vector3.FORWARD.rotated(Vector3.UP, i) * (14.0 + i * 0.3)))
+		put_zombie("runner" if i % 4 == 0 else "walker", NavigationServer3D.map_get_closest_point(_game().get_node("Zombies").nav_map, _game().player.global_position + Vector3.FORWARD.rotated(Vector3.UP, i) * (14.0 + i * 0.2)))
 
 
 func places() -> Dictionary:
@@ -650,8 +653,142 @@ func turret_rounds() -> int:
 	return -1
 
 
+func clear_ground() -> void:
+	for p in get_tree().get_nodes_in_group("pickup"):
+		p.queue_free()
+
+
+func boxes(there: Vector3i) -> LootContainer:
+	for b: LootContainer in get_tree().get_nodes_in_group("loot_container"):
+		if b.place() == there:
+			return b
+	return null
+
+
+## [searched, item id, how many of it, slots in use]
+func box_state(x: int, y: int, z: int, id: StringName) -> Array:
+	var b := boxes(Vector3i(x, y, z))
+	return [b.searched, id, b.inventory.count(id), b.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size()]
+
+
+func fill_box(x: int, y: int, z: int) -> void:
+	var b := boxes(Vector3i(x, y, z))
+	b.searched = true
+	b.inventory.clear()
+	b.inventory.add(Items.stack(&"scrap", 9))
+	b.inventory.add(Items.stack(&"medkit", 1))
+
+
+func grab(x: int, y: int, z: int, id: StringName) -> void:
+	var b := boxes(Vector3i(x, y, z))
+	b._on_interacted(_game().player)
+	(_game().get_node("InventoryScreen") as InventoryScreen)._take(b.inventory, b.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == id))
+
+
+## One lot of loot for everybody.
+func _test_loot() -> void:
+	var me := _me()
+	var screen: InventoryScreen = (_game().get_node("InventoryScreen") as InventoryScreen)
+	me.inventory.clear()
+	await _wait(0.5)
+	var lying := get_tree().get_nodes_in_group("pickup").size()
+	_check(lying > 5 and await _ask("t.pickup_count()") == lying, "%d things lie around in town, the same for both" % lying)
+	var box: LootContainer = get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool: return not c.searched and not c.has_meta(&"in_car"))[0]
+	var at := box.place()
+	var where := "%d, %d, %d" % [at.x, at.y, at.z]
+	box._on_interacted(me)
+	await _until(func() -> bool: return screen.container == box and box.searched, "the box to open")
+	var there: Array = await _ask("t.box_state(%s, 'scrap')" % where)
+	var used := box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size()
+	_check(there[0] and there[3] == used and there[2] == box.inventory.count(&"scrap"), "a box opened here holds the same there (%d kinds)" % used)
+	await _ask("t.fill_box(%s)" % where)
+	await _until(func() -> bool: return box.inventory.count(&"scrap") == 9 and box.inventory.count(&"medkit") == 1, "the new contents")
+	_check(box.inventory.count(&"medkit") == 1, "what changes there shows while the lid is open here")
+	screen._take(box.inventory, box.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"medkit"))
+	await _until(func() -> bool: return me.inventory.count(&"medkit") == 1, "the medkit")
+	_check(box.inventory.count(&"medkit") == 0 and (await _ask("t.box_state(%s, 'medkit')" % where))[2] == 0, "taken here: gone for everybody")
+	screen._take(box.inventory, 0)
+	await _ask("t.grab(%s, 'scrap')" % where)          # both reach for it at once
+	await _wait(0.5)
+	_check(me.inventory.count(&"scrap") in [0, 9] and box.inventory.is_empty(), "two hands on the same scrap: one of them has it (%d of 9 here)" % me.inventory.count(&"scrap"))
+	var had := me.inventory.count(&"medkit")
+	me.inventory.transfer(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"medkit"), box.inventory)
+	await _until(func() -> bool: return box.inventory.count(&"medkit") == had, "the medkit in the box")
+	_check(me.inventory.count(&"medkit") == 0 and (await _ask("t.box_state(%s, 'medkit')" % where))[2] == had, "stored here for the friend")
+	screen.close()
+	await _wait(0.3)
+	await _ask("t.grab(%s, 'medkit')" % where)
+	await _until(func() -> bool: return box.inventory.is_empty(), "the empty box")
+	_check(box.inventory.is_empty(), "who takes it out: empty here, too")
+	await _ask("t.close_inventory()")
+	var car := MotorPool.of(get_tree()).cars[0]
+	car.trunk._on_interacted(me)
+	await _until(func() -> bool: return screen.container == car.trunk, "the trunk")
+	_check(await _ask("cars[0].trunk.searched and cars[0].trunk.inventory.slots.size() == %d" % car.trunk.inventory.slots.size()), "the trunk of a car as well")
+	screen.close()
+	var before := get_tree().get_nodes_in_group("pickup").size()
+	await _ask("t.zombie_drop()")
+	await _until(func() -> bool: return get_tree().get_nodes_in_group("pickup").size() > before, "what a zombie drops")
+	_check(get_tree().get_nodes_in_group("pickup").size() > before, "what the dead drop lies there for both")
+	await _ask("t.clear_ground()")
+	await _until(func() -> bool: return pickup_count() == 0, "an empty street")
+	_check(pickup_count() == 0, "and what disappears is gone for both")
+
+
+func pickup_count() -> int:
+	return get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return not p.is_queued_for_deletion()).size()
+
+
+func close_inventory() -> void:
+	(_game().get_node("InventoryScreen") as InventoryScreen).close()
+
+
+func zombie_drop() -> void:
+	var loot := _game().get_node("Loot") as LootDirector
+	for i in 60:
+		loot._on_zombie_killed(load("res://resources/zombies/walker.tres"), false, _game().player.global_position + Vector3(3, 0, 3))
+
+
+## A song put on by one plays for everybody, from the same place.
+func _test_music() -> void:
+	var there: Jukebox = get_tree().get_nodes_in_group(Jukebox.GROUP)[0]
+	there._on_pressed(_me())
+	await _until(func() -> bool: return there.is_playing(), "the music")
+	await _wait(2.5)
+	var host: Array = await _ask("t.songs()")
+	var apart := absf(host[2] - there.net_state()[2])
+	_check(host[0] == there.title and host[1] and apart < 1.5, "\"%s\" plays for both, %.2f s apart" % [there.title, apart])
+	var other: Jukebox = get_tree().get_nodes_in_group(Jukebox.GROUP)[1]
+	await _ask("t.press_other()")
+	await _until(func() -> bool: return other.queued, "the next song")
+	_check(other.queued and there.is_playing(), "the friend's choice comes next, on both sides")
+
+
+func songs() -> Array:
+	return get_tree().get_nodes_in_group(Jukebox.GROUP)[0].net_state()
+
+
+func press_other() -> void:
+	get_tree().get_nodes_in_group(Jukebox.GROUP)[1]._on_pressed(_game().player)
+
+
+## What friends say can be heard.
+func _test_voices() -> void:
+	var heard := []
+	var hear := func(who: String, line: String, _long: float) -> void: heard.append([who, line])
+	Events.spoken.connect(hear)
+	place(_me(), _mate().global_position + Vector3(2, 0, 0))
+	await _wait(0.4)
+	await _ask("net.crew.said('Behind you, idiot.')")
+	await _until(func() -> bool: return heard.any(func(h: Array) -> bool: return h[1] == "Behind you, idiot."), "the friend's voice")
+	_check(heard.any(func(h: Array) -> bool: return "Hosty" in h[0]), "a friend's line is heard, with the name")
+	Events.spoken.disconnect(hear)
+
+
 func _test_items() -> void:
 	var me := _me()
+	await _ask("t.clear_ground()")
+	await _until(func() -> bool: return pickup_count() == 0, "an empty street")
 	me.inventory.clear()
 	me.inventory.add(Items.stack(&"medkit", 2))
 	me.drop_slot(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null))
@@ -740,7 +877,7 @@ func _test_clock() -> void:
 	_check("night 1" in heard and heard.any(func(h: String) -> bool: return h.begins_with("wave 1")), "night falls for everybody: %s" % ", ".join(heard))
 	var spawner := _game().spawner
 	_check(spawner.wave == 1 and GameState.wave == 1 and spawner.remaining() > 0 and spawner.phase == WaveSpawner.Phase.SPAWNING, "with the host's horde (%d left)" % spawner.remaining())
-	_check(await _ask("g.spawner.remaining() > g.spawner.config.count_for(1)"), "which is bigger for two")
+	_check(await _ask("g.spawner.size_of(1) == 4 * g.spawner.config.count_for(1)"), "four times the numbers in the plan for two")
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")
@@ -930,8 +1067,8 @@ func _test_cost() -> void:
 	await _ask("t.place(p, Vector3(-1.2, 0.1, 25.5))")
 	me.health.invulnerable = true
 	await _ask("p.health.set('invulnerable', true)")
-	for horde in [0, 60, 61]:                 # 61: the same crowd, but both fight
-		if horde == 61:
+	for horde in [0, 150, 151]:               # 151: the same crowd, but both fight
+		if horde == 151:
 			await _ask("t.fight()")
 			fight()
 		elif horde > 0:
@@ -941,7 +1078,7 @@ func _test_cost() -> void:
 		var here := await measure()
 		await _wait(0.3)
 		var there: Dictionary = await _ask("t.measured")
-		var what: String = {0: "standing around", 60: "60 zombies", 61: "60 zombies, both shooting"}[horde]
+		var what: String = {0: "standing around", 150: "150 zombies", 151: "150 zombies, both shooting"}[horde]
 		_check(here.fps > 54.0 and here.cpu_ms < 22.0, "%s, guest: %.0f fps, %.1f ms of processor time a frame, longest %.0f ms" % [what, here.fps, here.cpu_ms, here.worst_ms])
 		_check(there.fps > 54.0 and there.cpu_ms < 22.0, "%s, host: %.0f fps, %.1f ms of processor time a frame, longest %.0f ms" % [what, there.fps, there.cpu_ms, there.worst_ms])
 

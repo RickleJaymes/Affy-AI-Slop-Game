@@ -58,6 +58,8 @@ func _fly(delta: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 			global_position, global_position + step + step.normalized() * RADIUS, Layers.WORLD | Layers.STRUCTURE | Layers.ZOMBIE))
 	if hit.is_empty():
+		if _ghost and Engine.get_physics_frames() % 2 == 0:      # a friend's is hard to spot otherwise
+			Fx.streak(global_position - step, global_position + step, Color(0.55, 0.42, 0.25), 0.35)
 		global_position += step
 		_body.rotate_object_local(Vector3(0.6, 0.0, 0.8), velocity.length() * delta * 1.4)
 		return

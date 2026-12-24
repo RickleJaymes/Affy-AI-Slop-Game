@@ -45,6 +45,8 @@ var pinned := false
 ## 0 near (full physics), 1 mid, 2 far (path-following without physics).
 var tier := 0
 var index := 0                           ## place in the pool, the same on every computer
+var rank := 0                            ## place in the crowd, 0 = closest to a player
+var pace := 1                            ## moves on every so many ticks, see ZombieManager
 var generation := 0                      ## how often this one has been put to use
 var entries := 0                         ## states entered, so guests notice a second attack
 var target: Player                       ## whom it is after
@@ -146,6 +148,8 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_knock = Vector3.ZERO
 	_stagger_buildup = 0.0
 	_stuck_time = 0.0
+	rank = 0
+	pace = 1
 	_last_pos = pos
 	_voice_timer = randf_range(1.0, 8.0)
 	can_see_player = false

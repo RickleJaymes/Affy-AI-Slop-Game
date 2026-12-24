@@ -155,9 +155,18 @@ func _on_talk(_by: Player) -> void:
 	if _queue.is_empty():
 		_queue.append(_something_to_say())
 	talks += 1
+	Net.plot.npc_talked(data.id, talks)
 	_hail = HAIL_AGAIN
 	_say(_queue.pop_front())
 	talked.emit()
+
+
+## Says to a friend what everybody around can hear.
+func overheard(line: String) -> void:
+	if _player and global_position.distance_to(_player.global_position) < EARSHOT:
+		_queue.clear()
+		_hail = HAIL_AGAIN
+		_say(line, false)
 
 
 ## News first, then small talk, and now and then the old line again.
@@ -177,7 +186,9 @@ func _something_to_say() -> String:
 
 
 ## "" is the line they are known for. BD doesn't even say that one.
-func _say(line: String) -> void:
+func _say(line: String, own := true) -> void:
+	if own:
+		Net.plot.npc_said(data.id, line)
 	var clip := data.voice if line == "" else data.words.clip(line)
 	var words := line if line != "" else data.line if data.line != "" else "..."
 	var seconds := maxf(clip.get_length() if clip else 0.0, 2.2) + 0.8

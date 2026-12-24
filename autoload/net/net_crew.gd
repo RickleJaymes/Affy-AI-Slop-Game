@@ -135,18 +135,20 @@ func _share_role() -> void:
 	var role := _me.role
 	if role.data == null:
 		return
-	var now := hash([role.data.id, role.owned, role.level, _me.boons.owned])
+	var ammo := AmmoLuck.carried(_me.inventory)
+	var now := hash([role.data.id, role.owned, role.level, _me.boons.owned, ammo])
 	if now != _role_sent:
 		_role_sent = now
-		_perks.rpc(role.data.id, role.owned, _me.boons.owned)
+		_perks.rpc(role.data.id, role.owned, _me.boons.owned, ammo)
 
 
 @rpc("any_peer", "reliable")
-func _perks(who: StringName, owned: Array, finds: Dictionary) -> void:
+func _perks(who: StringName, owned: Array, finds: Dictionary, ammo: Array) -> void:
 	var mate := _sender()
 	var data := CharacterData.find(who)
 	if mate and data:
 		mate.become(data, owned, finds)
+		mate.ammo.assign(ammo)
 
 
 # ---------------------------------------------------------------- what they do with their hands
@@ -176,7 +178,9 @@ func _shot(ends: PackedVector3Array) -> void:
 func _throw(item: StringName, from: Vector3, speed: Vector3) -> void:
 	var mate := _sender()
 	if mate and Items.has(item) and Items.get_item(item).thrown:
-		_as_ghost(mate, func() -> void: ThrownBomb.throw(mate.get_parent(), Items.get_item(item), from, speed))
+		_as_ghost(mate, func() -> void:
+			mate.threw(Items.get_item(item))
+			ThrownBomb.throw(mate.get_parent(), Items.get_item(item), from, speed))
 
 
 ## The same skill once more from the friend's body, for show: nobody gets hurt or healed by it here.
@@ -194,6 +198,24 @@ func _skill_over(index: int) -> void:
 	var mate := _sender()
 	if mate:
 		_as_ghost(mate, func() -> void: mate.role.show_skill_over(index))
+
+
+## The own character said something out loud.
+func said(line: String) -> void:
+	if Net.active:
+		_said.rpc(line)
+
+
+@rpc("any_peer", "reliable")
+func _said(line: String) -> void:
+	var mate := _sender()
+	if mate and mate.role.data:
+		mate.speak(line, mate.role.data.looks.words.clip(line) if mate.role.data.looks.words else null)
+
+
+## Whether a friend close enough to be heard is talking.
+func is_talking() -> bool:
+	return mates.values().any(func(m: Variant) -> bool: return is_instance_valid(m) and m.is_talking())
 
 
 func _as_ghost(mate: Teammate, what: Callable) -> void:

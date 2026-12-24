@@ -303,7 +303,7 @@ func _fire() -> void:
 	for i in data.pellets:
 		struck = _trace(aim.origin, _spread_direction(aim.direction, spread), from) or struck
 	if struck and randf() < data.recover:
-		Pickup.spawn(_player.get_parent() as Node3D, Items.stack(data.ammo_type, 1), _last_hit)
+		Net.loot.drop(Items.stack(data.ammo_type, 1), _last_hit)
 	_bloom = minf(_bloom + data.spread_per_shot, data.spread_max_bloom)
 	var mult := (data.aim_recoil_mult if _player.is_aiming else 1.0) * role.mult(&"recoil")
 	_player.camera_rig.add_recoil(deg_to_rad(data.recoil_pitch) * mult,

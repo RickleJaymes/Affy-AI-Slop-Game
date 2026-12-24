@@ -109,6 +109,22 @@ static func car_mark(ci: CanvasItem, c: Vector2, turn: float, length: float, col
 	ci.draw_colored_polygon(glass, Color(0.04, 0.05, 0.06, 0.9))
 
 
+## A friend: an arrow in their colour that points where they look, with the first letter of the name.
+static func mate_mark(ci: CanvasItem, c: Vector2, turn: float, radius: float, mate: Teammate, letter := true) -> void:
+	var color := RED if mate.downed else Net.color_of(mate.peer)
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * (0.012 if mate.downed else 0.004))
+	ci.draw_circle(c, radius * (1.35 + 0.3 * beat), Color(color, 0.28))
+	var tip := PackedVector2Array()
+	for v: Vector2 in [Vector2(0, -1.75), Vector2(0.8, -0.7), Vector2(-0.8, -0.7)]:
+		tip.append(c + (v * radius).rotated(turn))
+	ci.draw_colored_polygon(tip, color)
+	ci.draw_circle(c, radius + 2.0, Color(0, 0, 0, 0.85))
+	ci.draw_circle(c, radius, color)
+	if letter:
+		var size := roundi(radius * 1.7)
+		text(ci, c + Vector2(0, size * 0.36), "+" if mate.downed else Net.name_of(mate.peer).left(1).to_upper(), size, Color(0.04, 0.04, 0.05), 0)
+
+
 ## Symbol of a skill or perk from assets/ui/glyphs/.
 ## Small gun on a dark spot: somewhere with a weapon in it that nobody has opened yet.
 static func gun_mark(ci: CanvasItem, c: Vector2, radius: float) -> void:
