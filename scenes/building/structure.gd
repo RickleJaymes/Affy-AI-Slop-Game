@@ -29,6 +29,10 @@ static func spawn(parent: Node, p_data: StructureData, xform: Transform3D) -> St
 			s = SpikeStructure.new()
 		StructureData.Kind.TURRET:
 			s = TurretStructure.new()
+		StructureData.Kind.GENERATOR:
+			s = GeneratorStructure.new()
+		StructureData.Kind.FLOODLIGHT, StructureData.Kind.FENCE:
+			s = PoweredStructure.new()
 		_:
 			s = Structure.new()
 	s.data = p_data

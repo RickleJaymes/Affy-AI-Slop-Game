@@ -30,7 +30,7 @@ characters wear the drawings of their own reference sheets, which belong to the 
 | Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py`; the music box, wheel, projector and shop radios `tools/art/world_sounds.py` |
 | Bell, phone, swing, wings, failing lamp | `assets/audio/generated/{bell,phone_ring,swing,wings,lamp_out}.wav` | `tools/art/world_sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
-| Weapon, item, building and skill sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
+| Weapon, item, building, skill, car and generator sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |
 | Voices of Affy, This Old Man, Big Moist, Big Bunny Bar, TDOG and Rick; the callers on the phones; Wren on the radio | `assets/audio/voices/*.wav`, `assets/audio/radio/*.ogg` | `tools/art/voices.sh`, `tools/art/radio.py`: spoken by the Flite speech synthesizer (BSD-style license), edited with SoX |
 | Everything else the seven characters say, and June's tapes | `assets/audio/lines/*.ogg` | `tools/art/lines.py`: Flite and SoX as above |
 | Dog, deer, rats | `assets/models/{dog_*,deer_*,rat}.res` | `tools/art/animals.py`, baked like the other models |

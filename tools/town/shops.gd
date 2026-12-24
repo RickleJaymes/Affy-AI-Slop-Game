@@ -264,6 +264,7 @@ func gas_station(pos: Vector3, yaw: float) -> void:
 	b.k.collide(Vector3(13.5, 0.55, 8.0), b.p(0, 11, 4.65), &"metal", Basis.IDENTITY, true)
 	for x in [-2.8, 2.8]:
 		b.k.box(Vector3(3.6, 0.16, 1.3), b.p(x, 11, 0.08), "concrete", Color(0.95, 0.95, 0.92), {"solid": true})
+		b.k.marker("fuel_pump", b.p(x, 11, 0.16), b.spots)
 		b.k.prop("gas_pump", b.p(x - 0.8, 11, 0.16), 0, Color(0.6, 0.18, 0.14), Vector3(0.7, 1.7, 0.5))
 		b.k.prop("gas_pump", b.p(x + 0.8, 11, 0.16), PI, Color(0.6, 0.18, 0.14), Vector3(0.7, 1.7, 0.5))
 	b.k.pipe(b.p(8.4, 15.4), b.p(8.4, 15.4, 6.5), 0.12, "metal", Color(0.8, 0.8, 0.78))

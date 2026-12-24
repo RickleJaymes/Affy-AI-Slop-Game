@@ -24,7 +24,10 @@ lines = {
 &"level": ["(sign: MORE)"],
 &"self": ["(neither of them moves for a very long time)"],
 &"talk": ["(sign: I LIVE IN THE WALL AT THE MOTEL. NICE WALL.)", "(sign: YOU SNORE)", "(sign: THE WHEEL LOOKED FIRST)", "(sign: I FOUND 412 TEETH TODAY)", "(turns the sign round. The back says: WHAT)"],
-&"hail": []
+&"hail": [],
+&"car": ["(adjusts the mirror. Looks only at you.)", "(sign: STUDENT DRIVER)"],
+&"roadkill": ["(turns on the wipers)", "(sign: BUMP)", "(looks back. Waves.)"],
+&"wreck": ["(sign: HOT)", "(roasts something on it)"]
 }
 after = {
 &"case": "(sign: SHE GAVE ME A SANDWICH ONCE)",

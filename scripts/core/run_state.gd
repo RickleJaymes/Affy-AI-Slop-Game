@@ -19,7 +19,8 @@ static func capture(game: Game) -> Dictionary:
 		"exit_open": game.extraction != null and game.extraction.state != Extraction.State.CLOSED,
 		"structures": tree.get_nodes_in_group("structure").map(func(s: Structure) -> Dictionary: return s.save_state()),
 		"containers": tree.get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool:
-			return c.searched).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world)),
+			return c.searched and not c.has_meta(&"in_car")).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world)),
+		"cars": MotorPool.of(tree).save_state() if MotorPool.of(tree) else {},
 		"loot": (game.get_node("Loot") as LootDirector).save_state(),
 	}
 
@@ -31,6 +32,8 @@ static func apply(game: Game, state: Dictionary) -> void:
 	game.clock.load_state(state.clock)
 	game.spawner.load_state(state.waves)
 	game.player.load_state(state.player)
+	if MotorPool.of(tree) and not state.get("cars", {}).is_empty():       # before the jobs: one of them hands out a truck
+		MotorPool.of(tree).load_state(state.cars)
 	game.jobs.load_state(state.jobs)
 	game.story.load_state(state.get("story", {}))
 	if state.exit_open and game.extraction:
@@ -41,6 +44,8 @@ static func apply(game: Game, state: Dictionary) -> void:
 			Structure.spawn(root, Items.get_item(s.id).structure, s.at).load_state(s, game.player.role)
 	var by_place := {}
 	for c: LootContainer in tree.get_nodes_in_group("loot_container"):
+		if c.has_meta(&"in_car"):
+			continue
 		by_place[c.place()] = c
 	for c: Dictionary in state.containers:
 		var box: LootContainer = by_place.get(c.place)

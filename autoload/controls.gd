@@ -39,6 +39,7 @@ const DEFAULT_BINDINGS := {
 	"skill_2": ["key:V"],
 	"skills": ["key:K"],
 	"flashlight": ["key:T"],
+	"horn": ["key:H"],
 	"map": ["key:M"],
 	"journal": ["key:J"],
 	"help": ["key:F1"],

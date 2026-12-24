@@ -46,6 +46,12 @@ class Car:
     def __init__(self, length_=4.4, width=1.82, axle=1.32, wheel=0.33, side=(), cabin=(), windows=(), pillar=0.09, taper=0.16, **o):
         self.L, self.W, self.axle, self.wheel, self.side, self.cabin, self.windows = length_, width, axle, wheel, side, cabin, windows
         self.pillar, self.taper, self.bed, self.bar, self.stripe = pillar, taper, o.get("bed"), o.get("bar"), o.get("stripe")
+        self.o = dict(length_=length_, width=width, axle=axle, wheel=wheel, side=side, cabin=cabin, windows=windows, pillar=pillar, taper=taper, **o)
+        self.on_wheels = o.get("on_wheels", True)
+
+    def driven(self):
+        """The same car for driving: its wheels are models of their own (see wheel)."""
+        return Car(**{**self.o, "on_wheels": False})
 
     def __call__(self, p):
         W, L = self.W / 2, self.L / 2
@@ -88,7 +94,8 @@ class Car:
             disc = cylinder(m, (W - 0.075, self.wheel, a), 0, self.wheel * 0.6, 0.025, 0.012)
             spokes = np.maximum(np.abs(((np.arctan2(y - self.wheel, z - a) / (2 * np.pi) * 6) % 1) - 0.5) * r - r * 0.12, np.abs(r - self.wheel * 0.36) - self.wheel * 0.13)
             rim = np.minimum(rim, smin(smax(disc, -np.maximum(spokes, -(x - W + 0.085)), 0.008), cylinder(m, (W - 0.05, self.wheel, a), 0, 0.045, 0.025, 0.015), 0.01))
-        parts += [Part(tyre, RUBBER, 0, 0.92), Part(rim, (.32, .32, .33), 0.8, 0.45)]
+        if self.on_wheels:
+            parts += [Part(tyre, RUBBER, 0, 0.92), Part(rim, (.32, .32, .33), 0.8, 0.45)]
         # Trim, lights, mirrors, handles.
         fy, ry = self.windows["lights"]
         bumper = np.minimum(box(p, (0, 0.43, -L + 0.045), (W - 0.1, 0.085, 0.09), 0.05), box(p, (0, 0.45, L - 0.045), (W - 0.1, 0.085, 0.09), 0.05))
@@ -127,6 +134,19 @@ van = Car(5.1, 1.98, 1.62, 0.36,
           cabin=[(-1.98, 1.05), (-1.28, 2.0), (-1.05, 2.12), (2.4, 2.14), (2.5, 2.05), (2.52, 1.1)],
           windows={"side": [[(-1.66, 1.26), (-1.18, 1.92), (-.52, 1.95), (-.52, 1.26)]], "screen": (1.6, .33, -1.0, 2.42), "doors": (-1.72, -.42, 1.1), "hood": -1.92,
                    "lights": (.86, .95), "mirror": (-1.56, 1.32), "handles": (-.6, .95), "wiper": (1.2, -1.85), "roof": 2.13}, taper=0.06)
+
+
+def wheel(p):
+    """Around the origin, radius 0.33, the outside toward +X."""
+    R = 0.33
+    x, r, a = p[:, 0], np.hypot(p[:, 1], p[:, 2]), np.arctan2(p[:, 1], p[:, 2])
+    tyre = smax(cylinder(p, (0, 0, 0), 0, R, 0.115, 0.04), -cylinder(p, (0.13, 0, 0), 0, R * 0.64, 0.07, 0.01), 0.01)
+    tyre = tyre - np.sin(a * 40) * 0.004 * (r > R * 0.93)
+    disc = cylinder(p, (0.05, 0, 0), 0, R * 0.62, 0.025, 0.012)
+    holes = np.maximum(np.abs(((a / (2 * np.pi) * 6) % 1) - 0.5) * r - r * 0.12, np.abs(r - R * 0.38) - R * 0.13)
+    rim = smin(smax(disc, -np.maximum(holes, -(x - 0.045)), 0.008), cylinder(p, (0.08, 0, 0), 0, 0.045, 0.025, 0.015), 0.01)
+    nuts = np.min(np.stack([cylinder(p, (0.08, np.cos(k) * 0.075, np.sin(k) * 0.075), 0, 0.011, 0.012, 0.004) for k in np.arange(5) * 2 * np.pi / 5]), 0)
+    return [Part(tyre, RUBBER, 0, 0.92), Part(np.minimum(rim, nuts), (.42, .42, .43), 0.8, 0.4)]
 
 
 # ---------------------------------------------------------------- furniture and street props
@@ -317,6 +337,11 @@ PROPS = [
     Prop("police", police, (-1.06, 0, -2.36), (1.06, 1.66, 2.36), 0.021, 9500, {"size": [1.8, 1.45, 4.5]}, 0.35),
     Prop("pickup", pickup, (-1.12, 0, -2.62), (1.12, 1.82, 2.62), 0.0235, 9000, {"size": [1.9, 1.75, 5.0]}, 0.35),
     Prop("van", van, (-1.15, 0, -2.67), (1.15, 2.2, 2.67), 0.0245, 9000, {"size": [1.98, 2.13, 5.1]}, 0.35),
+    Prop("drive_sedan", sedan.driven(), (-1.06, 0, -2.36), (1.06, 1.52, 2.36), 0.021, 9000, {"size": [1.8, 1.45, 4.5], "axle": 1.36, "wheel": 0.325}, 0.35),
+    Prop("drive_police", police.driven(), (-1.06, 0, -2.36), (1.06, 1.66, 2.36), 0.021, 9500, {"size": [1.8, 1.45, 4.5], "axle": 1.36, "wheel": 0.325}, 0.35),
+    Prop("drive_pickup", pickup.driven(), (-1.12, 0, -2.62), (1.12, 1.82, 2.62), 0.0235, 9000, {"size": [1.9, 1.75, 5.0], "axle": 1.6, "wheel": 0.38}, 0.35),
+    Prop("drive_van", van.driven(), (-1.15, 0, -2.67), (1.15, 2.2, 2.67), 0.0245, 9000, {"size": [1.98, 2.13, 5.1], "axle": 1.62, "wheel": 0.36}, 0.35),
+    Prop("wheel", wheel, (-0.16, -0.36, -0.36), (0.16, 0.36, 0.36), 0.009, 1500, None, 0.1),
     Prop("helicopter", helicopter, (-1.35, 0, -2.95), (1.35, 4.15, 7.75), 0.042, 12000, {"size": [2.4, 3.2, 10.0]}, 0.4),
     Prop("sofa", sofa, (-1.12, 0, -0.5), (1.12, 0.96, 0.56), 0.02, 3000),
     Prop("bed", bed, (-0.9, 0, -1.12), (0.9, 1.0, 1.12), 0.021, 3600),

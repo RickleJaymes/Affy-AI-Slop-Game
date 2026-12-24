@@ -32,6 +32,7 @@ affy-ai-slop-game/
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
+│  ├─ vehicles/              # vehicle (driving, damage, fuel), vehicle_look (springs, wheels, lights, smoke), motor_pool (which cars stand where, gas pumps)
 │  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
 │  │  └─ haunts/             # what moves by itself: wheel, movie screen, crows, phones, swing, bus stop, stranger
 │  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
@@ -39,7 +40,7 @@ affy-ai-slop-game/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
 │  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), favours + keepsake, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
-│  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5)
+│  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5); generator, floodlight and wire fence
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
@@ -111,12 +112,14 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `VoiceSet` / `FavourData` | lines per occasion, answers to the radio, comments on chapters / what somebody lost, where, reward, weapon at the end |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
+| `VehicleData` | model, size, axle and track, speed, grip, mass, hull, tank and thirst, seat, roof (turret), lamps, siren, trunk |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |
 
 ## Physics layers
 1 World · 2 Player · 3 Zombie · 4 Structure · 5 Hitbox (zombie damage areas) · 6 Interactable · 7 Ragdoll · 8 Ghost (unused) · 9 Trap (spikes, open doors)
 
 ## Performance strategy (M3+)
+- Parked cars switch their physics off after a second and hide their wheels far away; only the one being driven casts headlight shadows.
 - Zombie pool: pre-instance N zombies, recycle on death instead of free/instance.
 - AI tick budget: near zombies think every physics frame, mid every 3rd, far every 8th; far zombies skip
   nav path refresh and use straight-line steering. Visibility/LOD: lower-poly mesh + no shadows when far.

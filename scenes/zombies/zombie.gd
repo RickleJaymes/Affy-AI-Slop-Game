@@ -83,7 +83,7 @@ var _frozen := 0.0                        # seconds left of standing there, star
 var _frenzy := 0.0                        # seconds left of running faster
 var _burning := 0.0                       # seconds left on fire
 var _lured := 0.0                         # seconds left of chasing a decoy instead of the player
-var _blocked_by: Structure                # bumped into since the last think
+var _blocked_by: CollisionObject3D        # bumped into since the last think
 var _move_dir := Vector3.ZERO
 var _detour := PackedVector3Array()       # way around an obstacle, walked before the path
 var _detour_cooldown := 0.0
@@ -326,14 +326,15 @@ func eye_position() -> Vector3:
 func has_clear_line() -> bool:
 	var q := PhysicsRayQueryParameters3D.create(eye_position(), player().get_shoulder_position(),
 			Layers.WORLD | Layers.STRUCTURE)
+	if player().vehicle:
+		q.exclude = [player().vehicle.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func in_attack_range(extra := 0.0) -> bool:
 	if player().on_vehicle:
 		return false
-	var to := player().global_position - global_position
-	return Vector2(to.x, to.z).length() <= data.attack_range + extra and absf(to.y) < 1.9   # reaches up onto crates
+	return player().gap_to(global_position) <= data.attack_range + extra and absf(player().global_position.y - global_position.y) < 1.9   # reaches up onto crates
 
 
 func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
@@ -422,16 +423,22 @@ func _move(delta: float) -> void:
 func _note_obstacle() -> void:
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
-		var s := hit.get_collider() as Structure
+		var s := hit.get_collider() as CollisionObject3D
 		# Only what is ahead counts, not a wall it is brushing along.
-		if s and hit.get_normal().dot(_move_dir) < -0.35:
+		if (s is Structure or s is Vehicle) and hit.get_normal().dot(_move_dir) < -0.35:
 			_blocked_by = s
 			target_point = Vector3(hit.get_position().x, global_position.y, hit.get_position().z)
 
 
-## Bumped into something the player built: step around it if there is a gap, else break it.
+## Bumped into something that isn't on its map. A car: walk around it. Something the player built: the same
+## if there is a gap, else break it.
 func _handle_blocked() -> void:
-	var s := _blocked_by
+	if _blocked_by is Vehicle:
+		_blocked_by = null
+		if player().vehicle == null and _detour_cooldown <= 0.0 and _find_detour([1.8, 2.6, 3.4]):
+			_detour_cooldown = 5.0
+		return
+	var s := _blocked_by as Structure
 	_blocked_by = null
 	if not is_instance_valid(s) or s.collision_layer != Layers.STRUCTURE \
 			or not state_id in [&"chase", &"investigate"]:
@@ -444,14 +451,14 @@ func _handle_blocked() -> void:
 	change_state(&"break")
 
 
-## Looks for an opening up to 2.6 m to either side of the obstacle.
-func _find_detour() -> bool:
+## Looks for an opening to either side of the obstacle.
+func _find_detour(offsets := [1.0, 1.8, 2.6]) -> bool:
 	var space := get_world_3d().direct_space_state
 	var ahead := _move_dir
 	var side := ahead.cross(Vector3.UP)
 	var knee := global_position + Vector3.UP * 0.5 - ahead * 0.15
 	var first := 1.0 if randf() < 0.5 else -1.0   # a crowd splits both ways
-	for offset: float in [1.0, 1.8, 2.6]:
+	for offset: float in offsets:
 		for s: float in [first, -first]:
 			var beside := knee + side * offset * s
 			var beyond := beside + ahead * 1.7

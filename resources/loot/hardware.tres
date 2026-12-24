@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://resources/items/door.tres" id="i_door"]
 [ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
 [ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
+[ext_resource type="Resource" path="res://resources/items/gas_can.tres" id="i_gas_can"]
 
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
@@ -92,9 +93,16 @@ weight = 0.4
 min_count = 1
 max_count = 1
 
+[sub_resource type="Resource" id="e_gas_can"]
+script = ExtResource("2")
+item = ExtResource("i_gas_can")
+weight = 1.4
+min_count = 1
+max_count = 1
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_crowbar"), SubResource("e_axe"), SubResource("e_sledge"), SubResource("e_machete"), SubResource("e_spikes"), SubResource("e_wood_wall"), SubResource("e_metal_wall"), SubResource("e_door"), SubResource("e_pipe_bomb")])
+entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_crowbar"), SubResource("e_axe"), SubResource("e_sledge"), SubResource("e_machete"), SubResource("e_spikes"), SubResource("e_wood_wall"), SubResource("e_metal_wall"), SubResource("e_door"), SubResource("e_pipe_bomb"), SubResource("e_gas_can")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.2

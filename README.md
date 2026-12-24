@@ -43,6 +43,9 @@ The game saves every morning and when you leave.
 Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.
 At a structure: hold F repair, hold X dismantle, E open/close a door.
 
+Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. Next to one: hold R pour in gas, hold F repair, hold X fit a ram, then a roof turret.
+A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m.
+
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~4 min).
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.

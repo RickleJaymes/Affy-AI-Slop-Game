@@ -11,11 +11,13 @@ var _served := false             # not from the backpack
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player.has_control():
+	if not _player.can_look():
 		return
 	for i in _player.inventory.hotbar_size:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
-			activate_slot(i)
+			var stack := _player.inventory.slots[i]
+			if _player.vehicle == null or (stack and stack.item.is_consumable()):      # eating and bandaging works at the wheel
+				activate_slot(i)
 
 
 func _physics_process(delta: float) -> void:

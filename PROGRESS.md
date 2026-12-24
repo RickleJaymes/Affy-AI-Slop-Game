@@ -25,6 +25,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "A deeper story and a town that lives" (asked for after 1.5.0) | ✅ done |
 | "Survivors straight from their sheets" (asked for after 1.6.0) | ✅ done |
 | "Real models" (asked for after 1.7.0) | ✅ done |
+| 9 – Cars and power (asked for after 1.8.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -440,6 +441,13 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | Build mode | Left mouse place · R rotate · right mouse cancel |
 | Repair / dismantle a structure | hold F / hold X |
 | Open or close a door | E |
+| Get into a car / out again | E |
+| Drive, brake, reverse, steer | W A S D |
+| Handbrake | Space |
+| Horn, or the police siren | H |
+| Headlights | T |
+| At a car: pour in gas / repair / fit a ram, then a turret | hold R / hold F / hold X |
+| At a generator: switch on or off / pour in gas | E / hold R |
 
 ## Decisions made (ambiguities resolved)
 - **Famous lines stay first**: whatever new things people say, the line they are known for is what they open with.
@@ -494,8 +502,8 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`, not next to the .exe.
 
 ## Next
-All eight milestones are done. Stretch goals from the brief that are still open, when asked for: a car to drive, generator and lights for the
-base, co-op.
+All eight milestones are done. Of the stretch goals in the brief only co-op is still open; it would touch nearly every
+system (who is "the player", saving, skills, pausing), so it should be planned as a milestone of its own.
 
 ## Smaller download (1.6.0, same game)
 - The zip went from 157 MB to under 100 MB, and is now **named after the version** (`AFFY-AI-SLOP-1.6.0.zip`), read from `project.godot`.
@@ -534,3 +542,16 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - **This Old Man** has no sheet and got the same treatment: bald crown, white beard, round glasses, knitted cardigan with leather elbows.
 - Rick's Money Shot recharges in 3.4 seconds instead of 13.75.
 - The download may be bigger than 100 MB now, so textures and models are exported in full quality. `SMALL=1 tools/export_windows.sh` still makes the small one.
+
+## Milestone 9 – Cars and power, 1.9.0 (done)
+- **Thirteen cars still run** (`Vehicle`, `VehicleLook`, data in `resources/vehicles/`): sedan, police cruiser, pickup and van, at `car_spot` markers in the town, most in place of a
+  wreck. `MotorPool` puts them there and saves them. Affy's truck is one of them, once his job is done. All of them are marked on both maps.
+- **Driving** is arcade handling on a `CharacterBody3D`: four rays feel for the ground, speed and sideways slide are worked out by hand, so nothing can flip or fly off. Handbrake turns,
+  chase camera, headlights with a real shadow, brake lights, dust, skids, siren. A parked car is asleep and costs nothing.
+- **What it costs**: gas (cans in garages, trunks and shops; two pumps at the gas station with 90 litres, 20 more every night), noise that calls the dead, and the car itself. Every body it runs
+  over and every crash takes some hull; a crowd takes a standing car apart in under a minute. At zero it burns for three seconds and blows up. Repairs take 10 scrap for a quarter.
+- **Upgrades**: a ram (30 scrap) hits harder and saves the paint, then an Auto Turret on the roof that is loaded with rifle ammo.
+- **Power for the base**: a generator (loud, thirsty) feeds floodlights and wire fences within 16 m. The fence holds the dead up and shocks them, each shock takes gas. Three new recipes.
+- **Dashboard** with speed, gas and hull in place of the weapon card, three kinds of new remarks for all seven characters, ten new sounds made by `tools/generate_sounds.gd`.
+- Zombies attack the bodywork while somebody sits inside; the driver gets 8% of it, 25% once the windows are gone. They walk around parked cars.
+- Tests: `--car-test=drive`, `--car-test=power` (test range) and `--motor-test` (town: every car stands free and can pull out, Affy's job, pumps, saving, forty seconds of blind driving).

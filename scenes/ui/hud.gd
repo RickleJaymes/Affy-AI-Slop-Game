@@ -36,8 +36,11 @@ func _process(delta: float) -> void:
 ## Only the full map, or nothing, while a screen covers the game.
 func _hide_behind_menus() -> void:
 	var covered: bool = $BigMap.visible or get_tree().paused or IntroCard.showing or (_player != null and _player.menu_open) or not GameState.running
-	for panel: Control in [$Vitals, $WeaponCard, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives]:
+	for panel: Control in [$Vitals, $WeaponCard, $Dash, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives]:
 		panel.modulate.a = 0.0 if covered else 1.0
+	if _player and _player.vehicle:            # both hands on the wheel
+		$WeaponCard.modulate.a = 0.0
+		$SkillBar.modulate.a = 0.0
 
 
 func _update_pain(delta: float) -> void:

@@ -165,25 +165,43 @@ func _buildings() -> void:
 # ---------------------------------------------------------------- cars
 
 func _vehicles() -> void:
-	# model, x, z, yaw, searchable
+	# model, x, z, yaw, searchable, and how full the tank is for those that still drive
 	for v: Array in [
 			["sedan", -11, 2.2, 95, true], ["pickup", -34, -2.0, -80, true], ["sedan", -52, 1.6, 82, false], ["van", 12.5, 2.3, 100, true],
-			["sedan", 30, -2.4, -96, true], ["sedan", 36.5, -1.2, -58, false], ["police", 49, -2.2, -84, true], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
-			["sedan", 1.9, 17, 4, true], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
-			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
-			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true], ["sedan", 54.6, 11.0, 184, false],
-			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true], ["sedan", 44, 72, 30, true],
-			["sedan", -88, 2.0, 78, true], ["sedan", 1.8, -80, 20, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
-		_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
+			["sedan", 30, -2.4, -96, true], ["sedan", 36.5, -1.2, -58, false], ["police", 49, -2.2, -84, true, 0.7], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
+			["sedan", 1.9, 17, 4, true, 0.45], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
+			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true, 0.3], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
+			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true, 0.35], ["sedan", 54.6, 11.0, 184, false],
+			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true, 0.6], ["sedan", 44, 72, 30, true],
+			["sedan", -88, 2.0, 78, true, 0.25], ["sedan", 1.8, -80, 20, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
+		car(v)
 
 
 ## Affy's pickup, out of gas between the pumps and the turret shop.
 func _affy() -> void:
 	var at := Vector3(-38.6, 0, 10.6)
 	var yaw := deg_to_rad(150)
-	_car("pickup", at, yaw, false)
-	k.marker("affy_truck", at, markers).rotation.y = yaw
+	k.marker("affy_truck", at, markers).rotation.y = yaw          # the truck itself drives: see MotorPool
+	drivable("pickup", at, yaw, 0.0).add_to_group("affy_pickup", true)
 	k.marker("npc_affy", Vector3(-40.6, 0.02, 7.7), markers).rotation.y = 0.35
+
+
+## One line of a list of cars.
+func car(v: Array) -> void:
+	if v.size() > 5:
+		drivable(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[5])
+	else:
+		_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
+
+
+## Only a place in the map; MotorPool puts the car there.
+func drivable(id: String, pos: Vector3, yaw: float, gas: float) -> Marker3D:
+	var m: Marker3D = k.marker("car_spot", pos, markers)
+	m.rotation.y = yaw
+	m.set_meta("kind", id)
+	m.set_meta("gas", gas)
+	m.set_meta("paint", CAR_COLORS[k.rng.randi() % CAR_COLORS.size()])
+	return m
 
 
 func _car(id: String, pos: Vector3, yaw: float, trunk: bool, paint := Color.TRANSPARENT) -> void:

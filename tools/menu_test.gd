@@ -225,7 +225,7 @@ func _test_keys() -> void:
 	_key(KEY_ESCAPE)
 	await _wait(0.1)
 	_check(Controls.key_name(&"map") == "M" and not list.is_waiting() and list.is_visible_in_tree(), "Esc keeps the old key")
-	_check(Controls.rebind("dismantle", "key:H") == "" and Controls.key_name(&"aim_shoulder") == "X", "keys that share don't drag each other along")
+	_check(Controls.rebind("dismantle", "key:Y") == "" and Controls.key_name(&"aim_shoulder") == "X", "keys that share don't drag each other along")
 	list._wait_for("aim_shoulder")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_MIDDLE

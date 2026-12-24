@@ -19,10 +19,13 @@ static func explode(from: Node3D, center: Vector3, radius: float, damage: float)
 static func hurt(from: Node3D, center: Vector3, radius: float, damage: float, shove: float, edge: float) -> int:
 	var space := from.get_world_3d().direct_space_state
 	var hits := 0
+	var own: Array[RID] = []               # a car that blows up is no cover from itself
+	if from is Vehicle:
+		own.append((from as Vehicle).get_rid())
 	for z in (from.get_tree().get_first_node_in_group("zombie_manager") as ZombieManager).alive_zombies():
 		var chest := z.global_position + Vector3.UP * 1.1 * z.data.height_scale
 		var distance := minf(center.distance_to(chest), center.distance_to(z.global_position))
-		if distance > radius or not space.intersect_ray(PhysicsRayQueryParameters3D.create(center, chest, Layers.WORLD)).is_empty():
+		if distance > radius or not space.intersect_ray(PhysicsRayQueryParameters3D.create(center, chest, Layers.WORLD, own)).is_empty():
 			continue
 		strike(z, damage * lerpf(1.0, edge, distance / radius), chest - center, shove)
 		hits += 1

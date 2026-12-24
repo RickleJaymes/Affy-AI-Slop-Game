@@ -24,7 +24,10 @@ lines = {
 &"level": ["Getting thicker! In a GOOD way!"],
 &"self": ["Damn. That man looks like he can COOK."],
 &"talk": ["Plate's on the counter. You ain't leaving till I see the bottom of it.", "Affy says it ain't got no gas in it. Well, eat my beans. Problem solved.", "Twenty-two cameras on one brisket. Best protected meat in America.", "What kind of meat is it? It's GOOD meat. Next question.", "I don't do vegan. I do greens. There's a ham in the greens."],
-&"hail": ["I smell somebody hungry!", "Get in here before it gets cold!"]
+&"hail": ["I smell somebody hungry!", "Get in here before it gets cold!"],
+&"car": ["Take-out AND delivery, baby!", "If there's a sandwich under this seat, it's mine."],
+&"roadkill": ["Tenderized!", "That's how you get the lumps out!", "Drive-through's OPEN!", "Flat iron steak!"],
+&"wreck": ["That's too much heat! And I never say that!", "Get out the kitchen! Get out the kitchen!"]
 }
 after = {
 &"children": "Everybody off Elm Street? I packed that bus forty sandwiches. Tell me they ate.",

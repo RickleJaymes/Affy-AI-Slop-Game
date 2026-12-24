@@ -81,6 +81,17 @@ func _init() -> void:
 	_save("reward", _chime([329.63, 493.88, 659.25]))
 	_save("radio", _radio(0.7))
 	_save("note", _rustle(0.5, [0.0, 0.18], 0.85))
+	rng.seed = 41
+	_save("engine_run", _engine(1.0))
+	_save("engine_start", _starter(1.5, true))
+	_save("engine_fail", _starter(1.5, false))
+	_save("horn", _horn(0.6))
+	_save("siren", _siren(3.2))
+	_save("tire_skid", _skid(1.2))
+	_save("car_crash", _car_crash(1.0))
+	_save("car_squash", _car_squash(0.38))
+	_save("generator", _engine(0.8, 45.0, 0.35))
+	_save("fence_zap", _zap(0.35))
 	print("generate_sounds: done")
 	quit()
 
@@ -462,6 +473,147 @@ func _thunder(length: float, far: float) -> PackedFloat32Array:
 			env += r.y * exp(-maxf(t - r.x, 0.0) * 1.7) * smoothstep(r.x - 0.12, r.x, t)
 		out[i] = (low * 0.6 + deep * 3.0) * env * minf((length - t) * 1.2, 1.0) + noise * exp(-t * 14.0) * (1.0 - far) * 0.7
 	return _normalize(out, 0.9)
+
+
+# ---------------------------------------------------------------- cars
+
+## A big engine turning over: `beats` strokes per second, no two alike. Loops cleanly (whole strokes).
+func _engine(length: float, beats := 60.0, air := 0.22) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var strokes := roundi(length * beats)
+	var loud := PackedFloat32Array()
+	for i in strokes:
+		loud.append([1.0, 0.72, 0.9, 0.62][i % 4] * rng.randf_range(0.93, 1.07))
+	var tail := int(0.1 * RATE)
+	var hiss := PackedFloat32Array()
+	hiss.resize(n + tail)
+	var low := 0.0
+	for i in n + tail:
+		low += (rng.randf_range(-1, 1) - low) * 0.12
+		hiss[i] = low
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var at := float(i) / n * strokes
+		var beat := fmod(at, 1.0)
+		var k := loud[int(at) % strokes]
+		var noise := hiss[i] if i >= tail else lerpf(hiss[n + i], hiss[i], float(i) / tail)
+		var thump := exp(-beat * 5.0) * sin(beat * TAU * 1.5) * k
+		out[i] = thump + 0.35 * sin(TAU * at * 0.5) + 0.22 * sin(TAU * at * 2.0 + k) * k + noise * air * (1.0 + 3.0 * exp(-beat * 4.0) * k)
+	return _soft(out, 1.6, 0.8)
+
+
+## The starter whines; then it catches, or gives up.
+func _starter(length: float, catches: bool) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	var roar := 0.0
+	var low := 0.0
+	for i in n:
+		var u := float(i) / n
+		low += (rng.randf_range(-1, 1) - low) * 0.15
+		var crank := 1.0 - smoothstep(0.42, 0.5, u) if catches else 1.0 - smoothstep(0.85, 1.0, u)
+		var rate := 11.0 if catches else lerpf(9.5, 5.0, u)
+		phase += rate / RATE
+		var beat := fmod(phase, 1.0)
+		out[i] = crank * (sin(TAU * phase * 22.0) * 0.3 * (0.5 + 0.5 * sin(PI * beat)) + low * exp(-beat * 5.0) * 1.6 + sin(TAU * phase * 6.0) * 0.4 * exp(-beat * 4.0))
+		if catches and u > 0.42:
+			var v := (u - 0.42) / 0.58
+			roar += lerpf(38.0, 92.0, sin(PI * minf(v * 1.3, 1.0))) / RATE
+			var b := fmod(roar, 1.0)
+			out[i] += (exp(-b * 5.0) * sin(b * TAU * 1.5) * 1.5 + 0.4 * sin(TAU * roar * 0.5) + low * 0.8 * exp(-b * 4.0)) * smoothstep(0.0, 0.1, v) * (1.0 - smoothstep(0.7, 1.0, v))
+	return _soft(out, 1.4, 0.75)
+
+
+## Two notes that don't quite agree.
+func _horn(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var v := (fmod(t * 349.0, 1.0) + fmod(t * 441.0, 1.0) - 1.0) * 0.6 + signf(sin(TAU * 349.0 * t)) * 0.2
+		low += (v - low) * 0.35
+		out[i] = low * minf(t * 60.0, 1.0) * minf((length - t) * 25.0, 1.0)
+	return _normalize(out, 0.75)
+
+
+## Up and down once. A whole number of waves, so it loops.
+func _siren(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var turns := PackedFloat64Array()
+	turns.resize(n + 1)
+	for i in n:
+		turns[i + 1] = turns[i] + lerpf(560.0, 1350.0, pow(0.5 - 0.5 * cos(TAU * i / n), 0.8)) / RATE
+	var fit := roundf(turns[n]) / turns[n]
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var p := turns[i] * fit
+		out[i] = sin(TAU * p) + 0.35 * sin(TAU * p * 2.0) + 0.2 * sin(TAU * p * 3.0)
+	return _soft(out, 1.5, 0.6)
+
+
+## Rubber on asphalt: noise squeezed into a few hoarse notes.
+func _skid(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var tail := int(0.2 * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n + tail)
+	var a := [0.0, 0.0, 0.0]
+	var v := [0.0, 0.0, 0.0]
+	for i in n + tail:
+		var noise := rng.randf_range(-1, 1)
+		var wobble := 1.0 + 0.03 * sin(TAU * 7.0 * i / RATE) + 0.02 * sin(TAU * 13.0 * i / RATE)
+		for k in 3:                              # resonators
+			var w: float = TAU * [780.0, 1130.0, 1720.0][k] * wobble / RATE
+			v[k] += (noise - a[k]) * w - v[k] * 0.045
+			a[k] += v[k] * w
+			raw[i] += a[k] * [1.0, 0.8, 0.4][k]
+		raw[i] += noise * 0.08
+	var out := raw.slice(0, n)
+	for i in tail:
+		var u := float(i) / tail
+		out[i] = raw[i] * sqrt(u) + raw[n + i] * sqrt(1.0 - u)
+	return _soft(out, 1.2, 0.6)
+
+
+## A dull blow, bending sheet metal, glass on the road.
+func _car_crash(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := _glass(length)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		low += (rng.randf_range(-1, 1) - low) * 0.22
+		var groan := sin(TAU * (210.0 - 90.0 * t) * t) * sin(TAU * 317.0 * t) * exp(-t * 7.0)
+		out[i] = out[i] * 0.3 + low * 2.2 * exp(-t * 11.0) + sin(TAU * 62.0 * t * (1.0 - t * 0.4)) * 1.3 * exp(-t * 10.0) + groan * 0.6 + sin(TAU * 1240.0 * t) * 0.12 * exp(-t * 9.0)
+	return _soft(out, 1.6, 0.9)
+
+
+## Something soft against something hard.
+func _car_squash(length: float) -> PackedFloat32Array:
+	var n := int(length * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var low := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		low += (rng.randf_range(-1, 1) - low) * 0.16
+		var crunch := absf(sin(TAU * 23.0 * t + 3.0 * sin(TAU * 9.0 * t)))
+		out[i] = sin(TAU * 74.0 * t * (1.0 - t)) * 1.2 * exp(-t * 16.0) + low * 1.8 * exp(-t * 13.0) * (0.4 + crunch)
+	return _soft(out, 1.5, 0.85)
+
+
+## Rounds off the peaks, which also makes it sound fuller.
+func _soft(data: PackedFloat32Array, drive: float, peak: float) -> PackedFloat32Array:
+	data = _normalize(data, 1.0)
+	for i in data.size():
+		data[i] = tanh(data[i] * drive * 1.4)
+	return _normalize(data, peak)
 
 
 func _normalize(data: PackedFloat32Array, peak: float) -> PackedFloat32Array:

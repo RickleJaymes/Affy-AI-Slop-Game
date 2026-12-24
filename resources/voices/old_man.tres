@@ -24,7 +24,10 @@ lines = {
 &"level": ["Old dog, new trick. Don't clap."],
 &"self": ["Handsome devil. Stand up straight."],
 &"talk": ["She was a quiet girl when we met. Then I put in the belt feed.", "Don't stand in front of her, friend. She's got a temper and a ninety-degree arc.", "I built the school, the chapel and the bar. Guess which one paid me.", "We don't fight, the wife and I. We cool down first. She glows a bit, otherwise.", "You want one like her? Eighteen scrap. No, not HER. She's taken."],
-&"hail": ["Evening. She saw you before I did.", "Come in, come in. Slowly. She startles."]
+&"hail": ["Evening. She saw you before I did.", "Come in, come in. Slowly. She startles."],
+&"car": ["Bench seat. She'd like this. She'd want it bolted down, mind.", "Somebody's been riding the clutch. Shameful."],
+&"roadkill": ["In my day you'd wave first.", "That'll buff out. He won't.", "Ten and two. And one under the axle.", "I've had worse thumps off a loose shingle."],
+&"wreck": ["Told them. Told them about the oil. Nobody listens.", "That's a write-off. So am I if I sit here."]
 }
 after = {
 &"grove": "The old grove? My father wouldn't piss on those trees without asking first.",

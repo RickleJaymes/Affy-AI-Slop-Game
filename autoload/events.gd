@@ -29,6 +29,11 @@ signal container_opened(container: LootContainer)
 ## A container was opened for the first time.
 signal container_searched
 
+# --- Cars ---
+## Somebody dead got in the way.
+signal run_over(data: ZombieData)
+signal car_burning(car: Vehicle)
+
 # --- Combat ---
 ## `weapon` is null when the hands are empty.
 signal weapon_equipped(weapon: WeaponData)

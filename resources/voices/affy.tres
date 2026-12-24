@@ -24,7 +24,10 @@ lines = {
 &"level": ["I'm learnin'! Don't tell nobody!"],
 &"self": ["Well, I'll be damned. That is one good-lookin' son of a bitch."],
 &"talk": ["Truck's fine. Truck's perfect. Truck's thirsty, is what she is.", "Don't go in the swamp. I ain't sayin' why. I lost a backhoe in there.", "That bump in the road by the school? Don't ask what's in it.", "If it's broke, hit it. If it's still broke, that was the wrong hammer.", "I ain't scared. I always talk this fast. I ALWAYS talk this fast!"],
-&"hail": ["Hey! Hey, you got any gas?", "Psst! You breathin'? Prove it!"]
+&"hail": ["Hey! Hey, you got any gas?", "Psst! You breathin'? Prove it!"],
+&"car": ["Hoo, she's got a miss in her, but she'll go!", "I had this same model. Same smell, too."],
+&"roadkill": ["That's one for the shovel crew!", "I ain't even swervin' to miss 'em! I'm swervin' to HIT 'em!", "Squirrel don't make that noise!", "Deer season's open, and it ain't deer!"],
+&"wreck": ["Oh, that's the gas! That's the gas! That's ALL the gas!", "She's cookin' off! Haul ass!"]
 }
 after = {
 &"shift": "Eleven fellas off the night shift. I used to plow that lot for 'em. Damn.",

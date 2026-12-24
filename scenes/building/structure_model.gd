@@ -10,6 +10,7 @@ const STEEL := Color(0.36, 0.37, 0.39)
 
 var hinge: Node3D                          ## doors: the leaf rotates around this
 var _loose: Array[MeshInstance3D] = []     # hidden one by one with damage
+var _lit: Array[MeshInstance3D] = []       # shown while there is power
 var _rng := RandomNumberGenerator.new()
 
 
@@ -31,6 +32,12 @@ func override_material(mat: Material) -> void:
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Lamps and warning lights, once there is power.
+func light_up(on: bool) -> void:
+	for mi in _lit:
+		mi.visible = on
 
 
 func shake() -> void:
@@ -55,6 +62,12 @@ func _build(d: StructureData) -> void:
 			_spikes(d.size)
 		StructureData.Look.TURRET:
 			add_child(SentryModel.create())
+		StructureData.Look.GENERATOR:
+			_generator(d.size)
+		StructureData.Look.FLOODLIGHT:
+			_floodlight(d.size)
+		StructureData.Look.FENCE:
+			_fence(d.size)
 
 
 func _wood_wall(s: Vector3) -> void:
@@ -163,6 +176,103 @@ func _spikes(s: Vector3) -> void:
 		if part != k:
 			_loose.append(part.instance(self))
 	k.instance(self)
+
+
+## Engine and tank in a frame of pipes.
+func _generator(s: Vector3) -> void:
+	var k := MeshKit.new()
+	var pipe := Color(0.14, 0.14, 0.15)
+	var red := Color(0.46, 0.07, 0.04)
+	var x := s.x * 0.5 - 0.03
+	var z := s.z * 0.5 - 0.03
+	for sx: float in [-x, x]:
+		for sz: float in [-z, z]:
+			k.rod(Vector3(sx, 0, sz), Vector3(sx, s.y - 0.03, sz), 0.022, pipe, 0.7, 0.5, 10)
+		for y: float in [0.12, s.y - 0.03]:
+			k.rod(Vector3(sx, y, -z), Vector3(sx, y, z), 0.022, pipe, 0.7, 0.5, 10)
+	for sz: float in [-z, z]:
+		for y: float in [0.12, s.y - 0.03]:
+			k.rod(Vector3(-x, y, sz), Vector3(x, y, sz), 0.022, pipe, 0.7, 0.5, 10)
+	k.block(Vector3(s.x - 0.16, 0.24, s.z - 0.16), MeshKit.place(Vector3(0, s.y - 0.17, 0)), red, 0.25, 0.4, 0.06)          # tank
+	k.lathe([Vector2(0, 0), Vector2(0.05, 0), Vector2(0.05, 0.03), Vector2(0, 0.035)], MeshKit.place(Vector3(0.18, s.y - 0.05, 0)), Color(0.1, 0.1, 0.1), 0.3, 0.5, 14)
+	k.block(Vector3(0.36, 0.34, 0.34), MeshKit.place(Vector3(-0.22, 0.32, 0)), Color(0.2, 0.2, 0.21), 0.6, 0.55, 0.03)      # engine
+	for i in 5:
+		k.block(Vector3(0.38, 0.012, 0.37), MeshKit.place(Vector3(-0.22, 0.22 + i * 0.05, 0)), Color(0.3, 0.3, 0.31), 0.7, 0.5, 0.004)
+	k.lathe([Vector2(0, 0), Vector2(0.17, 0), Vector2(0.18, 0.02), Vector2(0.18, 0.36), Vector2(0.17, 0.38), Vector2(0, 0.38)], MeshKit.place(Vector3(0.04, 0.32, 0), Vector3(0, 0, -PI * 0.5)), Color(0.33, 0.33, 0.34), 0.6, 0.5, 20)
+	k.block(Vector3(0.44, 0.24, 0.05), MeshKit.place(Vector3(0.16, 0.38, z - 0.03)), Color(0.08, 0.08, 0.085), 0.2, 0.6, 0.01)     # panel
+	for i in 2:
+		k.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, 0.012), Vector2(0, 0.012)], MeshKit.place(Vector3(0.06 + i * 0.14, 0.37, z - 0.004), Vector3(PI * 0.5, 0, 0)), Color(0.62, 0.6, 0.55), 0.1, 0.5, 14)
+	k.lathe([Vector2(0, 0), Vector2(0.06, 0), Vector2(0.06, 0.24), Vector2(0.03, 0.26), Vector2(0.03, 0.3)], MeshKit.place(Vector3(-0.3, 0.42, -z + 0.06), Vector3(0, 0, 0.5)), Color(0.3, 0.2, 0.14), 0.6, 0.8, 14)
+	k.instance(self)
+	_small_light(Vector3(0.34, 0.43, z + 0.002), Vector3(0.03, 0.03, 0.01), Color(0.25, 0.9, 0.3))
+
+
+func _floodlight(s: Vector3) -> void:
+	var k := MeshKit.new()
+	var steel := Color(0.17, 0.17, 0.18)
+	var yellow := Color(0.72, 0.5, 0.06)
+	var hub := Vector3(0, 0.75, 0)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.5
+		k.rod(hub, Vector3(cos(a) * s.x * 0.48, 0.02, sin(a) * s.z * 0.48), 0.022, yellow, 0.3, 0.5, 10)
+	k.rod(Vector3(0, 0.4, 0), Vector3(0, s.y - 0.1, 0), 0.028, steel, 0.8, 0.45, 12)
+	k.rod(Vector3(-0.42, s.y - 0.12, 0), Vector3(0.42, s.y - 0.12, 0), 0.022, steel, 0.8, 0.45, 10)
+	for x: float in [-0.23, 0.23]:
+		var at := MeshKit.place(Vector3(x, s.y - 0.12, -0.07), Vector3(-0.2, 0, 0))
+		k.block(Vector3(0.38, 0.28, 0.12), at, yellow, 0.3, 0.45, 0.02)
+		k.block(Vector3(0.32, 0.22, 0.02), at * MeshKit.place(Vector3(0, 0, -0.056)), Color(0.55, 0.56, 0.58), 0.1, 0.25, 0.006)
+		for i in 3:
+			k.rod(at * Vector3(-0.17, (i - 1) * 0.07, -0.075), at * Vector3(0.17, (i - 1) * 0.07, -0.075), 0.005, steel, 0.8, 0.5, 6)
+	k.instance(self)
+	for x: float in [-0.23, 0.23]:
+		_small_light(Vector3(x, s.y - 0.133, -0.134), Vector3(0.3, 0.2, 0.004), Color(0.95, 0.97, 1.0)).rotation.x = -0.2
+
+
+## Posts with insulators and five wires.
+func _fence(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 0.0, 1.0]:
+		var px := x * (s.x * 0.5 - 0.05)
+		k.board(Vector3(0.08, s.y, 0.08), MeshKit.place(Vector3(px, s.y * 0.5, 0)), OLD)
+		for i in 5:
+			k.lathe([Vector2(0.018, 0), Vector2(0.03, 0.01), Vector2(0.03, 0.03), Vector2(0.018, 0.04)], MeshKit.place(Vector3(px, _wire(s, i), 0.04), Vector3(PI * 0.5, 0, 0)), Color(0.82, 0.8, 0.72), 0.0, 0.3, 10)
+	for i in 5:
+		var part := MeshKit.new() if i in [1, 3] else k
+		var y := _wire(s, i)
+		part.rod(Vector3(-s.x * 0.5, y, 0.07), Vector3(s.x * 0.5, y, 0.07), 0.006, Color(0.6, 0.6, 0.62), 0.9, 0.4, 6)
+		for b in 9:                       # barbs
+			var bx := (b - 4) * s.x * 0.11
+			part.rod(Vector3(bx - 0.02, y - 0.025, 0.055), Vector3(bx + 0.02, y + 0.025, 0.085), 0.004, Color(0.55, 0.55, 0.57), 0.9, 0.4, 5)
+		if part != k:
+			_loose.append(part.instance(self))
+	k.sheet(Vector3(0.34, 0.24, 0.008), MeshKit.place(Vector3(0.45, s.y * 0.62, 0.085)), Color(1.5, 1.1, 0.15))
+	k.instance(self)
+	var bolt := MeshKit.new()
+	bolt.block(Vector3(0.035, 0.12, 0.004), MeshKit.place(Vector3(0.44, s.y * 0.62 + 0.03, 0.092), Vector3(0, 0, -0.4)), Color(0.03, 0.03, 0.03), 0.0, 0.8, 0.001)
+	bolt.block(Vector3(0.035, 0.12, 0.004), MeshKit.place(Vector3(0.46, s.y * 0.62 - 0.04, 0.092), Vector3(0, 0, -0.4)), Color(0.03, 0.03, 0.03), 0.0, 0.8, 0.001)
+	bolt.instance(self)
+	_small_light(Vector3(-s.x * 0.5 + 0.05, s.y + 0.02, 0), Vector3(0.04, 0.03, 0.04), Color(1.0, 0.5, 0.1))
+
+
+static func _wire(s: Vector3, i: int) -> float:
+	return 0.25 + i * (s.y - 0.4) / 4.0
+
+
+func _small_light(at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.albedo_color = color
+	box.material = look
+	mi.mesh = box
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	add_child(mi)
+	_lit.append(mi)
+	return mi
 
 
 static func _up_basis(dir: Vector3) -> Basis:

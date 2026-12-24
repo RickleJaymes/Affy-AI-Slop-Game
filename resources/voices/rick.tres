@@ -24,7 +24,10 @@ lines = {
 &"level": ["I was already perfect. Now I'm just showing off."],
 &"self": ["Finally. Somebody in this town with some taste."],
 &"talk": ["I've been first in this jam for a week. First, and I still ain't moving.", "You see that car? Purple. Not a scratch. Walk around her, not near her.", "That van honked at me. Look at the van now.", "Everybody back there left home in pajamas. I packed. That's the difference.", "I'd drive off, but then who would y'all look at?"],
-&"hail": ["Watch the car.", "Look who's still breathing. Badly dressed, but breathing."]
+&"hail": ["Watch the car.", "Look who's still breathing. Badly dressed, but breathing."],
+&"car": ["Finally. Something in this town with a seat in it.", "Seat's wet. I'm not asking. I'm just not leaning back."],
+&"roadkill": ["Speed bump.", "That's a whole-ass person on my windshield. Get a job.", "Use the crosswalk, motherfucker!", "Bumper's not even dented. They don't make people like they used to."],
+&"wreck": ["It's on fire. Of course it's on fire. I just sat down.", "I'm not dying in a car with cloth seats!"]
 }
 after = {
 &"train": "That conductor pulled the brake with my shoes on board. I respect it. It hurts.",

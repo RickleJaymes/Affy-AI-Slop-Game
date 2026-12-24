@@ -44,7 +44,7 @@ func search() -> void:
 		var it := Interactable.create(Vector3(0.7, 0.8, 0.7), at + Vector3.UP * 0.3, "Take the gas can")
 		add_child(it)
 		var can := MeshInstance3D.new()
-		can.mesh = _can_mesh()
+		can.mesh = ItemModel.mesh(Items.get_item(&"gas_can"))
 		can.position.y = -0.3
 		it.add_child(can)
 		_cans[it] = Waypoint.create(it, "GAS", COLOR, Vector3.UP * 0.5)
@@ -61,42 +61,33 @@ func _take(_by: Player, it: Interactable) -> void:
 		return
 	step = Step.POUR
 	hint = "Take the gas to Affy's truck and fill it up"
-	var truck := get_tree().get_first_node_in_group("affy_truck") as Node3D
+	var truck := MotorPool.affys(get_tree())
 	var pour := Interactable.create(Vector3(2.6, 1.8, 5.6), truck.global_position + Vector3.UP * 0.9, "Fill the tank")
 	pour.rotation.y = truck.global_rotation.y
 	pour.around_solid = true
 	pour.hold_time = 3.0
 	pour.interacted.connect(func(_p: Player) -> void:
-		run_truck(get_tree())
+		run_truck(get_tree(), true)
 		finish())
 	add_child(pour)
+	truck.offer(false)                       # or its own words get in the way
+	pour.tree_exiting.connect(truck.offer.bind(true))
 	way.active = true
 	_point("AFFY'S TRUCK", truck.global_position + Vector3.UP * 2.2)
 
 
-## It runs! Head lamps on for the rest of the game.
-static func run_truck(tree: SceneTree) -> void:
-	var truck := tree.get_first_node_in_group("affy_truck") as Node3D
+## It runs, and Affy means it: from now on anybody may drive it.
+static func run_truck(tree: SceneTree, just_filled := false) -> void:
+	var truck := MotorPool.affys(tree)
 	if truck == null:
 		return
-	for x: float in [-0.65, 0.65]:
-		var lamp := SpotLight3D.new()
-		lamp.position = Vector3(x, 0.8, -2.55)
-		lamp.light_color = Color(1.0, 0.86, 0.62)
-		lamp.light_energy = 7.0
-		lamp.spot_range = 22.0
-		lamp.spot_angle = 32.0
-		lamp.distance_fade_enabled = true
-		lamp.distance_fade_begin = 80.0
-		truck.add_child(lamp)
-	var engine := AudioStreamPlayer3D.new()
-	engine.stream = preload("res://assets/audio/generated/engine_idle.wav")
-	engine.finished.connect(engine.play)
-	engine.bus = AudioManager.EFFECTS
-	engine.unit_size = 5.0
-	engine.max_distance = 45.0
-	truck.add_child(engine)
-	engine.play()
+	truck.locked = ""
+	if just_filled:
+		truck.fuel = truck.data.tank
+		truck.set_lights(true)
+		AudioManager.play_3d(Vehicle.START, truck.global_position, 2.0, 0.0, 10.0, 80.0)
+		Events.notice.emit("It runs! Affy says take it, just bring it back with gas in it", Events.NOTICE_ITEM)
+	truck.update_options()
 
 
 func progress() -> String:
@@ -105,16 +96,3 @@ func progress() -> String:
 
 func fraction() -> float:
 	return float(found) / CANS if step == Step.SEARCH else -1.0
-
-
-static func _can_mesh() -> ArrayMesh:
-	var k := MeshKit.new()
-	var red := Color(0.5, 0.06, 0.03)
-	k.block(Vector3(0.36, 0.42, 0.17), MeshKit.place(Vector3(0, 0.21, 0)), red, 0.2, 0.45, 0.03)
-	for y: float in [0.13, 0.29]:
-		k.block(Vector3(0.28, 0.05, 0.185), MeshKit.place(Vector3(0, y, 0)), red * 0.8, 0.2, 0.5, 0.01)
-	k.rod(Vector3(-0.1, 0.42, 0), Vector3(-0.1, 0.49, 0), 0.014, red, 0.2, 0.5)
-	k.rod(Vector3(0.08, 0.42, 0), Vector3(0.08, 0.49, 0), 0.014, red, 0.2, 0.5)
-	k.rod(Vector3(-0.1, 0.485, 0), Vector3(0.08, 0.485, 0), 0.016, red, 0.2, 0.5)
-	k.rod(Vector3(0.13, 0.4, 0), Vector3(0.2, 0.52, 0), 0.025, Color(0.7, 0.55, 0.1), 0.0, 0.6)
-	return k.commit()

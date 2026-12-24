@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://resources/items/crowbar.tres" id="i_crowbar"]
 [ext_resource type="Resource" path="res://resources/items/shotgun.tres" id="i_shotgun"]
 [ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
+[ext_resource type="Resource" path="res://resources/items/gas_can.tres" id="i_gas_can"]
 
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
@@ -100,9 +101,16 @@ weight = 0.12
 min_count = 1
 max_count = 1
 
+[sub_resource type="Resource" id="e_gas_can"]
+script = ExtResource("2")
+item = ExtResource("i_gas_can")
+weight = 1.6
+min_count = 1
+max_count = 1
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_soda"), SubResource("e_water"), SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_crossbow_bolts"), SubResource("e_bandage"), SubResource("e_bat"), SubResource("e_crowbar"), SubResource("e_shotgun")])
+entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_soda"), SubResource("e_water"), SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_crossbow_bolts"), SubResource("e_bandage"), SubResource("e_bat"), SubResource("e_crowbar"), SubResource("e_shotgun"), SubResource("e_gas_can")])
 min_rolls = 1
 max_rolls = 3
 nothing_weight = 1.0

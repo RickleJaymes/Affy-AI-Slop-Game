@@ -95,6 +95,20 @@ static func clock(seconds: float) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
+## A car that runs, seen from above.
+static func car_mark(ci: CanvasItem, c: Vector2, turn: float, length: float, color: Color) -> void:
+	var body := PackedVector2Array()
+	for v: Vector2 in [Vector2(-0.2, -0.5), Vector2(0.2, -0.5), Vector2(0.25, -0.36), Vector2(0.25, 0.46), Vector2(0.2, 0.5), Vector2(-0.2, 0.5), Vector2(-0.25, 0.46), Vector2(-0.25, -0.36)]:
+		body.append(c + (v * length).rotated(turn))
+	var glass := PackedVector2Array()
+	for v: Vector2 in [Vector2(-0.17, -0.2), Vector2(0.17, -0.2), Vector2(0.17, 0.26), Vector2(-0.17, 0.26)]:
+		glass.append(c + (v * length).rotated(turn))
+	ci.draw_colored_polygon(body, color)
+	body.append(body[0])
+	ci.draw_polyline(body, Color(0, 0, 0, 0.8), 1.5, true)
+	ci.draw_colored_polygon(glass, Color(0.04, 0.05, 0.06, 0.9))
+
+
 ## Symbol of a skill or perk from assets/ui/glyphs/.
 ## Small gun on a dark spot: somewhere with a weapon in it that nobody has opened yet.
 static func gun_mark(ci: CanvasItem, c: Vector2, radius: float) -> void:

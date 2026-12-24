@@ -65,6 +65,10 @@ func _draw_overlay() -> void:
 		var to := box.global_position - _player.global_position
 		if not box.searched and to.length() < SPAN * 0.47:
 			HudDraw.gun_mark(_overlay, c + Vector2(to.x, to.z).rotated(yaw) * scale_px, 8.0)
+	for car: Vehicle in get_tree().get_nodes_in_group("vehicle"):
+		var to := car.global_position - _player.global_position
+		if not car.wrecked and car != _player.vehicle and to.length() < SPAN * 0.46:
+			HudDraw.car_mark(_overlay, c + Vector2(to.x, to.z).rotated(yaw) * scale_px, yaw - car.global_rotation.y, 13.0, HudDraw.WATER)
 	for w in Waypoint.all(get_tree()):
 		var to := w.global_position - _player.global_position
 		var p := (Vector2(to.x, to.z).rotated(yaw) * scale_px).limit_length(radius - 8.0)
@@ -74,7 +78,7 @@ func _draw_overlay() -> void:
 	_overlay.draw_circle(c + north, 9.0, Color(0.05, 0.05, 0.055, 0.9))
 	HudDraw.text(_overlay, c + north + Vector2(0, 5), "N", 14, HudDraw.AMBER, 0)
 	# Player arrow
-	var turn := yaw - _player.model.rotation.y
+	var turn := yaw - (_player.vehicle.global_rotation.y if _player.vehicle else _player.model.rotation.y)
 	var arrow := PackedVector2Array()
 	for v: Vector2 in [Vector2(0, -8), Vector2(5.5, 6), Vector2(0, 3), Vector2(-5.5, 6)]:
 		arrow.append(c + v.rotated(turn))

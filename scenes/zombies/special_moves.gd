@@ -77,9 +77,8 @@ static func perform(z: Zombie) -> float:
 static func follow_through(z: Zombie, since: float) -> void:
 	var s := z.data.special
 	var player := z.player()
-	var flat := Vector2(player.global_position.x - z.global_position.x, player.global_position.z - z.global_position.z)
 	var reach := 1.3 * z.data.width_scale
-	if flat.length() < reach and absf(player.global_position.y - z.global_position.y) < 1.5 and not player.on_vehicle and not z.hit_someone:
+	if player.gap_to(z.global_position) < reach and absf(player.global_position.y - z.global_position.y) < 1.5 and not player.on_vehicle and not z.hit_someone:
 		z.hit_someone = true
 		var dir := z.leap.normalized()
 		player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, z))
@@ -111,7 +110,7 @@ static func _slam(z: Zombie) -> void:
 	var player := z.player()
 	var away := player.global_position - at
 	player.camera_rig.add_recoil(deg_to_rad(2.5) * clampf(1.0 - away.length() / 20.0, 0.0, 1.0), 0.0, 1.0)
-	if away.length() < s.radius and player.is_on_floor() and not player.on_vehicle and absf(away.y) < 1.2:
+	if away.length() < s.radius and (player.is_on_floor() or player.vehicle) and not player.on_vehicle and absf(away.y) < 1.2:
 		player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
 		player.shove(Vector3(away.x, 0, away.z).normalized() * 6.0 + Vector3.UP * 2.5)
 	for wall: Node in z.get_tree().get_nodes_in_group("structure"):

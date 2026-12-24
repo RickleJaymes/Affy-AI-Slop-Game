@@ -114,7 +114,7 @@ func visibility() -> float:
 	var seen := player.role.mult(&"visibility")
 	if _clock == null:
 		return seen
-	return seen * lerpf(1.0, 1.15 if player.flashlight.on else 0.55, _clock.darkness)
+	return seen * lerpf(1.0, 1.15 if player.flashlight.on or (player.vehicle and player.vehicle.lights_on) else 0.55, _clock.darkness)
 
 
 ## Looks up a zombie's way unless enough of that was done this tick. A long path takes over a

@@ -24,7 +24,10 @@ lines = {
 &"level": ["Bigger, badder and bunnier!"],
 &"self": ["Well, hello, beautiful. Who's watching my cafe? Right. You are."],
 &"talk": ["I've got sixteen cameras in here, and you've stood in front of all of them.", "Coffee's free. Touching a rabbit costs you a finger. They take it themselves.", "I know where everybody in this town was on Thursday night. Ask me. Actually, don't.", "The wheel at the fair? Nobody turned it on. I've got the footage. NOBODY turned it on.", "You're too thin, you're filthy, and you're bleeding on my floor. Sit down, baby."],
-&"hail": ["There you are. Camera nine said you were coming.", "Door's open, sugar. Close it behind you. CLOSE it."]
+&"hail": ["There you are. Camera nine said you were coming.", "Door's open, sugar. Close it behind you. CLOSE it."],
+&"car": ["Seat goes back. Seat goes all the way back. Hello, seat.", "I'm driving. That wasn't a question."],
+&"roadkill": ["You were NOT on the list!", "That's coming out of your deposit!", "Move your ass or wear a tire!", "Somebody get me the footage of THAT!"],
+&"wreck": ["This car just got itself eighty-sixed!", "Out! Out! Everybody out! That's me, I'm everybody!"]
 }
 after = {
 &"message": "June Hale got her coffee here every morning. Two sugars. She always sat facing the mill.",

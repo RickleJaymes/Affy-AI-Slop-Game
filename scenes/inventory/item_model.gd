@@ -101,6 +101,14 @@ static func _shape(k: MeshKit, item: ItemData) -> void:
 		ItemData.Icon.WOOD:
 			for i in 4:
 				k.board(Vector3(0.95 - i * 0.06, 0.035, 0.14), MeshKit.place(Vector3([0, 0.02, -0.03, 0.02][i], 0.02 + (i / 2) * 0.038, [-0.076, 0.076, -0.05, 0.09][i]), Vector3(0, [0.0, 0.03, 0.12, -0.08][i], 0)), Color(1.9, 1.7, 1.45))
+		ItemData.Icon.GAS_CAN:
+			k.block(Vector3(0.36, 0.42, 0.17), MeshKit.place(Vector3(0, 0.21, 0)), c, 0.2, 0.45, 0.03)
+			for y: float in [0.13, 0.29]:
+				k.block(Vector3(0.28, 0.05, 0.185), MeshKit.place(Vector3(0, y, 0)), c * 0.8, 0.2, 0.5, 0.01)
+			k.rod(Vector3(-0.1, 0.42, 0), Vector3(-0.1, 0.49, 0), 0.014, c, 0.2, 0.5)
+			k.rod(Vector3(0.08, 0.42, 0), Vector3(0.08, 0.49, 0), 0.014, c, 0.2, 0.5)
+			k.rod(Vector3(-0.1, 0.485, 0), Vector3(0.08, 0.485, 0), 0.016, c, 0.2, 0.5)
+			k.rod(Vector3(0.13, 0.4, 0), Vector3(0.2, 0.52, 0), 0.025, Color(0.7, 0.55, 0.1), 0.0, 0.6)
 		_:
 			_kit_bundle(k, item)
 

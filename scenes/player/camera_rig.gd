@@ -6,6 +6,8 @@
 class_name CameraRig
 extends Node3D
 
+const CAR_ARM := 5.2                ## metres behind the roof of a car
+
 @export_group("Follow")
 @export var height_standing := 1.6
 @export var height_crouched := 1.05
@@ -64,6 +66,8 @@ var _recoil_to_recover := 0.0       ## pitch that will drift back down after fir
 var _since_shot := 10.0
 var _punch := 0.0                   ## camera pushed back on each shot (spring)
 var _punch_vel := 0.0
+var _since_look := 10.0             ## since the mouse was moved
+var _car_yaw := 0.0
 
 
 func _ready() -> void:
@@ -84,9 +88,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player.has_control():
+	if not _player.can_look():
 		return
 	if event is InputEventMouseMotion:
+		_since_look = 0.0
 		var sens: float = Settings.get_value("mouse_sensitivity") * 0.01
 		if _player.is_aiming:
 			sens *= Settings.get_value("ads_sensitivity") * lerpf(1.0, 0.42, scope)
@@ -104,6 +109,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_update_scope(delta)
+	if _player.vehicle:
+		_chase(delta)
+		return
 	_follow(delta)
 	_update_recoil(delta)
 	rotation = Vector3(0.0, yaw, 0.0)
@@ -112,6 +120,64 @@ func _process(delta: float) -> void:
 	_update_fov(delta)
 	_update_feel(delta)
 	_clear_view(delta)
+
+
+# ---------------------------------------------------------------- behind a car
+
+func board(car: Vehicle) -> void:
+	_feeler.exclude = [_player.get_rid(), car.get_rid()]
+	_car_yaw = car.global_rotation.y
+	_back = _back * _back_share
+	_since_look = 1.0
+	_roll = 0.0
+	_player.model.see_through(0.0)
+
+
+func unboard() -> void:
+	_feeler.exclude = [_player.get_rid()]
+	_back = CAR_ARM * 0.6
+	_back_share = 1.0
+	pitch = clampf(pitch, -0.35, 0.2)
+
+
+## A knock that isn't recoil: the view jumps and settles again.
+func jolt(strength: float) -> void:
+	_land_velocity -= strength
+	_punch_vel += strength * 1.5
+
+
+## Hangs behind the car. Turns with it, unless the mouse was moved a moment ago.
+func _chase(delta: float) -> void:
+	var car := _player.vehicle
+	var seat := car.get_global_transform_interpolated()
+	var target := seat.origin + Vector3.UP * (car.data.size.y + 0.35)
+	global_position = global_position.lerp(target, 1.0 - exp(-(26.0 if _back > CAR_ARM * 0.7 else 9.0) * delta))
+	var speed := car.forward_speed()
+	var turned := angle_difference(_car_yaw, seat.basis.get_euler().y)
+	_car_yaw = seat.basis.get_euler().y
+	_since_look += delta
+	var pull := smoothstep(0.7, 1.8, _since_look) * clampf(absf(speed) / 5.0, 0.0, 1.0)
+	yaw = wrapf(yaw + turned * 0.6 * pull, -PI, PI)
+	if speed > -2.0:
+		yaw = lerp_angle(yaw, _car_yaw, 1.0 - exp(-2.8 * pull * delta))
+		pitch = lerpf(pitch, -0.17, 1.0 - exp(-2.0 * pull * delta))
+	_update_recoil(delta)
+	rotation = Vector3(0.0, yaw, 0.0)
+	pitch_node.rotation.x = pitch
+	var pace := clampf(absf(speed) / 24.0, 0.0, 1.0)
+	_back = lerpf(_back, CAR_ARM + car.data.size.z * 0.2 + pace * 0.9, 1.0 - exp(-5.0 * delta))
+	_shoulder = lerpf(_shoulder, 0.0, 1.0 - exp(-6.0 * delta))
+	var axes := pitch_node.global_basis
+	var at := global_position + axes.x * _shoulder
+	_back_share = _ease_out(_back_share, _free(at, axes.z * _back), delta)
+	mount.global_position = at + axes.z * _back * _back_share
+	camera.fov = lerpf(camera.fov, float(Settings.get_value("fov")) + pace * pace * 12.0, 1.0 - exp(-4.0 * delta))
+	var land := Spring.step(_land_offset, _land_velocity, 140.0, 13.0, delta)
+	_land_offset = land.x
+	_land_velocity = land.y
+	camera.position = Vector3(0.0, _land_offset, _punch * 0.06)
+	_roll = lerpf(_roll, clampf(-turned / maxf(delta, 0.001) * pace * 0.02, -0.04, 0.04), 1.0 - exp(-4.0 * delta))
+	camera.rotation.z = _roll if Settings.get_value("head_bob") else 0.0
 
 
 ## Kicks the view by the given radians over a few frames. `recovery` (0..1) is the share of

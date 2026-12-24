@@ -319,12 +319,12 @@ func _mill_yard() -> void:
 # ---------------------------------------------------------------- odds and ends
 
 func _traffic() -> void:
-	for v: Array in [["sedan", -126, 2.0, 84, true], ["van", -152, -1.8, 95, true], ["pickup", -180, 1.6, 70, false], ["sedan", -140.6, 44, 6, true], ["sedan", -138.8, -58, 186, false], ["pickup", -141.4, 100, 172, true],
-			["sedan", -112, -8.0, 4, true], ["sedan", -106, -7.6, 176, true], ["sedan", 116, 1.8, 82, true], ["police", 128, -2.0, 118, true], ["van", 152, 2.0, 96, false], ["sedan", 141.6, -44, 8, true], ["pickup", 138.4, 88, 178, true],
-			["sedan", 139, 34, 30, false], ["sedan", -98, -133.4, 88, true], ["pickup", -52, -130.4, -84, true], ["sedan", -8, -133.6, 70, true], ["van", 30, -130.6, 92, true], ["sedan", 72, -133.2, -95, false], ["sedan", 1.8, -104, 8, true],
-			["pickup", -2.0, -166, 178, true], ["sedan", 2.0, 108, 14, false], ["van", -1.8, 160, 172, true], ["sedan", 26, 139.6, 2, true], ["van", 32, 139.4, 178, true], ["sedan", 44, 139.8, 6, false], ["sedan", 74, 130.6, 86, true],
+	for v: Array in [["sedan", -126, 2.0, 84, true], ["van", -152, -1.8, 95, true], ["pickup", -180, 1.6, 70, false], ["sedan", -140.6, 44, 6, true], ["sedan", -138.8, -58, 186, false], ["pickup", -141.4, 100, 172, true, 0.6],
+			["sedan", -112, -8.0, 4, true], ["sedan", -106, -7.6, 176, true], ["sedan", 116, 1.8, 82, true], ["police", 128, -2.0, 118, true, 0.4], ["van", 152, 2.0, 96, false], ["sedan", 141.6, -44, 8, true, 0.4], ["pickup", 138.4, 88, 178, true, 0.5],
+			["sedan", 139, 34, 30, false], ["sedan", -98, -133.4, 88, true, 0.3], ["pickup", -52, -130.4, -84, true], ["sedan", -8, -133.6, 70, true], ["van", 30, -130.6, 92, true], ["sedan", 72, -133.2, -95, false], ["sedan", 1.8, -104, 8, true],
+			["pickup", -2.0, -166, 178, true], ["sedan", 2.0, 108, 14, false], ["van", -1.8, 160, 172, true], ["sedan", 26, 139.6, 2, true], ["van", 32, 139.4, 178, true, 0.5], ["sedan", 44, 139.8, 6, false], ["sedan", 74, 130.6, 86, true],
 			["pickup", -86, 133.4, -92, true], ["sedan", -110, 130.8, 95, false], ["van", -36, 139.4, 92, true], ["sedan", 118, 133.2, 80, true], ["sedan", 2.0, -190, 184, false], ["sedan", 190, -1.8, 88, true], ["pickup", 104, 121, 60, false]]:
-		l._car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
+		l.car(v)
 
 
 func _furniture() -> void:

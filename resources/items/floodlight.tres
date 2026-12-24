@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/floodlight.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"floodlight"
+display_name = "Floodlight"
+description = "Turns a stretch of night into day. Needs a running generator nearby."
+category = 6
+weight = 2.5
+max_stack = 10
+icon = 13
+color = Color(0.72, 0.5, 0.06, 1)
+structure = ExtResource("2")

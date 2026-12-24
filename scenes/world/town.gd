@@ -22,6 +22,7 @@ func _ready() -> void:
 			var wife := get_tree().get_first_node_in_group("turret_wife") as Node3D
 			if data.manner == NpcData.Manner.POINT and wife:
 				npc.point_target = wife.global_position + Vector3.UP * 0.75
+	add_child(MotorPool.new())
 	add_child(TurretStore.new())
 	add_child(BunnyCafe.new())
 	var plates := get_tree().get_first_node_in_group("bbq_plate") as Node3D

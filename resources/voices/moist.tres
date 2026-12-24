@@ -24,7 +24,10 @@ lines = {
 &"level": ["Level up! Finally! Put it all in damage!"],
 &"self": ["Nope. One of us has to change, and I'm not getting up."],
 &"talk": ["Grill's on. Machine's on. I'm off. Order something or leave.", "High score's mine. Second one's mine. Third one's Kyle, and Kyle bit a customer.", "Extra sauce is a dollar. Money's dead? Then it's two dollars.", "I'm not hiding. I'm camping. It's a strategy.", "Do I look like I want to go outside? I didn't want to when it was NICE."],
-&"hail": ["We're open. Don't make it weird.", "Wipe your feet. That's somebody's uncle you're tracking in."]
+&"hail": ["We're open. Don't make it weird.", "Wipe your feet. That's somebody's uncle you're tracking in."],
+&"car": ["Vehicle section! I love the vehicle section!", "Okay. How hard can it be? I've crashed way better cars than this."],
+&"roadkill": ["Splatter medal! Where's my splatter medal?", "Hit box! Hit box! Hit EVERYTHING box!", "That's vehicular, baby! That counts double!", "I don't even have a license!"],
+&"wreck": ["Red bar! Red bar! Why is it a RED BAR?", "Eject! Where's eject? What button is EJECT?"]
 }
 after = {
 &"grove": "It's a mushroom? I've got a mushroom taco. I HAD a mushroom taco.",

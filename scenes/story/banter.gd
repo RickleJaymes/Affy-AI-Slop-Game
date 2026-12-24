@@ -14,6 +14,7 @@ const OCCASIONS := {
 	&"reload": [0.22, 60.0, 0.8], &"hurt": [0.4, 28.0, 1.5], &"low": [1.0, 45.0, 3.0], &"night": [1.0, 0.0, 25.0],
 	&"dawn": [1.0, 0.0, 25.0], &"gun": [0.75, 50.0, 4.0], &"special": [0.85, 20.0, 4.0], &"foreman": [1.0, 0.0, 20.0],
 	&"idle": [1.0, 0.0, 5.0], &"heal": [0.4, 70.0, 2.0], &"build": [0.4, 90.0, 3.0], &"level": [0.7, 90.0, 8.0], &"self": [1.0, 0.0, 8.0],
+	&"car": [0.7, 70.0, 3.0], &"roadkill": [0.35, 28.0, 1.2], &"wreck": [1.0, 20.0, 5.0],
 }
 
 var radio: Radio
@@ -70,6 +71,14 @@ func _ready() -> void:
 		if item.is_weapon() and _time > 5.0:
 			wish(&"gun", 0.6))
 	Events.structure_built.connect(func(_s: Structure) -> void: wish(&"build", 0.4))
+	Events.run_over.connect(func(_z: ZombieData) -> void: wish(&"roadkill", 0.2))
+	Events.car_burning.connect(func(car: Vehicle) -> void:
+		if car.gap_to(_player.global_position) < 6.0:
+			wish(&"wreck", 0.6))
+	for car: Vehicle in get_tree().get_nodes_in_group("vehicle"):
+		car.driver_changed.connect(func() -> void:
+			if car.driver:
+				wish(&"car", 1.6))
 	Events.player_died.connect(hush)
 	_player.role.changed.connect(func() -> void:
 		if _player.role.level > _level and _time > 5.0:

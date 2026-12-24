@@ -29,6 +29,9 @@ Hold N ............. skip the wait        Esc ............... menu
 F1 ................. show the keys        F11 ............... full screen
 Building: R turns the piece, left mouse places it, right mouse cancels.
 At something you built: hold F to repair it, hold X to take it apart, E opens doors.
+In a car: W A S D drives, Space is the handbrake, H the horn or siren, T the headlights, E gets out.
+Next to a car: E drives it, hold R pours in a gas can, hold F repairs it, hold X welds on a ram
+and after that bolts an Auto Turret to the roof.
 
 
 WHO YOU ARE
@@ -53,6 +56,9 @@ HOW TO LAST TEN NIGHTS
 - The characters swear and talk a lot. Settings > Sound > Character comments turns the chatter off.
 - The Big Bunny Bar has two jukeboxes, a song each. Press E at one
   and it plays instead of the game's music, wherever you go, until it ends.
+- The map shows every car that still runs. Gas is in garages, trunks and shops, and there is some left
+  in the pumps at the gas station. Cars are loud, they break, and a burning one gives you three seconds.
+- A generator feeds floodlights and wire fences around it. It needs gas, and they can hear it.
 - Get the substation running and every street lamp in town comes back on.
 
 
