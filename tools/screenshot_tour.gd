@@ -9,6 +9,8 @@ const SHOTS := {
 	"back": [10.0, Vector3(-5, 0, 3), 200.0, -4.0, ["face:20"]],
 	"pistol": [15.0, Vector3(20, 0, -50), -80.0, -3.0, ["slot:1", "aim", "zombies:4:7"]],
 	"melee": [17.5, Vector3(-30, 0, 4), 60.0, -8.0, ["slot:2", "swing", "zombies:2:2.2"]],
+	"brace": [17.0, Vector3(-30, 0, 4), 80.0, -8.0, ["as:moist", "zombies:5:1.9", "brace", "wait:6"]],
+	"shove": [17.0, Vector3(-30, 0, 4), 80.0, -8.0, ["as:moist", "zombies:5:1.7", "brace", "push", "wait:3"]],
 	"horde": [22.5, Vector3(4, 0, -6), 0.0, -5.0, ["light", "zombies:26:7", "fire"]],
 	"lineup": [11.0, Vector3(0, 0, 14), 0.0, -4.0, ["lineup"]],
 	"indoors": [14.0, Vector3(-22.4, 0.05, -9.6), 28.0, -8.0, []],
@@ -405,6 +407,12 @@ func _do(what: String) -> void:
 			for i in 14:
 				_player.model.rotation.y = deg_to_rad(float(parts[1]))
 				await _frames(1)
+		"brace":
+			for z in (_game.get_node("Zombies") as ZombieManager).alive_zombies():
+				z.nerve = 0.0
+				z.change_state(&"brace")
+		"push":
+			_player.push_off.push()
 		"swing":
 			Input.action_press("fire")
 			await _frames(4)
