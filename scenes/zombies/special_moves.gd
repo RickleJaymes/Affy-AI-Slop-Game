@@ -38,6 +38,7 @@ static func perform(z: Zombie) -> float:
 	var player := z.player()
 	z.hit_someone = false
 	z.model.charging = false
+	Net.horde.trick(z, player.global_position + player.velocity * 0.45)
 	match s.kind:
 		SpecialData.Kind.SPIT:
 			var mouth := z.eye_position() - z.global_basis.z * 0.3
@@ -57,7 +58,7 @@ static func perform(z: Zombie) -> float:
 			var spawner := z.get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 			if spawner:
 				spawner.call_reinforcements(s.reinforcements)
-			SkillFx.ring(z.manager, z.global_position + Vector3.UP * 0.1, 14.0, Color(0.7, 0.75, 1.0), 0.6)
+			_show_wail(z)
 			return 0.8
 		SpecialData.Kind.BURST:
 			z.health.take_damage(DamageInfo.create(99999.0, DamageInfo.Type.EXPLOSION, z.eye_position(), Vector3.UP, z))
@@ -104,15 +105,13 @@ static func _ram(z: Zombie, damage: float) -> void:
 static func _slam(z: Zombie) -> void:
 	var s := z.data.special
 	var at := z.global_position - z.global_basis.z * 1.2
-	SkillFx.dust(z.manager, at, s.radius)
-	SkillFx.ring(z.manager, at + Vector3.UP * 0.1, s.radius, Color(1.0, 0.6, 0.35), 0.35)
-	AudioManager.play_3d(SLAM_SOUND, at, 8.0, 0.05, 20.0, 90.0)
-	var player := z.player()
-	var away := player.global_position - at
-	player.camera_rig.add_recoil(deg_to_rad(2.5) * clampf(1.0 - away.length() / 20.0, 0.0, 1.0), 0.0, 1.0)
-	if away.length() < s.radius and (player.is_on_floor() or player.vehicle) and not player.on_vehicle and absf(away.y) < 1.2:
-		player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
-		player.shove(Vector3(away.x, 0, away.z).normalized() * 6.0 + Vector3.UP * 2.5)
+	_show_slam(z)
+	for player in Party.standing(z.get_tree()):
+		var off := player.global_position - at
+		if off.length() < s.radius and (player.grounded() or player.vehicle) and not player.on_vehicle and absf(off.y) < 1.2:
+			player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), off.normalized(), z))
+			player.shove(Vector3(off.x, 0, off.z).normalized() * 6.0 + Vector3.UP * 2.5)
+	var away := z.player().global_position - at
 	for wall: Node in z.get_tree().get_nodes_in_group("structure"):
 		if wall is Structure and (wall as Structure).global_position.distance_to(at) < s.radius:
 			(wall as Structure).health.take_damage(DamageInfo.create(z.data.structure_damage, DamageInfo.Type.ZOMBIE, wall.global_position, away.normalized(), z))
@@ -122,12 +121,56 @@ static func _slam(z: Zombie) -> void:
 static func burst(z: Zombie) -> void:
 	var s := z.data.special
 	var at := z.global_position + Vector3.UP
+	show_burst(z)
+	for player in Party.standing(z.get_tree()):
+		var away := player.get_shoulder_position() - at
+		if away.length() < s.radius:
+			player.health.take_damage(DamageInfo.create(s.power * lerpf(1.0, 0.4, away.length() / s.radius), DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
+			player.shove(Vector3(away.x, 0, away.z).normalized() * 5.0)
+	Blast.hurt.call_deferred(z.manager.player, at, s.radius, s.power * 5.0, 9.0, 0.4)
+
+
+# ---------------------------------------------------------------- what it looks like, also to guests
+
+static func show_burst(z: Zombie) -> void:
+	var s := z.data.special
+	var at := z.global_position + Vector3.UP
 	SkillFx.acid_burst(z.manager, at, s.radius)
 	AudioManager.play_3d(BURST_SOUND, at, 8.0, 0.06, 18.0, 90.0)
 	AcidPool.create(z.manager, z.global_position, s.radius * 0.6, 7.0, 5.0)
-	var player := z.player()
-	var away := player.get_shoulder_position() - at
-	if away.length() < s.radius:
-		player.health.take_damage(DamageInfo.create(s.power * lerpf(1.0, 0.4, away.length() / s.radius), DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
-		player.shove(Vector3(away.x, 0, away.z).normalized() * 5.0)
-	Blast.hurt.call_deferred(z.manager.player, at, s.radius, s.power * 5.0, 9.0, 0.4)
+
+
+static func _show_wail(z: Zombie) -> void:
+	SkillFx.ring(z.manager, z.global_position + Vector3.UP * 0.1, 14.0, Color(0.7, 0.75, 1.0), 0.6)
+
+
+static func _show_slam(z: Zombie) -> void:
+	var at := z.global_position - z.global_basis.z * 1.2
+	var radius := z.data.special.radius
+	SkillFx.dust(z.manager, at, radius)
+	SkillFx.ring(z.manager, at + Vector3.UP * 0.1, radius, Color(1.0, 0.6, 0.35), 0.35)
+	AudioManager.play_3d(SLAM_SOUND, at, 8.0, 0.05, 20.0, 90.0)
+	var me := z.manager.player
+	me.camera_rig.add_recoil(deg_to_rad(2.5) * clampf(1.0 - me.global_position.distance_to(at) / 20.0, 0.0, 1.0), 0.0, 1.0)
+
+
+## Guest: the host's zombie does its trick now.
+static func show(z: Zombie, target: Vector3) -> void:
+	var s := z.data.special
+	if s == null:
+		return
+	z.attack_landed = true
+	z.state_time = maxf(z.state_time, s.windup)
+	z.model.charging = s.kind == SpecialData.Kind.CHARGE
+	match s.kind:
+		SpecialData.Kind.SPIT:
+			var mouth := z.eye_position() - z.global_basis.z * 0.3
+			AcidGlob.spit(z.manager, mouth, target, s)
+			AudioManager.play_3d(SPIT_SOUND, mouth, 2.0, 0.08, 10.0, 60.0)
+		SpecialData.Kind.WAIL:
+			_show_wail(z)
+		SpecialData.Kind.SLAM:
+			if z.global_position.distance_to(target) < s.radius + 1.5:
+				_show_slam(z)
+			else:
+				z.model.charging = true

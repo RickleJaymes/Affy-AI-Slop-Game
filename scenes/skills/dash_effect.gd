@@ -14,6 +14,8 @@ func start(player: Player, skill: SkillData) -> bool:
 	player.dash(dir * SPEED, length)
 	AudioManager.play_2d(SOUND, -2.0, 0.06)
 	SkillFx.dust(player.get_parent(), player.global_position, 1.3)
+	if player is Teammate:           # its owner tells where it goes
+		return true
 	if damage <= 0.0:
 		player.role.hidden = true
 		player.model.set_faded(true)
@@ -27,7 +29,7 @@ func start(player: Player, skill: SkillData) -> bool:
 
 
 func stop(player: Player) -> void:
-	if player.role.hidden:
+	if player.role.hidden and not player is Teammate:
 		player.role.hidden = false
 		player.model.set_faded(false)
 

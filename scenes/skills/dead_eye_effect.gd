@@ -24,7 +24,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	player.weapons.combat_timer = 1.5
 	var chain := player.create_tween()
 	for z in seen.slice(0, TARGETS + player.role.extra(skill)):
-		chain.tween_callback(_shoot.bind(player, z, player.role.power(skill)))
+		chain.tween_callback(func() -> void: Net.as_ghost(player is Teammate, player.get_shoulder_position(), _shoot.bind(player, z, player.role.power(skill))))
 		chain.tween_interval(PACE)
 	return true
 

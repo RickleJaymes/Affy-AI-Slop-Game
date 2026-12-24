@@ -5,6 +5,22 @@ const GAME := "res://scenes/main/game.tscn"
 const MENU := "res://scenes/main/main_menu.tscn"
 
 static var _changing := false
+## A screen covers the game: controls are off and other screens stay shut. Alone the world stands
+## still as well; with friends it goes on.
+static var _frozen := false
+
+
+static func freeze(tree: SceneTree, on: bool) -> void:
+	_frozen = on
+	tree.paused = on and not Net.active
+
+
+static func is_frozen(tree: SceneTree) -> bool:
+	return _frozen or tree.paused
+
+
+static func is_changing() -> bool:
+	return _changing
 
 
 ## A fresh run; the choice of character comes first.
@@ -19,6 +35,9 @@ static func continue_run(tree: SceneTree, state: Dictionary) -> void:
 
 
 static func to_menu(tree: SceneTree) -> void:
+	if Net.guest:                # a visited town has nobody left to run it
+		tree.paused = true
+	Net.leave()
 	SaveSystem.pending = {}
 	await _change(tree, MENU)
 
@@ -35,7 +54,7 @@ static func _change(tree: SceneTree, scene: String) -> void:
 	# The cover has to be on screen before the loading blocks everything.
 	for i in 3:
 		await tree.process_frame
-	tree.paused = false
+	freeze(tree, false)
 	tree.change_scene_to_file(scene)
 	await tree.scene_changed
 	for i in 6:
@@ -69,6 +88,7 @@ static func _make_cover() -> CanvasLayer:
 static func quit(tree: SceneTree, exit_code := 0) -> void:
 	SaveSystem.save_run()
 	Records.flush()
+	Net.leave()
 	tree.paused = true
 	AudioManager.stop_all()
 	var until := Time.get_ticks_msec() + 150

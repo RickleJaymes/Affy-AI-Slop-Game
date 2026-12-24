@@ -44,6 +44,19 @@ var hunting := false
 var pinned := false
 ## 0 near (full physics), 1 mid, 2 far (path-following without physics).
 var tier := 0
+var index := 0                           ## place in the pool, the same on every computer
+var generation := 0                      ## how often this one has been put to use
+var entries := 0                         ## states entered, so guests notice a second attack
+var target: Player                       ## whom it is after
+
+# --- on a guest's computer, see ZombieEcho ---
+var echo_goal := Vector3.INF
+var echo_from := Vector3.ZERO
+var echo_speed := Vector3.ZERO
+var echo_facing := 0.0
+var echo_age := 0.0
+var hit_until := 0
+var confirmed := false                   ## the host says it is dead, too
 
 # --- scratch data used by the states ---
 var state_id: StringName = &""
@@ -87,6 +100,8 @@ var _blocked_by: CollisionObject3D        # bumped into since the last think
 var _move_dir := Vector3.ZERO
 var _detour := PackedVector3Array()       # way around an obstacle, walked before the path
 var _detour_cooldown := 0.0
+var _hitter := 0                           # peer who hurt it last
+var _hit_at := -100000
 
 
 func _ready() -> void:
@@ -95,6 +110,8 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	health.filter = _through_armor
+	if Net.guest:
+		health.relay = func(info: DamageInfo) -> float: return ZombieEcho.strike(self, info)
 	deactivate()
 
 
@@ -103,13 +120,22 @@ func _ready() -> void:
 func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: float) -> void:
 	data = p_data
 	hunting = p_hunting
+	target = Party.nearest(get_tree(), pos)
+	generation += 1
+	confirmed = false
+	echo_goal = Vector3.INF
+	echo_speed = Vector3.ZERO
+	hit_until = 0
+	_hitter = 0
 	pinned = false
 	speed_factor = 1.0 + randf_range(-data.speed_variation, data.speed_variation)
 	var capsule := collision.shape as CapsuleShape3D
 	capsule.radius = 0.3 * lerpf(1.0, data.width_scale, 0.6)
 	capsule.height = 1.8 * data.height_scale
 	collision.position.y = capsule.height * 0.5
+	seed(index * 1009 + (generation & 255))            # so it looks the same to everybody
 	model.setup(data)
+	randomize()
 	model.set_hitboxes_active(true)
 	collision_layer = Layers.ZOMBIE
 	collision.disabled = false
@@ -169,6 +195,7 @@ func is_alive() -> bool:
 func think(delta: float) -> void:
 	if state_id == &"dead":
 		return
+	_choose_target()
 	_lured -= delta
 	_frenzy -= delta
 	special_wait -= delta
@@ -214,14 +241,34 @@ func change_state(id: StringName) -> void:
 	if _state:
 		_state.exit(self)
 	state_id = id
+	entries += 1
 	_state = STATES[id]
 	state_time = 0.0
 	state_duration = 0.0
 	_state.enter(self)
 
 
+## Whoever it is after.
 func player() -> Player:
-	return manager.player
+	return target if is_instance_valid(target) else manager.player
+
+
+## Goes for the closest one it can know about. Doesn't change its mind over a step or two.
+func _choose_target() -> void:
+	if not Net.active:
+		target = manager.player
+		return
+	var best: Player = null
+	var nearest := INF
+	for p in manager.people:
+		if not is_instance_valid(p) or p.health.is_dead():
+			continue
+		var d := global_position.distance_to(p.global_position) * (0.7 if p == target else 1.0) + (40.0 if p.role.hidden else 0.0)
+		if d < nearest:
+			nearest = d
+			best = p
+	if best:
+		target = best
 
 
 func distance_to_player() -> float:
@@ -254,11 +301,15 @@ func face(point: Vector3, delta: float) -> void:
 
 ## Caught on spikes: crawls for `seconds`.
 func slow(seconds: float) -> void:
+	if _elsewhere(&"slow", [seconds]):
+		return
 	_slow_time = maxf(_slow_time, seconds)
 
 
 ## Goes for a noisy decoy, even when it was hunting the player, unless the player is right there.
 func lure(pos: Vector3, seconds: float) -> void:
+	if _elsewhere(&"lure", [pos, seconds]):
+		return
 	if not is_alive() or distance_to_player() < NOTICE_ANYWAY:
 		return
 	_lured = seconds
@@ -276,6 +327,8 @@ func is_fooled() -> bool:
 
 ## Keeps burning for a while after leaving a fire.
 func ignite(seconds := 3.0) -> void:
+	if _elsewhere(&"ignite", [seconds]):
+		return
 	if is_alive():
 		_burning = maxf(_burning, seconds)
 		model.set_burning(true)
@@ -283,6 +336,8 @@ func ignite(seconds := 3.0) -> void:
 
 ## Stops in the middle of whatever it is doing.
 func freeze(seconds: float) -> void:
+	if _elsewhere(&"freeze", [seconds]):
+		return
 	if is_alive():
 		change_state(&"chase")
 		stop()
@@ -292,6 +347,37 @@ func freeze(seconds: float) -> void:
 
 func is_frozen() -> bool:
 	return _frozen > 0.0
+
+
+func set_frozen(on: bool) -> void:
+	_frozen = 1.0 if on else 0.0
+
+
+func is_burning() -> bool:
+	return _burning > 0.0
+
+
+## True if this isn't the place to do it: the host does, or nobody because it is only for show.
+func _elsewhere(what: StringName, args: Array) -> bool:
+	if Net.ghost:
+		return true
+	if Net.guest:
+		Net.horde.act(self, what, args)
+	return Net.guest
+
+
+## Remembers who hurt it, for fire and other things that finish the job later.
+func note_hitter(peer: int) -> void:
+	_hitter = peer
+	_hit_at = Time.get_ticks_msec()
+
+
+func _killer(info: DamageInfo) -> int:
+	if info.source is Teammate:
+		return (info.source as Teammate).peer
+	if info.source is Player:
+		return 1
+	return _hitter if Time.get_ticks_msec() - _hit_at < NetHorde.CREDIT * 1000.0 else 0
 
 
 ## Whipped up by a wailer.
@@ -305,12 +391,16 @@ func is_unaware() -> bool:
 
 ## Interrupts whatever it is doing.
 func stagger() -> void:
+	if _elsewhere(&"stagger", []):
+		return
 	_stagger_buildup = 0.0
 	if is_alive():
 		change_state(&"stagger")
 
 
 func add_knockback(v: Vector3) -> void:
+	if _elsewhere(&"add_knockback", [v]):
+		return
 	_knock += Vector3(v.x, 0, v.z)
 
 
@@ -356,7 +446,7 @@ func _check_sight() -> bool:
 	if p == null or p.health.is_dead() or is_fooled():
 		return false
 	var dist := distance_to_player()
-	var reach := data.sight_range * (0.5 if p.crouching else 1.0) * manager.visibility()
+	var reach := data.sight_range * (0.5 if p.crouching else 1.0) * manager.visibility(p)
 	if dist > reach:
 		return false
 	# Very close zombies notice you regardless of facing.
@@ -499,8 +589,12 @@ func _check_stuck(delta: float) -> void:
 
 
 func _on_damaged(info: DamageInfo) -> void:
-	hit_dir_local = _flat_local(info.direction)
+	hit_dir_local = flat_local(info.direction)
 	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
+	if info.source is Player:
+		note_hitter(_killer(info))
+		if state_id != &"attack":
+			target = info.source
 	last_known = player().global_position
 	lost_time = 0.0
 	model.set_wounds(1.0 - health.health / health.max_health)
@@ -516,26 +610,37 @@ func _on_damaged(info: DamageInfo) -> void:
 
 ## Plates stop bullets from the front; get behind it, or use fire, blasts and hammers.
 func _through_armor(info: DamageInfo) -> float:
+	var share := armor_against(info)
+	if share < 1.0 and info.type == DamageInfo.Type.BULLET:
+		Fx.impact(info.position, -info.direction, &"metal", false)
+	return share
+
+
+func armor_against(info: DamageInfo) -> float:
 	if info.type != DamageInfo.Type.BULLET or data.armor_body >= 1.0:
 		return 0.75 if data.armor_body < 1.0 and info.type == DamageInfo.Type.MELEE else 1.0
 	if info.direction.dot(-global_basis.z) > 0.25:
 		return 1.0
-	Fx.impact(info.position, -info.direction, &"metal", false)
 	return data.armor_head if info.is_headshot else data.armor_body
 
 
 func _on_died(info: DamageInfo) -> void:
-	hit_dir_local = _flat_local(info.direction)
+	hit_dir_local = flat_local(info.direction)
 	last_blow = info
 	model.set_burning(false)
 	change_state(&"dead")
+	var killer := _killer(info) if Net.active else 1
+	if Net.active:
+		Net.horde.died(self, killer)
+	Net.others_kill = killer != 1
 	Events.zombie_killed.emit(data, info.is_headshot, global_position)
+	Net.others_kill = false
 	died.emit(self)
 	if data.special and data.special.kind == SpecialData.Kind.BURST:
 		SpecialMoves.burst(self)
 
 
-func _flat_local(world_dir: Vector3) -> Vector3:
+func flat_local(world_dir: Vector3) -> Vector3:
 	var d := global_basis.inverse() * world_dir
 	d.y = 0.0
 	return d.normalized() if d.length() > 0.01 else Vector3.BACK

@@ -13,6 +13,8 @@ const PLACE_SOUND := preload("res://assets/audio/generated/build_place.wav")
 var data: StructureData
 var health := HealthComponent.new()
 var model: StructureModel
+var net_id := 0              ## the same on every computer, 0 = only here so far (see NetTown)
+var made_by := 1             ## peer who put it up
 
 var _interactable: Interactable
 var _repair_cost := 0        # what one repair takes, less for some characters
@@ -47,6 +49,11 @@ func _ready() -> void:
 	set_meta(&"surface", data.surface)
 	add_to_group("structure")
 	health.max_health = data.max_health
+	if Net.guest:
+		health.relay = func(info: DamageInfo) -> float:
+			Net.town.ask(self, &"hurt", info.amount)
+			return 0.0
+		health.relay_heal = func(amount: float) -> void: Net.town.ask(self, &"mend", amount / health.max_health)
 	_repair_cost = data.repair_amount
 	add_child(health)
 	health.damaged.connect(_on_damaged)
@@ -104,7 +111,9 @@ func dismantle(player: Player) -> void:
 		if stack.count > 0:
 			Pickup.spawn(get_parent() as Node3D, stack, player.global_position)
 	AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0, 0.8)
-	_remove()
+	if Net.guest:
+		Net.town.ask(self, &"remove")
+	take_away()
 
 
 func _update_options() -> void:
@@ -128,14 +137,19 @@ func _on_damaged(info: DamageInfo) -> void:
 
 
 func _on_died(_info: DamageInfo) -> void:
+	Net.town.broke(self)
+	fall_apart()
+
+
+func fall_apart() -> void:
 	AudioManager.play_3d(BREAK_SOUND, global_position, 0.0, 0.08, 9.0, 70.0)
 	for i in 3:
 		Fx.impact(global_position + Vector3.UP * data.size.y * (0.25 + i * 0.25), Vector3.UP, data.surface, false)
 	Events.notice.emit(data.display_name + " destroyed", Events.NOTICE_WARN)
-	_remove()
+	take_away()
 
 
-func _remove() -> void:
+func take_away() -> void:
 	remove_from_group("structure")
 	collision_layer = 0
 	queue_free()
@@ -149,3 +163,31 @@ func load_state(s: Dictionary, role: PlayerRole) -> void:
 	strengthen(role)
 	health.health = health.max_health * s.health
 	_on_health_changed()
+
+
+# ---------------------------------------------------------------- with friends, see NetTown
+
+## What everybody has to know about it.
+func net_state() -> Dictionary:
+	return {"id": data.id, "at": transform, "health": snappedf(health_ratio(), 0.01), "by": made_by}
+
+
+## Guest: the host's word on how it is. `live` = it happens now, so it may be heard and seen.
+func show_state(s: Dictionary, live: bool) -> void:
+	var before := health_ratio()
+	health.health = health.max_health * s.health
+	if live and s.health < before - 0.004 and data.kind != StructureData.Kind.SPIKES:
+		_on_damaged(DamageInfo.create(0.0, DamageInfo.Type.ENVIRONMENT, global_position + Vector3.UP * data.size.y * 0.6, Vector3.DOWN, null))
+	_on_health_changed()
+
+
+## Host: a guest did this to it.
+func do_for_friend(what: StringName, amount: float) -> void:
+	match what:
+		&"hurt":
+			health.take_damage(DamageInfo.create(amount, DamageInfo.Type.ENVIRONMENT, global_position + Vector3.UP, Vector3.DOWN, null))
+		&"mend":
+			health.heal(health.max_health * amount)
+			AudioManager.play_3d(PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0)
+		&"remove":
+			take_away()

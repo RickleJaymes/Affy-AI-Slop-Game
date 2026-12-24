@@ -358,7 +358,7 @@ func _test_affy() -> void:
 	board.automatic = false
 	var job := board.start(&"fuel")
 	job.search()
-	for it: Interactable in job._cans.keys():
+	for it: Interactable in job._cans.values():
 		it.interacted.emit(_player)
 	var pour := job.get_children().filter(func(n: Node) -> bool: return n is Interactable and n.prompt == "Fill the tank")
 	_check(pour.size() == 1, "three cans later it can be filled")

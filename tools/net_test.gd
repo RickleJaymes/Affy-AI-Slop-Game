@@ -1,0 +1,1007 @@
+## Two copies of the game play together on one computer. One hosts and does what it is asked; the
+## other one joins, plays, and checks on both sides what became of it. See tools/net_test.sh.
+## Run: godot --path . -- --net-test=host:<file for the code>   and   -- --net-test=join:<file>:<part>
+extends Node
+
+
+var argument := ""
+var patience := 20.0
+
+var _failures: Array[String] = []
+var _answers := {}
+var _asked := 0
+var _dead := false
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	Events.player_died.connect(func() -> void: _dead = true)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var words := argument.split(":")
+	SaveSystem.folder = "user://net_test_%d" % OS.get_process_id()
+	Records.path = SaveSystem.folder.path_join("records.cfg")
+	DirAccess.make_dir_recursive_absolute(SaveSystem.folder)
+	if words[0] == "buddy":
+		await _tag_along(words[1])
+	elif words[0] == "door":
+		await _test_door(words[1])
+	elif words[0] == "host":
+		await _serve(words[1])
+	else:
+		await _visit(words[1], words[2])
+	print("SMOKE TEST PASSED" if _failures.is_empty() else "SMOKE TEST FAILED:\n  - " + "\n  - ".join(_failures))
+	App.quit(get_tree(), 0 if _failures.is_empty() else 1)
+
+
+# ---------------------------------------------------------------- code and router
+
+## The router is a pretend one, see tools/fake_router.py; `log` is where it writes down what it did.
+func _test_door(log: String) -> void:
+	var good := 0
+	for i in 400:
+		var ip := "%d.%d.%d.%d" % [randi_range(1, 254), randi() % 256, randi() % 256, randi_range(1, 254)]
+		var port := JoinCode.FIRST_PORT + randi() % JoinCode.PORTS
+		var back := JoinCode.read(JoinCode.make(ip, port).to_lower().replace("-", " "))
+		good += int(back.get("ip") == ip and back.get("port") == port)
+	_check(good == 400, "%d of 400 codes come back as the address they were made from" % good)
+	var code := JoinCode.make("93.184.216.34", 27800)
+	var caught := 0
+	for i in code.length():
+		for letter in "ABCDEFGHJKMNPQRSTVWXYZ0123456789":
+			if code[i] != "-" and letter != code[i]:
+				caught += int(JoinCode.read(code.left(i) + letter + code.substr(i + 1)).is_empty())
+	_check(caught > 210, "%d of 248 typing mistakes are noticed at once (%s)" % [caught, code])
+	_check(JoinCode.read("10.0.0.7").get("ip") == "10.0.0.7" and JoinCode.read(" 10.0.0.7:27803 ").get("port") == 27803, "an address works, too")
+	_check(PortOpener.ask_stun_at("127.0.0.1", 34780) == "93.184.216.34", "asking the internet for the own address")
+	PortOpener.stun_servers = ["127.0.0.1:34780"]
+	if not Net.host():
+		_check(false, "hosting")
+		return
+	_check(Net.door == Net.Door.CHECKING and Net.code == "", "hosting: %s" % Net.door_text())
+	await _until(func() -> bool: return Net.door != Net.Door.CHECKING, "the router")
+	print("  info router: ", Net.door_text())
+	var mode := FileAccess.get_file_as_string(log + ".mode").strip_edges()
+	var said := FileAccess.get_file_as_string(log)
+	var want: Net.Door = {"refuse": Net.Door.UNSURE, "private": Net.Door.SHARED}.get(mode, Net.Door.OPEN)
+	_check(Net.door == want, "a router that is %s: %s" % [mode if mode != "" else "fine", Net.Door.keys()[Net.door]])
+	_check(("open %d UDP to " % Net.port in said) == (want == Net.Door.OPEN), said.strip_edges().replace("\n", ", "))
+	if mode != "private":
+		_check(JoinCode.read(Net.code).get("ip") == "93.184.216.34", "the code leads to the router: %s" % Net.code)
+	var port := Net.port
+	Net.leave()
+	_check(("close %d UDP" % port in FileAccess.get_file_as_string(log)) == (want == Net.Door.OPEN), "nothing stays open afterwards")
+
+
+# ---------------------------------------------------------------- the host
+
+func _serve(file: String) -> void:
+	Settings.set_value("player_name", "Hosty")
+	get_tree().current_scene._name.text = "Hosty"
+	get_tree().current_scene._host(false)
+	await _until(func() -> bool: return _select() != null, "the choice of character")
+	await _pick(&"bd")
+	quiet()
+	var f := FileAccess.open(file + ".tmp", FileAccess.WRITE)
+	f.store_string("%s\n127.0.0.1:%d" % [JoinCode.make("127.0.0.1", Net.port), Net.port])
+	f.close()
+	DirAccess.rename_absolute(file + ".tmp", file)
+	print("  ok   hosting on port %d, code %s" % [Net.port, Net.code])
+	while not _answers.has("quit"):
+		await get_tree().process_frame
+
+
+## Nothing happens unless the test makes it happen.
+func quiet() -> void:
+	var g := _game()
+	g.jobs.automatic = false
+	g.clock.running = false
+	g.spawner.stop()
+	g.spawner.set_physics_process(false)
+	g.get_node("Zombies").despawn_all()
+	g.player.input_override = true
+
+
+@rpc("any_peer", "reliable")
+func _question(id: int, code: String) -> void:
+	_answer.rpc_id(multiplayer.get_remote_sender_id(), id, var_to_str(_evaluate(code)))
+
+
+@rpc("any_peer", "reliable")
+func _answer(id: int, result: String) -> void:
+	_answers[id] = str_to_var(result)
+
+
+func _evaluate(code: String) -> Variant:
+	if code == "quit":
+		_answers["quit"] = true
+		return true
+	var g := _game()
+	var names := {"t": self, "g": g, "p": g.player if g else null, "z": g.get_node("Zombies") if g else null, "net": Net, "state": GameState, "items": Items,
+			"cars": MotorPool.of(get_tree()).cars if g else [], "mate": Net.crew.mates.values()[0] if not Net.crew.mates.is_empty() else null}
+	code = code.replace("&'", "'")            # Expression knows no StringNames, but they compare
+	var e := Expression.new()
+	if e.parse(code, names.keys()) != OK:
+		push_error("cannot parse " + code)
+		return null
+	var result: Variant = e.execute(names.values(), self)
+	return null if result is Object else result
+
+
+## Something the host works out. A line of GDScript, see _evaluate for the names it knows.
+func _ask(code: String) -> Variant:
+	_asked += 1
+	var id := _asked
+	_question.rpc_id(1, id, code)
+	if not await _until(func() -> bool: return _answers.has(id), "an answer to " + code):
+		return null
+	return _answers[id]
+
+
+func _ask_until(code: String, what: String, seconds := 6.0) -> void:
+	var end := Time.get_ticks_msec() + seconds * 1000.0
+	while Time.get_ticks_msec() < end:
+		if await _ask(code) == true:
+			_check(true, what)
+			return
+		await _wait(0.1)
+	_check(false, what)
+
+
+# ---------------------------------------------------------------- helpers both sides use
+
+func structures() -> Array:
+	return get_tree().get_nodes_in_group("structure")
+
+
+func pickups(item: StringName) -> int:
+	return get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.stack.item.id == item and p.net_id != 0 and not p.is_queued_for_deletion()).size()
+
+
+func take_pickup(item: StringName) -> void:
+	for p: Pickup in get_tree().get_nodes_in_group("pickup"):
+		if p.stack.item.id == item and p.net_id != 0:
+			p._on_interacted(_game().player)
+			return
+
+
+func put_zombie(kind: String, at: Vector3, hunting := true) -> int:
+	var z: Zombie = _game().get_node("Zombies").spawn(load("res://resources/zombies/%s.tres" % kind), at, hunting)
+	return z.index
+
+
+func hurt(p: Player, amount: float) -> void:
+	p.health.take_damage(DamageInfo.create(amount, DamageInfo.Type.ZOMBIE, p.global_position + Vector3.UP, Vector3.FORWARD, null))
+
+
+func strike(index: int, amount: float) -> void:
+	Net.horde.zombie(index).health.take_damage(DamageInfo.create(amount, DamageInfo.Type.BULLET, Net.horde.zombie(index).global_position + Vector3.UP, Vector3.FORWARD, _game().player))
+
+
+func place(p: Player, at: Vector3) -> void:
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+	p.reset_physics_interpolation()
+
+
+func errand(id: StringName) -> int:
+	return _game().story.favours.steps.get(id, 0)
+
+
+# ---------------------------------------------------------------- the visitor
+
+func _visit(file: String, part: String) -> void:
+	Settings.set_value("player_name", "Visitor")
+	Settings.set_value("guest_token", "")
+	await _until(func() -> bool: return FileAccess.file_exists(file), "the host")
+	var code := FileAccess.get_file_as_string(file).split("\n")
+	if OS.has_environment("NET_TEST_VIA"):  # through tools/bad_line.py
+		await _until(func() -> bool: return FileAccess.file_exists(OS.get_environment("NET_TEST_VIA")), "the line")
+		code[0] = FileAccess.get_file_as_string(OS.get_environment("NET_TEST_VIA"))
+		code[1] = code[0]
+	if part == "look":
+		patience = 100.0
+		get_tree().current_scene.show_page("friends")
+		get_tree().current_scene._code.text = code[0]
+		await _picture("menu")
+	if part == "world":
+		await _get_in(code[1])            # by address
+	elif part == "three":
+		await _get_in_as_third(code[0])
+	else:
+		await _test_wrong_codes()
+		await _get_in(code[0])
+	if _failures.size() > 0:
+		_question.rpc_id(1, -1, "quit")          # no use going on
+		await _wait(0.5)
+		return
+	match part:
+		"people":
+			await _test_people()
+			await _test_skills()
+			await _test_down()
+			await _test_return(code[0])
+		"horde":
+			await _test_zombies()
+			await _test_specials()
+			await _test_crowd()
+		"world":
+			await _test_buildings()
+			await _test_items()
+			await _test_cars()
+		"three":
+			await _test_three()
+		"look":
+			await _take_pictures()
+		"plot":
+			await _test_clock()
+			await _test_story()
+			await _test_jobs()
+			await _test_way_out()
+			await _test_the_end()
+	if Net.active:
+		_question.rpc_id(1, -1, "quit")
+		await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu", "the title screen after the host left")
+		_check(not Net.active and Net.crew.mates.is_empty(), "when the host quits, everybody is back at the title screen")
+		_check("host" in get_tree().current_scene._word.text.to_lower(), "which says why: \"%s\"" % get_tree().current_scene._word.text)
+
+
+func _test_wrong_codes() -> void:
+	var said := []
+	var hear := func(why: String) -> void: said.append(why)
+	Net.join_failed.connect(hear)
+	Net.join("hello")
+	_check(said.size() == 1 and not Net.active, "a word isn't a code: \"%s\"" % said[0])
+	Net.join_failed.disconnect(hear)
+
+
+func _get_in(text: String) -> void:
+	var menu := get_tree().current_scene
+	menu.show_page("friends")
+	menu._code.text = text
+	menu._name.text = "Visitor"
+	menu._join()
+	if not await _until(func() -> bool: return _select() != null, "the choice of character after joining"):
+		return
+	_check(Net.active and Net.guest, "in with \"%s\"" % text)
+	await _pick(&"affy")
+	_check(_game() != null, "standing in the town")
+	await _until(func() -> bool: return Net.crew.mates.size() == 1 and Net.headcount() == 2, "the host's body")
+	_game().player.input_override = true
+	_check(not get_tree().paused and Net.headcount() == 2, "two are playing, and nothing stands still")
+	await _wait(0.5)
+	_check(_me().global_position.distance_to(_mate().global_position) < 4.0, "the newcomer starts next to the host (%.1f m; %s and %s, really %s)" % [_me().global_position.distance_to(_mate().global_position), _me().global_position, _mate().global_position, await _ask("p.global_position")])
+
+	_check(_mate().role.data.id == &"bd" and Net.name_of(1) == "Hosty", "who is who (%s, %s)" % [_mate().role.data.id, Net.name_of(1)])
+	await _ask_until("mate != null and mate.role.data.id == &'affy' and net.name_of(mate.peer) == 'Visitor'", "the host sees the newcomer as Affy")
+
+
+## A third one, who is already there when the visitor comes, after the helicopter was called.
+func _tag_along(file: String) -> void:
+	Settings.set_value("guest_token", "")
+	await _until(func() -> bool: return FileAccess.file_exists(file), "the host")
+	Net.join(FileAccess.get_file_as_string(file).split("\n")[1])
+	await _until(func() -> bool: return _select() != null, "the choice of character after joining")
+	await _pick(&"tdog")
+	_game().player.input_override = true
+	_me().health.invulnerable = true
+	await _ask("g.extraction.open()")
+	await _ask("g.extraction.call_helicopter()")
+	FileAccess.open(file + ".buddy", FileAccess.WRITE).store_string("in")
+	patience = 90.0                          # it has yet to start
+	await _until(func() -> bool: return Net.crew.mates.size() == 2, "the third one")
+	_check(Net.crew.mates.size() == 2, "somebody new comes in while playing")
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu", "the end")
+
+
+func _get_in_as_third(code: String) -> void:
+	Net.join(code)
+	await _until(func() -> bool: return _select() != null, "the choice of character after joining")
+	await _pick(&"affy")
+	_game().player.input_override = true
+	await _until(func() -> bool: return Net.crew.mates.size() == 2, "both friends")
+
+
+func buddy() -> Teammate:
+	return Net.crew.mates.values().filter(func(m: Teammate) -> bool: return m.role.data.id == &"tdog")[0]
+
+
+func _test_three() -> void:
+	var me := _me()
+	_check(Net.headcount() == 3 and Net.crew.mates.size() == 2 and await _ask("net.crew.mates.size()") == 2, "three are playing")
+	await _wait(1.0)
+	_check(_game().extraction.state == Extraction.State.CALLED and _game().extraction.time_left > 5.0, "the newcomer knows of the helicopter (%d s)" % _game().extraction.time_left)
+	var third := buddy()
+	var there: Vector3 = await _ask("t.buddy().global_position")
+	_check(third.global_position.distance_to(there) < 0.5, "guests see each other, through the host (off by %.2f m)" % third.global_position.distance_to(there))
+	place(me, there + Vector3(1.0, 0.1, 0.0))
+	await _ask("t.place(p, p.global_position + Vector3(0, 0, 45))")
+	await _wait(0.5)
+	me.health.invulnerable = false
+	hurt(me, 9999.0)
+	await _wait(0.5)
+	_check(Net.crew.lifeline.is_down() and not _dead, "down with two friends around")
+	await _ask("net.crew.revive(t.buddy())")      # nobody who is standing gets helped up
+	_check(await _ask("t.others_down()") == 1, "the host sees the right one lying there")
+	await _ask("p.health.set('invulnerable', false)")
+	await _ask("t.hurt(p, 9999.0)")
+	await _wait(1.0)
+	_check(not _dead and GameState.running, "two down, one standing: it goes on")
+	var index: int = await _ask("put_zombie('walker', t.buddy().global_position + Vector3(0, 0, 6))")
+	await _wait(1.0)
+	_check(await _ask("net.horde.zombie(%d).player() == t.buddy()" % index), "the zombie goes for the one who is standing")
+
+
+func others_down() -> int:
+	return Net.crew.mates.values().filter(func(m: Teammate) -> bool: return m.downed).size()
+
+
+func _test_people() -> void:
+	var me := _me()
+	var start := me.global_position
+	place(me, start + Vector3(2, 0, 1.5))
+	await _wait(0.5)
+	var at: Vector3 = await _ask("mate.global_position")
+	_check(at.distance_to(me.global_position) < 0.4, "the host sees where they are (off by %.2f m)" % at.distance_to(me.global_position))
+	me.camera_rig.yaw = 1.2
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await _wait(0.7)
+	var running: Array = await _ask("[mate.is_sprinting, mate.get_horizontal_speed(), mate.model.visible]")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	_check(running[0] and running[1] > 3.0 and running[2], "running looks like running (%.1f m/s)" % running[1])
+	await _ask("t.place(p, p.global_position + Vector3(0, 0, -3))")
+	await _wait(0.6)
+	at = await _ask("p.global_position")
+	_check(_mate().global_position.distance_to(at) < 0.4, "and the other way round")
+	for id: StringName in [&"rifle", &"rifle_ammo", &"machete", &"molotov"]:
+		me.inventory.add(Items.stack(id, 60 if id == &"rifle_ammo" else 1))
+	me.weapons.equip(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"rifle"))
+	await _wait(1.2)
+	_check(await _ask("mate.weapons.current.resource_path") == Items.get_item(&"rifle").weapon.resource_path, "the friend holds the same rifle")
+	var before: int = await _ask("mate.weapons._shots")
+	Input.action_press("fire")
+	await _wait(0.6)
+	Input.action_release("fire")
+	await _wait(0.3)
+	var fired: int = await _ask("mate.weapons._shots")
+	_check(fired > before, "and fires it (%d shots)" % (fired - before))
+	me.weapons._begin_reload() if me.weapons.has_method("_begin_reload") else await _press("reload")
+	await _wait(0.5)
+	_check(await _ask("mate.weapons.clip != &''"), "and reloads it (%s)" % me.weapons.clip)
+	me.weapons.equip(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"machete"))
+	await _wait(0.9)
+	await _press("fire")
+	await _wait(0.1)
+	_check(await _ask("mate.weapons.swing_clip != &'' and mate.weapons.current.is_melee()"), "and swings a machete")
+	me.item_use.thrown.emit(&"molotov", me.get_shoulder_position(), Vector3(0, 3, -9))
+	await _wait(0.2)
+	_check(await _ask("g.find_children('*', 'Throwable', true, false).size() + g.find_children('*', 'ThrownBomb', true, false).size() + g.find_children('*', 'FirePool', true, false).size() > 0"), "a thrown bottle flies on the other screen")
+	var health: float = await _ask("p.health.health")
+	hurt(_mate(), 30.0)
+	await _wait(0.3)
+	_check(await _ask("p.health.health") == health, "friends can't hurt each other")
+
+
+func _test_skills() -> void:
+	var me := _me()
+	for who in CharacterData.all():
+		me.role.choose(who)
+		me.role.add_xp(20000)
+		await _wait(0.7)
+		var index: int = await _ask("put_zombie('walker', p.global_position + Vector3(0, 0, -9), false)")
+		await _wait(0.3)
+		var used := 0
+		for i in who.skills.size():
+			var effect: SkillEffect = who.skills[i].effect.new() if who.skills[i].effect else SkillEffect.new()
+			_aim_flat(Net.horde.zombie(index).global_position)
+			if effect.start(me, who.skills[i]):
+				used += 1
+			me.role.skill_used.emit(i, 1.0)
+			await _wait(0.15)
+			effect.stop(me)
+			me.role.skill_ended.emit(i)
+		await _wait(0.4)
+		_check(await _ask("mate.role.data.id == &'%s'" % who.id), "%s: %d of %d skills shown to the friend" % [who.display_name, used, who.skills.size()])
+		me.health.reset()
+		await _ask("z.despawn_all()")
+	me.role.choose(CharacterData.find(&"affy"))
+	await _wait(5.0)
+
+
+func _test_down() -> void:
+	var me := _me()
+	var line := Net.crew.lifeline
+	place(me, (_mate() as Player).global_position + Vector3(1.0, 0.1, 0))
+	await _wait(0.4)
+	me.health.invulnerable = false
+	hurt(me, 9999.0)
+	await _wait(0.5)
+	_check(line.is_down() and GameState.running and not _dead, "with a friend around it isn't over: down, %d seconds left" % line.left)
+	_check(await _ask("mate.downed and mate._help.collision_layer != 0"), "the friend sees it and can help")
+	await _ask("net.crew.revive(mate)")
+	await _wait(0.5)
+	_check(not line.is_down() and me.health.health > 10.0 and me.has_control(), "back up with %d health" % me.health.health)
+	await _ask_until("not mate.downed", "and the friend sees that, too")
+	await _ask("t.hurt(p, 9999.0)")
+	await _wait(0.4)
+	_check((_mate() as Teammate).downed, "the host goes down")
+	Net.crew.revive(_mate())
+	await _ask_until("not net.crew.lifeline.is_down()", "and is helped up")
+	await _wait(Lifeline.SAFE + 0.3)
+	line.fall()
+	me.health.health = 0.0
+	line.left = 0.05
+	await _wait(0.6)
+	_check(line.is_out() and me.camera_rig._watched == _mate(), "too late: looks over the friend's shoulder")
+	await _ask("g.get_node('/root/Events').day_started.emit(2)")
+	await _wait(0.8)
+	_check(not line.is_down() and me.health.health > 30.0, "and is back in the morning")
+
+
+## Leaves and comes back: the pockets are as full as before.
+func _test_return(code: String) -> void:
+	var me := _me()
+	me.role.choose(CharacterData.find(&"affy"))
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"scrap", 37))
+	var had := me.inventory.count(&"scrap")
+	App.to_menu(get_tree())
+	await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu" and not App.is_changing(), "the title screen")
+	_check(not Net.active, "left the game")
+	Net.join(code)
+	await _until(func() -> bool: return _game() != null and _game().is_node_ready() and not App.is_changing(), "the town again")
+	await _wait(1.0)
+	_check(_game().player.role.data != null and _me().inventory.count(&"scrap") == had, "coming back: same character, same pockets (%d scrap)" % _me().inventory.count(&"scrap"))
+	await _ask_until("net.headcount() == 2 and net.crew.mates.size() == 1", "and the host has one friend, not two")
+	_check(Net.crew.mates.size() == 1, "seen from here as well")
+
+
+func _test_zombies() -> void:
+	var me := _me()
+	me.health.invulnerable = true
+	var here := me.global_position
+	await _ask("t.place(p, p.global_position + Vector3(0, 0, 40))")
+	var index: int = await _ask("put_zombie('walker', Vector3(%f, 0, %f))" % [here.x + 7, here.z])
+	await _wait(0.6)
+	var z := Net.horde.zombie(index)
+	_check(z.active and z.data.id == &"walker", "a zombie of the host's walks here as well")
+	var at: Vector3 = await _ask("net.horde.zombie(%d).global_position" % index)
+	_check(z.global_position.distance_to(at) < 0.5, "in the same place (%.2f m off)" % z.global_position.distance_to(at))
+	_check(await _ask("net.horde.zombie(%d).player() == mate" % index), "it is after whoever is closer")
+	await _wait(1.0)
+	_check(z.state_id in [&"chase", &"attack"], "and wants something (%s)" % z.state_id)
+	me.health.invulnerable = false
+	me.health.reset()
+	var health := me.health.health
+	await _until(func() -> bool: return me.health.health < health, "a bite")
+	_check(me.health.health < health and me.health.health > 0.0, "it bites (%d health left)" % me.health.health)
+	me.health.invulnerable = true
+	var kills := GameState.kills
+	var xp := me.role.level * 100000 + me.role.xp
+	strike(index, 30.0)
+	_check(z.health.health <= z.health.max_health - 29.0, "a hit shows at once")
+	await _ask_until("net.horde.zombie(%d).health.health < 75.0" % index, "and counts at the host's")
+	strike(index, 500.0)
+	_check(z.state_id == &"dead", "a kill shows at once")
+	await _ask_until("not net.horde.zombie(%d).is_alive()" % index, "and is one at the host's")
+	await _wait(0.3)
+	_check(GameState.kills == kills + 1 and me.role.level * 100000 + me.role.xp > xp, "it counts for whoever made it")
+	_check(await _ask("state.kills") == 0, "and only for them")
+	index = await _ask("put_zombie('runner', Vector3(%f, 0, %f), false)" % [here.x + 12, here.z])
+	await _wait(0.5)
+	xp = me.role.level * 100000 + me.role.xp
+	await _ask("strike(%d, 900.0)" % index)
+	await _wait(0.5)
+	_check(Net.horde.zombie(index).state_id == &"dead" or not Net.horde.zombie(index).active, "what the host kills falls here")
+	_check(GameState.kills == kills + 1 and me.role.level * 100000 + me.role.xp > xp, "worth a little experience, but no kill")
+	index = await _ask("put_zombie('walker', Vector3(%f, 0, %f), false)" % [here.x + 9, here.z])
+	await _wait(0.5)
+	Net.horde.zombie(index).freeze(4.0)
+	await _ask_until("net.horde.zombie(%d).is_frozen()" % index, "freezing one works from here")
+	Net.horde.zombie(index).ignite(4.0)
+	await _ask_until("net.horde.zombie(%d).is_burning()" % index, "so does setting it on fire")
+	await _ask("z.despawn_all()")
+	await _wait(1.0)
+	_check(_game().get_node("Zombies").alive_count == 0, "taken away there, gone here")
+
+
+func _test_specials() -> void:
+	var me := _me()
+	var here := Vector3(0, 0.1, 30)          # the middle of the street
+	place(me, here)
+	await _ask("t.place(p, Vector3(0, 0.1, 75))")
+	for kind in ZombieData.KINDS:
+		var trick := ZombieData.by_number(ZombieData.KINDS.find(kind)).special
+		var away := clampf(trick.max_range * 0.85, 5.0, 13.0) if trick else 5.0
+		var index: int = await _ask("put_zombie('%s', Vector3(%f, 0, %f))" % [kind, here.x + 1, here.z - away])
+		await _ask("net.horde.zombie(%d).set('special_wait', 0.2)" % index)
+		var z := Net.horde.zombie(index)
+		await _until(func() -> bool: return z.active and z.data.id == kind, "a " + kind)
+		_check(z.active and z.data.id == kind, "a %s" % kind)
+		if z.data.special and z.data.special.kind != SpecialData.Kind.BURST:
+			var end := Time.get_ticks_msec() + 9000
+			me.camera_rig.yaw += 0.01
+			while not (z.state_id == &"special" and z.attack_landed) and Time.get_ticks_msec() < end:
+				me.health.reset()
+				await get_tree().process_frame
+			_check(z.state_id == &"special" and z.attack_landed, "does its trick here as well (%s, at the host's %s)" % [z.state_id, await _ask("[net.horde.zombie(%d).state_id, net.horde.zombie(%d).special_wait, net.horde.zombie(%d).distance_to_player(), net.horde.zombie(%d).can_see_player]" % [index, index, index, index])])
+			await _wait(0.4)
+		strike(index, 100000.0)
+		await _ask_until("not net.horde.zombie(%d).is_alive()" % index, "%s dies" % kind)
+		await _ask("z.despawn_all()")
+		me.health.reset()
+		place(me, here)
+		await _wait(0.3)
+
+
+## A night's worth of them: how far off are they, and how much has to be sent?
+func _test_crowd() -> void:
+	var me := _me()
+	me.health.invulnerable = true
+	await _ask("t.crowd(90)")
+	await _wait(1.5)
+	var manager := _game().get_node("Zombies") as ZombieManager
+	_check(manager.alive_count >= 88, "%d zombies arrive" % manager.alive_count)
+	var host := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
+	host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
+	host.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
+	await _wait(3.0)
+	var down := host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA) / 3.0 / 1024.0
+	var up := host.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) / 3.0 / 1024.0
+	_check(down < 40.0 and up < 10.0, "they cost %.1f KB/s down and %.1f KB/s up" % [down, up])
+	var worst := 0.0
+	var places: Dictionary = await _ask("t.places()")
+	for index: int in places:
+		worst = maxf(worst, Net.horde.zombie(index).global_position.distance_to(places[index]))
+	_check(worst < 1.6, "none is further off than %.2f m" % worst)
+	await _ask("z.despawn_all()")
+
+
+func crowd(count: int) -> void:
+	_game().player.health.invulnerable = true
+	for i in count:
+		put_zombie("runner" if i % 4 == 0 else "walker", NavigationServer3D.map_get_closest_point(_game().get_node("Zombies").nav_map, _game().player.global_position + Vector3.FORWARD.rotated(Vector3.UP, i) * (14.0 + i * 0.3)))
+
+
+func places() -> Dictionary:
+	var all := {}
+	for z: Zombie in _game().get_node("Zombies").alive_zombies():
+		all[z.index] = z.global_position
+	return all
+
+
+func _test_buildings() -> void:
+	var me := _me()
+	var spot := _clear_spot()
+	Net.town.build(&"wood_wall", Transform3D(Basis(), spot))
+	await _until(func() -> bool: return structures().size() == 1, "the wall")
+	_check(await _ask("t.structures().size()") == 1 and structures().size() == 1, "a wall built here stands on both sides")
+	var wall: Structure = structures()[0]
+	await _ask("t.structures()[0].health.take_damage(t.blow(120.0))")
+	await _wait(0.5)
+	var there: float = await _ask("t.structures()[0].health_ratio()")
+	_check(wall.health_ratio() < 1.0 and absf(wall.health_ratio() - there) < 0.02, "damage shows (%d%%)" % roundi(wall.health_ratio() * 100.0))
+	me.inventory.add(Items.stack(&"wood", 40))
+	me.inventory.add(Items.stack(&"scrap", 40))
+	wall.repair(me)
+	await _ask_until("t.structures()[0].health_ratio() > %f + 0.05" % there, "repairing works from here")
+	await _ask("t.structures()[0].health.take_damage(t.blow(99999.0))")
+	await _until(func() -> bool: return structures().is_empty(), "the ruins")
+	_check(structures().is_empty(), "broken there, gone here")
+	Net.town.build(&"door", Transform3D(Basis(), spot))
+	await _until(func() -> bool: return structures().size() == 1, "the door")
+	var door: DoorStructure = structures()[0]
+	door.toggle()
+	await _until(func() -> bool: return door.is_open, "the door to open")
+	_check(await _ask("t.structures()[0].is_open") and door.is_open, "a door opens for everybody")
+	var kits := me.inventory.count(&"door")
+	door.dismantle(me)
+	await _ask_until("t.structures().is_empty()", "taken down here, gone there")
+	_check(me.inventory.count(&"door") == kits + 1, "with the kit back in the pocket")
+	for id: StringName in [&"generator", &"floodlight", &"turret", &"spikes", &"wire_fence"]:
+		var standing := structures().size()
+		Net.town.build(id, Transform3D(Basis(), spot + Vector3(standing * 2.5, 0, 0)))
+		await _until(func() -> bool: return structures().size() > standing, "the " + id)
+	_check(structures().size() == 5 and await _ask("t.structures().size()") == 5, "generator, floodlight, turret, spikes and fence")
+	var generator: GeneratorStructure = structures().filter(func(s: Structure) -> bool: return s is GeneratorStructure)[0]
+	generator._toggle(me)
+	await _wait(1.3)
+	var lamp: PoweredStructure = structures().filter(func(s: Structure) -> bool: return s.data.id == &"floodlight")[0]
+	_check(generator.running and lamp.live, "the generator lights the lamp on both sides")
+	me.inventory.add(Items.stack(&"gas_can"))
+	generator._pour(me)
+	await _ask_until("t.structures()[0].fuel > 30.0", "gas poured in here arrives there")
+	me.inventory.add(Items.stack(&"rifle_ammo", 60))
+	var turret: TurretStructure = structures().filter(func(s: Structure) -> bool: return s is TurretStructure)[0]
+	await _ask("t.empty_turret()")
+	await _wait(0.6)
+	_check(turret.gun.rounds == 0, "an empty turret is empty here, too")
+	turret.reload(me)
+	await _ask_until("t.turret_rounds() > 0", "and can be loaded from here")
+
+
+func blow(amount: float) -> DamageInfo:
+	return DamageInfo.create(amount, DamageInfo.Type.ZOMBIE, _game().player.global_position, Vector3.FORWARD, null)
+
+
+func empty_turret() -> void:
+	for s in structures():
+		if s is TurretStructure:
+			s.gun.rounds = 0
+
+
+func turret_rounds() -> int:
+	for s in structures():
+		if s is TurretStructure:
+			return s.gun.rounds
+	return -1
+
+
+func _test_items() -> void:
+	var me := _me()
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"medkit", 2))
+	me.drop_slot(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null))
+	_check(pickups(&"medkit") == 1, "dropped two medkits")
+	await _ask_until("t.pickups(&'medkit') == 1", "the friend sees them on the ground")
+	var had: int = await _ask("p.inventory.count(&'medkit')")
+	await _ask("take_pickup(&'medkit')")
+	await _wait(0.4)
+	_check(await _ask("p.inventory.count(&'medkit')") == had + 2 and pickups(&"medkit") == 0, "and takes them: gone here")
+	await _ask("p.inventory.add(items.stack(&'bandage', 3))")
+	await _ask("t.drop_item(&'bandage')")
+	await _until(func() -> bool: return pickups(&"bandage") == 1, "a gift")
+	take_pickup(&"bandage")
+	await _wait(0.4)
+	_check(me.inventory.count(&"bandage") > 0 and await _ask("t.pickups(&'bandage')") == 0, "a gift from the friend")
+
+
+func drop_item(id: StringName) -> void:
+	var p := _game().player
+	p.drop_slot(p.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == id))
+
+
+func _test_cars() -> void:
+	var me := _me()
+	var pool := MotorPool.of(get_tree())
+	var index := pool.cars.find_custom(func(c: Vehicle) -> bool: return c.locked == "" and c.data.id != &"police")
+	var car := pool.cars[index]
+	place(me, car.global_position + car.global_basis.x * 2.5)
+	await _wait(0.4)
+	car.do_for_friend(&"fuel", 0.0)
+	car._do(&"fuel", 30.0)
+	await _wait(0.4)
+	car.enter(me)
+	await _until(func() -> bool: return me.vehicle == car, "a seat")
+	_check(me.vehicle == car and car.driver == me and await _ask("cars[%d].driver == mate" % index), "behind the wheel, on both sides")
+	var from := car.global_position
+	Input.action_press("move_forward")
+	await _wait(1.6)
+	Input.action_release("move_forward")
+	await _wait(0.3)
+	var there: Vector3 = await _ask("cars[%d].global_position" % index)
+	_check(car.global_position.distance_to(from) > 3.0 and there.distance_to(from) > 3.0, "it drives: %.1f m here, %.1f m there" % [car.global_position.distance_to(from), there.distance_to(from)])
+	Input.action_press("jump")
+	await _wait(1.6)
+	Input.action_release("jump")
+	await _ask("cars[%d].enter(p)" % index)
+	await _wait(0.5)
+	_check(car.riders.size() == 1 and car.riders[0] == _mate() and await _ask("p.vehicle == cars[%d]" % index), "the friend rides along")
+	var hull := car.hull
+	await _ask("cars[%d].hurt(20.0)" % index)
+	await _wait(0.4)
+	_check(car.hull < hull and absf(float(await _ask("cars[%d].hull" % index)) - car.hull) < 0.5, "a dent on one side is one on the other")
+	_check(car.leave(true), "getting out")
+	await _wait(0.4)
+	_check(me.vehicle == null and car.driver == null and await _ask("cars[%d].driver == null and p.vehicle == cars[%d]" % [index, index]), "the friend is still in it")
+	await _ask("cars[%d].leave(true)" % index)
+	await _wait(0.4)
+	_check(car.inside().is_empty() and await _ask("p.vehicle == null and p.has_control()"), "and gets out, too")
+	await _ask("cars[%d].enter(p)" % index)
+	await _until(func() -> bool: return car.driver == _mate(), "the friend at the wheel")
+	place(me, car.global_position + car.global_basis.x * 2.5)
+	car.enter(me)
+	await _wait(0.5)
+	_check(car.riders.has(me) and me.vehicle == car, "now the other way round")
+	await _ask("cars[%d].hurt(99999.0)" % index)
+	await _wait(0.5)
+	_check(car.burning(), "it burns here as well")
+	me.health.reset()
+	await _wait(Vehicle.FUSE + 0.6)
+	_check(car.wrecked and me.vehicle == null and me.health.health < me.health.max_health and await _ask("cars[%d].wrecked and p.vehicle == null" % index), "and blows up with everybody in it (%d health left)" % me.health.health)
+
+
+func _test_clock() -> void:
+	var clock := _game().clock
+	var heard := []
+	Events.night_started.connect(func(day: int) -> void: heard.append("night %d" % day))
+	Events.day_started.connect(func(day: int) -> void: heard.append("day %d" % day))
+	Events.wave_started.connect(func(wave: int, count: int) -> void: heard.append("wave %d: %d" % [wave, count]))
+	await _ask("t.set_clock(1, 14.0)")
+	await _wait(1.2)
+	_check(absf(clock.hour - 14.0) < 0.2 and not clock.is_night, "the host's clock (%s)" % clock.clock_text())
+	await _ask("t.set_clock(1, 19.97)")
+	await _ask("t.let_run(true)")
+	await _until(func() -> bool: return clock.is_night, "night")
+	await _wait(1.0)
+	_check("night 1" in heard and heard.any(func(h: String) -> bool: return h.begins_with("wave 1")), "night falls for everybody: %s" % ", ".join(heard))
+	var spawner := _game().spawner
+	_check(spawner.wave == 1 and GameState.wave == 1 and spawner.remaining() > 0 and spawner.phase == WaveSpawner.Phase.SPAWNING, "with the host's horde (%d left)" % spawner.remaining())
+	_check(await _ask("g.spawner.remaining() > g.spawner.config.count_for(1)"), "which is bigger for two")
+	await _ask("t.set_clock(2, 5.99)")
+	await _until(func() -> bool: return not clock.is_night, "dawn")
+	_check("day 2" in heard, "and the sun comes up")
+	await _wait(0.6)
+	_check(spawner.can_skip(), "waiting can be skipped from here")
+	spawner.skip_wait()
+	await _ask_until("g.clock.hurrying", "and the host's sky races on")
+	await _ask("t.let_run(false)")
+	await _ask("t.quiet()")
+
+
+func set_clock(day: int, hour: float) -> void:
+	_game().clock.set_time(day, hour)
+
+
+func let_run(on: bool) -> void:
+	_game().clock.running = on
+	_game().spawner.set_physics_process(on)
+	if on and not Events.night_started.is_connected(_game().spawner._on_night):
+		push_error("the host's spawner never started")
+
+
+func _test_story() -> void:
+	var story := _game().story
+	await _wait(0.5)
+	_check(story.step == await _ask("g.story.step") and story.current() != null, "same chapter: %s" % story.current().id)
+	var note: NoteData = NoteData.all().filter(func(n: NoteData) -> bool: return n.tape and n.needs == &"")[0]
+	story._open_note(note)
+	await _ask_until("g.story.found.has(&'%s')" % note.id, "a tape found here is in the host's journal")
+	var xp := _me().role.level * 100000 + _me().role.xp
+	for i in story.chapters.size() - 1:
+		var c := story.current()
+		match c.kind:
+			ChapterData.Kind.READ:
+				story._open_note(c.note)
+				if _game().get_node("Journal").is_open():
+					_game().get_node("Journal").close()
+			ChapterData.Kind.TAKE:
+				story._spot.interacted.emit(_me())
+				await _wait(0.4)
+				await _ask("t.close_journal()")
+			ChapterData.Kind.HOLD:
+				story._spot.interacted.emit(_me())
+				await _until(func() -> bool: return story._held >= 0.0, "the host to start " + c.id)
+				_check(await _ask("g.story._held >= 0.0"), "%s: started from here" % c.id)
+				await _ask("t.hold_on()")
+			ChapterData.Kind.BOSS:
+				await _ask("g.story.set('foreman_dead', true)")
+			_:
+				await _ask("g.story.finish()")
+		await _until(func() -> bool: return story.step == i + 1, "the end of " + c.id)
+		if story.step != i + 1:
+			break
+	_check(story.step == story.chapters.size() - 1 and await _ask("g.story.step") == story.step, "the whole story together, %d chapters" % story.step)
+	_check(_me().role.level * 100000 + _me().role.xp > xp, "with experience for everybody")
+	await _ask("z.despawn_all()")
+	var favours := story.favours
+	var f := favours.all[0]
+	favours.steps[f.id] = Favours.Step.LOOKING
+	Net.plot.favour(f.id, Favours.Step.LOOKING)
+	await _ask_until("errand(&'%s') == 1" % f.id, "a favour asked here")
+	favours._resume(f)
+	favours._take(f)
+	await _ask_until("errand(&'%s') == 2" % f.id, "found here")
+	await _ask("t.thank(0)")
+	await _until(func() -> bool: return errand(f.id) == Favours.Step.DONE, "the favour to be done")
+	_check(errand(f.id) == Favours.Step.DONE, "and brought back by the friend")
+
+
+func thank(index: int) -> void:
+	var favours := _game().story.favours
+	Net.plot.favour(favours.all[index].id, Favours.Step.DONE)
+	favours._finish(favours.all[index])
+
+
+func hold_on() -> void:
+	var story := _game().story
+	story._held = story.current().hold_seconds
+	story._physics_process(0.01)
+
+
+func close_journal() -> void:
+	_game().get_node("Journal").close()
+
+
+func _test_jobs() -> void:
+	var jobs := _game().jobs
+	for kind: StringName in JobBoard.KINDS:
+		var up := await _ask("g.jobs.start(&'%s') != null or true" % kind) != null
+		await _until(func() -> bool: return jobs.find(kind) != null, "the job " + kind)
+		var job := jobs.find(kind)
+		if job == null:
+			_check(not up, "%s arrives" % kind)
+			continue
+		await _wait(0.6)
+		var hint := job.hint
+		match kind:
+			&"supply":
+				_check(job._crate != null, "the crate comes down here as well")
+				job._crate.searched = true
+				Events.container_opened.emit(job._crate)
+			&"fuel":
+				Net.plot.affy_talked()
+				await _until(func() -> bool: return job._cans.size() == 3, "three cans")
+				for number: int in job._cans.keys():
+					job._cans[number].interacted.emit(_me())
+					await _wait(0.6)
+				_check(job.step == job.Step.POUR, "three cans, found from here")
+				await _wait(0.3)
+				Net.plot.ask_job(job, &"pour")
+			&"radio":
+				job._switch.interacted.emit(_me())
+				await _ask_until("g.jobs.find(&'radio')._on", "the transmitter is on")
+				await _ask("g.jobs.find(&'radio').set('_time', 60.0)")
+			&"power":
+				_me().inventory.add(Items.stack(&"scrap", 20))
+				job._repair(_me())
+			_:
+				await _ask("g.jobs.find(&'%s').finish()" % kind)
+		await _until(func() -> bool: return jobs.find(kind) == null, "the end of " + kind)
+		_check(jobs.find(kind) == null and await _ask("g.jobs.find(&'%s') == null" % kind), "%s, done together (%s)" % [kind, hint])
+		await _ask("z.despawn_all()")
+	_check(MotorPool.affys(get_tree()).locked == "", "Affy lends his truck to everybody")
+
+
+func _test_way_out() -> void:
+	var game := _game()
+	await _ask("g.extraction.open()")
+	game.extraction.open()
+	game.extraction._radio.interacted.emit(_me())
+	await _until(func() -> bool: return game.extraction.state == Extraction.State.CALLED, "the call")
+	_check(await _ask("g.extraction.state") == Extraction.State.CALLED and game.extraction.state == Extraction.State.CALLED, "the helicopter, called from here, is on its way for both")
+	await _ask("g.extraction.set('time_left', 0.5)")
+	await _wait(Extraction.FLIGHT + 1.5)
+	_check(game.extraction.state == Extraction.State.LANDED and await _ask("g.extraction.state") == Extraction.State.LANDED, "it lands for both")
+	game.extraction._door.interacted.emit(_me())
+	await _until(func() -> bool: return game.extraction.state == Extraction.State.GONE, "takeoff")
+	_check(not GameState.running and await _ask("g.extraction.state") == Extraction.State.GONE, "one gets on board, everybody is out")
+	await _wait(6.6)
+	_check(game.get_node("GameOver").root_control.visible and not game.get_node("GameOver")._stay.visible, "the ending shows, and the host decides what comes next")
+	await _ask("g.get_node('GameOver')._keep_playing()")
+	await _wait(0.8)
+	_check(GameState.running and not game.get_node("GameOver").root_control.visible, "they stay")
+
+
+## Everybody down: over for both. Then the host starts again and takes the visitor along.
+func _test_the_end() -> void:
+	await _ask("t.quiet()")
+	_dead = false
+	_me().health.invulnerable = false
+	await _ask("p.health.set('invulnerable', false)")
+	hurt(_me(), 9999.0)
+	await _wait(0.4)
+	_check(not _dead, "one down: it goes on")
+	await _ask("t.hurt(p, 9999.0)")
+	await _until(func() -> bool: return _dead, "the end")
+	_check(_dead and not GameState.running and not await _ask("state.running"), "nobody left standing: over for both")
+	await _wait(2.4)
+	_check(_game().get_node("GameOver").root_control.visible, "and the screen says so")
+	var old := _game()
+	await _ask("t.again()")
+	await _until(func() -> bool: return _select() != null and is_instance_valid(_game()), "the new run")
+	_check(not is_instance_valid(old) and _select() != null and Net.guest, "the host starts over and everybody comes along")
+	await _pick(&"rick")
+	await _until(func() -> bool: return Net.crew.mates.size() == 1, "the host again")
+	_check(Net.headcount() == 2 and _me().global_position.distance_to(_mate().global_position) < 6.0, "together again")
+
+
+func again() -> void:
+	App.new_run(get_tree())
+	await _until(func() -> bool: return _select() != null, "the choice of character")
+	await _pick(&"moist")
+	quiet()
+
+
+## Not a test: pictures of what playing together looks like. Needs a window.
+func _take_pictures() -> void:
+	var me := _me()
+	var here := Vector3(0, 0.1, 30)
+	place(me, here)
+	me.role.choose(CharacterData.find(&"rick"))
+	me.health.invulnerable = true
+	await _ask("p.health.set('invulnerable', true)")
+	await _ask("t.set_clock(1, 15.0)")
+	await _ask("z.despawn_all()")
+	await _ask("t.place(p, Vector3(-1.2, 0.1, 25.5))")
+	me.camera_rig.yaw = 0.0
+	me.camera_rig.pitch = -0.05
+	await _picture("friend")
+	await _ask("p.health.set('invulnerable', false)")
+	await _ask("t.hurt(p, 9999.0)")
+	place(me, Vector3(-0.6, 0.1, 27.0))
+	await _wait(1.5)
+	await _picture("friend_down")
+	Net.crew.revive(_mate())
+	await _wait(2.0)
+	me.health.invulnerable = false
+	hurt(me, 9999.0)
+	await _wait(1.0)
+	await _picture("me_down")
+
+
+func _picture(called: String) -> void:
+	await _wait(2.0)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("user://%s.png" % called)
+	print("  info saved ", ProjectSettings.globalize_path("user://%s.png" % called))
+
+
+# ---------------------------------------------------------------- small things
+
+func _clear_spot() -> Vector3:
+	return _me().global_position + Vector3(3, 0, 3)
+
+
+func _aim_flat(at: Vector3) -> void:
+	var dir := at - _me().global_position
+	_me().camera_rig.yaw = atan2(-dir.x, -dir.z)
+
+
+func _press(action: String) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = action
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+		await _wait(0.06)
+
+
+func _pick(who: StringName) -> void:
+	var select := _select()
+	await _wait(0.3)
+	select._chosen = select._cards.filter(func(c: CharacterCard) -> bool: return c.data.id == who)[0]
+	select.start()
+	await _wait(0.3)
+
+
+func _select() -> CanvasLayer:
+	var g := _game()
+	var s := g.get_node_or_null("CharacterSelect") as CanvasLayer if g and g.is_node_ready() and not App.is_changing() else null
+	return s if s and s.visible else null
+
+
+func _game() -> Game:
+	return get_tree().current_scene as Game
+
+
+func _me() -> Player:
+	return _game().player
+
+
+func _mate() -> Teammate:
+	return Net.crew.mates.get(1)
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		_failures.append(what)
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, true).timeout
+
+
+func _until(done: Callable, what: String) -> bool:
+	var end := Time.get_ticks_msec() + patience * 1000.0
+	while not done.call():
+		if Time.get_ticks_msec() > end:
+			_check(false, "waited for %s in vain" % what)
+			return false
+		await get_tree().process_frame
+	return true

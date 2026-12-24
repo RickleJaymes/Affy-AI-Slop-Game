@@ -12,6 +12,11 @@ var _pages := {}            # name -> Control
 var _page := ""
 var _saved := {}
 var _credits: RichTextLabel
+var _name: LineEdit
+var _code: LineEdit
+var _word: Label               # how joining is going
+var _near: VBoxContainer       # games in the same network
+var _near_known := {}          # code -> true
 
 
 func _enter_tree() -> void:
@@ -32,10 +37,17 @@ func _ready() -> void:
 	_loop(MUSIC, AudioManager.MUSIC, -8.0)
 	_loop(WIND, AudioManager.AMBIENCE, -14.0)
 	_build()
-	show_page("main")
+	Net.join_failed.connect(func(why: String) -> void: _say(why, HudDraw.AMBER))
+	Net.joined.connect(func() -> void: _say("Coming in...", HudDraw.GREEN))
+	Net.lan_found.connect(_show_near)
+	show_page("friends" if Net.parting != "" else "main")
+	if Net.parting != "":
+		_say(Net.parting, HudDraw.AMBER)
+		Net.parting = ""
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--menu-test") and not get_tree().root.has_node("MenuTest"):
-			var test: Node = (load("res://tools/menu_test.gd") as GDScript).new()
+		var tool := {"--menu-test": "res://tools/menu_test.gd", "--net-test": "res://tools/net_test.gd"}.get(arg.get_slice("=", 0), "") as String
+		if tool != "" and not get_tree().root.has_node("MenuTest"):
+			var test: Node = (load(tool) as GDScript).new()
 			test.name = "MenuTest"
 			test.argument = arg.get_slice("=", 1) if "=" in arg else ""
 			get_tree().root.add_child.call_deferred(test)      # outlives the menu
@@ -48,7 +60,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func show_page(id: String) -> void:
+	if _page == "friends" and id != "friends":
+		Net.leave()
 	_page = id
+	Net.look_around(id == "friends")
 	for other: String in _pages:
 		_pages[other].visible = other == id
 	var first := (_pages[id] as Control).find_next_valid_focus()
@@ -70,6 +85,46 @@ func _new_game() -> void:
 func _start_over() -> void:
 	SaveSystem.clear()
 	App.new_run(get_tree())
+
+
+# ---------------------------------------------------------------- friends
+
+func _host(go_on: bool) -> void:
+	_keep_name()
+	if not Net.host():
+		_say("No free network port. Is another copy of the game open?", HudDraw.AMBER)
+		return
+	if go_on:
+		_continue()
+	else:
+		_start_over()
+
+
+func _join() -> void:
+	_keep_name()
+	_say("Looking for your friend's game...", HudDraw.BONE)
+	Net.join(_code.text)
+
+
+func _keep_name() -> void:
+	Settings.set_value("player_name", _name.text.strip_edges().left(18))
+
+
+func _say(what: String, color: Color) -> void:
+	_word.text = what
+	_word.add_theme_color_override("font_color", color)
+
+
+## A game in the same house needs no code.
+func _show_near(game: Dictionary) -> void:
+	var id := str(game.get("mark"))         # one game may answer on several addresses
+	if _near_known.has(id):
+		return
+	_near_known[id] = true
+	_entry(_near, "JOIN %s  (in your network)" % (str(game.host) if str(game.host) != "" else "a friend").to_upper(), func() -> void:
+		_keep_name()
+		_say("Knocking...", HudDraw.BONE)
+		Net.join_lan(game))
 
 
 # ---------------------------------------------------------------- looks
@@ -94,6 +149,7 @@ func _build() -> void:
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	_root.add_child(version)
 	_build_main()
+	_build_friends()
 	_build_confirm()
 	_build_records()
 	_build_settings()
@@ -108,10 +164,52 @@ func _build_main() -> void:
 		box.add_child(about)
 		_gap(box, 10)
 	_entry(box, "NEW GAME", _new_game)
+	_entry(box, "PLAY WITH FRIENDS", show_page.bind("friends"))
 	_entry(box, "RECORDS", show_page.bind("records"))
 	_entry(box, "SETTINGS", show_page.bind("settings"))
 	_entry(box, "CREDITS", _show_credits)
 	_entry(box, "QUIT", func() -> void: App.quit(get_tree()))
+
+
+func _build_friends() -> void:
+	var box := _add_page("friends", "PLAY WITH FRIENDS")
+	box.add_child(_label("Your name", 16, HudDraw.MUTED))
+	_name = _field(box, "What friends see over your head", 18)
+	_name.text = Settings.get_value("player_name")
+	_gap(box, 8)
+	var head := _label("JOIN A FRIEND", 24, HudDraw.AMBER)
+	head.theme_type_variation = &"Title"
+	box.add_child(head)
+	_code = _field(box, "Join code (or an IP address)", 40)
+	_code.add_theme_font_size_override("font_size", 28)
+	_code.text_submitted.connect(func(_t: String) -> void: _join())
+	_entry(box, "JOIN", _join)
+	_near = VBoxContainer.new()
+	box.add_child(_near)
+	_word = _label("", 17)
+	_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_word.custom_minimum_size = Vector2(620, 52)
+	box.add_child(_word)
+	var host := _label("OR HOST, AND SEND THEM YOUR CODE", 24, HudDraw.AMBER)
+	host.theme_type_variation = &"Title"
+	box.add_child(host)
+	if not _saved.is_empty():
+		_entry(box, "HOST MY SAVED RUN", _host.bind(true))
+		box.add_child(_label(RunState.describe(_saved), 16, HudDraw.MUTED))
+	_entry(box, "HOST A NEW GAME", _host.bind(false))
+	_gap(box, 8)
+	_entry(box, "BACK", show_page.bind("main"))
+
+
+func _field(box: Control, hint: String, most: int) -> LineEdit:
+	var f := LineEdit.new()
+	f.placeholder_text = hint
+	f.max_length = most
+	f.custom_minimum_size = Vector2(WIDTH, 44)
+	f.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	f.select_all_on_focus = true
+	box.add_child(f)
+	return f
 
 
 func _build_confirm() -> void:

@@ -53,6 +53,12 @@ func _ready() -> void:
 
 ## Into the car at the pump, or into a can.
 func _crank(player: Player, pump: Interactable) -> void:
+	if Net.guest:
+		if left > 0.0 and _car_at(pump.global_position) == null and player.inventory.room_for(Items.stack(Vehicle.CAN)) == 0:
+			player.pick_up(Items.stack(Vehicle.CAN))         # says what is wrong
+			return
+		Net.town.crank(_pumps.find(pump))
+		return
 	if left <= 0.0:
 		Events.notice.emit("Dry. It fills up a little overnight", Events.NOTICE_WARN)
 		return
@@ -78,6 +84,42 @@ func _car_at(at: Vector3) -> Vehicle:
 		return not c.wrecked and c.fuel < c.data.tank - 1.0 and c.locked == "" and c.global_position.distance_to(at) < NEAR_PUMP)
 	near.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
 	return near[0] if not near.is_empty() else null
+
+
+## Host: a guest cranks. Returns what comes out, see cranked().
+func crank_for_friend(index: int) -> String:
+	if left <= 0.0 or index < 0 or index >= _pumps.size():
+		return ""
+	var car := _car_at(_pumps[index].global_position)
+	if car == null and left < Vehicle.CAN_LITRES:
+		return "low"
+	left -= PER_CRANK if car else Vehicle.CAN_LITRES
+	AudioManager.play_3d(PUMP, _pumps[index].global_position, 0.0, 0.05, 6.0, 30.0, 0.65)
+	_update_pumps()
+	if car == null:
+		return "can"
+	car.add_fuel(PER_CRANK)
+	return "%s  ·  %d%% gas" % [car.data.display_name, roundi(car.fuel / car.data.tank * 100.0)]
+
+
+## Guest: what the host's pump gave.
+func cranked(what: String) -> void:
+	var player := Party.me(get_tree())
+	match what:
+		"":
+			Events.notice.emit("Dry. It fills up a little overnight", Events.NOTICE_WARN)
+		"low":
+			Events.notice.emit("Not enough left for a can. Park a car next to it", Events.NOTICE_WARN)
+		"can":
+			player.pick_up(Items.stack(Vehicle.CAN))
+		_:
+			Events.notice.emit(what, Events.NOTICE_ITEM)
+	AudioManager.play_3d(PUMP, player.global_position, 0.0, 0.05, 6.0, 30.0, 0.65)
+
+
+func set_left(litres: float) -> void:
+	left = litres
+	_update_pumps()
 
 
 func _update_pumps() -> void:

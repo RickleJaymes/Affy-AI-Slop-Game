@@ -137,8 +137,10 @@ func _test_types() -> void:
 	var walker := _manager.spawn(WALKER, Vector3(38, 0, 15), true)
 	var runner := _manager.spawn(RUNNER, Vector3(42, 0, 15), true)
 	var tank := _manager.spawn(TANK, Vector3(40, 0, 15), true)
+	for z: Zombie in [walker, runner]:
+		z.speed_factor = 1.0                 # no luck involved
 	await _wait(3.0)
-	_check(runner.distance_to_player() < walker.distance_to_player() - 4.0, "runner outpaces the walker")
+	_check(runner.distance_to_player() < walker.distance_to_player() - 4.0, "runner outpaces the walker (%.1f m and %.1f m left)" % [runner.distance_to_player(), walker.distance_to_player()])
 	_check(tank.health.max_health > walker.health.max_health * 4.0, "tank is much tougher")
 	_manager.despawn_all()
 

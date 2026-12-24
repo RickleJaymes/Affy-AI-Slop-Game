@@ -11,6 +11,9 @@ var _puff := 0.0
 
 func start(player: Player, _skill: SkillData) -> bool:
 	_brushed.clear()
+	if player is Teammate:
+		SkillFx.dust(player.get_parent(), player.global_position, 1.0)
+		return true
 	AudioManager.play_2d(SOUND, -2.0, 0.0)
 	player.stats.restore(1000.0)
 	SkillFx.ring(player.get_parent(), player.global_position + Vector3.UP * 0.12, 4.0, player.role.data.color, 0.4)

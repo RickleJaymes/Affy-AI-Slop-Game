@@ -20,7 +20,7 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_lamp = _beam(34.0, 22.0, FAR)
-	_lamp.shadow_enabled = true
+	_lamp.shadow_enabled = not _player is Teammate       # one more shadow for every friend would cost too much
 	_lamp.shadow_blur = 1.5
 	_lamp.light_volumetric_fog_energy = 0.7
 	_spill = _beam(13.0, 52.0, 5.0)

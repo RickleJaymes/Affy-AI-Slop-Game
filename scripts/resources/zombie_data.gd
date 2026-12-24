@@ -2,6 +2,11 @@
 class_name ZombieData
 extends Resource
 
+## Everybody there is, in an order all players share.
+const KINDS: Array[StringName] = [&"walker", &"runner", &"tank", &"pouncer", &"retcher", &"wailer", &"gasbag", &"hardcase", &"foreman"]
+
+static var _kinds: Array[ZombieData] = []
+
 @export var id: StringName
 @export var display_name := "Zombie"
 
@@ -58,3 +63,14 @@ extends Resource
 @export var bottoms: Array[Color] = [Color(0.2, 0.2, 0.24)]
 @export var accents: Array[Color] = [Color(0.44, 0.235, 0.19)]   ## bandanas, sacs, armour paint
 @export var voice_pitch := 1.0
+
+
+static func by_number(number: int) -> ZombieData:
+	if _kinds.is_empty():
+		for kind in KINDS:
+			_kinds.append(load("res://resources/zombies/%s.tres" % kind))
+	return _kinds[number] if number >= 0 and number < _kinds.size() else null
+
+
+static func number_of(data: ZombieData) -> int:
+	return maxi(KINDS.find(data.id), 0)

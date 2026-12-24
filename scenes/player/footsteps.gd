@@ -21,6 +21,8 @@ func _ready() -> void:
 		for i in VARIANTS:
 			_sounds[kind].append(load("res://assets/audio/generated/step_%s_%d.wav" % [kind, i + 1]))
 	(_player.get_node("Model") as SurvivorModel).footfall.connect(_on_footfall)
+	if _player is Teammate:
+		return
 	Events.player_landed.connect(func(fall: float) -> void:
 		if fall > 2.5:
 			_step(clampf(fall * 0.6 - 2.0, -2.0, 4.0)))

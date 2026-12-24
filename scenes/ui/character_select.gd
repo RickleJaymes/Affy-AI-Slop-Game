@@ -2,6 +2,8 @@
 ## On the left whoever is chosen, on the right what they can do, below everybody's face.
 extends CanvasLayer
 
+signal picked
+
 const FROST := preload("res://assets/shaders/frost.gdshader")
 const THEME := preload("res://assets/ui/theme.tres")
 const SHEET := Vector2(900, 590)
@@ -23,8 +25,9 @@ func open(player: Player) -> void:
 	_player = player
 	_build()
 	visible = true
+	player.health.invulnerable = true      # with friends around the world doesn't wait
 	GameState.running = false      # HUD hidden, no pause menu yet
-	get_tree().paused = true
+	App.freeze(get_tree(), true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var last: String = Settings.get_value("last_character")
 	var at := _cards.find_custom(func(c: CharacterCard) -> bool: return c.data.id == last)
@@ -37,10 +40,12 @@ func start() -> void:
 	visible = false
 	Settings.set_value("last_character", String(_chosen.data.id))
 	_player.role.choose(_chosen.data)
-	get_tree().paused = false
+	App.freeze(get_tree(), false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_player.health.invulnerable = false
 	GameState.start_run()
 	Events.run_started.emit()
+	picked.emit()
 	queue_free()
 
 

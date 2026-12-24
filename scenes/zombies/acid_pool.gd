@@ -51,7 +51,8 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 	elif _tick <= 0.0:
 		_tick = TICK
-		var player := get_tree().get_first_node_in_group("player") as Player
+		# Everybody looks after themselves: the pool lies here on every screen.
+		var player := Party.me(get_tree())
 		var to := player.global_position - global_position
 		if absf(to.y) < 0.7 and Vector2(to.x, to.z).length() < _radius and player.is_on_floor():
 			player.health.take_damage(DamageInfo.create(_damage * TICK, DamageInfo.Type.ZOMBIE, player.global_position, Vector3.UP, null))

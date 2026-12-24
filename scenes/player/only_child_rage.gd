@@ -86,4 +86,6 @@ func _on_hurt(info: DamageInfo) -> void:
 
 
 func _on_kill(_z: ZombieData, _headshot: bool, _pos: Vector3) -> void:
+	if Net.others_kill:
+		return
 	provoke(PER_KILL)

@@ -56,7 +56,11 @@ func open() -> void:
 	_radio = Interactable.create(Vector3(1.2, 1.6, 1.2), at + Vector3.UP * 0.8, "Call the helicopter")
 	_radio.hold_time = 1.5
 	_radio.around_solid = true       # the table it stands on
-	_radio.interacted.connect(func(_p: Player) -> void: call_helicopter())
+	_radio.interacted.connect(func(_p: Player) -> void:
+		if Net.guest:
+			Net.plot.way_out(&"call")
+		else:
+			call_helicopter())
 	add_child(_radio)
 	Events.extraction_open.emit()
 
@@ -68,6 +72,8 @@ func pad() -> Vector3:
 func call_helicopter() -> void:
 	if state != State.OPEN:
 		return
+	if not Net.guest:
+		Net.plot.way_out(&"call")
 	state = State.CALLED
 	time_left = WAIT
 	_radio.queue_free()
@@ -98,16 +104,50 @@ func _on_landed() -> void:
 	_door = Interactable.create(Vector3(5.0, 2.6, 5.0), _pad + Vector3.UP * 1.3, "Get on board")
 	_door.hold_time = 0.7
 	_door.around_solid = true
-	_door.interacted.connect(func(_p: Player) -> void: board())
+	_door.interacted.connect(func(_p: Player) -> void:
+		if Net.guest:
+			Net.plot.way_out(&"board")
+		else:
+			board())
 	add_child(_door)
 	landed.emit()
 
 
-## The run is won. The player watches the town shrink; GameOver shows the result.
+## Guest: the host's helicopter does this now.
+func follow(what: StringName) -> void:
+	match what:
+		&"call":
+			if state == State.OPEN:
+				call_helicopter()
+		&"board":
+			if state == State.CALLED:       # a moment behind
+				if _heli:
+					_heli.queue_free()
+				_heli = Helicopter.new()
+				add_child(_heli)
+				_heli.arrive(_pad, 0.05)
+				_on_landed()
+			if state == State.LANDED:
+				_take_off()
+		&"stay":
+			stay()
+
+
+## The run is won. The player watches the town shrink; GameOver shows the result. Nobody is left
+## behind: whoever is down or far off gets picked up as well.
 func board() -> void:
-	if state != State.LANDED or _player.health.is_dead():
+	if state != State.LANDED or not Net.active and _player.health.is_dead():
 		return
+	Net.plot.way_out(&"board")
+	_take_off()
+
+
+func _take_off() -> void:
 	state = State.GONE
+	if _player.vehicle:
+		_player.vehicle.leave(true)
+	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
+		mate.visible = false
 	_door.queue_free()
 	_way.queue_free()
 	_flare.queue_free()
@@ -122,7 +162,11 @@ func board() -> void:
 
 ## The player would rather stay. The helicopter can be called again after the next night.
 func stay() -> void:
+	if not Net.guest:
+		Net.plot.way_out(&"stay")
 	state = State.CLOSED
+	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
+		mate.visible = true
 	if _heli:
 		_heli.queue_free()
 		_heli = null

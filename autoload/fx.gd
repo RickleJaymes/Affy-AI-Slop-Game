@@ -186,6 +186,8 @@ func streak(from: Vector3, to: Vector3, color: Color, seconds: float) -> void:
 
 
 func damage_number(position: Vector3, amount: float, headshot: bool, killed: bool) -> void:
+	if Net.ghost:
+		return
 	if not Settings.get_value("damage_numbers"):
 		return
 	var l := _numbers[_next_number]

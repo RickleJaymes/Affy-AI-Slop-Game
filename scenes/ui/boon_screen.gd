@@ -28,7 +28,7 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
-	if _wait < 0.0 or get_tree().paused or not GameState.running:
+	if _wait < 0.0 or App.is_frozen(get_tree()) or not GameState.running:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
@@ -48,7 +48,7 @@ func open() -> void:
 	_build()
 	_fill()
 	_player.menu_open = true
-	get_tree().paused = true
+	App.freeze(get_tree(), true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -58,7 +58,7 @@ func close() -> void:
 	_root.queue_free()
 	_root = null
 	_player.menu_open = false
-	get_tree().paused = false
+	App.freeze(get_tree(), false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

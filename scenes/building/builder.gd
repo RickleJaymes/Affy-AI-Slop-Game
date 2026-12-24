@@ -105,7 +105,8 @@ func update_ghost() -> void:
 	_ghost_mat.albedo_color = GOOD if problem == "" else BAD
 
 
-## Builds at the ghost's position and uses up one kit. Returns null if it doesn't fit.
+## Builds at the ghost's position and uses up one kit. Returns null if it doesn't fit, or if it is
+## the host who builds it.
 func place() -> Structure:
 	if _stack == null:
 		return null
@@ -113,12 +114,16 @@ func place() -> Structure:
 		Events.notice.emit(problem, Events.NOTICE_WARN)
 		return null
 	var item := _stack.item
-	var root := get_tree().get_first_node_in_group("structure_root")
-	var built := Structure.spawn(root, item.structure, _ghost.global_transform)
-	built.strengthen(_player.role)
-	Events.structure_built.emit(built)
-	AudioManager.play_3d(Structure.PLACE_SOUND, built.global_position, -2.0, 0.08, 6.0, 40.0)
-	Events.noise_emitted.emit(built.global_position, 12.0, _player)
+	var at := _ghost.global_transform
+	var built: Structure = null
+	if Net.guest:
+		Net.town.build(item.id, at)
+	else:
+		built = Structure.spawn(get_tree().get_first_node_in_group("structure_root"), item.structure, at)
+		built.strengthen(_player.role)
+		Events.structure_built.emit(built)
+		Events.noise_emitted.emit(at.origin, 12.0, _player)
+	AudioManager.play_3d(Structure.PLACE_SOUND, at.origin, -2.0, 0.08, 6.0, 40.0)
 	_player.inventory.remove_at(_player.inventory.slots.find(_stack), 1)
 	if not _player.inventory.slots.has(_stack):
 		# Carry on with another stack of the same kit if there is one.

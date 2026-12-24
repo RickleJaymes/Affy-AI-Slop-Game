@@ -56,8 +56,11 @@ func _physics_process(delta: float) -> void:
 	_noise -= delta
 	if _noise <= 0.0:
 		_noise = 3.0
-		Events.noise_emitted.emit(global_position, HEARD, self)
+		if not Net.guest:
+			Events.noise_emitted.emit(global_position, HEARD, self)
 		model.shake()
+	if fuel <= 0.0 and Net.guest:
+		return
 	if fuel <= 0.0:
 		switch(false)
 		Events.notice.emit("A generator ran out of gas", Events.NOTICE_WARN)
@@ -70,6 +73,12 @@ func _pour(player: Player) -> void:
 		Events.notice.emit("You need a gas can", Events.NOTICE_WARN)
 		return
 	player.inventory.take(Vehicle.CAN, 1)
+	if Net.guest:
+		Net.town.ask(self, &"fill")
+	_fill()
+
+
+func _fill() -> void:
 	fuel = minf(fuel + Vehicle.CAN_LITRES, LITRES)
 	AudioManager.play_3d(Vehicle.POUR, global_position, 0.0, 0.05, 5.0, 25.0, 0.7)
 	_update_options()
@@ -97,6 +106,9 @@ func _toggle(_player: Player) -> void:
 		AudioManager.play_3d(Vehicle.DEAD_ENGINE, global_position, -6.0, 0.05, 5.0, 30.0, 1.3)
 		Events.notice.emit("No gas in it", Events.NOTICE_WARN)
 		return
+	if Net.guest:
+		Net.town.ask(self, &"toggle")
+		return
 	AudioManager.play_3d(Vehicle.START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
 	switch(not running)
 
@@ -109,3 +121,27 @@ func load_state(s: Dictionary, role: PlayerRole) -> void:
 	super(s, role)
 	fuel = s.fuel
 	switch(s.running)
+
+
+func net_state() -> Dictionary:
+	return super().merged({"fuel": ceilf(fuel), "running": running})
+
+
+func show_state(s: Dictionary, live: bool) -> void:
+	super(s, live)
+	if absf(s.fuel - fuel) > 1.5 or s.fuel <= 0.0:
+		fuel = s.fuel
+	if s.running != running:
+		if s.running and live:
+			AudioManager.play_3d(Vehicle.START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
+		switch(s.running)
+	else:
+		_update_options()
+
+
+func do_for_friend(what: StringName, amount: float) -> void:
+	super(what, amount)
+	if what == &"toggle":
+		_toggle(null)
+	elif what == &"fill":
+		_fill()

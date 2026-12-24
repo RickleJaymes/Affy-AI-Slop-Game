@@ -4,6 +4,11 @@
 class_name WeaponHolder
 extends Node
 
+## What the player at this computer does, so friends can be shown it.
+signal clip_played(id: StringName, length: float, loading: bool)
+signal swung(id: StringName)
+signal shot(ends: PackedVector3Array)
+
 enum State { READY, EQUIPPING, RELOADING, SWINGING }
 
 ## Seconds the body keeps facing the aim direction after an attack.
@@ -51,10 +56,14 @@ var _clip_loads := 0
 var _shots := 0
 var _last_hit := Vector3.ZERO
 var _swings := 0
+var _ends := PackedVector3Array()    # where the bullets of the last shot went
 
 
 func _ready() -> void:
 	_player = get_parent() as Player
+	if _player is Teammate:
+		(_player.get_node("Model") as SurvivorModel).magazine_dropped.connect(_throw_magazine)
+		return
 	_player.inventory.changed.connect(_on_inventory_changed)
 	(_player.get_node("Model") as SurvivorModel).magazine_dropped.connect(_throw_magazine)
 	(func() -> void:                      # unless a continued run already drew something
@@ -74,6 +83,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _player is Teammate:
+		_act_out(delta)
+		return
 	if current == null:
 		return
 	_cooldown -= delta
@@ -287,6 +299,7 @@ func _fire() -> void:
 	var from := muzzle.global_position if muzzle else _player.get_shoulder_position()
 	var spread := get_spread_degrees()
 	var struck := false
+	_ends.clear()
 	for i in data.pellets:
 		struck = _trace(aim.origin, _spread_direction(aim.direction, spread), from) or struck
 	if struck and randf() < data.recover:
@@ -299,6 +312,7 @@ func _fire() -> void:
 	if _flashes:
 		_flashes[_shots % _flashes.size()].flash()
 	_shots += 1
+	shot.emit(_ends)
 	if data.cycle == &"" and not data.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW]:
 		_eject(data)
 	if data.cycle:
@@ -327,6 +341,8 @@ func _trace(origin: Vector3, dir: Vector3, muzzle: Vector3) -> bool:
 	while true:
 		var hit := WeaponTrace.hitscan(space, origin, dir, shoulder, current.range, exclude)
 		var body := hit.collider as Hitbox if hit and not hit.get("miss", false) else null
+		if (body == null or left <= 0) and hit:
+			_ends.append(hit.position)
 		if body == null or left <= 0:
 			if current.tracer:
 				Fx.tracer(muzzle, hit.position)
@@ -393,6 +409,7 @@ func _start_swing() -> void:
 	swing_clip = current.swings[_swings % current.swings.size()]
 	_swings += 1
 	combat_timer = combat_pose_time
+	swung.emit(swing_clip)
 	AudioManager.play_2d(current.fire_sound, -4.0, 0.12)
 
 
@@ -445,6 +462,77 @@ func _play_clip(id: StringName, length: float) -> void:
 	_clip_length = maxf(length, 0.05)
 	_clip_sounds = 0
 	_clip_loads = 0
+	if not _player is Teammate:
+		clip_played.emit(id, length, state == State.RELOADING)
+
+
+# ---------------------------------------------------------------- a friend's hands, for show
+
+## The weapon with this item id, or empty hands.
+func show_held(id: StringName) -> void:
+	if (held_item().id if held_item() else &"") == id:
+		return
+	_stack = Items.stack(id) if Items.has(id) and Items.get_item(id).is_weapon() else null
+	current = _stack.item.weapon if _stack else null
+	if _stack:
+		_stack.rounds = maxi(current.mag_size, 1)
+	state = State.EQUIPPING if current else State.READY
+	_state_time = 0.0
+	clip = &""
+	_swap_model()
+
+
+func show_clip(id: StringName, length: float, loading: bool) -> void:
+	if current == null or current.is_melee():
+		return
+	state = State.RELOADING if loading else State.READY
+	_play_clip(id, length)
+
+
+func show_swing(id: StringName) -> void:
+	if current == null or not current.is_melee():
+		return
+	state = State.SWINGING
+	_state_time = 0.0
+	swing_clip = id
+	combat_timer = combat_pose_time
+	AudioManager.play_3d(current.fire_sound, _player.get_shoulder_position(), -4.0, 0.12)
+
+
+func show_shot(ends: PackedVector3Array) -> void:
+	if current == null or current.is_melee():
+		return
+	combat_timer = combat_pose_time
+	var muzzle := _player.model.weapon.muzzle(_shots)
+	var from := muzzle.global_position if muzzle else _player.get_shoulder_position()
+	_player.model.kick(clampf(current.recoil_pitch * 0.7, 0.8, 2.2))
+	if _flashes:
+		_flashes[_shots % _flashes.size()].flash()
+	_shots += 1
+	if current.cycle == &"" and not current.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW]:
+		_eject(current)
+	if current.tracer:
+		for at in ends:
+			Fx.tracer(from, at)
+	AudioManager.play_3d(current.fire_sound, from, current.fire_volume_db + 2.0, 0.04, 16.0, 160.0)
+
+
+func _act_out(delta: float) -> void:
+	combat_timer -= delta
+	_state_time += delta
+	if current == null:
+		return
+	if clip:
+		_clip_time += delta
+		var sounds: Array = WeaponClips.GUN[clip].get("sounds", [])
+		while _clip_sounds < sounds.size() and clip_progress() >= sounds[_clip_sounds][0]:
+			AudioManager.play_3d(SOUNDS[sounds[_clip_sounds][1]], _player.get_shoulder_position(), -3.0, 0.05, 5.0, 30.0)
+			_clip_sounds += 1
+		if _clip_time > _clip_length + 0.15:             # nothing followed
+			clip = &""
+			state = State.READY
+	if (state == State.EQUIPPING and _state_time >= current.equip_time) or (state == State.SWINGING and _state_time >= current.swing_time):
+		state = State.READY
 
 
 ## Moves the hands along, plays each click when they get there, and loads the gun at the end.

@@ -68,6 +68,7 @@ var _punch := 0.0                   ## camera pushed back on each shot (spring)
 var _punch_vel := 0.0
 var _since_look := 10.0             ## since the mouse was moved
 var _car_yaw := 0.0
+var _watched: Player                ## a friend to look at instead, while the player is out
 
 
 func _ready() -> void:
@@ -80,6 +81,8 @@ func _ready() -> void:
 	_feeler.shape = shape
 	_feeler.collision_mask = Layers.WORLD | Layers.STRUCTURE
 	_feeler.exclude = [_player.get_rid()]
+	if _player is Teammate:
+		return
 	yaw = _player.global_rotation.y
 	global_position = _player.global_position + Vector3.UP * height_standing
 	_shoulder = shoulder_offset
@@ -88,7 +91,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player.can_look():
+	if not _player.can_look() and _watched == null:
 		return
 	if event is InputEventMouseMotion:
 		_since_look = 0.0
@@ -216,9 +219,18 @@ func get_aim_ray() -> Dictionary:
 	return {"origin": origin, "direction": dir}
 
 
+## Looks over a friend's shoulder; null = back to the player.
+func watch(friend: Player) -> void:
+	_watched = friend
+
+
+func _subject() -> Player:
+	return _watched if is_instance_valid(_watched) else _player
+
+
 func _follow(delta: float) -> void:
-	var height := lerpf(height_standing, height_crouched, _player.crouch_amount)
-	var target := _player.get_global_transform_interpolated().origin + Vector3.UP * height
+	var height := lerpf(height_standing, height_crouched, _subject().crouch_amount)
+	var target := _subject().get_global_transform_interpolated().origin + Vector3.UP * height
 	var pos := global_position
 	var t_xz := 1.0 - exp(-follow_sharpness * delta)
 	var t_y := 1.0 - exp(-follow_sharpness_y * delta)
@@ -244,7 +256,7 @@ func _update_arm(delta: float) -> void:
 	var axes := pitch_node.global_basis
 
 	# The rig trails behind the player, so it may be cutting a corner: start from the head itself.
-	var head := _player.get_global_transform_interpolated().origin
+	var head := _subject().get_global_transform_interpolated().origin
 	head.y = global_position.y
 	var start := head + (global_position - head) * _free(head, global_position - head)
 	var wide := absf(_shoulder)

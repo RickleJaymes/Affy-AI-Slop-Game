@@ -100,11 +100,11 @@ func _draw_job(job: Job, y: float) -> float:
 	var age: float = _fresh.get(job, 0.0)
 	var slide := pow(clampf(1.0 - age * 2.0, 0.0, 1.0), 3.0) * 120.0
 	var a := clampf(age * 3.0, 0.0, 1.0)
-	var f := job.fraction()
+	var f := job.shown_share()
 	var h := 52.0 if f < 0.0 else 58.0
 	HudDraw.plate(self, Rect2(slide, y, size.x, h), Color(HudDraw.PLATE, 0.68 * a), 8, Color(Job.COLOR, a))
 	HudDraw.text(self, Vector2(slide + 14, y + 21), job.title.to_upper(), 16, Color(Job.COLOR, a))
-	HudDraw.text(self, Vector2(slide + size.x - 12, y + 21), job.progress(), 15, Color(HudDraw.BONE, a), 1)
+	HudDraw.text(self, Vector2(slide + size.x - 12, y + 21), job.shown_text(), 15, Color(HudDraw.BONE, a), 1)
 	HudDraw.text(self, Vector2(slide + 14, y + 40), job.hint, 14, Color(HudDraw.BONE, 0.8 * a), -1, HudDraw.BODY)
 	if f >= 0.0:
 		HudDraw.bar(self, Rect2(slide + 14, y + 47, size.x - 30, 4), f, Color(Job.COLOR, a), 0.0, 1, 3.0)

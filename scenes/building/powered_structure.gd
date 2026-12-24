@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if live and data.kind == StructureData.Kind.FENCE:
 		_wait -= delta
 		if _wait <= 0.0 and is_instance_valid(_source):
-			_wait = JOLT if _shock() else 0.12
+			Net.as_ghost(Net.guest, global_position, func() -> void: _wait = JOLT if _shock() else 0.12)
 
 
 ## Whoever touches the wire gets it. True if somebody did.

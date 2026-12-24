@@ -296,7 +296,7 @@ func _reset_area() -> void:
 	_manager.despawn_all()
 	_player.builder.cancel()
 	for s in _structures():
-		s._remove()
+		s.take_away()
 	_place(SPOT)
 	_look(0.0, 0.0)
 

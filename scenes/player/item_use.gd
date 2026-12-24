@@ -2,6 +2,9 @@
 class_name ItemUse
 extends Node
 
+## So friends see it fly.
+signal thrown(item: StringName, from: Vector3, speed: Vector3)
+
 var _stack: ItemStack
 var _time := 0.0
 var _next_throw := 0
@@ -72,7 +75,9 @@ func _throw(index: int, item: ItemData) -> void:
 	_player.inventory.remove_at(index, 1)
 	var aim := _player.camera_rig.get_aim_ray()
 	var from := _player.get_shoulder_position() + (aim.direction as Vector3) * 0.5
-	ThrownBomb.throw(_player.get_parent(), item, from, (aim.direction as Vector3) * 15.0 + Vector3.UP * 3.2 + _player.velocity * 0.5)
+	var speed := (aim.direction as Vector3) * 15.0 + Vector3.UP * 3.2 + _player.velocity * 0.5
+	ThrownBomb.throw(_player.get_parent(), item, from, speed)
+	thrown.emit(item.id, from, speed)
 	_player.model.kick(1.2)
 	AudioManager.play_2d(preload("res://assets/audio/generated/melee_swing.wav"), -6.0, 0.1)
 

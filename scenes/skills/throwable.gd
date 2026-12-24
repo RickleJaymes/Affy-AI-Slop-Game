@@ -17,6 +17,7 @@ var pulse_every := 0.0
 var _resting := false
 var _pulse := 0.0
 var _body := MeshInstance3D.new()
+var _ghost := Net.ghost               # thrown by a friend, for show
 
 static var _meshes := {}
 
@@ -33,6 +34,10 @@ static func launch(parent: Node, mesh: Mesh, from: Vector3, speed: Vector3, life
 
 
 func _physics_process(delta: float) -> void:
+	Net.as_ghost(_ghost, global_position, _live.bind(delta))
+
+
+func _live(delta: float) -> void:
 	if not _resting:
 		_fly(delta)
 	elif pulse_every > 0.0:

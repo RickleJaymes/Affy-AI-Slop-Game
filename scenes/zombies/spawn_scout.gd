@@ -8,9 +8,15 @@ const LOST := 100.0          ## beyond this a figure is too small to notice
 const EDGE := 12.0           ## degrees of margin around the picture
 
 
-## True if nobody would notice a zombie appearing here right now. Zombies start on the walkable
+## True if none of the players would notice a zombie appearing here right now. Zombies start on the walkable
 ## ground nearest to `at`, which can be metres away at the edge of the map, so that is the place that counts.
 static func hidden(player: Player, at: Vector3, nearest := NEAREST) -> bool:
+	if not Net.active:
+		return _hidden_from(player, at, nearest)
+	return Party.standing(player.get_tree()).all(func(p: Player) -> bool: return _hidden_from(p, at, nearest))
+
+
+static func _hidden_from(player: Player, at: Vector3, nearest: float) -> bool:
 	at = NavigationServer3D.map_get_closest_point(player.get_world_3d().navigation_map, at)
 	var away := at.distance_to(player.global_position)
 	if away < nearest:
@@ -35,6 +41,8 @@ static func hidden(player: Player, at: Vector3, nearest := NEAREST) -> bool:
 ## Up to `count` entry points for a crowd, in different directions if possible: the closest markers
 ## out of sight, then any spot out of sight, and if there is none, the far end of the map.
 static func entries(player: Player, count: int) -> Array[Vector3]:
+	if Net.active:                   # whoever it is, everybody gets their share of them
+		player = Party.random(player.get_tree())
 	var origin := player.global_position
 	var marks: Array[Vector3] = []
 	for m: Node3D in player.get_tree().get_nodes_in_group("zombie_spawn"):

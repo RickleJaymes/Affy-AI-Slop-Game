@@ -23,6 +23,12 @@ func _begin() -> bool:
 	if place == null:
 		return false
 	_ground = place.global_position * Vector3(1, 0, 1)
+	_send_down()
+	_point("SUPPLY DROP", _ground + Vector3.UP * 1.4)
+	return true
+
+
+func _send_down() -> void:
 	_crate = LootContainer.new()
 	_crate.data = DATA
 	_crate.position = _ground + Vector3.UP * HEIGHT
@@ -38,12 +44,28 @@ func _begin() -> bool:
 	smoke.emitting = true
 	_crate.add_child(smoke)
 	Events.container_opened.connect(_on_opened)
-	_point("SUPPLY DROP", _ground + Vector3.UP * 1.4)
-	return true
+
+
+func _own() -> Dictionary:
+	return {"ground": _ground, "landed": _landed}
+
+
+## The crate comes down on every screen, and everybody finds something in it.
+func _mirror(state: Dictionary) -> void:
+	if _crate == null:
+		_ground = state.ground
+		_send_down()
+		if state.landed:
+			_crate.position.y = 0.1
+
+
+func act(what: StringName, _number: int) -> void:
+	if what == &"open":
+		finish()
 
 
 func _physics_process(delta: float) -> void:
-	if _landed:
+	if _landed or _crate == null:
 		return
 	_crate.position.y = maxf(_crate.position.y - FALL * delta, 0.0)
 	_crate.rotation.y += delta * 0.25
@@ -52,6 +74,8 @@ func _physics_process(delta: float) -> void:
 		_chute.queue_free()
 		AudioManager.play_3d(preload("res://assets/audio/generated/slam.wav"), _ground, 0.0, 0.05, 14.0, 120.0)
 		SkillFx.dust(self, _ground, 3.0)
+		if remote:
+			return
 		Events.noise_emitted.emit(_ground, 55.0, self)
 		_send_zombies(3 + mini(GameState.wave, 8) / 2, _ground)
 		_send_zombies(3 + mini(GameState.wave, 8) / 2, _ground)
@@ -62,7 +86,11 @@ func progress() -> String:
 
 
 func _on_opened(container: LootContainer) -> void:
-	if container == _crate:
+	if container != _crate or is_done:
+		return
+	if remote:
+		Net.plot.ask_job(self, &"open")
+	else:
 		finish()
 
 

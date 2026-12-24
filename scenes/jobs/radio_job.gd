@@ -8,6 +8,7 @@ var _on := false
 var _time := 0.0
 var _next := 3.0
 var _at := Vector3.ZERO
+var _switch: Interactable
 
 
 func _init() -> void:
@@ -24,22 +25,47 @@ func _begin() -> bool:
 	if place == null:
 		return false
 	_at = place.global_position
-	var it := Interactable.create(Vector3(1.1, 1.4, 1.1), _at + Vector3.UP * 0.9, "Switch on the transmitter")
-	it.hold_time = 1.5
-	it.interacted.connect(func(_p: Player) -> void:
-		_on = true
-		hint = "Stay close until the message is out"
-		it.queue_free()
-		Events.noise_emitted.emit(_at, 70.0, self))
-	add_child(it)
+	_offer()
 	_point("TRANSMITTER", _at + Vector3.UP * 1.8)
 	return true
 
 
-func _physics_process(delta: float) -> void:
-	if not _on or is_done:
+func _offer() -> void:
+	_switch = Interactable.create(Vector3(1.1, 1.4, 1.1), _at + Vector3.UP * 0.9, "Switch on the transmitter")
+	_switch.hold_time = 1.5
+	_switch.interacted.connect(func(_p: Player) -> void:
+		if remote:
+			Net.plot.ask_job(self, &"switch")
+		else:
+			act(&"switch", 0))
+	add_child(_switch)
+
+
+func act(what: StringName, _number: int) -> void:
+	if what != &"switch" or _on:
 		return
-	if player.global_position.distance_to(_at) < REACH:
+	_on = true
+	hint = "Stay close until the message is out"
+	_switch.queue_free()
+	Events.noise_emitted.emit(_at, 70.0, self)
+
+
+func _own() -> Dictionary:
+	return {"on": _on, "at": _at}
+
+
+func _mirror(state: Dictionary) -> void:
+	_at = state.at
+	if not state.on and _switch == null:
+		_offer()
+	elif state.on and is_instance_valid(_switch):
+		_switch.queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	if not _on or is_done or remote:
+		return
+	if _somebody_near():
 		_time += delta
 	_next -= delta
 	if _next <= 0.0:
@@ -53,7 +79,11 @@ func _physics_process(delta: float) -> void:
 func progress() -> String:
 	if not _on:
 		return ""
-	return "%d%%" % int(fraction() * 100.0) if player.global_position.distance_to(_at) < REACH else "Too far away"
+	return "%d%%" % int(fraction() * 100.0) if _somebody_near() else "Too far away"
+
+
+func _somebody_near() -> bool:
+	return Party.anybody_near(get_tree(), _at, REACH)
 
 
 func fraction() -> float:

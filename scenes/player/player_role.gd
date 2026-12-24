@@ -5,6 +5,9 @@ class_name PlayerRole
 extends Node
 
 signal changed
+## By the player at this computer, so friends can be shown it.
+signal skill_used(index: int, lasts: float)
+signal skill_ended(index: int)
 
 ## What modifiers may change. Fractions are read with mult(), plain amounts with bonus().
 ## Skills add their own: "<skill id>_time", "_power", "_reach" and "_rest", all fractions, and "_count".
@@ -27,6 +30,7 @@ const MAX_LEVEL := 22
 const NIGHT_XP := 60
 const SEARCH_XP := 4
 const HEADSHOT_XP := 3
+const SHARED_XP := 0.35              ## for a kill a friend made
 const LEVEL_SOUND := preload("res://assets/audio/generated/level_up.wav")
 const READY_SOUND := preload("res://assets/audio/generated/skill_ready.wav")
 const DENIED_SOUND := preload("res://assets/audio/generated/dry_fire.wav")
@@ -49,15 +53,18 @@ var _effects: Array[SkillEffect] = []
 var _base_health := 0.0
 var _base_stamina := 0.0
 var _night := false
+var _shown := {}                     # skill index -> SkillEffect of a friend that lasts
 var _cheated := false                # death was refused since the last dawn
 
 @onready var _player := get_parent() as Player
 
 
 func _ready() -> void:
+	if _player is Teammate:
+		return
 	(func() -> void: _player.boons.changed.connect(_recompute)).call_deferred()
 	Events.zombie_killed.connect(func(z: ZombieData, headshot: bool, _pos: Vector3) -> void:
-		add_xp(z.xp + (HEADSHOT_XP if headshot else 0)))
+		add_xp(roundi(z.xp * SHARED_XP) if Net.others_kill else z.xp + (HEADSHOT_XP if headshot else 0)))
 	Events.container_searched.connect(add_xp.bind(SEARCH_XP))
 	Events.day_started.connect(func(_day: int) -> void:
 		_cheated = false
@@ -148,11 +155,14 @@ func _recompute() -> void:
 	for boon in _player.boons.list():
 		for n in int(_player.boons.owned[boon.id]):
 			_add(boon)
-	for i in data.skills.size():
+	for i in _active.size():
 		if _active[i] > 0.0:
 			_add_all(data.skills[i].modifiers)
 	if habit and habit.active():
 		_add_all(habit.modifiers)
+	if _base_health <= 0.0:              # a friend's body was never asked to choose
+		_base_health = _player.health.max_health
+		_base_stamina = _player.stats.max_stamina
 	_player.stats.max_stamina = _base_stamina + bonus(&"max_stamina")
 	_player.inventory.max_weight = _player.carry_weight + bonus(&"carry")
 	_player.inventory.stack_factor = mult(&"stacks")
@@ -267,6 +277,7 @@ func use(slot: int) -> bool:
 	_active[index] = duration(skill)
 	if skill.shout:
 		_say_line()
+	skill_used.emit(index, _active[index])
 	if _active[index] > 0.0:
 		_recompute()
 	return true
@@ -323,14 +334,34 @@ func _physics_process(delta: float) -> void:
 func _end(index: int) -> void:
 	_active[index] = 0.0
 	_effects[index].stop(_player)
+	skill_ended.emit(index)
 	_recompute()
+
+
+# ---------------------------------------------------------------- a friend's skills, for show
+
+## Runs the effect from a friend's body. Net.ghost is on, so it changes nothing.
+func show_skill(index: int, lasts: float) -> void:
+	var skill := data.skills[index]
+	var effect: SkillEffect = skill.effect.new() if skill.effect else SkillEffect.new()
+	effect.start(_player, skill)
+	if skill.shout and data.looks.voice:
+		AudioManager.play_2d(data.looks.voice, 1.0, 0.0)
+	if lasts > 0.0:
+		_shown[index] = effect
+
+
+func show_skill_over(index: int) -> void:
+	if _shown.has(index):
+		_shown[index].stop(_player)
+		_shown.erase(index)
 
 
 # ---------------------------------------------------------------- what happens in a fight
 
 ## The weapon was used. Ends skills that don't survive it.
 func on_attack() -> void:
-	if data == null:
+	if data == null or _player is Teammate:
 		return
 	for i in data.skills.size():
 		if _active[i] > 0.0 and data.skills[i].ends_on_attack:
@@ -345,6 +376,8 @@ func ambush_mult(target: Node) -> float:
 
 ## The player's own weapon hurt something.
 func on_hit(type: DamageInfo.Type, headshot: bool, killed: bool, target: Zombie = null, at := Vector3.ZERO) -> void:
+	if _player is Teammate:
+		return
 	if target:
 		CombatProcs.on_hit(_player, target, type, killed, at)
 	if type == DamageInfo.Type.MELEE:

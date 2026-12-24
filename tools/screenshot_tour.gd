@@ -23,6 +23,8 @@ const SHOTS := {
 	"container": [13.0, Vector3(-28.6, 0.05, -13.4), 62.0, -12.0, ["loot", "open"]],
 	"map": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["map"]],
 	"pause": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["pause"]],
+	"host": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["nohelp", "host"]],
+	"invite": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["host", "pause", "invite"]],
 	"settings": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["settings"]],
 	"hurt": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "hurt"]],
 	"choose": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:bunny"]],
@@ -299,6 +301,12 @@ func _do(what: String) -> void:
 			_car.hurt(9999.0)
 			_car._fuse = 0.3
 			await _frames(8)
+		"host":
+			Net.host()
+			while Net.door == Net.Door.CHECKING:
+				await get_tree().process_frame
+		"invite":
+			_game.get_node("PauseMenu")._friends_button.pressed.emit()
 		"nohelp":
 			_game.get_node("HUD/Help").visible = false
 			_game.get_node("HUD/Help").set_process(false)

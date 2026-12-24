@@ -9,6 +9,10 @@ Unzip `AFFY-AI-SLOP-<version>.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit
 The first start may show "Windows protected your PC", since the game isn't signed: More info > Run anyway.
 Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 
+### With friends
+Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no server, no VPN: the game
+opens the port on the host's router by itself with UPnP. Games in the same house are found without a code. If a router refuses, let somebody else host.
+
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
 ## Story
@@ -47,7 +51,8 @@ Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. 
 A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m.
 
 ## Development
-- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~4 min).
+- `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~6 min).
+- `tools/net_test.sh people|horde|world|plot|three` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router.
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.

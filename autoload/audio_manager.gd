@@ -100,6 +100,9 @@ func play_3d(stream: AudioStream, position: Vector3, volume_db := 0.0, pitch_jit
 func play_2d(stream: AudioStream, volume_db := 0.0, pitch_jitter := 0.0) -> void:
 	if stream == null:
 		return
+	if Net.ghost:                      # a friend's own sounds come from where they are
+		play_3d(stream, Net.ghost_at, volume_db, pitch_jitter)
+		return
 	var p := _pool_2d[_next_2d]
 	_next_2d = (_next_2d + 1) % POOL_2D
 	p.stream = stream

@@ -78,6 +78,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	Net.town.clear()
+	Net.plot.clear()
+	Net.start_over()
 	GameState.start_run()
 	var sound := Soundscape.new()
 	sound.name = "Soundscape"
@@ -111,17 +114,24 @@ func _ready() -> void:
 		journal.story = story
 		add_child(journal)
 		if _tool == "" and _character == "":
-			Events.run_started.connect(func() -> void: add_child(IntroCard.new()))
+			Events.run_started.connect(func() -> void:
+				if not Net.guest:
+					add_child(IntroCard.new()))
 		story.unattended = _character != "" or _tool == UNSCRIPTED
-	SaveSystem.enabled = _tool == "" and _character == ""
+	SaveSystem.enabled = _tool == "" and _character == "" and not Net.guest
 	Records.enabled = _tool == "" and _character == ""
 	var saved := SaveSystem.pending
 	SaveSystem.pending = {}
 	if not saved.is_empty() and clock:
 		RunState.apply(self, saved)
+	elif not Net.guest:
+		Net.guests = {}
+	if _tool == "" and player.role.data == null:
+		$CharacterSelect.picked.connect(_meet_friends)
+		$CharacterSelect.open(player)
+	else:
+		_meet_friends.call_deferred()
 	if _tool == "":
-		if player.role.data == null:
-			$CharacterSelect.open(player)
 		return
 	var script := load(_tool) as GDScript
 	if script == null or not script.can_instantiate():
@@ -132,3 +142,11 @@ func _ready() -> void:
 	if _tool_argument != "":
 		tool_node.argument = _tool_argument
 	add_child(tool_node)
+
+
+## The player is somebody now: whoever else is there may know.
+func _meet_friends() -> void:
+	Net.crew.start(player)
+	if player.role.data:
+		Net.enter(player.role.data.id)
+	Net.crew.match_roster()

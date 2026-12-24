@@ -24,6 +24,8 @@ const DEFAULTS := {
 	"show_hints": true,
 	"comments": true,            # the character talks while you play
 	"last_character": "",            # preselected on the choice screen
+	"player_name": "",               # how friends see the player
+	"guest_token": "",               # lets a host recognise somebody who was there before
 	"volume_master": 0.9,
 	"volume_effects": 1.0,
 	"volume_ambience": 0.8,

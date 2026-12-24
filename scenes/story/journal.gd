@@ -38,7 +38,7 @@ func open(note: NoteData = null, alone := false) -> void:
 	_alone = alone
 	_build()
 	_player.menu_open = true
-	get_tree().paused = true
+	App.freeze(get_tree(), true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -48,7 +48,7 @@ func close() -> void:
 	_root.queue_free()
 	_root = null
 	_player.menu_open = false
-	get_tree().paused = false
+	App.freeze(get_tree(), false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -62,7 +62,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("journal") and not is_open() and _player.has_control() and not get_tree().paused:
+	if event.is_action_pressed("journal") and not is_open() and _player.has_control() and not App.is_frozen(get_tree()):
 		open(_latest())
 		get_viewport().set_input_as_handled()
 

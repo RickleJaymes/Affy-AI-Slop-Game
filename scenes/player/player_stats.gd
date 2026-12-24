@@ -60,5 +60,7 @@ func _set_stamina(value: float) -> void:
 	if is_equal_approx(clamped, stamina):
 		return
 	stamina = clamped
+	if get_parent() is Teammate:
+		return
 	stamina_changed.emit(stamina, max_stamina)
 	Events.player_stamina_changed.emit(stamina, max_stamina)

@@ -7,6 +7,44 @@ static func can_capture(game: Game) -> bool:
 	return game.clock != null and GameState.running and game.player.role.data != null and not game.player.health.is_dead()
 
 
+## The run is going, so somebody can join it. Also while the host is down.
+static func is_up(game: Game) -> bool:
+	return game.is_node_ready() and GameState.running and game.player.role.data != null and not App.is_changing()
+
+
+static func can_capture_player(game: Game) -> bool:
+	return game.is_node_ready() and GameState.running and game.player.role.data != null and not game.player.health.is_dead()
+
+
+## What a friend who joins has to know. Buildings come right after (see NetTown), and what lies in
+## drawers and trunks is everybody's own.
+static func capture_world(game: Game) -> Dictionary:
+	var state := {
+		"stats": {"kills": 0, "headshots": 0, "time": GameState.time_survived},
+		"clock": game.clock.save_state(),
+		"waves": game.spawner.save_state(),
+		"jobs": game.jobs.save_state(),
+		"story": game.story.save_state(),
+		"exit_open": game.extraction != null and not game.extraction.state in [Extraction.State.CLOSED, Extraction.State.GONE],
+		"structures": [],
+		"containers": [],
+		"cars": MotorPool.of(game.get_tree()).save_state(),
+	}
+	for car: Dictionary in state.cars.cars:
+		car.trunk = null
+	return state
+
+
+## A guest's own things, kept by the host for the next time they play.
+static func capture_guest(game: Game) -> Dictionary:
+	return {"player": game.player.save_state(), "containers": _containers(game), "loot": (game.get_node("Loot") as LootDirector).save_state()}
+
+
+static func _containers(game: Game) -> Array:
+	return game.get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool:
+		return c.searched and not c.has_meta(&"in_car")).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world))
+
+
 static func capture(game: Game) -> Dictionary:
 	var tree := game.get_tree()
 	return {
@@ -18,10 +56,10 @@ static func capture(game: Game) -> Dictionary:
 		"story": game.story.save_state(),
 		"exit_open": game.extraction != null and game.extraction.state != Extraction.State.CLOSED,
 		"structures": tree.get_nodes_in_group("structure").map(func(s: Structure) -> Dictionary: return s.save_state()),
-		"containers": tree.get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool:
-			return c.searched and not c.has_meta(&"in_car")).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world)),
+		"containers": _containers(game),
 		"cars": MotorPool.of(tree).save_state() if MotorPool.of(tree) else {},
 		"loot": (game.get_node("Loot") as LootDirector).save_state(),
+		"guests": Net.guests,
 	}
 
 
@@ -31,7 +69,13 @@ static func apply(game: Game, state: Dictionary) -> void:
 	GameState.load_state(state.stats)
 	game.clock.load_state(state.clock)
 	game.spawner.load_state(state.waves)
-	game.player.load_state(state.player)
+	if state.has("player"):
+		game.player.load_state(state.player)
+	if state.has("meet_at"):
+		game.player.global_position = state.meet_at
+		game.player.reset_physics_interpolation()
+	if not Net.guest:
+		Net.guests = state.get("guests", {})
 	if MotorPool.of(tree) and not state.get("cars", {}).is_empty():       # before the jobs: one of them hands out a truck
 		MotorPool.of(tree).load_state(state.cars)
 	game.jobs.load_state(state.jobs)
@@ -56,7 +100,8 @@ static func apply(game: Game, state: Dictionary) -> void:
 			game.add_child(box)
 		if box:
 			box.load_state(c)
-	(game.get_node("Loot") as LootDirector).load_state(state.loot)
+	if state.has("loot"):
+		(game.get_node("Loot") as LootDirector).load_state(state.loot)
 
 
 ## One line for the menu.

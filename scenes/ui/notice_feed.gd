@@ -10,7 +10,7 @@ var _lines: Array[Dictionary] = []     # text, color, item, count, time, slide
 
 
 func _ready() -> void:
-	Events.notice.connect(func(text: String, color: Color) -> void: _add({"text": text, "color": color, "item": null, "count": 0}))
+	Events.notice.connect(func(text: String, color: Color) -> void: if not Net.ghost: _add({"text": text, "color": color, "item": null, "count": 0}))
 	Events.item_gained.connect(func(item: ItemData, count: int) -> void: _add({"text": item.display_name, "color": HudDraw.BONE, "item": item, "count": count}))
 
 

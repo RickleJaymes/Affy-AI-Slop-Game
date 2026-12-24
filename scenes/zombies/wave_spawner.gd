@@ -28,6 +28,7 @@ var phase := Phase.STOPPED
 var timer := 0.0
 
 var _to_spawn := 0
+var _wave_size := 1
 var _day_timer := 0.0
 var _pack_timer := 0.0
 var _skip := 0.0
@@ -39,7 +40,7 @@ var _entry_points: Array[Vector3] = []
 
 
 func _ready() -> void:
-	if autostart:
+	if autostart and not Net.guest:
 		_begin.call_deferred()
 
 
@@ -66,6 +67,9 @@ func _begin() -> void:
 
 func _physics_process(delta: float) -> void:
 	_watch_skip(delta)
+	if Net.guest:                       # the horde is the host's
+		timer = clock.seconds_until_dusk() if clock else 0.0
+		return
 	match phase:
 		Phase.RESTING:
 			if clock:
@@ -107,6 +111,9 @@ func skip_progress() -> float:
 func skip_wait() -> void:
 	if not can_skip():
 		return
+	if Net.guest:
+		Net.plot.skip_wait()
+		return
 	var saved := timer
 	if clock:
 		saved = clock.hurry()
@@ -118,7 +125,7 @@ func skip_wait() -> void:
 ## Holding out for the helicopter: they keep coming until it is over.
 func start_siege(alive: int) -> void:
 	phase = Phase.SIEGE
-	_siege_alive = alive
+	_siege_alive = mini(roundi(alive * crowd()), manager.pool_size - RESERVE)
 	timer = 0.0
 
 
@@ -145,6 +152,24 @@ func remaining() -> int:
 	return _to_spawn + _members.size()
 
 
+## How much more of everything there is when friends are around.
+func crowd() -> float:
+	return 1.0 + 0.45 * (Net.headcount() - 1)
+
+
+## Zombies in a group stand a little more, too: everybody shoots at the same ones.
+func toughness() -> float:
+	return weakness * (1.0 + 0.1 * (Net.headcount() - 1))
+
+
+## Guest: how the host's horde is doing.
+func follow(state: Array) -> void:
+	wave = state[0]
+	GameState.wave = wave
+	phase = state[1]
+	_to_spawn = state[2]
+
+
 func stop() -> void:
 	phase = Phase.STOPPED
 
@@ -152,7 +177,8 @@ func stop() -> void:
 func start_wave(number: int) -> void:
 	wave = number
 	GameState.wave = wave
-	_to_spawn = config.count_for(wave)
+	_to_spawn = roundi(config.count_for(wave) * crowd())
+	_wave_size = _to_spawn
 	_members.clear()
 	_entry_points = SpawnScout.entries(manager.player, mini(3 + wave / 2, 7))
 	phase = Phase.SPAWNING
@@ -163,10 +189,11 @@ func start_wave(number: int) -> void:
 ## Idle wanderers scattered over the map, away from the player. At the very start, `unseen` or not.
 func spawn_ambient(count: int, at_start := false) -> void:
 	var tries := count * 40
+	var who := Party.random(get_tree())
 	while count > 0 and tries > 0:
 		tries -= 1
 		var p := NavigationServer3D.map_get_random_point(manager.nav_map, 1, true)
-		var d := p.distance_to(manager.player.global_position)
+		var d := p.distance_to(who.global_position)
 		if p.y > 0.5 or d < LONER_DISTANCE or (d > NEIGHBOURHOOD and count % 3 != 0) or not (at_start or SpawnScout.hidden(manager.player, p, LONER_DISTANCE)):
 			continue   # skip rooftops, crate tops and spots too close or too far out
 		manager.spawn(config.pick(1), p)
@@ -176,7 +203,7 @@ func spawn_ambient(count: int, at_start := false) -> void:
 ## Zombies standing around inside houses, waiting for someone to open the door.
 func _fill_buildings() -> void:
 	for m: Node3D in get_tree().get_nodes_in_group("zombie_lurk"):
-		if _looked_in.get(m, false) or m.global_position.distance_to(manager.player.global_position) > LURKER_REACH or manager.alive_count > manager.pool_size - RESERVE:
+		if _looked_in.get(m, false) or not Party.anybody_near(get_tree(), m.global_position, LURKER_REACH) or manager.alive_count > manager.pool_size - RESERVE:
 			continue
 		if not _looked_in.has(m) and (randf() >= config.lurker_chance or _is_taken(m.global_position)):
 			_looked_in[m] = true         # nobody home today
@@ -250,8 +277,8 @@ func _rest(seconds: float) -> void:
 func _spawn_next() -> void:
 	timer = config.interval_for(wave)
 	if clock:
-		timer = clock.night_seconds * config.night_share / config.count_for(wave) * randf_range(0.3, 1.7)
-	if _members.size() >= config.alive_cap(wave) or manager.alive_count > manager.pool_size - RESERVE:
+		timer = clock.night_seconds * config.night_share / _wave_size * randf_range(0.3, 1.7)
+	if _members.size() >= roundi(config.alive_cap(wave) * crowd()) or manager.alive_count > manager.pool_size - RESERVE:
 		timer = 0.25           # as soon as there is room again
 		return
 	if randf() < 0.04:         # now and then the horde comes from somewhere else
@@ -270,17 +297,17 @@ func _spawn_next() -> void:
 ## The boss, from far away and with company. Whoever sends him decides when.
 func send_boss() -> Zombie:
 	var from: Vector3 = SpawnScout.entries(manager.player, 1)[0]
-	var z := manager.spawn(config.boss, from, true, (0.7 + 0.06 * maxi(wave, 1)) * weakness)
+	var z := manager.spawn(config.boss, from, true, (0.7 + 0.06 * maxi(wave, 1)) * weakness * (1.0 + 0.6 * (Net.headcount() - 1)))
 	if z:
 		z.pinned = true
-		_crowd(from, 5, maxi(wave, 2), config.health_multiplier(maxi(wave, 1)) * weakness)
+		_crowd(from, 5, maxi(wave, 2), config.health_multiplier(maxi(wave, 1)) * toughness())
 		Events.boss_appeared.emit(z)
 	return z
 
 
 ## A wailer was heard: more of them come running.
 func call_reinforcements(count: int) -> void:
-	send(count, 2, config.health_multiplier(maxi(wave, 1)) * weakness)
+	send(count, 2, config.health_multiplier(maxi(wave, 1)) * toughness())
 
 
 ## A group that sets out for the player from somewhere out of sight.
@@ -305,7 +332,7 @@ func _spawn_at(base: Vector3, strength: int) -> Zombie:
 	if not at.is_finite():          # the player has come closer or looks that way
 		_entry_points = SpawnScout.entries(manager.player, maxi(_entry_points.size(), 3))
 		at = _entry_points[0]
-	return manager.spawn(config.pick(strength, manager.count_of), at, true, config.health_multiplier(strength) * weakness)
+	return manager.spawn(config.pick(strength, manager.count_of), at, true, config.health_multiplier(strength) * toughness())
 
 
 func _on_member_gone(z: Zombie) -> void:

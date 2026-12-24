@@ -27,6 +27,8 @@ func start_run() -> void:
 
 
 func _on_zombie_killed(_data: ZombieData, headshot: bool, _position: Vector3) -> void:
+	if Net.others_kill:
+		return
 	kills += 1
 	if headshot:
 		headshots += 1

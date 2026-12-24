@@ -22,7 +22,7 @@ func _ready() -> void:
 	_area.add_child(cs)
 	add_child(_area)
 	_area.body_entered.connect(func(body: Node3D) -> void:
-		if body is Zombie:
+		if body is Zombie and not Net.guest:
 			body.slow(data.spike_interval * 1.5))
 
 
@@ -33,6 +33,8 @@ func strengthen(role: PlayerRole) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Net.guest:
+		return                         # the host's spikes do it
 	_timer -= delta
 	# Stays ready while empty, so the first one to step on it is hurt at once.
 	if _timer > 0.0 or not _area.has_overlapping_bodies():

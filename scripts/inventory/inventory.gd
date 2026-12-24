@@ -53,6 +53,17 @@ func stack_limit(item: ItemData) -> int:
 
 # ---------------------------------------------------------------- changes
 
+## How much of `stack` would fit.
+func room_for(stack: ItemStack) -> int:
+	var room := 0
+	for s in slots:
+		if s == null:
+			room += stack_limit(stack.item)
+		elif s.item == stack.item and stack.item.max_stack > 1:
+			room += stack_limit(s.item) - s.count
+	return mini(stack.count, mini(room, weight_room(stack.item)))
+
+
 ## Moves as much of `stack` as fits into this inventory. `stack.count` is what's left over.
 ## Returns the number added.
 func add(stack: ItemStack) -> int:

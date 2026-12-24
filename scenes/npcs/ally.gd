@@ -68,8 +68,8 @@ func _shoot(at: Vector3) -> void:
 	AudioManager.play_3d(weapon.fire_sound, from, -4.0, 0.06, 9.0, 80.0)
 	var info := DamageInfo.create(70.0, DamageInfo.Type.BULLET, at, dir, null)
 	info.impulse = 2.0
-	var dealt := _target.health.take_damage(info)
-	Fx.damage_number(at, dealt, false, not _target.is_alive())
+	Net.as_ghost(Net.guest, from, func() -> void:         # the host's friend does the killing
+		Fx.damage_number(at, _target.health.take_damage(info), false, not _target.is_alive()))
 
 
 func _in_reach(z: Zombie) -> bool:

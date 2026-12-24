@@ -14,6 +14,7 @@ var _left := 0.0
 var _tick := 0.0
 var _light: OmniLight3D
 var _parts: Array[GPUParticles3D] = []
+var _ghost := Net.ghost               # a friend's, for show
 
 
 static func light(parent: Node, at: Vector3, data: ThrownData, follow: Node3D = null) -> FirePool:
@@ -67,7 +68,7 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 	elif _tick <= 0.0:
 		_tick = TICK
-		_burn()
+		Net.as_ghost(_ghost, global_position, _burn)
 
 
 func _burn() -> void:

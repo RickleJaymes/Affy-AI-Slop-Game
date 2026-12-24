@@ -7,7 +7,7 @@ const HEAL_MOST := 40.0
 
 
 func start(player: Player, skill: SkillData) -> bool:
-	if not player.is_on_floor():
+	if not player.grounded():
 		return false
 	var at := player.global_position
 	var hits := Blast.hurt(player, at + Vector3.UP * 0.8, player.role.reach(skill), player.role.power(skill), 11.0, 0.7)

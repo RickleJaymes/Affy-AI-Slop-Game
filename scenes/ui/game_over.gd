@@ -17,6 +17,7 @@ func _ready() -> void:
 	%RestartButton.pressed.connect(func() -> void:
 		SaveSystem.clear()
 		App.new_run(get_tree()))
+	Net.changed.connect(_offer)
 	%MenuButton.pressed.connect(App.to_menu.bind(get_tree()))
 
 
@@ -29,6 +30,13 @@ func _add_button(text: String, action: Callable) -> Button:
 	return b
 
 
+## Guests leave it to the host what happens next.
+func _offer() -> void:
+	if Net.guest:
+		for b: Button in [_stay, _morning, %RestartButton]:
+			b.visible = false
+
+
 func _show(escaped: bool) -> void:
 	if not escaped:
 		SaveSystem.lose_run()
@@ -38,7 +46,7 @@ func _show(escaped: bool) -> void:
 	var ending: Array[String] = ["YOU MADE IT OUT", ""]
 	if story:
 		ending = story.epilogue()
-	title.text = ending[0] if escaped else "YOU DIED"
+	title.text = ending[0] if escaped else ("YOU DIED" if Net.headcount() == 1 else "NOBODY MADE IT")
 	title.add_theme_color_override("font_color", Color(0.62, 0.88, 0.45) if escaped else Color(0.92, 0.24, 0.17))
 	($Root/Dim.material as ShaderMaterial).set_shader_parameter("tint", Color(0.02, 0.05, 0.03, 0.6) if escaped else Color(0.09, 0.008, 0.006, 0.62))
 	%RestartButton.text = "NEW RUN"
@@ -55,18 +63,27 @@ func _show(escaped: bool) -> void:
 		reached = (ending[1] + "\n\n" if escaped else "") + reached + "\nStory: %d of %d chapters, %d of %d pages" % [mini(story.step, story.chapters.size()), story.chapters.size(), story.found.size(), NoteData.ORDER.size()]
 	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
 			GameState.kills, GameState.headshots, secs / 60, secs % 60]
+	if Net.guest:
+		stats_label.text += "\n\n%s decides how it goes on. One moment." % Net.name_of(1)
+	_offer()
 	root_control.visible = true
 	root_control.modulate.a = 0.0
 	create_tween().tween_property(root_control, "modulate:a", 1.0, 0.6)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	(_stay if escaped else _morning if _morning.visible else %RestartButton).grab_focus()
+	(%MenuButton if Net.guest else _stay if escaped else _morning if _morning.visible else %RestartButton).grab_focus()
+	if escaped and Net.guest:
+		(get_tree().get_first_node_in_group("extraction") as Extraction).reopened.connect(_close, CONNECT_ONE_SHOT)
 
 
 func _back_to_morning() -> void:
 	App.continue_run(get_tree(), SaveSystem.read(SaveSystem.MORNING))
 
 
-func _keep_playing() -> void:
+func _close() -> void:
 	root_control.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _keep_playing() -> void:
+	_close()
 	(get_tree().get_first_node_in_group("extraction") as Extraction).stay()

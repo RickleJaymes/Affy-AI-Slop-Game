@@ -30,7 +30,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
-	if is_open() or not GameState.running or _player.menu_open or _player.role.data == null or get_tree().paused:
+	if is_open() or not GameState.running or _player.menu_open or _player.role.data == null or App.is_frozen(get_tree()):
 		return
 	if _root == null:
 		_build()
@@ -45,7 +45,7 @@ func close() -> void:
 		return
 	_root.visible = false
 	_player.menu_open = false
-	if not get_tree().paused:
+	if not App.is_frozen(get_tree()):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

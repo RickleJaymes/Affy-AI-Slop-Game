@@ -13,6 +13,8 @@ var values := DEFAULTS.duplicate()
 func _ready() -> void:
 	load_file()
 	Events.zombie_killed.connect(func(_z: ZombieData, headshot: bool, _pos: Vector3) -> void:
+		if Net.others_kill:
+			return
 		add("kills")
 		if headshot:
 			add("headshots"))

@@ -19,7 +19,8 @@ var _timer := 0.0
 
 
 func _ready() -> void:
-	_emit.call_deferred()
+	if not _player is Teammate:
+		_emit.call_deferred()
 
 
 func _physics_process(delta: float) -> void:

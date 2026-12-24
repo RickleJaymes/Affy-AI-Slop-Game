@@ -11,7 +11,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	for s: Structure in player.get_tree().get_nodes_in_group("structure"):
 		if s.global_position.distance_to(player.global_position) <= player.role.reach(skill):
 			near.append(s)
-	if near.is_empty():
+	if near.is_empty() and not Net.ghost:
 		Events.notice.emit("Nothing you built is close enough", Events.NOTICE_WARN)
 		return false
 	var shocked := {}

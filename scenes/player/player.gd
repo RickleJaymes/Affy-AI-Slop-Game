@@ -216,7 +216,7 @@ func drop_slot(index: int, amount := -1) -> void:
 	var ahead := chest - model.global_basis.z * 0.9
 	var hit := get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(chest, ahead, Layers.WORLD | Layers.STRUCTURE))
-	Pickup.spawn(get_parent() as Node3D, stack, chest if hit else ahead)
+	Net.town.drop(stack, chest if hit else ahead)
 	AudioManager.play_2d(DROP_SOUND, -6.0, 0.1)
 
 
@@ -234,6 +234,11 @@ func dash(speed: Vector3, seconds: float) -> void:
 	_dash = speed
 	_dash_left = seconds
 	collision_mask &= ~Layers.ZOMBIE
+
+
+## Feet on something. A friend's body is told so instead of finding out.
+func grounded() -> bool:
+	return is_on_floor()
 
 
 func get_shoulder_position() -> Vector3:

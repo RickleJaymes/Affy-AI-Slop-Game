@@ -131,7 +131,7 @@ func _advance(delta: float) -> void:
 		hour -= 24.0
 		day += 1
 	var night_now := hour < DAWN or hour >= DUSK
-	if night_now == is_night:
+	if night_now == is_night or Net.guest:             # guests wait for the host to say so
 		return
 	is_night = night_now
 	speed = 1.0
@@ -143,7 +143,32 @@ func _advance(delta: float) -> void:
 		Events.day_started.emit(day)
 
 
+## Guest: the host's clock and sky.
+func follow(s: Array) -> void:
+	day = s[0]
+	if absf(hour - s[1]) > 0.05:
+		hour = s[1]
+	running = s[2]
+	speed = s[3]
+	hurrying = s[4]
+	rain = move_toward(rain, s[5], 0.05)
+	_cover = move_toward(_cover, s[6], 0.02)
+
+
+## Guest: night falls, or it dawns.
+func turn(night: bool) -> void:
+	is_night = night
+	speed = 1.0
+	hurrying = false
+
+
+func cover() -> float:
+	return _cover
+
+
 func _pick_weather() -> void:
+	if Net.guest:
+		return
 	var target: float = [0.58, 0.64, 0.7, 0.78, 0.82][randi() % 5]
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "_cover", target, 25.0)

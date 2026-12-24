@@ -65,6 +65,11 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12), c + Vector2(10, 0), c + Vector2(0, 12), c + Vector2(-10, 0)]), Color(0, 0, 0, 0.7))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(7, 0), c + Vector2(0, 9), c + Vector2(-7, 0)]), w.color)
 		HudDraw.text(self, c + Vector2(0, 28), w.label, 16, w.color, 0)
+	for mate: Teammate in get_tree().get_nodes_in_group("teammate"):
+		var m := _at(r, Vector2(mate.global_position.x, mate.global_position.z))
+		draw_circle(m, 9.0, Color(0, 0, 0, 0.75))
+		draw_circle(m, 7.0, HudDraw.RED if mate.downed else Net.color_of(mate.peer))
+		HudDraw.text(self, m + Vector2(0, -13), Net.name_of(mate.peer), 16, Net.color_of(mate.peer), 0)
 	var p := _at(r, Vector2(_player.global_position.x, _player.global_position.z))
 	var arrow := PackedVector2Array()
 	for v: Vector2 in [Vector2(0, -13), Vector2(8, 9), Vector2(0, 5), Vector2(-8, 9)]:

@@ -25,6 +25,7 @@ const CLOSE := 5.0              # metres; full collision checks every tick
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 var player: Player
+var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
 var alive_count := 0
 var met := {}                  # special infected already introduced, by id
@@ -51,6 +52,7 @@ func _ready() -> void:
 	for i in pool_size:
 		var z := ZOMBIE_SCENE.instantiate() as Zombie
 		z.manager = self
+		z.index = i
 		add_child(z)
 		z.died.connect(_on_zombie_died)
 		z.released.connect(_on_zombie_released)
@@ -67,6 +69,8 @@ func is_ready_to_spawn() -> bool:
 
 ## Spawns from the pool. Returns null only if every zombie is alive already.
 func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0) -> Zombie:
+	if Net.guest:
+		return null                 # the host's come in as echoes
 	if _free.is_empty():
 		if _corpses.is_empty():
 			return null
@@ -80,6 +84,24 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 	_alive_known = false
 	spawned.emit(z)
 	return z
+
+
+## All of them, in use or not. The place in here is what players' computers call them by.
+func pool() -> Array[Zombie]:
+	return _all
+
+
+## Guest: one of the host's, in the same place of the pool.
+func spawn_echo(z: Zombie, data: ZombieData, pos: Vector3, generation: int) -> void:
+	_free.erase(z)
+	z.generation = generation - 1
+	z.activate(data, pos, false, 1.0)
+	z.last_known = pos
+	alive_count += 1
+	_alive_known = false
+	spawned.emit(z)
+	if data.boss:
+		Events.boss_appeared.emit(z)
 
 
 ## How many of this type are up and about.
@@ -109,12 +131,13 @@ func despawn_all() -> void:
 			z.release()
 
 
-## How far zombies see, 1 = full range. Darkness hides the player, a flashlight gives them away.
-func visibility() -> float:
-	var seen := player.role.mult(&"visibility")
+## How far zombies see `who`, 1 = full range. Darkness hides people, a flashlight gives them away.
+func visibility(who: Player = null) -> float:
+	who = who if who else player
+	var seen := who.role.mult(&"visibility")
 	if _clock == null:
 		return seen
-	return seen * lerpf(1.0, 1.15 if player.flashlight.on or (player.vehicle and player.vehicle.lights_on) else 0.55, _clock.darkness)
+	return seen * lerpf(1.0, 1.15 if who.flashlight.on or (who.vehicle and who.vehicle.lights_on) else 0.55, _clock.darkness)
 
 
 ## Looks up a zombie's way unless enough of that was done this tick. A long path takes over a
@@ -140,6 +163,10 @@ func _physics_process(delta: float) -> void:
 	_path_budget = paths_per_tick
 	_path_time = 0
 	_voice_timer -= delta
+	people = Party.standing(get_tree())
+	if Net.guest:
+		_echo(delta)
+		return
 	if _frame % 3 == 0:
 		_rebuild_grid()
 	for i in _all.size():
@@ -162,8 +189,24 @@ func _physics_process(delta: float) -> void:
 		z.tick(delta)
 
 
+## Guest: moves the host's zombies along and keeps an eye on what they cost to draw.
+func _echo(delta: float) -> void:
+	for i in _all.size():
+		var z := _all[i]
+		if not z.active:
+			continue
+		if (_frame + i) % 15 == 0 and z.state_id != &"dead":
+			z.model.set_lod(_lod_for(z.global_position))
+			z.model.pose_every = _pose_rate(z)
+			if z.data.tip and z.global_position.distance_to(player.global_position) < 26.0:
+				introduce(z.data)
+		ZombieEcho.tick(z, delta)
+
+
 func _tier_for(pos: Vector3) -> int:
-	var d := pos.distance_to(player.global_position)
+	var d := INF
+	for p in people:
+		d = minf(d, pos.distance_to(p.global_position))
 	return 0 if d < near_distance else (1 if d < far_distance else 2)
 
 
@@ -177,7 +220,7 @@ func _slide_rate(z: Zombie) -> int:
 func _pose_rate(z: Zombie) -> int:
 	var camera := player.camera_rig.camera
 	var to := z.global_position - camera.global_position
-	var distance := z.distance_to_player()
+	var distance := z.global_position.distance_to(player.global_position)
 	if distance > 5.0 and to.dot(-camera.global_basis.z) < 0.0:
 		return 5
 	return 1 if distance < 12.0 else (2 if distance < 32.0 else 3)
@@ -230,6 +273,11 @@ func _separation_for(z: Zombie) -> Vector3:
 # ---------------------------------------------------------------- events
 
 func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
+	if Net.ghost:
+		return
+	if Net.guest:
+		Net.horde.noise(pos, radius)
+		return
 	for z in _all:
 		if z != source and z.is_alive() and z.global_position.distance_to(pos) <= radius * z.data.hearing:
 			z.hear(pos)

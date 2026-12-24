@@ -17,6 +17,10 @@ var damage_scale := 1.0
 var refuse_death := Callable()
 ## Optional: called with each hit, returns the share that gets through armour.
 var filter := Callable()
+## Set where somebody else's computer decides (see Net): called with each hit instead of taking it here,
+## returns the damage it will probably do.
+var relay := Callable()
+var relay_heal := Callable()
 
 
 func _ready() -> void:
@@ -29,8 +33,10 @@ func is_dead() -> bool:
 
 ## Applies damage. Returns the damage actually dealt.
 func take_damage(info: DamageInfo) -> float:
-	if invulnerable or is_dead():
+	if invulnerable or is_dead() or Net.ghost:
 		return 0.0
+	if relay.is_valid():
+		return relay.call(info)
 	if filter.is_valid():
 		info.amount *= filter.call(info)
 	var dealt := minf(info.amount * damage_scale, health)
@@ -45,7 +51,10 @@ func take_damage(info: DamageInfo) -> float:
 
 
 func heal(amount: float) -> void:
-	if is_dead():
+	if is_dead() or Net.ghost:
+		return
+	if relay_heal.is_valid():
+		relay_heal.call(amount)
 		return
 	var before := health
 	health = minf(health + amount, max_health)

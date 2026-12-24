@@ -15,6 +15,8 @@ var _since_hit := 100.0
 
 
 func _ready() -> void:
+	if _player is Teammate:
+		return
 	_health.damaged.connect(_on_damaged)
 	_health.died.connect(_on_died)
 	_health.health_changed.connect(func(c: float, m: float) -> void: Events.player_health_changed.emit(c, m))
@@ -37,5 +39,8 @@ func _on_damaged(info: DamageInfo) -> void:
 
 
 func _on_died(_info: DamageInfo) -> void:
+	if Net.headcount() > 1:
+		Net.crew.lifeline.fall()
+		return
 	_player.model.die()
 	Events.player_died.emit()

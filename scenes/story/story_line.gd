@@ -39,6 +39,7 @@ var _spawner: WaveSpawner
 var _manager: ZombieManager
 var _way: Waypoint
 var _spot: Interactable
+var _run: Callable                # what it does
 var _case: Node3D
 var _foreman: Zombie
 var _foreman_in := 0.0           # seconds until he sets out
@@ -109,6 +110,9 @@ func _physics_process(delta: float) -> void:
 	var c := current()
 	if c == null:
 		return
+	if Net.guest:
+		_go_along(delta)
+		return
 	match c.kind:
 		ChapterData.Kind.READ:
 			if found.has(c.note.id):
@@ -158,8 +162,61 @@ func _offer(c: ChapterData, at: Vector3, run: Callable) -> void:
 	_spot = Interactable.create(Vector3(0.9, 0.9, 0.9), at, c.prompt)
 	_spot.hold_time = 1.5
 	_spot.around_solid = true
-	_spot.interacted.connect(func(_p: Player) -> void: run.call())
+	_run = run
+	_spot.interacted.connect(func(_p: Player) -> void:
+		if Net.guest:
+			Net.plot.act_chapter()
+		else:
+			run.call())
 	add_child(_spot)
+
+
+# ---------------------------------------------------------------- with friends, see NetPlot
+
+## Host: a guest did what the chapter asks for.
+func act() -> void:
+	if is_instance_valid(_spot) and not _spot.is_queued_for_deletion():
+		_run.call()
+
+
+func held() -> float:
+	return _held
+
+
+## Guest: how long the host says the place has been held.
+func follow(p_held: float) -> void:
+	if current() == null or current().kind != ChapterData.Kind.HOLD:
+		return
+	if p_held >= 0.0 and _held < 0.0:
+		_hold_said = 0
+		if is_instance_valid(_spot):
+			_spot.queue_free()
+	_held = p_held
+
+
+## Guest: the same calls and marks as at the host's, who decides when it is over.
+func _go_along(_delta: float) -> void:
+	var c := current()
+	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
+		_talk_while_holding(c)
+	elif c.kind == ChapterData.Kind.BOSS and not foreman_dead:
+		if not (is_instance_valid(_foreman) and _foreman.is_alive() and _foreman.data.boss):
+			_foreman = null
+			for z in _manager.alive_zombies():
+				if z.data.boss:
+					_foreman = z
+		if _foreman:
+			_mark_foreman()
+
+
+## Somebody else read this one.
+func hear_of(id: StringName) -> void:
+	if found.has(id):
+		return
+	found[id] = true
+	for note in NoteData.all():
+		if note.id == id:
+			Events.notice.emit("A friend found \"%s\". It is in the journal" % note.title, Events.NOTICE_ITEM)
 
 
 ## Water runs out while everything within earshot comes to see.
@@ -168,10 +225,7 @@ func _hold(delta: float) -> void:
 		return
 	if _near():
 		_held += delta
-		var c := current()
-		if _hold_said < c.hold_calls.size() and _held > (_hold_said + 0.3) * c.hold_seconds / c.hold_calls.size():
-			radio.say_one(c.id + "_hold", c.hold_calls, _hold_said)
-			_hold_said += 1
+		_talk_while_holding(current())
 	_next_guests -= delta
 	if _next_guests <= 0.0:
 		_next_guests = 6.5
@@ -180,20 +234,26 @@ func _hold(delta: float) -> void:
 		finish()
 
 
+func _talk_while_holding(c: ChapterData) -> void:
+	if _hold_said < c.hold_calls.size() and _held > (_hold_said + 0.3) * c.hold_seconds / c.hold_calls.size():
+		radio.say_one(c.id + "_hold", c.hold_calls, _hold_said)
+		_hold_said += 1
+
+
 func _near() -> bool:
-	return _way != null and _player.global_position.distance_to(_way.global_position) < HOLD_REACH
+	return _way != null and Party.anybody_near(get_tree(), _way.global_position, HOLD_REACH)
 
 
 func _visit(count: int) -> void:
+	if Net.guest:
+		return
 	_spawner.send(count, maxi(GameState.wave, 2), _spawner.config.health_multiplier(maxi(GameState.wave, 1)) * _spawner.weakness)
 
 
 ## He comes when the story gets to him, whatever night it is, and comes back if he ever gets lost.
 func _call_foreman(delta: float) -> void:
 	if is_instance_valid(_foreman) and _foreman.is_alive() and _foreman.data.boss:
-		if _way == null:
-			_way = Waypoint.create(self, "THE FOREMAN", COLOR, _foreman.global_position)
-		_way.position = _foreman.global_position + Vector3.UP * 2.6
+		_mark_foreman()
 		return
 	_foreman_in -= delta
 	if _foreman_in <= 0.0:
@@ -201,8 +261,17 @@ func _call_foreman(delta: float) -> void:
 		_foreman = _spawner.send_boss()
 
 
+func _mark_foreman() -> void:
+	if _way == null:
+		_way = Waypoint.create(self, "THE FOREMAN", COLOR, _foreman.global_position)
+	_way.position = _foreman.global_position + Vector3.UP * 2.6
+
+
 func finish() -> void:
 	var c := current()
+	Net.plot.chapter_done(step)
+	if Net.guest and c.kind == ChapterData.Kind.TAKE and not found.has(c.note.id):
+		hear_of(c.note.id)
 	_clear_place()
 	hand_out(c.reward)
 	_player.role.add_xp(c.xp)
@@ -266,6 +335,7 @@ func _open_note(note: NoteData) -> void:
 	if not found.has(note.id):
 		found[note.id] = true
 		_player.role.add_xp(PAGE_XP)
+		Net.plot.page(note.id)
 	if note.tape:
 		_play_tape(note)
 		Events.notice.emit("June's tape \"%s\", kept in the journal" % note.title, Events.NOTICE_ITEM)

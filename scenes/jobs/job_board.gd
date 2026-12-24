@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not automatic or not GameState.running or active.size() >= MAX_ACTIVE:
+	if Net.guest or not automatic or not GameState.running or active.size() >= MAX_ACTIVE:
 		return
 	_timer -= delta
 	if _timer <= 0.0:
@@ -77,10 +77,32 @@ func _listen_to_affy() -> void:
 	for n: Npc in get_tree().get_nodes_in_group("npc"):
 		if n.data.id == &"affy":
 			n.talked.connect(func() -> void:
-				if automatic and not _spent.has(&"fuel"):
-					var job := start(&"fuel")
-					if job:
-						job.search())
+				if Net.guest:
+					Net.plot.affy_talked()
+				else:
+					affy_talked())
+
+
+## Either gets the job going, or gets it to the next step.
+func affy_talked() -> void:
+	var job := find(&"fuel")
+	if job == null and automatic and not _spent.has(&"fuel"):
+		job = start(&"fuel")
+	if job:
+		job.talked()
+
+
+## Guest: the host has this job, so it is on the list here, too.
+func mirror(kind: StringName) -> Job:
+	var job: Job = KINDS[kind].new()
+	job.remote = true
+	job.board = self
+	job.player = get_tree().get_first_node_in_group("player") as Player
+	job.manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	add_child(job)
+	active.append(job)
+	Events.job_started.emit(job)
+	return job
 
 
 ## Jobs in progress aren't saved; they come up again later.

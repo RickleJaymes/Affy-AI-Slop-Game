@@ -222,7 +222,7 @@ func _test_old_man() -> void:
 	var before := z.health.health
 	_check(_role.use(1) and is_equal_approx(wall.health_ratio(), 0.7), "Live Wire repairs nearby buildings")
 	_check(z.health.health < before and z.state_id == &"stagger", "Live Wire shocks zombies at the wall")
-	wall._remove()
+	wall.take_away()
 	_role._cooldown[1] = 0.0
 	await _wait(0.1)
 	_check(not _role.use(1) and _role.cooldown_left(1) == 0.0, "Live Wire isn't wasted when nothing is built")
@@ -235,7 +235,7 @@ func _test_old_man() -> void:
 	var spikes := Structure.spawn(root, Items.get_item(&"spikes").structure, Transform3D(Basis.IDENTITY, _spot + Vector3(4, 0, 0))) as SpikeStructure
 	spikes.strengthen(_role)
 	_check(is_equal_approx(spikes._damage, spikes.data.spike_damage * 1.6), "Nasty Spikes do 60% more")
-	spikes._remove()
+	spikes.take_away()
 
 
 func _test_bd() -> void:

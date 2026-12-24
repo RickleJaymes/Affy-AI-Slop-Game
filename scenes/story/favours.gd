@@ -78,12 +78,30 @@ func _on_talk(n: Npc) -> Array[String]:
 			Step.UNASKED:
 				if n.talks >= f.talks and get_tree().get_first_node_in_group("favour_" + f.id):
 					steps[f.id] = Step.LOOKING
+					Net.plot.favour(f.id, Step.LOOKING)
 					_resume(f)
 					return f.ask
 			Step.CARRYING:
+				Net.plot.favour(f.id, Step.DONE)
 				_finish(f)
 				return f.thanks
 	return []
+
+
+## A friend got one step further with it.
+func hear(id: StringName, step: int) -> void:
+	for f in all:
+		if f.id != id or step <= step_of(f):
+			continue
+		if step == Step.DONE:
+			_finish(f)
+			continue
+		steps[id] = step
+		_resume(f)
+		if step == Step.CARRYING:
+			Events.notice.emit(f.found, Events.NOTICE_ITEM)
+			if not Net.guest:
+				story.invite(GUESTS)
 
 
 ## Puts into the world what belongs to the current step.
@@ -115,6 +133,7 @@ func _clear(f: FavourData) -> void:
 
 func _take(f: FavourData) -> void:
 	steps[f.id] = Step.CARRYING
+	Net.plot.favour(f.id, Step.CARRYING)
 	AudioManager.play_2d(Pickup.PICKUP_SOUND, -6.0)
 	Events.notice.emit(f.found, Events.NOTICE_ITEM)
 	story.invite(GUESTS)

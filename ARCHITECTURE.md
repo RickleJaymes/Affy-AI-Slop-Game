@@ -96,6 +96,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `Graphics` | Quality presets, automatic quality |
 | `Display` | Full screen, resolution, vsync, frame limit |
 | `Records` | Lifetime statistics in `user://records.cfg` |
+| `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, cars), `plot` (clock, waves, story, jobs, helicopter) |
 | `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
 
 ## Resources (data)
@@ -126,7 +127,17 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 - Navmesh baked once (static geometry); structures are not in it: zombies go around or break them on contact.
 - Physics interpolation on: simulation at 60 Hz, smooth rendering at any refresh rate.
 
+## Playing together
+- ENet over UDP, port 27800–27815. `PortOpener` asks the router for the port (UPnP) and STUN for the outside address; `JoinCode` packs address, port and a check into eight letters; `LanFinder` finds games in the same network.
+- **The host decides.** It runs the zombies, the clock, the waves, the story and the jobs; a run without friends is simply a host nobody joined. Guests ask (`Net.town.ask…`, `Net.plot.ask_job`), the host does it and tells everybody.
+- **Everybody owns their own body**: movement, health, pockets, perks, shots. A hit on a zombie shows at once and is sent to the host, a bite is sent to whoever got bitten.
+- Others are `Teammate`s: a `Player` without input that repeats what its owner does (20 times a second). Their skills, bombs and turrets run as ghosts (`Net.as_ghost`): seen and heard, but harmless, because the owner's copy does the damage.
+- Zombies are pooled, so an index names them on every computer. Snapshots 12 times a second, 13 bytes each; `ZombieEcho` moves them in between.
+- `Party` answers "who is the closest player" for everything that used to know just one.
+- A newcomer gets the world as a saved run (`RunState.capture_world`). The host keeps guests' characters in its save, by a token.
+- ENet's packet throttle is switched off (`Net._be_patient`): it takes loading the town for a bad line and drops positions for seconds.
+
 ## Testing
 `tools/check.sh`: imports the project, parse-checks every script, then runs the game headless for a few
 hundred frames (plus `tools/smoke_test.gd` that drives the player with simulated input) and fails on any
-`SCRIPT ERROR`/`ERROR`. Visual checks via Xvfb + software Vulkan screenshots.
+`SCRIPT ERROR`/`ERROR`. `tools/net_test.sh` starts two copies that play together: the guest does things and asks the host what became of them. Visual checks via Xvfb + software Vulkan screenshots.

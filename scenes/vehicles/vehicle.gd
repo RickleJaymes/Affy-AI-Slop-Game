@@ -27,10 +27,12 @@ const TURRET_ROUNDS := 200
 const AMMO := &"rifle_ammo"
 const IDLE_THIRST := 0.02                  ## litres per second
 const FUSE := 3.0                          ## seconds from catching fire to the bang
+const SEATS := 4
 const SMOKES := 0.4                        ## share of the hull below which it smokes
 
 var data: VehicleData
 var driver: Player
+var riders: Array[Player] = []             ## friends who came along
 var fuel := 20.0
 var hull := 100.0
 var paint := Color(0.4, 0.4, 0.4)
@@ -63,6 +65,9 @@ var _crash_rest := 0.0
 var _still := 0.0
 var _hum := 0.0
 var _query := PhysicsShapeQueryParameters3D.new()
+var _goal := Vector3.INF                   # where whoever drives it says it is
+var _goal_turn := Quaternion.IDENTITY
+var _age := 0.0
 
 
 static func create(p_data: VehicleData, at: Transform3D, p_paint: Color) -> Vehicle:
@@ -144,6 +149,8 @@ func update_options() -> void:
 	_spot.extras.clear()
 	_spot.prompt = ""
 	if wrecked or driver:
+		if driver and has_seat():
+			_spot.prompt = "Ride along"
 		return
 	if locked != "":
 		_spot.prompt = locked
@@ -178,7 +185,7 @@ func pour(player: Player) -> void:
 		Events.notice.emit("You need a gas can. Garages, trunks and the pumps at GAS have some", Events.NOTICE_WARN)
 		return
 	player.inventory.take(CAN, 1)
-	add_fuel(CAN_LITRES)
+	_do(&"fuel", CAN_LITRES)
 	AudioManager.play_3d(POUR, global_position, 0.0, 0.05, 5.0, 25.0, 0.7)
 
 
@@ -194,6 +201,10 @@ func repair(player: Player) -> void:
 		Events.notice.emit("Repairing needs %d Scrap" % REPAIR_SCRAP, Events.NOTICE_WARN)
 		return
 	player.inventory.take(&"scrap", REPAIR_SCRAP)
+	_do(&"repair")
+
+
+func _mend() -> void:
 	hull = minf(hull + data.hull * REPAIR_SHARE, data.hull)
 	AudioManager.play_3d(Structure.PLACE_SOUND, global_position, -4.0, 0.1, 5.0, 30.0)
 	_look.show_damage(hull / data.hull)
@@ -206,10 +217,12 @@ func fit_plow(player: Player) -> void:
 		return
 	player.inventory.take(&"scrap", PLOW_SCRAP)
 	AudioManager.play_3d(Structure.PLACE_SOUND, global_position, 0.0, 0.05, 6.0, 40.0, 0.8)
-	set_plow()
+	_do(&"plow")
 
 
 func set_plow() -> void:
+	if plow:
+		return
 	plow = true
 	_look.add_plow()
 	update_options()
@@ -220,14 +233,17 @@ func fit_turret(player: Player) -> void:
 		Events.notice.emit("You need an Auto Turret for that", Events.NOTICE_WARN)
 		return
 	player.inventory.take(&"turret", 1)
-	set_turret(100, Items.get_item(&"turret").structure.turret_damage * player.role.mult(&"turret_damage"))
+	_do(&"turret", Items.get_item(&"turret").structure.turret_damage * player.role.mult(&"turret_damage"))
 
 
 func set_turret(rounds: int, damage: float) -> void:
+	if gun:
+		return
 	gun = SentryGun.new()
 	gun.damage = damage
 	gun.reach = 22.0
 	gun.time_left = INF
+	gun.fixed = true
 	gun.rounds = rounds
 	gun.carrier = get_rid()
 	gun.position = data.roof
@@ -244,7 +260,11 @@ func load_turret(player: Player) -> void:
 		Events.notice.emit("No rifle ammo to load", Events.NOTICE_WARN)
 		return
 	player.inventory.take(AMMO, amount)
-	gun.rounds += amount
+	_do(&"load", amount)
+
+
+func _load(amount: int) -> void:
+	gun.rounds = mini(gun.rounds + amount, TURRET_ROUNDS)
 	AudioManager.play_3d(TurretStructure.LOAD_SOUND, global_position, -2.0, 0.08, 5.0, 25.0)
 	update_options()
 
@@ -252,7 +272,34 @@ func load_turret(player: Player) -> void:
 # ---------------------------------------------------------------- getting in and out
 
 func enter(player: Player) -> void:
-	if wrecked or driver or player.vehicle:
+	if wrecked or player.vehicle or not has_seat():
+		return
+	if Net.active:
+		Net.town.ask_seat(self)
+	else:
+		take_in(player, true)
+
+
+func has_seat() -> bool:
+	return driver == null or (Net.active and riders.size() < SEATS - 1)
+
+
+## Everybody in it, whoever drives first.
+func inside() -> Array[Player]:
+	var all: Array[Player] = riders.duplicate()
+	if driver:
+		all.push_front(driver)
+	return all
+
+
+## Behind the wheel, or on one of the other seats.
+func take_in(player: Player, at_wheel: bool) -> void:
+	if not at_wheel:
+		riders.append(player)
+		player.board(self)
+		AudioManager.play_3d(CLICK, global_position, -4.0, 0.05, 5.0, 25.0)
+		set_physics_process(true)
+		update_options()
 		return
 	driver = player
 	player.board(self)
@@ -261,33 +308,63 @@ func enter(player: Player) -> void:
 	steering = 0.0
 	set_physics_process(true)
 	AudioManager.play_3d(START if fuel > 0.0 else DEAD_ENGINE, global_position, 0.0, 0.03, 8.0, 60.0)
-	if fuel <= 0.0:
+	if fuel <= 0.0 and not player is Teammate:
 		Events.notice.emit("The tank is empty", Events.NOTICE_WARN)
-	Events.noise_emitted.emit(global_position, 24.0, self)
+	if mine():
+		Events.noise_emitted.emit(global_position, 24.0, self)
 	update_options()
 	driver_changed.emit()
 
 
-## False if there is no room next to it.
-func leave() -> bool:
-	if driver == null:
+## Whoever sits in it at this computer.
+func _me() -> Player:
+	for p in inside():
+		if not p is Teammate:
+			return p
+	return null
+
+
+## Whether this computer works out where it goes: that of the driver, or the host's.
+func mine() -> bool:
+	if not Net.active:
+		return true
+	return not driver is Teammate if driver else not Net.guest
+
+
+## The player gets out. False if there is no room next to it, unless it has to be.
+func leave(forced := false) -> bool:
+	var who := _me()
+	if who == null:
 		return true
 	var spot := exit_spot()
+	if not spot.is_finite() and forced:            # wedged in: out through the roof, whatever is there
+		spot = global_position + Vector3.UP * (data.size.y + 0.1)
 	if not spot.is_finite():
 		Events.notice.emit("No room to get out here", Events.NOTICE_WARN)
 		return false
-	var who := driver
 	var speed := get_speed()
-	driver = null
-	throttle = 0.0
-	steering = 0.0
-	handbrake = false
-	who.unboard(spot, velocity * 0.4)
+	let_out(who, spot, velocity * 0.4)
+	if Net.active:
+		Net.town.got_out(self, spot, velocity * 0.4)
 	if speed > 8.0 and not who.health.is_dead():
 		who.health.take_damage(DamageInfo.create((speed - 7.0) * 3.0, DamageInfo.Type.ENVIRONMENT, spot, velocity.normalized(), null))
-	update_options()
-	driver_changed.emit()
 	return true
+
+
+func let_out(who: Player, at: Vector3, speed: Vector3) -> void:
+	var drove := who == driver
+	if drove:
+		driver = null
+		throttle = 0.0
+		steering = 0.0
+		handbrake = false
+		_goal = Vector3.INF
+	riders.erase(who)
+	who.unboard(at, speed)
+	set_physics_process(true)
+	update_options()
+	if drove:
+		driver_changed.emit()
 
 
 ## Somewhere to stand next to it: the driver's door first, the roof last.
@@ -321,11 +398,14 @@ func exit_spot() -> Vector3:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if driver == null or not driver.can_look():
+	var me := _me()
+	if me == null or not me.can_look():
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		leave()
+	elif me != driver:
+		return
 	elif event.is_action_pressed("flashlight"):
 		set_lights(not lights_on)
 		AudioManager.play_2d(CLICK, -14.0, 0.1)
@@ -345,8 +425,13 @@ func honk() -> void:
 		_look.update_lights()
 	elif _horn_rest <= 0.0:
 		_horn_rest = 0.7
-		AudioManager.play_3d(HORN, global_position, 4.0, 0.0, 18.0, 150.0, 1.0 if data.mass < 1.3 else 0.8)
+		sound_horn()
+		Net.town.honk(self)
 		_call(38.0, 3.0)
+
+
+func sound_horn() -> void:
+	AudioManager.play_3d(HORN, global_position, 4.0, 0.0, 18.0, 150.0, 1.0 if data.mass < 1.3 else 0.8)
 
 
 ## Draws them to the car, even those who were after the player.
@@ -374,6 +459,9 @@ func running() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if not mine():
+		_follow(delta)
+		return
 	if driver:
 		_read_input()
 		if driver.health.is_dead():
@@ -390,13 +478,20 @@ func _physics_process(delta: float) -> void:
 		_fuse -= delta
 		if _fuse < 0.0:
 			_blow_up()
-	if driver:
-		driver.ride(global_transform * data.seat, velocity)
+	_carry()
 	_look.tick(delta)
 	_still = 0.0 if get_speed() > 0.1 or driver or siren_on or _fuse >= 0.0 or _wheels_down == 0 else _still + delta
 	if _still > 1.0:
 		velocity = Vector3.ZERO
 		set_physics_process(false)
+
+
+## Everybody in it comes along. Two in front, the others behind them.
+func _carry() -> void:
+	if driver:
+		driver.ride(global_transform * data.seat, velocity)
+	for i in riders.size():
+		riders[i].ride(global_transform * (data.seat * Vector3(-1.0 if i % 2 == 0 else 1.0, 1, 1) + Vector3(0, 0, 0.0 if i == 0 else 0.8)), velocity)
 
 
 func _read_input() -> void:
@@ -561,7 +656,10 @@ func _run_over(delta: float) -> void:
 		var closing := velocity.dot((z.global_position - global_position).normalized())
 		if closing < 2.6:
 			if closing > 0.2:
-				z.add_knockback(out * 2.2)
+				if not Net.guest:
+					z.add_knockback(out * 2.2)
+				elif Engine.get_physics_frames() % 8 == 0:
+					z.add_knockback(out * 5.0)
 				velocity *= 1.0 - 0.05 / data.mass            # wades through the crowd
 			continue
 		_hit(z, closing, out)
@@ -608,17 +706,24 @@ func shield(info: DamageInfo) -> float:
 func hurt(amount: float) -> void:
 	if wrecked or amount <= 0.0:
 		return
+	if not mine():
+		Net.town.ask_car(self, &"dent", amount)
+		return
 	hull = maxf(hull - amount, 0.0)
 	_look.show_damage(hull / data.hull)
 	if hull <= 0.0 and _fuse < 0.0:
-		_fuse = FUSE
-		_look.burn()
-		Events.car_burning.emit(self)
-		if driver:
-			Events.notice.emit("IT'S ON FIRE! GET OUT!", Events.NOTICE_WARN)
-		set_physics_process(true)
+		_catch_fire()
 	elif driver == null:
 		update_options()
+
+
+func _catch_fire() -> void:
+	_fuse = FUSE
+	_look.burn()
+	Events.car_burning.emit(self)
+	if _me():
+		Events.notice.emit("IT'S ON FIRE! GET OUT!", Events.NOTICE_WARN)
+	set_physics_process(true)
 
 
 func burning() -> bool:
@@ -626,19 +731,25 @@ func burning() -> bool:
 
 
 func _blow_up() -> void:
+	Net.town.bang(self)
+	go_up(true)
+
+
+## `real`: this is where the bang does its damage to the dead. Every player's own computer looks
+## after what it does to them.
+func go_up(real: bool) -> void:
 	_fuse = -1.0
-	var inside := driver
-	if inside:
-		leave()
-		if driver:                       # wedged in: out through the roof, whatever is there
-			driver = null
-			inside.unboard(global_position + Vector3.UP * (data.size.y + 0.1), Vector3.ZERO)
+	var trapped := _me() != null
+	if trapped:
+		leave(true)
+	for p in inside():
+		let_out(p, global_position + Vector3.UP * 0.2, Vector3.ZERO)
 	wreck()
-	Blast.explode(self, global_position + Vector3.UP * 0.6, 6.5, 320.0)
+	Net.as_ghost(not real, global_position, func() -> void: Blast.explode(self, global_position + Vector3.UP * 0.6, 6.5, 320.0))
 	var player := _manager.player
 	var away := player.global_position - global_position
-	if inside or away.length() < 5.0:
-		player.health.take_damage(DamageInfo.create(55.0 if inside else 45.0 * (1.0 - away.length() / 6.5), DamageInfo.Type.EXPLOSION, player.get_shoulder_position(), away.normalized(), null))
+	if trapped or away.length() < 5.0:
+		player.health.take_damage(DamageInfo.create(55.0 if trapped else 45.0 * (1.0 - away.length() / 6.5), DamageInfo.Type.EXPLOSION, player.get_shoulder_position(), away.normalized(), null))
 		player.shove(Vector3(away.x, 0, away.z).normalized() * 6.0 + Vector3.UP * 2.0)
 	driver_changed.emit()
 
@@ -660,6 +771,8 @@ func wreck() -> void:
 
 
 func nudge(push: Vector3) -> void:
+	if not mine():
+		return
 	velocity += Vector3(push.x, 0, push.z) * 0.25 / data.mass
 	set_physics_process(true)
 
@@ -668,6 +781,121 @@ func nudge(push: Vector3) -> void:
 func gap_to(at: Vector3) -> float:
 	var p := global_transform.affine_inverse() * at
 	return Vector2(maxf(absf(p.x) - data.size.x * 0.47, 0.0), maxf(absf(p.z) - data.size.z * 0.485, 0.0)).length()
+
+
+# ---------------------------------------------------------------- with friends, see NetTown
+
+## Something was done to it by the player here: at once, or by asking the host.
+func _do(what: StringName, amount := 0.0) -> void:
+	if Net.guest:
+		Net.town.ask_car(self, what, amount)
+	else:
+		do_for_friend(what, amount)
+
+
+func do_for_friend(what: StringName, amount: float) -> void:
+	match what:
+		&"fuel":
+			add_fuel(amount)
+		&"repair":
+			_mend()
+		&"plow":
+			set_plow()
+		&"turret":
+			set_turret(100, amount)
+		&"load":
+			if gun:
+				_load(int(amount))
+		&"dent":
+			hurt(amount)
+
+
+## Everything a parked one has to say. While somebody drives it, their word counts.
+func net_state() -> Dictionary:
+	var s := {"plow": plow, "gun": -1 if gun == null else (gun.rounds if gun.rounds < 8 else snappedi(gun.rounds, 8)), "gun_damage": gun.damage if gun else 0.0, "wrecked": wrecked, "locked": locked}
+	if driver == null and not is_physics_processing():
+		s.at = global_transform
+		s.fuel = snappedf(fuel, 0.1)
+		s.hull = snappedf(hull, 0.1)
+		s.lights = lights_on
+		s.siren = siren_on
+	return s
+
+
+func show_state(s: Dictionary) -> void:
+	if wrecked:
+		return
+	if s.wrecked:
+		wreck()
+		return
+	locked = s.locked
+	if s.plow and not plow:
+		set_plow()
+	if s.gun >= 0 and gun == null:
+		set_turret(s.gun, s.gun_damage)
+	elif gun and (absi(gun.rounds - s.gun) > 12 or s.gun < 8):
+		gun.rounds = s.gun
+	if s.has("at") and driver == null:
+		if global_position.distance_to(s.at.origin) > 0.05 or global_basis.z.dot(s.at.basis.z) < 0.999:
+			global_transform = s.at
+			reset_physics_interpolation()
+		fuel = s.fuel
+		hull = s.hull
+		_goal = Vector3.INF
+		velocity = Vector3.ZERO
+		siren_on = s.siren
+		set_lights(s.lights)
+		_look.show_damage(hull / data.hull)
+	update_options()
+
+
+## What the driver does, for the others to see and hear.
+func controls() -> Vector3i:
+	return Vector3i(roundi(throttle * 100.0), roundi(_steer * 1000.0), int(handbrake) | int(lights_on) << 1 | int(siren_on) << 2 | int(_fuse >= 0.0) << 3)
+
+
+func hear(at: Vector3, turn: Quaternion, speed: Vector3, how: Vector3i, p_hull: float, p_fuel: float) -> void:
+	_goal = at
+	_goal_turn = turn
+	_age = 0.0
+	velocity = speed
+	throttle = how.x * 0.01
+	_steer = how.y * 0.001
+	handbrake = how.z & 1
+	if bool(how.z & 2) != lights_on or bool(how.z & 4) != siren_on:
+		siren_on = how.z & 4
+		set_lights(how.z & 2)
+	if absf(p_hull - hull) > 0.1:
+		if p_hull < hull - 12.0:
+			AudioManager.play_3d(CRASH, global_position, -4.0, 0.1, 12.0, 90.0)
+		hull = p_hull
+		_look.show_damage(hull / data.hull)
+	fuel = p_fuel
+	if how.z & 8 and _fuse < 0.0:
+		_catch_fire()
+	set_physics_process(true)
+
+
+## Somebody else's computer drives it.
+func _follow(delta: float) -> void:
+	_age += delta
+	if _goal.is_finite():
+		var to := _goal + velocity * minf(_age, 0.25)
+		if global_position.distance_to(to) > 7.0:
+			global_transform = Transform3D(Basis(_goal_turn), to)
+			reset_physics_interpolation()
+		else:
+			global_position = global_position.lerp(to, 1.0 - exp(-14.0 * delta))
+			global_basis = Basis(global_basis.get_rotation_quaternion().slerp(_goal_turn, 1.0 - exp(-14.0 * delta)))
+	var speed := velocity
+	_feel_ground(delta)
+	velocity = speed
+	_carry()
+	_look.tick(delta)
+	if _age > 1.5:
+		velocity = Vector3.ZERO
+		if inside().is_empty() and _fuse < 0.0:
+			set_physics_process(false)
 
 
 # ---------------------------------------------------------------- saving

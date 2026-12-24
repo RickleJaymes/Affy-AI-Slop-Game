@@ -16,6 +16,7 @@ var blast := BLAST
 
 var _left := 0.0
 var _pulse := 0.0
+var _ghost := Net.ghost               # a friend's, for show
 
 
 func _ready() -> void:
@@ -36,6 +37,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	Net.as_ghost(_ghost, global_position, _live.bind(delta))
+
+
+func _live(delta: float) -> void:
 	_left -= delta
 	_pulse -= delta
 	if _pulse <= 0.0:

@@ -51,25 +51,25 @@ func _physics_process(delta: float) -> void:
 	_speed.y -= GRAVITY * delta
 	var step := _speed * delta
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, global_position + step, Layers.WORLD | Layers.STRUCTURE))
-	var player := get_tree().get_first_node_in_group("player") as Player
-	var close := (global_position + step).distance_to(player.global_position + Vector3.UP) < 0.75
+	var close := Party.standing(get_tree()).any(func(p: Player) -> bool: return (global_position + step).distance_to(p.global_position + Vector3.UP) < 0.75)
 	if hit.is_empty() and not close and _life > 0.0:
 		global_position += step
 		if _speed.length() > 0.1:
 			look_at(global_position + _speed, Vector3.UP if absf(_speed.normalized().y) < 0.98 else Vector3.RIGHT)
 		return
 	var at: Vector3 = hit.position if hit else global_position
-	_splash(at, player, hit.get("collider") as Structure)
+	_splash(at, hit.get("collider") as Structure)
 
 
-func _splash(at: Vector3, player: Player, wall: Structure) -> void:
+func _splash(at: Vector3, wall: Structure) -> void:
 	set_physics_process(false)
 	SkillFx.acid_burst(get_parent(), at, _data.radius * 0.7)
 	AudioManager.play_3d(SPLASH, at, 2.0, 0.08, 9.0, 50.0)
-	if at.distance_to(player.global_position + Vector3.UP * 0.7) < _data.radius:
-		var dir := (player.global_position - at).normalized()
-		player.health.take_damage(DamageInfo.create(_data.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, null))
-	if wall:
+	for player in Party.standing(get_tree()):
+		if not Net.guest and at.distance_to(player.global_position + Vector3.UP * 0.7) < _data.radius:
+			var dir := (player.global_position - at).normalized()
+			player.health.take_damage(DamageInfo.create(_data.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, null))
+	if wall and not Net.guest:
 		wall.health.take_damage(DamageInfo.create(_data.power * 3.0, DamageInfo.Type.ZOMBIE, at, _speed.normalized(), null))
 	AcidPool.create(get_parent(), at, _data.radius * 0.8, _data.power * 0.55, 5.0)
 	queue_free()

@@ -26,6 +26,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Survivors straight from their sheets" (asked for after 1.6.0) | ✅ done |
 | "Real models" (asked for after 1.7.0) | ✅ done |
 | 9 – Cars and power (asked for after 1.8.0) | ✅ done |
+| 10 – Playing together (asked for after 1.9.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -555,3 +556,17 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - **Dashboard** with speed, gas and hull in place of the weapon card, three kinds of new remarks for all seven characters, ten new sounds made by `tools/generate_sounds.gd`.
 - Zombies attack the bodywork while somebody sits inside; the driver gets 8% of it, 25% once the windows are gone. They walk around parked cars.
 - Tests: `--car-test=drive`, `--car-test=power` (test range) and `--motor-test` (town: every car stands free and can pull out, Affy's job, pumps, saving, forty seconds of blind driving).
+
+## Milestone 10 – Playing together, 2.0.0 (done)
+- **Up to eight friends, co-op.** One hosts, the others type an eight-letter join code or an address. No server of ours, no account, no VPN program. The game opens the port on the host's router
+  with UPnP, asks a public STUN server for the outside address, and says in plain words what the router answered. Games in the same network are listed by themselves.
+- Title screen page PLAY WITH FRIENDS (host a new game or the saved run, join), INVITE FRIENDS in the pause menu with a copy button, the code on the HUD until somebody is there.
+- **Friends on screen**: body, weapon, reloads, shots, skills, flashlight, name; health above the own, marks on compass, minimap and map.
+- **One town**: the same zombies, buildings, dropped items, cars (four seats), clock, waves, story, favours, side jobs and helicopter. What lies in containers is everybody's own.
+- **Down, not dead**: 45 seconds for a friend to help up, else out until morning. Over when nobody is left standing; the host decides how it goes on and everybody comes along.
+- More players, more zombies (45% per friend), 10% tougher each, bosses 60%.
+- Coming and going any time. The host's save keeps the characters of its guests. Menus don't stop the world while friends are there.
+- Cost: about 10 KB/s to each friend with 90 zombies around.
+- Fixed on the way: ENet took the pause for loading the town for a bad line and then threw away positions; newcomers' bodies started at the middle of the map.
+- Tests: `tools/net_test.sh people|horde|world|plot|three|door`, with `LAG=1` through a pretend bad line (80 ms ping, jitter, 3% lost packets).
+- Not tested: real routers, the real internet, and more than three copies at once. Routers behind another router (carrier-grade NAT) can't host; the game says so and suggests another host.

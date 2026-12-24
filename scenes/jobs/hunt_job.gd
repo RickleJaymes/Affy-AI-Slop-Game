@@ -29,7 +29,7 @@ func _begin() -> bool:
 
 
 func _physics_process(_delta: float) -> void:
-	if not is_done:
+	if not is_done and not remote:
 		way.position = _target.global_position + Vector3.UP * 2.6
 
 

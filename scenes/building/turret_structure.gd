@@ -13,6 +13,7 @@ func _ready() -> void:
 	gun.reach = data.turret_reach
 	gun.rounds = data.turret_rounds
 	gun.time_left = INF
+	gun.fixed = true
 	super()
 	model.visible = false          # the gun brings its own body
 	add_child(gun)
@@ -34,7 +35,13 @@ func reload(player: Player) -> void:
 		Events.notice.emit("No rifle ammo to load" if gun.rounds < data.turret_rounds else "It is full", Events.NOTICE_WARN)
 		return
 	player.inventory.take(AMMO, amount)
-	gun.rounds += amount
+	if Net.guest:
+		Net.town.ask(self, &"load", amount)
+	_load(amount)
+
+
+func _load(amount: int) -> void:
+	gun.rounds = mini(gun.rounds + amount, data.turret_rounds)
 	AudioManager.play_3d(LOAD_SOUND, global_position, -2.0, 0.08, 5.0, 25.0)
 	_update_options()
 
@@ -61,3 +68,20 @@ func save_state() -> Dictionary:
 func load_state(s: Dictionary, role: PlayerRole) -> void:
 	gun.rounds = s.rounds
 	super(s, role)
+
+
+func net_state() -> Dictionary:
+	return super().merged({"rounds": gun.rounds if gun.rounds < 8 else snappedi(gun.rounds, 8)})
+
+
+func show_state(s: Dictionary, live: bool) -> void:
+	super(s, live)
+	if absi(s.rounds - gun.rounds) > 12 or s.rounds < 8:      # it fires here as well, for show, and counts by itself
+		gun.rounds = s.rounds
+		_update_options()
+
+
+func do_for_friend(what: StringName, amount: float) -> void:
+	super(what, amount)
+	if what == &"load":
+		_load(int(amount))

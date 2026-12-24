@@ -24,6 +24,9 @@ var _fire := 0.6                    # a moment to unfold
 var _head: Node3D
 var _flash := MuzzleFlash.new()
 var _manager: ZombieManager
+var _ghost := Net.ghost               # a friend's, for show
+## Part of a building or a car: the host's one does the shooting.
+var fixed := false
 
 
 func _ready() -> void:
@@ -38,6 +41,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	Net.as_ghost(_ghost or (fixed and Net.guest), global_position, _live.bind(delta))
+
+
+func _live(delta: float) -> void:
 	time_left -= delta
 	if time_left <= 0.0:
 		_switch_off()

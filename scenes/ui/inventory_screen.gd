@@ -75,7 +75,7 @@ func close() -> void:
 	if container:
 		container.close()
 		container = null
-	if not get_tree().paused:
+	if not App.is_frozen(get_tree()):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -90,7 +90,7 @@ func take_all() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("inventory") and not is_open() and not get_tree().paused:
+	if event.is_action_pressed("inventory") and not is_open() and not App.is_frozen(get_tree()):
 		open()
 		get_viewport().set_input_as_handled()
 

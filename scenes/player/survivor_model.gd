@@ -36,6 +36,7 @@ var _was_falling := 0.0
 var _jolt := Vector4.ZERO             # chest knocked back by a blow: pitch, roll and their speeds
 var _ready_w := 0.0                   # chest and head follow the view
 var _dead := false
+var _fall: Tween
 var _faded := false
 
 
@@ -90,6 +91,7 @@ func die() -> void:
 	for m in weapon.mounts:
 		m.visible = false
 	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_fall = tw
 	tw.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "rotation:x", PI * 0.47, 0.9)
 	tw.tween_property(self, "position:y", 0.15, 0.9)
@@ -98,6 +100,19 @@ func die() -> void:
 		tw.tween_property(_arms.elbows[i], "rotation:x", 0.3 + 0.4 * i, 0.7)
 		tw.tween_property(_knees[i], "rotation:x", -0.5 - 0.3 * i, 0.7)
 	tw.tween_method(func(_t: float) -> void: _sync_skeleton(), 0.0, 1.0, 0.95)
+
+
+## Back on the feet after die().
+func stand_up() -> void:
+	if not _dead:
+		return
+	_dead = false
+	if _fall:
+		_fall.kill()
+	rotation.x = 0.0
+	position.y = 0.0
+	for m in weapon.mounts:
+		m.visible = true
 
 
 ## Called by the player every frame.
@@ -124,7 +139,7 @@ func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
 	var aim := weapon.aim_weight()
 	var busy := weapon.busy()
 	_ready_w = lerpf(_ready_w, 1.0 if combat else 0.0, 1.0 - exp(-13.0 * delta))
-	var on_floor := p.is_on_floor()
+	var on_floor := p.grounded()
 	if on_floor and _was_falling > 2.0:
 		_gait.land(_was_falling)
 	_was_falling = 0.0 if on_floor else -p.velocity.y

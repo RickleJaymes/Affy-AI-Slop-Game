@@ -10,11 +10,16 @@ const KILL_SOUND := preload("res://assets/audio/generated/kill_marker.wav")
 
 var _player: Player
 var _pain: ShaderMaterial
+var _team: Control
 var _flash := 0.0
 var _low := 0.0
 
 
 func _ready() -> void:
+	_team = preload("res://scenes/ui/team_panel.gd").new()
+	_team.name = "Team"
+	_team.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_team)
 	_pain = ($Pain as ColorRect).material
 	Events.hit_confirmed.connect(_on_hit_confirmed)
 	Events.player_damaged.connect(func(info: DamageInfo) -> void: _flash = minf(_flash + 0.35 + info.amount / 60.0, 1.0))
@@ -35,8 +40,8 @@ func _process(delta: float) -> void:
 
 ## Only the full map, or nothing, while a screen covers the game.
 func _hide_behind_menus() -> void:
-	var covered: bool = $BigMap.visible or get_tree().paused or IntroCard.showing or (_player != null and _player.menu_open) or not GameState.running
-	for panel: Control in [$Vitals, $WeaponCard, $Dash, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives]:
+	var covered: bool = $BigMap.visible or App.is_frozen(get_tree()) or IntroCard.showing or (_player != null and _player.menu_open) or not GameState.running
+	for panel: Control in [$Vitals, $WeaponCard, $Dash, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives, _team]:
 		panel.modulate.a = 0.0 if covered else 1.0
 	if _player and _player.vehicle:            # both hands on the wheel
 		$WeaponCard.modulate.a = 0.0
@@ -74,5 +79,7 @@ func _update_crosshair() -> void:
 
 
 func _on_hit_confirmed(_pos: Vector3, _damage: float, headshot: bool, killed: bool) -> void:
+	if Net.ghost:
+		return
 	crosshair.show_hit(headshot, killed)
 	AudioManager.play_2d(KILL_SOUND if killed else HIT_SOUND, -6.0 if killed else -10.0, 0.05)

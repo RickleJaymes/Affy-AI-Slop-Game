@@ -18,6 +18,10 @@ var board: JobBoard
 var player: Player
 var manager: ZombieManager
 var way: Waypoint
+var remote := false                  ## the host's job, shown at a guest's (see NetPlot)
+
+var _text := ""
+var _share := -1.0
 
 
 ## False if the job isn't possible on this map.
@@ -40,6 +44,47 @@ func progress() -> String:
 ## 0..1 for a bar, below 0 for none.
 func fraction() -> float:
 	return -1.0
+
+
+# ---------------------------------------------------------------- with friends
+
+## Host: everything guests need to show the same job.
+func brief() -> Dictionary:
+	return {"hint": hint, "label": way.label if way else "", "at": way.position.snappedf(0.5) if way else Vector3.ZERO, "marked": way != null and way.active,
+			"text": progress(), "share": snappedf(fraction(), 0.01), "own": _own()}
+
+
+## Host: what is special about this kind of job.
+func _own() -> Dictionary:
+	return {}
+
+
+## Guest: the host's word on it.
+func follow(state: Dictionary) -> void:
+	hint = state.hint
+	_text = state.text
+	_share = state.share
+	if state.label != "":
+		_point(state.label, state.at)
+		way.active = state.marked
+	_mirror(state.own)
+
+
+func _mirror(_state: Dictionary) -> void:
+	pass
+
+
+## Host: a guest did something for it.
+func act(_what: StringName, _number: int) -> void:
+	pass
+
+
+func shown_text() -> String:
+	return _text if remote else progress()
+
+
+func shown_share() -> float:
+	return _share if remote else fraction()
 
 
 func finish() -> void:

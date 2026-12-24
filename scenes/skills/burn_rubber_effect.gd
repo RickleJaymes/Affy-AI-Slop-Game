@@ -18,5 +18,5 @@ func start(player: Player, skill: SkillData) -> bool:
 		trail.tween_interval(EVERY / SPEED)
 		trail.tween_callback(func() -> void:
 			if player.global_position.distance_to(from) > 1.0:
-				FirePool.light(player.get_parent(), player.global_position + Vector3.UP * 0.3, fire))
+				Net.as_ghost(player is Teammate, player.global_position, func() -> void: FirePool.light(player.get_parent(), player.global_position + Vector3.UP * 0.3, fire)))
 	return true

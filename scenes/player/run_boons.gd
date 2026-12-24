@@ -22,6 +22,8 @@ var _rewarded := 0                   # last night that was paid out
 
 
 func _ready() -> void:
+	if _player is Teammate:
+		return
 	Events.wave_cleared.connect(reward_night)
 	# Stragglers can keep a night open until morning; it still counts.
 	Events.day_started.connect(func(day: int) -> void: reward_night(day - 1))

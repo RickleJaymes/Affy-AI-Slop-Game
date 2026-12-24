@@ -12,6 +12,29 @@ Windows may say "Windows protected your PC", because the game isn't signed by a 
 company. Click "More info", then "Run anyway".
 
 
+PLAY WITH FRIENDS (up to 8, no account, no extra program)
+Hosting:
+1. Title screen > PLAY WITH FRIENDS > HOST A NEW GAME (or HOST MY SAVED RUN).
+2. If Windows asks about the firewall, click "Allow".
+3. Your join code is at the bottom left, for example K7QF-2M9X. Esc > INVITE FRIENDS shows it big, with a
+   button that copies it. Send it to your friends.
+Joining:
+1. Title screen > PLAY WITH FRIENDS, type the code, JOIN. An IP address works too.
+2. In the same house the game shows up in the list by itself, no code needed.
+
+- Everybody needs the same version of the game.
+- The game asks the host's router to let friends in (UPnP) and closes the door again afterwards.
+  Esc > INVITE FRIENDS says whether the router agreed.
+- Can't get in? Let somebody else host, one of you usually has a router that plays along.
+  Or forward UDP port 27800 to the host's computer in the router.
+- The code changes when the host's internet address does, so send a fresh one each time.
+- At zero health you are down, not dead: a friend has 45 seconds to help you up (hold E).
+  Too late means you are out until morning. It is over when nobody is left standing.
+- More friends, more zombies. Nothing stands still while you are in a menu.
+- Drop things from the backpack to share them. Up to four fit in a car.
+- Leave and come back with the same code any time: the host's game keeps your character.
+
+
 YOU NEED
 64-bit Windows 10 or 11 and a graphics card that can do Vulkan or DirectX 12. Keep its driver up to date.
 

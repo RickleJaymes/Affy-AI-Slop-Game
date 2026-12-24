@@ -529,7 +529,7 @@ func _test_jobs() -> void:
 					var probe := Interactable.create(Vector3(0.7, 0.8, 0.7), spot.global_position + Vector3.UP * 0.3, "Probe")
 					job.add_child(probe)
 					var near: Interactable = null
-					for c: Interactable in job._cans.keys():
+					for c: Interactable in job._cans.values():
 						if c.global_position.distance_to(probe.global_position) < 0.1:
 							near = c
 					if near:
@@ -538,7 +538,7 @@ func _test_jobs() -> void:
 					_check(await _stand_at(probe), "a gas can at %s can be reached" % spot.global_position)
 					if not near:
 						probe.free()
-				for it: Interactable in job._cans.keys():
+				for it: Interactable in job._cans.values():
 					await _stand_at(it)
 					await _hold_key(it)
 				_check(job.found == 3 and job.step == 2, "three cans are picked up with the key (%d)" % job.found)

@@ -46,7 +46,7 @@ func _needed() -> float:
 
 
 func _on_kill(_z: ZombieData, _headshot: bool, _pos: Vector3) -> void:
-	if _player.health.is_dead():
+	if _player.health.is_dead() or Net.others_kill:
 		return
 	_kills += 1.0
 	if _kills < _needed():
