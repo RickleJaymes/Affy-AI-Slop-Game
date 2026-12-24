@@ -12,6 +12,7 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 ### With friends
 Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no server, no VPN: the game
 opens the port on the host's router by itself with UPnP. Games in the same house are found without a code. If a router refuses, let somebody else host.
+Zombies, loot, buildings, story, jukebox and voices are the same for everybody. Nights are three times as big as they used to be alone, four times for two, five for three, and so on.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
@@ -45,14 +46,15 @@ Esc pause · F1 show controls · F11 full screen. All keys can be changed in Set
 The game saves every morning and when you leave.
 
 Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB cancel.
-At a structure: hold F repair, hold X dismantle, E open/close a door.
+Building upwards: a Wooden Floor joins on to the top of walls, a Wooden Staircase leads up, more goes on top. What holds nothing up any more comes down.
+At a structure (your own or a friend's): hold F repair, hold X dismantle, E open/close a door.
 
 Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. Next to one: hold R pour in gas, hold F repair, hold X fit a ram, then a roof turret.
 A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m.
 
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~6 min).
-- `tools/net_test.sh people|horde|world|plot|three` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router.
+- `tools/net_test.sh people|horde|world|homes|plot|three|cost` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router.
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.

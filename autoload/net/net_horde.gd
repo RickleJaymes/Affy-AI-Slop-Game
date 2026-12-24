@@ -15,7 +15,8 @@ var _tick := 0
 var _absent := {}                     # Zombie -> snapshots without it
 var _manager: ZombieManager
 var _noises := 0
-var _round := 0
+var _round := 0                       # number of the snapshot; guests: of the latest
+var _heard := {}                      # guests: index of a zombie -> number of the snapshot it was last in
 
 
 func zombie(index: int) -> Zombie:
@@ -40,20 +41,27 @@ func _physics_process(_delta: float) -> void:
 
 # ---------------------------------------------------------------- snapshots
 
-## Bytes at the start of a snapshot: who is around at all, one bit each.
+## Bytes at the start of a snapshot: its number, then who is around at all, one bit each.
 static func _head(m: ZombieManager) -> int:
-	return (m.pool().size() + 7) >> 3
+	return 2 + ((m.pool().size() + 7) >> 3)
+
+
+## Packets overtake each other. By how many snapshots is `number` newer? 0 for one that comes too late.
+static func newer(number: int, than: int) -> int:
+	var by := wrapi(number - than, -32768, 32768)
+	return by if by > 0 else 0 if by > -60 else 1          # far behind: another game
 
 
 func _send_all() -> void:
 	_round += 1
 	var around := PackedByteArray()
 	around.resize(_head(_horde()))
+	around.encode_u16(0, _round & 65535)
 	var records := PackedByteArray()
 	for z in _horde().pool():
 		if not z.is_alive():
 			continue
-		around[z.index >> 3] |= 1 << (z.index & 7)
+		around[2 + (z.index >> 3)] |= 1 << (z.index & 7)
 		if z.rank >= CLOSE and (z.index + _round) % 3 != 0:
 			continue
 		var at := records.size()
@@ -73,11 +81,12 @@ func _send_all() -> void:
 		_snapshot.rpc(around + records.slice(from, from + step))
 
 
-@rpc("authority", "unreliable_ordered", "call_remote", 3)
+@rpc("authority", "unreliable", "call_remote", 3)
 func _snapshot(data: PackedByteArray) -> void:
 	var m := _horde()
 	if m == null or data.size() < _head(m) or not m.is_inside_tree():
 		return
+	var number := data.decode_u16(0)
 	for i in range(_head(m), data.size() - RECORD + 1, RECORD):
 		var z := zombie(data.decode_u16(i))
 		if z == null:
@@ -86,14 +95,21 @@ func _snapshot(data: PackedByteArray) -> void:
 		var kind := ZombieData.by_number(data[i + 3])
 		if kind == null:
 			continue
+		var passed := newer(number, _heard.get(z.index, number - 1))
+		if passed == 0:
+			continue
+		_heard[z.index] = number
 		if not z.active or z.generation & 255 != data[i + 2]:
 			if z.active:
 				z.release()
 			m.spawn_echo(z, kind, at, data[i + 2])
-		ZombieEcho.hear(z, at, data[i + 11] / 255.0 * TAU, STATES[data[i + 4] & 15], data[i + 4] >> 4, data[i + 12] / 255.0, data[i + 13])
+		ZombieEcho.hear(z, at, data[i + 11] / 255.0 * TAU, STATES[data[i + 4] & 15], data[i + 4] >> 4, data[i + 12] / 255.0, data[i + 13], passed * EVERY / float(Engine.physics_ticks_per_second))
+	if number != _round and newer(number, _round) == 0:
+		return
+	_round = number
 	# Somebody who was taken away without dying.
 	for z in m.pool():
-		if not z.active or z.state_id == &"dead" or data[z.index >> 3] & 1 << (z.index & 7):
+		if not z.active or z.state_id == &"dead" or data[2 + (z.index >> 3)] & 1 << (z.index & 7):
 			_absent.erase(z)
 			continue
 		_absent[z] = _absent.get(z, 0) + 1

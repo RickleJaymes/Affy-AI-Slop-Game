@@ -55,6 +55,9 @@ wait
 run story_cafe -- --story-test=cafe &
 run story_bbq -- --story-test=bbq &
 run play_night -- --character=moist --play-test=1:50 &
+wait
+run stairs_build -- --stairs-test=build &
+run stairs_zombies -- --stairs-test=zombies &
 run town_routes -- --town-test=routes &
 run hands -- --weapon-test=hands &
 run camera -- --camera-test &
@@ -69,6 +72,7 @@ wait
 together world &
 LAG=1 together plot &
 together three &
+together homes &
 wait
 together door &
 wait
@@ -77,7 +81,7 @@ wait
 
 # Two copies share this computer: the second one takes the next port. And there is no router here.
 expected="Couldn't create an ENet host|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping"
-for name in scripts movement_combat zombies survival building people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door; do
+for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_guns people_build people_sneak people_extra people_new weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" <(grep -vE "$expected" "$LOGS/$name"); then

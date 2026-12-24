@@ -27,6 +27,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Real models" (asked for after 1.7.0) | ✅ done |
 | 9 – Cars and power (asked for after 1.8.0) | ✅ done |
 | 10 – Playing together (asked for after 1.9.0) | ✅ done |
+| "Bigger nights, everything shared, building upwards" (asked for after 2.0.1) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -575,3 +576,20 @@ The survivors still looked like clay with drawings on it. They were modelled aga
 - Showing a friend's name read all seven characters' files from disk again, several times per frame: 60 fps became 15, on both sides. Characters are read once now, and a name needs no lookup.
 - Automatic quality took loading a town for a slow computer and lowered the graphics after joining. It ignores loading, and waits a few seconds after a scene change or a newcomer.
 - `tools/net_test.sh cost` measures both computers standing around, among 60 zombies and in a fight, and fails below 54 fps.
+
+### 2.1.0 – Bigger nights, everything shared, building upwards
+- **Nights** three times as big alone, four times for two, five for three, one more for each further friend (`WaveSpawner.nights()`). Never more than 240 up at once, the rest follow
+  as the first ones fall; that is what keeps the frame rate. They come faster so that a night still ends.
+- **Shotguns** spread 60% less, from the hip and aimed.
+- **Loot is shared** (`Net.loot`): things on the ground, containers, trunks, supply crates. The host decides who was first. Each friend adds 60% to what the town holds. (Replaces "containers are everybody's own" of 2.0.0.)
+- **Story for everybody**: any player can start, carry on and finish each step, find tapes and pages, and answer. Newcomers get told what happened so far.
+- **Jukebox, voices and talk** are heard by all, 0.1 s apart. Friends' voices come from where they stand.
+- **Friends**: coloured arrow with a letter on the map, minimap and compass; a ring and the skill's name while a skill lasts; a streak behind what they throw.
+- **Everything built is everybody's**: repair, load, switch, take down, either way round.
+- **Wooden Staircase and Wooden Floor** (`Platforms`): pieces join on to walls and each other, and fall when nothing holds them any more. Zombies (`ZombieClimb`) take the stairs, one in four tears at
+  the supports instead, and roofs they climb from outside.
+- About 330 new lines for the seven, with new occasions: throwing, crowds, loot, music, hunger, a friend arriving, falling, helping up.
+- Zombies on friends' screens: packets that overtake each other are sorted out per zombie instead of thrown away. With a bad line and 230 zombies the worst was 3 m off, now 0.4 m.
+- Fixed on the way: a zombie blocked by a wall that broke at that moment raised an error; players could stand on a crowd's heads.
+- Tests: `--stairs-test=build|zombies`, `tools/net_test.sh homes`, more in `world`, `plot`, `horde`; `cost` now with 150 zombies.
+- Measured here, processor time only: 245 zombies 11.6 ms a frame. Not tested: a real graphics card with that many, and more than three players at once.

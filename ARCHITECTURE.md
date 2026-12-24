@@ -129,7 +129,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 
 ## Playing together
 - ENet over UDP, port 27800–27815. `PortOpener` asks the router for the port (UPnP) and STUN for the outside address; `JoinCode` packs address, port and a check into eight letters; `LanFinder` finds games in the same network.
-- **The host decides.** It runs the zombies, the clock, the waves, the story and the jobs; a run without friends is simply a host nobody joined. Guests ask (`Net.town.ask…`, `Net.plot.ask_job`), the host does it and tells everybody.
+- **The host decides.** It runs the zombies, the clock, the waves, the story and the jobs; a run without friends is simply a host nobody joined. Guests ask (`Net.town.ask…`, `Net.plot.ask_job`, `Net.loot.claim`), the host does it and tells everybody.
 - **Everybody owns their own body**: movement, health, pockets, perks, shots. A hit on a zombie shows at once and is sent to the host, a bite is sent to whoever got bitten.
 - Others are `Teammate`s: a `Player` without input that repeats what its owner does (20 times a second). Their skills, bombs and turrets run as ghosts (`Net.as_ghost`): seen and heard, but harmless, because the owner's copy does the damage.
 - Zombies are pooled, so an index names them on every computer. Snapshots 12 times a second, 13 bytes each; `ZombieEcho` moves them in between.

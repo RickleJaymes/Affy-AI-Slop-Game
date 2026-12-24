@@ -4,7 +4,7 @@
 # With `three` somebody else is there already.
 # LAG=1 puts a bad internet connection between them (tools/bad_line.py).
 # `cost` measures what a friend does to the frame rate; run nothing else meanwhile.
-# Usage: [LAG=1] tools/net_test.sh people|horde|world|plot|three|cost|door [command to start the game...]
+# Usage: [LAG=1] tools/net_test.sh people|horde|world|homes|plot|three|cost|door [command to start the game...]
 set -u
 part=$1; shift
 here=$(cd "$(dirname "$0")" && pwd)

@@ -506,10 +506,10 @@ func _test_life() -> void:
 	_check(barks[0] > 0, "he barks at zombies")
 	_manager.despawn_all()
 	dog._dig = 0.1
-	var root := get_tree().get_first_node_in_group("structure_root")
-	var before := root.get_child_count()
+	var finds := func() -> int: return get_tree().get_nodes_in_group("pickup").size()
+	var before: int = finds.call()
 	await _wait(0.5)
-	_check(root.get_child_count() > before, "and digs things up")
+	_check(finds.call() > before, "and digs things up")
 	for i in 7:
 		_manager.spawn(walker, NavigationServer3D.map_get_closest_point(_manager.nav_map, dog.global_position + Vector3(cos(i), 0, sin(i)) * 2.5), false).freeze(20.0)
 	await _wait(1.0)

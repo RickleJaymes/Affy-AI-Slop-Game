@@ -4,13 +4,13 @@ class_name ZombieEcho
 
 const CATCH_UP := 11.0
 const TOO_FAR := 4.0
+const FORESIGHT := 0.55               ## seconds it walks on without news; those far away are only heard of every quarter
 const DOUBT := 1.2                    ## seconds after which one that only died here gets up again
 
 
-## News from the host.
-static func hear(z: Zombie, at: Vector3, facing: float, state: StringName, entry: int, life: float, flags: int) -> void:
+## News from the host, `gap` seconds after the last.
+static func hear(z: Zombie, at: Vector3, facing: float, state: StringName, entry: int, life: float, flags: int, gap: float) -> void:
 	z.echo_from = z.global_position
-	var gap := maxf(z.echo_age, 0.02)
 	z.echo_speed = z.echo_speed.lerp((at - z.echo_goal) / gap, 0.5) if z.echo_goal.is_finite() else Vector3.ZERO
 	z.echo_speed = z.echo_speed.limit_length(14.0)
 	z.echo_goal = at
@@ -80,7 +80,7 @@ static func tick(z: Zombie, delta: float) -> void:
 static func _move(z: Zombie, delta: float) -> void:
 	if not z.echo_goal.is_finite():
 		return
-	var to := z.echo_goal + z.echo_speed * minf(z.echo_age, 0.3)
+	var to := z.echo_goal + z.echo_speed * minf(z.echo_age, FORESIGHT)
 	if z.global_position.distance_to(to) > TOO_FAR:
 		z.global_position = to
 		z.reset_physics_interpolation()

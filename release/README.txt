@@ -30,8 +30,10 @@ Joining:
 - The code changes when the host's internet address does, so send a fresh one each time.
 - At zero health you are down, not dead: a friend has 45 seconds to help you up (hold E).
   Too late means you are out until morning. It is over when nobody is left standing.
-- More friends, more zombies. Nothing stands still while you are in a menu.
-- Drop things from the backpack to share them. Up to four fit in a car.
+- More friends, more zombies: 4 times the usual horde for two, 5 times for three, and so on. Nothing stands still while you are in a menu.
+- Loot, containers, the jukebox and the story are shared. What one takes is gone for the others, so drop
+  things from the backpack to share them. Anybody can repair, load or take down what somebody built.
+- Friends are the coloured arrows with a letter on the map, the minimap and the compass. Up to four fit in a car.
 - Leave and come back with the same code any time: the host's game keeps your character.
 
 
@@ -51,6 +53,8 @@ J .................. journal              X while aiming .... swap shoulder
 Hold N ............. skip the wait        Esc ............... menu
 F1 ................. show the keys        F11 ............... full screen
 Building: R turns the piece, left mouse places it, right mouse cancels.
+Building upwards: a Wooden Floor joins on to the top of a wall, a Wooden Staircase leads up to it, and
+walls, turrets and more floors go on top. Take away what holds a floor and it comes down.
 At something you built: hold F to repair it, hold X to take it apart, E opens doors.
 In a car: W A S D drives, Space is the handbrake, H the horn or siren, T the headlights, E gets out.
 Next to a car: E drives it, hold R pours in a gas can, hold F repairs it, hold X welds on a ram
@@ -66,6 +70,8 @@ cooks for everybody, dead or not.
 HOW TO LAST TEN NIGHTS
 - You have a few minutes before the first night. Search houses and shops, each kind of shop has its own loot.
 - Craft barricades and spikes before 20:00, and pick a spot with a way out behind you.
+- The nights are crowded. Zombies take your stairs, tear at the walls under you and climb up to roofs,
+  so a tower buys time, not safety.
 - Aim for the head. Noise draws them in, a crouched walk doesn't.
 - After each night you pick one of three finds. They last for the whole run.
 - After night ten, call the helicopter at the landing zone and hold out until it is there.

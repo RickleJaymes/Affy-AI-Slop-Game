@@ -568,9 +568,16 @@ func _test_crowd() -> void:
 	var up := host.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA) / 3.0 / 1024.0
 	_check(down < 40.0 and up < 10.0, "they cost %.1f KB/s down and %.1f KB/s up" % [down, up])
 	var worst := 0.0
+	var gaps: Array[float] = []
 	var places: Dictionary = await _ask("t.places()")
 	for index: int in places:
-		worst = maxf(worst, Net.horde.zombie(index).global_position.distance_to(places[index]))
+		var z := Net.horde.zombie(index)
+		gaps.append(z.global_position.distance_to(places[index]))
+		if gaps[-1] > 1.2:
+			print("  info %s %.2f m off, %s, %s here and %s there" % [z.data.id, gaps[-1], z.state_id, z.global_position, places[index]])
+	gaps.sort()
+	worst = gaps[-1]
+	print("  info half of them within %.2f m, 95%% within %.2f m" % [gaps[gaps.size() / 2], gaps[int(gaps.size() * 0.95)]])
 	_check(worst < 1.6, "none is further off than %.2f m" % worst)
 	await _ask("z.despawn_all()")
 
@@ -824,7 +831,7 @@ func _test_loot() -> void:
 	await _until(func() -> bool: return box.inventory.count(&"scrap") == 9 and box.inventory.count(&"medkit") == 1, "the new contents")
 	_check(box.inventory.count(&"medkit") == 1, "what changes there shows while the lid is open here")
 	screen._take(box.inventory, box.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"medkit"))
-	await _until(func() -> bool: return me.inventory.count(&"medkit") == 1, "the medkit")
+	await _until(func() -> bool: return me.inventory.count(&"medkit") == 1 and box.inventory.count(&"medkit") == 0, "the medkit to change hands")
 	_check(box.inventory.count(&"medkit") == 0 and (await _ask("t.box_state(%s, 'medkit')" % where))[2] == 0, "taken here: gone for everybody")
 	screen._take(box.inventory, 0)
 	await _ask("t.grab(%s, 'scrap')" % where)          # both reach for it at once
