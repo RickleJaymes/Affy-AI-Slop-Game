@@ -506,8 +506,10 @@ func _test_rage() -> void:
 	await _wait(5.0)
 	_check(rage.active() and rage.ratio() < 0.55 and rage.ratio() > 0.4, "it burns down")
 	_grant([&"rage_quit"])
-	close = _spawn(Vector3(0, 0, -3.0))
-	await _wait(5.6)
+	while rage.ratio() > 0.05:
+		await get_tree().physics_frame
+	close = _spawn(Vector3(0, 0, -3.0))      # now, or it may have strolled off by the time it matters
+	await _wait(1.1)
 	_check(not rage.active() and _role.mult(&"gun_damage") == 1.0 and not close.is_alive(), "and ends with Rage Quit")
 	_role.data = null
 	await _become("bunny")
