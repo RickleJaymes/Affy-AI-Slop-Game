@@ -66,7 +66,7 @@ func _run() -> void:
 			print("  info gun %s %d/%d, %d alive, nearest in sight %.1f m, structures %d, floor %s" % [_player.weapons.current.resource_path.get_file() if _player.weapons.current else "none", _player.weapons.get_mag(), _player.weapons.get_reserve(),
 					_game.get_node("Zombies").alive_count, z.distance_to_player() if z else -1.0, get_tree().get_nodes_in_group("structure").size(), _player.is_on_floor()])
 		# Playing Big Moist the bot gets 19 to 42, now as in 1.4.0. BD and his crossbow get by with 11 to 19.
-		_check(_kills > 15, "the horde can be fought (%d killed)" % _kills)
+		_check(_kills > (9 if _player.role.data.looks.id == &"bd" else 15), "the horde can be fought (%d killed)" % _kills)
 		_check_save()
 	if _to > _from:
 		var end := _measure()

@@ -393,6 +393,9 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 - **Things that live** (`scenes/world/life/`): Gravy, a dog who follows once petted, barks at zombies before you see them and digs things up; deer that graze, run, and after
   dark only stare; rats, flies, fireflies, leaves, wind chimes, rocking chairs, birds over something dead, and cars whose alarm lures the horde away when kicked.
 - **Tests**: `--story-test=tale|favours|voices` play all twelve chapters and all seven favours; `--town-test=life` covers the animals and the car.
+- **What it costs**, seven views compared with 1.5.0 in the software renderer: under 1% more triangles and 0.5 to 5% more draw calls. The processor's work with
+  60 zombies hasn't changed measurably. The .exe is a bit bigger because of the recordings.
+- Bots played all ten nights and flew out as Affy, Rick and BD.
 - `tools/town_view.gd` can photograph every page and lost thing from close by (`pages=0=41`).
 
 ## Known issues
