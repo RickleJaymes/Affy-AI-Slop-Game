@@ -8,6 +8,8 @@ extends Node3D
 @export var drop_lifetime := 150.0
 @export var max_drops := 30                           ## oldest zombie drops vanish beyond this
 
+const WEAPONS_KEPT := 0.2          ## of the weapons the dead would have on them; what they load them with stays
+
 var _spots := {}                  # Marker3D -> Pickup (or null once taken)
 var _drops: Array = []
 var _saved := {}                  # what lay around when the run was saved
@@ -61,6 +63,8 @@ func _on_zombie_killed(data: ZombieData, _headshot: bool, pos: Vector3) -> void:
 		return
 	var player := Party.random(get_tree())
 	for stack in data.loot.roll():
+		if stack.item.is_weapon() and randf() > WEAPONS_KEPT:
+			continue
 		AmmoLuck.fit(stack, player)
 		var offset := Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
 		_drops.append(Net.loot.drop(stack, pos + offset, drop_lifetime))

@@ -81,7 +81,7 @@ HANDY
 HOW TO LAST TEN NIGHTS
 - You have a few minutes before the first night. Search houses and shops, each kind of shop has its own loot.
 - Craft barricades and spikes before 20:00, and pick a spot with a way out behind you.
-- The nights are crowded. Zombies take your stairs, tear at the walls under you and climb up to roofs,
+- After dark every zombie takes twice as much and hits half as hard again. The nights are crowded. Zombies take your stairs, tear at the walls under you and climb up to roofs,
   so a tower buys time, not safety.
 - Aim for the head. Noise draws them in, a crouched walk doesn't.
 - Most of them run now. They need a moment to swing once they reach you: shove (F), step back, shoot.

@@ -31,7 +31,7 @@ func tick(z: Zombie, delta: float) -> void:
 		z.attack_landed = true
 		var at := z.target_point + Vector3.UP * minf(1.1, s.data.size.y * 0.7)
 		var dir := (z.target_point - z.global_position).normalized()
-		s.health.take_damage(DamageInfo.create(d.structure_damage, DamageInfo.Type.ZOMBIE, at, dir, z))
+		s.health.take_damage(DamageInfo.create(d.structure_damage * ZombieManager.fury, DamageInfo.Type.ZOMBIE, at, dir, z))
 	elif z.state_time >= d.attack_duration:
 		z.state_time = 0.0
 		z.attack_landed = false

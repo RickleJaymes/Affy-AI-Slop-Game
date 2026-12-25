@@ -116,6 +116,7 @@ func _test_container_flow() -> void:
 	# Storing something: right-click moves it into the open container.
 	await _tap("interact")
 	_check(_screen.is_open(), "a searched container opens at once")
+	_inv.take(&"wood", 999)                 # the box may have had some
 	var wood := Items.stack(&"wood", 5)
 	_inv.add(wood)
 	var slot := _slot_with(&"wood")
@@ -427,6 +428,18 @@ func _test_guns() -> void:
 	var made := Items.recipes.filter(func(r: RecipeData) -> bool: return r.result.legendary)
 	_check(legends == 0 and made.size() == 9, "legendary guns are never found, but %d can be made" % made.size())
 	_check(made.all(func(r: RecipeData) -> bool: return r.ingredients.keys().any(func(id: StringName) -> bool: return Items.get_item(id).icon == ItemData.Icon.PARTS) and not r.result.weapon.modifiers.is_empty()), "from gun parts, and each does something of its own")
+	_check(made.all(func(r: RecipeData) -> bool: return r.ingredients.values().max() <= 80 and r.ingredients.keys().all(func(id: StringName) -> bool: return id == &"scrap" or r.ingredients[id] <= 8)), "and none takes more than eight parts")
+	var loot := get_parent().get_node("Loot") as LootDirector
+	loot.max_drops = 100000
+	var armed := 0
+	for i in 3000:
+		loot._on_zombie_killed(load("res://resources/zombies/walker.tres"), false, Vector3.ZERO)
+	for p: Variant in loot._drops:
+		armed += int(p.stack.item.is_weapon())
+	_check(loot._drops.size() > 450 and armed <= 20, "the dead hardly ever have a weapon on them (%d of 3000)" % armed)
+	loot.max_drops = 0
+	loot._on_zombie_killed(load("res://resources/zombies/tank.tres"), false, Vector3.ZERO)
+	loot.max_drops = 30
 	_inv.clear()
 	for id: StringName in [&"pistol_parts", &"scrap"]:
 		_inv.add(Items.stack(id, 60))

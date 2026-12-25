@@ -18,6 +18,9 @@ const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
 ## Seconds between think() calls for tiers near / mid / far.
 const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
+## After dark they are three times the trouble: twice the health, and blows half as hard again.
+const NIGHT_HEALTH := 2.0
+const NIGHT_BLOWS := 1.5
 const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
@@ -32,6 +35,8 @@ const DETAILED := 130           # so many bend their knees, as long as the rest 
 const BLOW_GAP := 0.26           # seconds between two of them striking at the same player
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
+static var fury := 1.0           ## what everything they do to people and walls is multiplied by
+
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
@@ -43,6 +48,7 @@ var met := {}                  # special infected already introduced, by id
 var _all: Array[Zombie] = []
 var _free: Array[Zombie] = []
 var _clock: DayNight
+var _night := false
 var _corpses: Array[Zombie] = []
 var _think_timers := {}        # Zombie -> seconds since last think
 var _path_budget := 0
@@ -88,12 +94,31 @@ func spawn(data: ZombieData, pos: Vector3, hunting := false, health_mult := 1.0)
 	var z: Zombie = _free.pop_back()
 	var ground := Ground.nearest(nav_map, pos)
 	z.tier = _tier_for(ground)
-	z.activate(data, ground, hunting, health_mult)
+	z.activate(data, ground, hunting, health_mult * _night_health(data))
 	_think_timers[z] = randf() * THINK_INTERVALS[z.tier]
 	alive_count += 1
 	_alive_known = false
 	spawned.emit(z)
 	return z
+
+
+## The story sizes its boss itself.
+func _night_health(data: ZombieData) -> float:
+	return NIGHT_HEALTH if _night and not data.boss else 1.0
+
+
+## Whoever is around when the sun sets or rises changes along with it, wounds and all.
+func _watch_night() -> void:
+	var now := _clock != null and _clock.is_night
+	fury = NIGHT_BLOWS if now else 1.0
+	if now == _night:
+		return
+	_night = now
+	for z in alive_zombies():
+		if not z.data.boss:
+			var change := NIGHT_HEALTH if now else 1.0 / NIGHT_HEALTH
+			z.health.max_health *= change
+			z.health.health *= change
 
 
 ## All of them, in use or not. The place in here is what players' computers call them by.
@@ -105,7 +130,7 @@ func pool() -> Array[Zombie]:
 func spawn_echo(z: Zombie, data: ZombieData, pos: Vector3, generation: int) -> void:
 	_free.erase(z)
 	z.generation = generation - 1
-	z.activate(data, pos, false, 1.0)
+	z.activate(data, pos, false, _night_health(data))
 	z.last_known = pos
 	alive_count += 1
 	_alive_known = false
@@ -181,6 +206,7 @@ func take_voice() -> bool:
 
 func _physics_process(delta: float) -> void:
 	_frame += 1
+	_watch_night()
 	_path_budget = paths_per_tick
 	_path_time = 0
 	_voice_timer -= delta

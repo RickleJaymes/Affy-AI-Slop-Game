@@ -644,3 +644,11 @@ No change to the balance.
   guns made from parts are now on the WEAPONS page as well, and on LEGENDS with their names.
 - **Music**: Dusk Walk plays all the time, Black Basement takes over in a fight, a horde or a siege (`Soundscape`). The generated music is gone. The jukeboxes still replace either.
 - Tests: `build-test` (chest, turret, pages), `character-test` (Money Shot), `net_test.sh homes` and `three` (a chest with friends, and for somebody who comes later), `town-test=night` and `story-test=cafe` (music).
+
+### 2.3.1 – Harder nights, easier legends
+- **Nights** three times as hard: after dark every zombie has twice the health and does half as much damage again, to people, cars and walls (`ZombieManager.NIGHT_HEALTH`, `NIGHT_BLOWS`). Whoever
+  is around at dusk or dawn changes along. Not touched: numbers (the frame rate is why), speed and the time to react to a blow. The Foreman keeps his health, but hits harder at night.
+- **Money Shot** does 300 instead of 150, or six heads would no longer be six kills at night.
+- **Gun parts**: every gun takes about half of them (M4A1 4, Choir Boys, SPAS and Ridgeline 5, Judgement Day and Night Shift 6, AA-12 and LMG 7, Power Bill 8), and about twice as many are found.
+- **The dead** carry 80% fewer weapons (`LootDirector.WEAPONS_KEPT`). The ammunition that would have come with them still drops, and they have parts on them twice as often.
+- Tests: `net_test.sh cost` read the host's previous numbers on a slow computer, and now says when one is too slow for its limits. On such a one 2.3.0 and 2.3.1 cost the same (150 zombies: 21 and 22 ms; with both shooting it is too much for either, 14 and 15 frames a second).

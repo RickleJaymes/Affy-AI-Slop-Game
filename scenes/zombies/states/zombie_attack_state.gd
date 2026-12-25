@@ -28,5 +28,5 @@ func _strike(z: Zombie) -> void:
 		return
 	var player := z.player()
 	var dir := (player.global_position - z.global_position).normalized()
-	var info := DamageInfo.create(z.data.damage, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, z)
+	var info := DamageInfo.create(z.data.damage * ZombieManager.fury, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, z)
 	player.health.take_damage(info)

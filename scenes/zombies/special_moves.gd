@@ -82,7 +82,7 @@ static func follow_through(z: Zombie, since: float) -> void:
 	if player.gap_to(z.global_position) < reach and absf(player.global_position.y - z.global_position.y) < 1.5 and not player.on_vehicle and not z.hit_someone:
 		z.hit_someone = true
 		var dir := z.leap.normalized()
-		player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, z))
+		player.health.take_damage(DamageInfo.create(s.power * ZombieManager.fury, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, z))
 		player.shove(Vector3(dir.x, 0.25, dir.z) * 7.0)
 		z.leap *= 0.2
 	if since > 0.15 and (z.is_on_wall() or (s.kind == SpecialData.Kind.POUNCE and z.is_on_floor())) or since > z.state_duration:
@@ -97,7 +97,7 @@ static func _ram(z: Zombie, damage: float) -> void:
 		var hit := z.get_slide_collision(i)
 		var wall := hit.get_collider() as Structure
 		if wall:
-			wall.health.take_damage(DamageInfo.create(damage, DamageInfo.Type.ZOMBIE, hit.get_position(), -hit.get_normal(), z))
+			wall.health.take_damage(DamageInfo.create(damage * ZombieManager.fury, DamageInfo.Type.ZOMBIE, hit.get_position(), -hit.get_normal(), z))
 			return
 
 
@@ -109,12 +109,12 @@ static func _slam(z: Zombie) -> void:
 	for player in Party.standing(z.get_tree()):
 		var off := player.global_position - at
 		if off.length() < s.radius and (player.grounded() or player.vehicle) and not player.on_vehicle and absf(off.y) < 1.2:
-			player.health.take_damage(DamageInfo.create(s.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), off.normalized(), z))
+			player.health.take_damage(DamageInfo.create(s.power * ZombieManager.fury, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), off.normalized(), z))
 			player.shove(Vector3(off.x, 0, off.z).normalized() * 6.0 + Vector3.UP * 2.5)
 	var away := z.player().global_position - at
 	for wall: Node in z.get_tree().get_nodes_in_group("structure"):
 		if wall is Structure and (wall as Structure).global_position.distance_to(at) < s.radius:
-			(wall as Structure).health.take_damage(DamageInfo.create(z.data.structure_damage, DamageInfo.Type.ZOMBIE, wall.global_position, away.normalized(), z))
+			(wall as Structure).health.take_damage(DamageInfo.create(z.data.structure_damage * ZombieManager.fury, DamageInfo.Type.ZOMBIE, wall.global_position, away.normalized(), z))
 
 
 ## A gasbag comes apart: bad for everything close, mostly for other zombies.
@@ -125,7 +125,7 @@ static func burst(z: Zombie) -> void:
 	for player in Party.standing(z.get_tree()):
 		var away := player.get_shoulder_position() - at
 		if away.length() < s.radius:
-			player.health.take_damage(DamageInfo.create(s.power * lerpf(1.0, 0.4, away.length() / s.radius), DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
+			player.health.take_damage(DamageInfo.create(s.power * ZombieManager.fury * lerpf(1.0, 0.4, away.length() / s.radius), DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), away.normalized(), z))
 			player.shove(Vector3(away.x, 0, away.z).normalized() * 5.0)
 	Blast.hurt.call_deferred(z.manager.player, at, s.radius, s.power * 5.0, 9.0, 0.4)
 

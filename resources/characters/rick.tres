@@ -238,7 +238,7 @@ cooldown = 4.0
 fastest = 3.0
 duration = 0.0
 modifiers = {}
-power = 150.0
+power = 300.0
 reach = 40.0
 
 [sub_resource type="Resource" id="side_step"]

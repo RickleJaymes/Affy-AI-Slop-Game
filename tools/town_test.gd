@@ -340,8 +340,15 @@ func _test_day_and_night() -> void:
 	await _wait(0.2)
 	_check(_manager.alive_count > 10, "loners and lurkers populate the town by day (%d)" % _manager.alive_count)
 	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.timer > 0.0, "the horde waits for the night")
+	var loner := _manager.spawn(load("res://resources/zombies/walker.tres"), _start_pos + Vector3(6, 0, 0))
+	loner.pinned = true
+	loner.health.health = 50.0
+	_check(loner.health.max_health == 100.0 and ZombieManager.fury == 1.0, "by day a walker is a walker")
 	_clock.running = true
 	await _wait(_clock.seconds_until_dusk() + 1.0)
+	_check(loner.health.max_health == 200.0 and is_equal_approx(loner.health.health, 100.0) and is_equal_approx(ZombieManager.fury, 1.5), "after dark it takes twice as much and hits half as hard again")
+	_check(_manager.alive_zombies().all(func(z: Zombie) -> bool: return z.health.max_health >= z.data.max_health * 1.9), "and so does everybody else")
+	loner.release()
 	_check(heard.night == 1 and _clock.is_night, "night falls")
 	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= 3 * _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
 	await _wait(75.0)
@@ -359,6 +366,7 @@ func _test_day_and_night() -> void:
 	_check(heard.cleared == 1 and _clock.speed > 1.0, "a beaten horde lets the night pass quickly")
 	await _wait(_clock.seconds_until_dawn() / _clock.speed + 1.0)
 	_check(heard.day == 2 and not _clock.is_night and _clock.speed == 1.0, "the sun comes up on day 2")
+	_check(ZombieManager.fury == 1.0 and _manager.alive_zombies().all(func(z: Zombie) -> bool: return z.health.max_health < z.data.max_health * 1.5), "and the dead calm down")
 	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.config.count_for(2) > _spawner.config.count_for(1), "and a bigger horde is on its way")
 	# A horde that is still around at dawn doesn't stop the day.
 	_clock.set_time(2, 19.99)

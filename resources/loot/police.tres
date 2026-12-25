@@ -86,4 +86,4 @@ nothing_weight = 0.3
 guns = ExtResource("guns")
 gun_chance = 0.75
 parts = ExtResource("parts")
-parts_chance = 0.4
+parts_chance = 0.6

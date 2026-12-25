@@ -68,8 +68,8 @@ func _splash(at: Vector3, wall: Structure) -> void:
 	for player in Party.standing(get_tree()):
 		if not Net.guest and at.distance_to(player.global_position + Vector3.UP * 0.7) < _data.radius:
 			var dir := (player.global_position - at).normalized()
-			player.health.take_damage(DamageInfo.create(_data.power, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, null))
+			player.health.take_damage(DamageInfo.create(_data.power * ZombieManager.fury, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), dir, null))
 	if wall and not Net.guest:
-		wall.health.take_damage(DamageInfo.create(_data.power * 3.0, DamageInfo.Type.ZOMBIE, at, _speed.normalized(), null))
+		wall.health.take_damage(DamageInfo.create(_data.power * 3.0 * ZombieManager.fury, DamageInfo.Type.ZOMBIE, at, _speed.normalized(), null))
 	AcidPool.create(get_parent(), at, _data.radius * 0.8, _data.power * 0.55, 5.0)
 	queue_free()
