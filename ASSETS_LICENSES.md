@@ -5,6 +5,7 @@ Every third-party asset used by the game is listed here with its source and lice
 | Asset | Path | Source | License |
 |---|---|---|---|
 | Song "BBB" | `assets/audio/jukebox/bbb.mp3` | Supplied by the project's owner as an MP3 (tagged: Big Orca, "Necessary Hate", 2025) | Used with permission: the project's owner states that they own the rights |
+| Song "AFFA" | `assets/audio/jukebox/affa.mp3` | Supplied by the project's owner as a WAV (its tag says "made with suno", 2026), converted to MP3 | Used at the request of the project's owner |
 | Song "Dusk Walk" | `assets/audio/music/dusk_walk.mp3` (without the silent second at its end and the cover picture) | Supplied by the project's owner as an MP3 | Used with permission: the project's owner states that they made it and own the rights |
 | Song "Black Basement" | `assets/audio/music/black_basement.mp3` (without the cover picture) | Supplied by the project's owner as an MP3 | Same as above |
 | MakeHuman base mesh, its shape targets, bone weights | not in the game as such: `tools/art/figures/human.npz`, the starting point of the seven townspeople's bodies in `assets/models/npc_*.res` | github.com/makehumancommunity/makehuman | CC0 1.0 (its base mesh, targets and rigs) |

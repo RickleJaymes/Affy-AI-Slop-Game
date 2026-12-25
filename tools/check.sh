@@ -82,7 +82,8 @@ together cost &
 wait
 
 # Two copies share this computer: the second one takes the next port. And there is no router here.
-expected="Couldn't create an ENet host|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping"
+# When a host closes the game, the engine tells friends about each other who have already gone.
+expected="Couldn't create an ENet host|Unable to send packet on channel 0, max channels: 0|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping"
 for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_guns people_build people_sneak people_extra people_new people_legends weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"

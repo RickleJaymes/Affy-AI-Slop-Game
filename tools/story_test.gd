@@ -114,18 +114,21 @@ func _test_cafe() -> void:
 	_check(not _player.item_use.is_active(), "the next cup takes a moment")
 	await _wait(BunnyCafe.BREW)
 	_check(cafe.coffee.prompt == "Drink a coffee", "and then it's ready")
-	await _test_jukeboxes(cafe)
+	await _test_jukeboxes()
 
 
-## Two machines, a song each. Sound runs in real time, however fast the test does.
-func _test_jukeboxes(cafe: BunnyCafe) -> void:
-	_check(cafe.jukeboxes.size() == 2 and cafe.jukeboxes[0].title != cafe.jukeboxes[1].title, "two jukeboxes with a song each %s" % [cafe.jukeboxes.map(func(j: Jukebox) -> String: return j.title)])
-	var one := cafe.jukeboxes[0]
-	var two := cafe.jukeboxes[1]
+## Three machines, a song each. Sound runs in real time, however fast the test does.
+func _test_jukeboxes() -> void:
+	var all := get_tree().get_nodes_in_group(Jukebox.GROUP)
+	var titles := all.map(func(j: Jukebox) -> String: return j.title)
+	_check(titles.size() == 3 and "BBB" in titles and "WHER TF IS MY BBB" in titles and "AFFA" in titles, "three jukeboxes with a song each %s" % [titles])
+	var one: Jukebox = all[titles.find("BBB")]
+	var two: Jukebox = all[titles.find("WHER TF IS MY BBB")]
+	var affa: Jukebox = all[titles.find("AFFA")]
 	var tunes := get_tree().get_nodes_in_group(Jukebox.TUNES)
 	var quiet := func(p: AudioStreamPlayer3D) -> bool: return p.stream_paused
 	var sounds := get_parent().find_children("*", "Soundscape", true, false).front() as Soundscape
-	_check([one, two].all(func(j: Jukebox) -> bool: return not j.is_playing() and not (j._voice.stream as AudioStreamMP3).loop), "both are quiet until somebody asks")
+	_check(all.all(func(j: Jukebox) -> bool: return not j.is_playing() and not (j._voice.stream as AudioStreamMP3).loop), "all are quiet until somebody asks")
 	_check(await _stand_at(one.spot), "the first one can be reached")
 	await _tap("interact")
 	await _wait(0.2)
@@ -142,6 +145,13 @@ func _test_jukeboxes(cafe: BunnyCafe) -> void:
 	_check(await _plays_out(two) and not one.is_playing(), "plays to its end, and that's that")
 	await _wait(2.0)
 	_check(not tunes.any(quiet) and maxf(sounds._calm.volume_db, sounds._fight.volume_db) > -12.0, "the game's music and the radios are back")
+	var affy: Npc = get_tree().get_nodes_in_group("npc").filter(func(n: Npc) -> bool: return n.data.id == &"affy")[0]
+	_check(affy.global_position.distance_to(affa.global_position) < 3.0, "Affy has one next to him (%.1f m)" % affy.global_position.distance_to(affa.global_position))
+	_check(await _stand_at(affa.spot), "it can be reached")
+	await _tap("interact")
+	await _wait(0.4)
+	_check(affa.is_playing() and affa.spot.prompt == "Now playing: AFFA", "and plays his song")
+	_check(await _plays_out(affa) and not Jukebox.is_on(get_tree()), "to its end")
 
 
 ## Skips to the last moments of a song and waits for it to stop by itself.

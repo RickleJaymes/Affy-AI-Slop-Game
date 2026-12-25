@@ -48,6 +48,7 @@ var _waiting: Array[int] = []        # want in, and get in as soon as the run is
 var _knocking := -1.0                # seconds since the first try to get in, below 0 = not trying
 var _target := {}
 var _keep := 0.0
+var _closing := false             # saying goodbye
 var _kept := false                   # the host has the character as it is now
 
 
@@ -266,6 +267,7 @@ func leave() -> void:
 	crew.clear()
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_closing = false
 	active = false
 	guest = false
 	if _opener:
@@ -281,6 +283,7 @@ func leave() -> void:
 
 ## The last word has to get through before the line is cut.
 func _linger(done: Callable) -> void:
+	_closing = true
 	var end := Time.get_ticks_msec() + 400
 	while active and Time.get_ticks_msec() < end and not done.call():
 		if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -413,6 +416,8 @@ func _entered(character: StringName) -> void:
 
 
 func _share_roster() -> void:
+	if _closing:                         # nobody left to tell
+		return
 	_set_roster.rpc(roster)
 	crew.match_roster()
 	changed.emit()

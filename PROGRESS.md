@@ -652,3 +652,6 @@ No change to the balance.
 - **Gun parts**: every gun takes about half of them (M4A1 4, Choir Boys, SPAS and Ridgeline 5, Judgement Day and Night Shift 6, AA-12 and LMG 7, Power Bill 8), and about twice as many are found.
 - **The dead** carry 80% fewer weapons (`LootDirector.WEAPONS_KEPT`). The ammunition that would have come with them still drops, and they have parts on them twice as often.
 - Tests: `net_test.sh cost` read the host's previous numbers on a slow computer, and now says when one is too slow for its limits. On such a one 2.3.0 and 2.3.1 cost the same (150 zombies: 21 and 22 ms; with both shooting it is too much for either, 14 and 15 frames a second).
+
+### 2.3.2 – Affy's own jukebox
+- A third **jukebox** next to Affy at the gas station plays "AFFA" (`tools/town/lived_in.gd`, `Jukebox.SONGS`). Like the others it follows the player, replaces the game's music, waits its turn and is heard by friends.

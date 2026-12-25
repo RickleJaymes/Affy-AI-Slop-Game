@@ -356,8 +356,36 @@ func _camps() -> void:
 		_bottle(Vector3(p.x, 0, p.z) + r * Vector3(0.9, 0, -0.6))
 
 
+## Affy got himself one, too. It runs off a car battery, under a roof that keeps most of the rain out.
+func _affys_jukebox() -> void:
+	var at := Vector3(-42.5, 0, 8.7)
+	var yaw := -0.3
+	var r := Basis(Vector3.UP, yaw)
+	for x: float in [-0.5, 0.0, 0.5]:
+		k.box(Vector3(0.09, 0.09, 0.9), at + r * Vector3(x, 0.045, 0), "planks", WOOD, {"rot": r})
+	for i in 6:
+		k.box(Vector3(1.16, 0.022, 0.12), at + r * Vector3(0, 0.101, -0.38 + i * 0.152), "planks", WOOD, {"rot": r})
+	_mark("jukebox", at + Vector3.UP * 0.112, yaw, {"song": "affa"})
+	k.collide(Vector3(0.9, 1.5, 0.55), at + Vector3.UP * 0.75, &"wood", r)
+	for x: float in [-0.85, 0.85]:
+		for z: float in [-0.75, 0.55]:
+			k.pipe(at + r * Vector3(x, 0, z), at + r * Vector3(x, 2.2 if z < 0.0 else 2.0, z), 0.035, "planks", WOOD, 6)
+	k.box(Vector3(2.1, 0.03, 1.8), at + r * Vector3(0, 2.13, -0.1), "corrugated", Color(0.62, 0.4, 0.28), {"rot": r * Basis(Vector3.RIGHT, 0.153)})
+	k.box(Vector3(1.75, 0.3, 0.025), at + r * Vector3(0, 1.98, -0.8), "planks", WOOD, {"rot": r})
+	_text("AFFY'S JAM", at + r * Vector3(0, 1.98, -0.815), yaw + PI, 0.2, Color(1.0, 0.62, 0.16), 30.0)
+	var battery := at + r * Vector3(0.75, 0.0, 0.1)
+	k.box(Vector3(0.2, 0.2, 0.28), battery + Vector3.UP * 0.1, "plaster", DARK, {"rot": r})
+	for z: float in [-0.08, 0.08]:
+		var red := z < 0.0
+		var from := battery + r * Vector3(0, 0.2, z)
+		var to := at + r * Vector3(0.4, 0.3, 0.2 + z * 0.5)
+		k.pipe(from, from + Vector3.UP * 0.04, 0.014, "metal", Color(0.6, 0.6, 0.6), 6)
+		k.pipe(from + Vector3.UP * 0.03, to, 0.009, "plaster", Color(0.6, 0.05, 0.03) if red else DARK, 5)
+
+
 ## Paint, paper and opinions.
 func _marks_of_the_seven() -> void:
+	_affys_jukebox()
 	# Affy, who can see what is wrong with every car from here
 	for q: Array in [["NO GAS", 13.6, 0.55, 2.2], ["ALSO NO GAS", -50.8, 0.55, 1.4], ["HAD GAS. NOT NO MORE", 30.4, 0.5, -4.4]]:
 		_text(q[0], Vector3(q[1], 0.05, q[3] + 1.9), 0.0, 0.42, Color(0.8, 0.5, 0.12), 26.0, rng.randf_range(-0.05, 0.05), true)

@@ -62,6 +62,8 @@ const SHOTS := {
 	"bbq_face": [13.0, Vector3(14.8, 0.05, 32.6), -90.0, -4.0, ["talk:tdog:0.4"]],
 	"cafe": [13.0, Vector3(-14.3, 0.05, 37.2), 90.0, -4.0, ["talk:bunny"]],
 	"jukebox": [13.0, Vector3(-16.2, 0.05, 37.2), 0.0, -8.0, ["jukebox:bbb", "wait:30"]],
+	"affa": [13.0, Vector3(-42.4, 0.05, 6.2), 168.0, -8.0, ["jukebox:affa", "wait:30"]],
+	"affa_night": [21.5, Vector3(-39.2, 0.05, 4.4), 140.0, -4.0, ["jukebox:affa", "wait:30"]],
 	"jukeboxes": [21.5, Vector3(-14.2, 0.05, 39.4), 20.0, -6.0, ["jukebox:wher", "wait:30"]],
 	"juke_bbb": [13.0, Vector3(-15.5, 0.05, 33.7), 0.0, -14.0, ["jukebox:bbb", "wait:30"]],
 	"juke_wher": [21.5, Vector3(-13.2, 0.05, 33.7), 0.0, -14.0, ["wait:30"]],

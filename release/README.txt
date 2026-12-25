@@ -100,7 +100,7 @@ HOW TO LAST TEN NIGHTS
 - If a phone rings, pick it up.
 - Your sister left tapes. The journal (J) keeps everything you find.
 - The characters swear and talk a lot. Settings > Sound > Character comments turns the chatter off.
-- The Big Bunny Bar has two jukeboxes, a song each. Press E at one
+- The Big Bunny Bar has two jukeboxes, and Affy has one at the gas station, a song each. Press E at one
   and it plays instead of the game's music, wherever you go, until it ends.
 - The map shows every car that still runs. Gas is in garages, trunks and shops, and there is plenty
   in the pumps at the gas station. Cars are loud, they break, and a burning one gives you three seconds.

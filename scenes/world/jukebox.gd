@@ -1,12 +1,13 @@
 ## A jukebox with a single song in it. The song takes the place of the game's own music, wherever the
-## player goes, from its first note to its last. Two of them take turns: a song asked for while another
-## one is on comes next. The town map says where (markers jukebox).
+## player goes, from its first note to its last. They take turns: a song asked for while another
+## one is on comes next. Two stand in the Big Bunny Bar, one next to Affy. The town map says where (markers jukebox).
 class_name Jukebox
 extends Node3D
 
 const SONGS := {
 	"bbb": ["BBB", preload("res://assets/audio/jukebox/bbb.mp3"), Color(0.95, 0.2, 0.42)],
 	"wher": ["WHER TF IS MY BBB", preload("res://assets/audio/jukebox/wher_tf_is_my_bbb.mp3"), Color(0.08, 0.68, 0.62)],
+	"affa": ["AFFA", preload("res://assets/audio/jukebox/affa.mp3"), Color(0.95, 0.42, 0.04)],
 }
 const GROUP := &"jukebox_player"
 const TUNES := &"town_tune"          ## radios and the music box, quiet while a song is on

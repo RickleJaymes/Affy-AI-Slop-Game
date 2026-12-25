@@ -25,6 +25,10 @@ func _ready() -> void:
 	add_child(MotorPool.new())
 	add_child(TurretStore.new())
 	add_child(BunnyCafe.new())
+	for m: Node3D in get_tree().get_nodes_in_group("jukebox"):
+		var box := Jukebox.create(m.get_meta("song"))
+		add_child(box)
+		box.global_transform = m.global_transform
 	var plates := get_tree().get_first_node_in_group("bbq_plate") as Node3D
 	if plates:
 		add_child(Serving.create(plates, preload("res://resources/shops/bbq_plate.tres"), "Eat a BBQ plate", "The next plate is on the grill", 45.0))

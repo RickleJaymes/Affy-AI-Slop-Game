@@ -9,7 +9,7 @@ June and Wren on the radio
 14 bunny rabbits and 38 flock cameras
 
 ON THE JUKEBOXES
-"BBB"   ·   "WHER TF IS MY BBB"
+"BBB"   ·   "WHER TF IS MY BBB"   ·   "AFFA"
 
 MADE WITH
 Godot Engine
