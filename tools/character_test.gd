@@ -134,6 +134,7 @@ func _test_moist() -> void:
 	var crowd: Array[Zombie] = []
 	for i in 5:
 		crowd.append(_spawn(Vector3(-1.6 + i * 0.8, 0, -9.5)))
+		crowd[i].freeze(3.0)          # or they run past it before it goes off
 	var health := _player.health.health
 	_player.camera_rig.pitch = deg_to_rad(-6.0)
 	await _tap("skill_2")
