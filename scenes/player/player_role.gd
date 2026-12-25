@@ -21,7 +21,7 @@ const STATS: Array[StringName] = [
 	# plain amounts
 	&"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
 	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
-	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast", &"plate_count",
+	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast", &"plate_count", &"crew_size",
 	# chances
 	&"shove_damage", &"shove_reach",
 	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
@@ -35,6 +35,7 @@ const LEGENDS: PerkBook = preload("res://resources/perks/legends.tres")
 const NIGHT_XP := 60
 const SEARCH_XP := 4
 const HEADSHOT_XP := 3
+const LEAD_REACH := 20.0             ## metres around a friend who shares a passive
 const SHARED_XP := 0.35              ## for a kill a friend made
 const LEVEL_SOUND := preload("res://assets/audio/generated/level_up.wav")
 const READY_SOUND := preload("res://assets/audio/generated/skill_ready.wav")
@@ -52,6 +53,8 @@ var owned: Array[StringName] = []
 var legends: Array[StringName] = []  ## perks and skills earned in the story
 var hidden := false                  ## zombies can't see the player at all (Vanish)
 
+var focus: Zombie                    ## what the player hit last
+var focus_at := -100000              ## and when
 var habit: RoleHabit                 ## a passive that does something by itself, or null
 
 var _sums := {}
@@ -67,6 +70,8 @@ var _night := false
 var _shown := {}                     # skill index -> SkillEffect of a friend that lasts
 var _auras := {}                     # skill index -> SkillAura of a friend
 var _cheated := 0                    # deaths refused since the last dawn
+var _leads := {}                     # friends nearby who share something -> what
+var _leads_in := 0.0
 var _legends_in := 0.0               # seconds until the story is asked again
 
 @onready var _player := get_parent() as Player
@@ -174,6 +179,8 @@ func _recompute() -> void:
 	for perk: PerkData in data.perks + BASICS.perks + LEGENDS.perks:
 		if owned.has(perk.id) or legends.has(perk.id):
 			_add(perk)
+	for what: Dictionary in _leads.values():      # the friend may have left the game by now
+		_add_all(what)
 	for boon in _player.boons.list():
 		for n in int(_player.boons.owned[boon.id]):
 			_add(boon)
@@ -357,6 +364,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for i in skills.size():
 		_since[i] += delta
+		_effects[i].watch(_player, delta)
 		if _cooldown[i] > 0.0:
 			_cooldown[i] -= delta
 			if _cooldown[i] <= 0.0 and equipped.has(i):
@@ -368,6 +376,10 @@ func _physics_process(delta: float) -> void:
 				_end(i)
 	if habit:
 		habit.tick(_player, delta)
+	_leads_in -= delta
+	if _leads_in <= 0.0 and Net.active:
+		_leads_in = 0.5
+		_look_for_leads()
 	_legends_in -= delta
 	if _legends_in <= 0.0 and GameState.running and not _player is Teammate:
 		_legends_in = 0.5
@@ -377,6 +389,20 @@ func _physics_process(delta: float) -> void:
 	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
 	if clock and clock.is_night != _night:
 		_night = clock.is_night
+		_recompute()
+
+
+## Friends who make those around them better, see PerkData.shared.
+func _look_for_leads() -> void:
+	var now := {}
+	for t: Teammate in get_tree().get_nodes_in_group("teammate"):
+		if t.role.data == null or t.downed or t.global_position.distance_to(_player.global_position) > LEAD_REACH:
+			continue
+		for p in t.role.data.passives:
+			if not p.shared.is_empty():
+				now[t] = p.shared
+	if now.keys() != _leads.keys():
+		_leads = now
 		_recompute()
 
 
@@ -436,6 +462,8 @@ func on_hit(type: DamageInfo.Type, headshot: bool, killed: bool, target: Zombie 
 	if _player is Teammate:
 		return
 	if target:
+		focus = target
+		focus_at = Time.get_ticks_msec()
 		CombatProcs.on_hit(_player, target, type, killed, at)
 	if type == DamageInfo.Type.MELEE:
 		_player.health.heal(bonus(&"melee_leech") + (bonus(&"melee_kill_heal") if killed else 0.0))

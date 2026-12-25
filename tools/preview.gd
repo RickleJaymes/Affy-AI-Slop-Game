@@ -92,7 +92,7 @@ func _row(ids: Array, name: String) -> void:
 
 
 func _npcs() -> void:
-	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog", "npc_rick"], "npcs")
+	await _row(["npc_bd", "npc_affy", "npc_old_man", "npc_moist", "npc_bunny", "npc_tdog", "npc_rick", "npc_lapper"], "npcs")
 
 
 ## One person close up, or several with commas: hero:affy,rick

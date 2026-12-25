@@ -131,6 +131,20 @@ const SHOTS := {
 	"walk_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "wait:4"]],
 	"aim_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "aim", "wait:10"]],
 	"side_old_man": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:old_man", "side", "wait:4"]],
+	"walk_lapper": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:lapper", "wait:4"]],
+	"aim_lapper": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:lapper", "aim", "wait:10"]],
+	"side_lapper": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:lapper", "side", "wait:4"]],
+	"help_desk": [10.5, Vector3(43.2, 0.1, -2.6), 0.0, -3.0, []],
+	"help_desk_face": [10.5, Vector3(43.3, 0.1, -6.6), 0.0, -3.0, ["talk:lapper:1.0"]],
+	"help_desk_night": [22.5, Vector3(42.2, 0.1, -3.2), -8.0, -3.0, []],
+	"lapper_drive": [10.5, Vector3(-87.0, 0.1, 109.6), 0.0, -14.0, []],
+	"hijack": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "zombies:8:8", "skill:0", "wait:14"]],
+	"drone": [17.0, Vector3(-30, 0, 4), 80.0, -3.0, ["as:lapper", "zombies:6:10", "skill:1", "wait:18"]],
+	"firewall": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "learn:firewall", "zombies:8:7", "skill:0", "wait:16"]],
+	"undo": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "learn:undo", "wait:30", "zombies:6:3", "skill:0", "wait:3"]],
+	"perks_lapper": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "perks"]],
+	"legends_page": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "perks", "tab:2"]],
+	"choose_lapper": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:lapper"]],
 	"walk_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "wait:4"]],
 	"aim_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "aim", "wait:10"]],
 	"side_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "side", "wait:4"]],
@@ -281,6 +295,8 @@ func _do(what: String) -> void:
 			Settings.set_value("last_character", parts[1], false)
 			screen_.open(_player)
 			await _frames(12)
+		"tab":
+			_game.get_node("SkillScreen").show_page(int(parts[1]))
 		"perks":
 			_player.role.add_xp(280)
 			_player.role.take_perk(_player.role.data.perks[0])

@@ -159,6 +159,33 @@ def ring(q):
     q.arc(50, 62, 26, 0, 360, 9); q.poly((50, 40), (30, 20), (38, 8), (62, 8), (70, 20)); q.line((30, 20), (70, 20), w=3, v=0); q.line((50, 38), (42, 20), (50, 9), w=2.5, v=0)
 def suit(q):
     q.poly((30, 8), (70, 8), (94, 24), (86, 94), (14, 94), (6, 24)); q.poly((40, 8), (60, 8), (50, 58), v=0); q.poly((46, 12), (54, 12), (56, 38), (50, 50), (44, 38)); q.line((38, 8), (30, 30), (50, 62), (50, 92), w=3, v=0); q.line((62, 8), (70, 30), (50, 62), w=3, v=0); q.disc(57, 72, 3, 0); q.disc(57, 82, 3, 0)
+def terminal(q):
+    q.box(6, 14, 94, 86, 10); q.box(14, 28, 86, 78, 4, 0); q.disc(16, 21, 2.6, 0); q.disc(25, 21, 2.6, 0)
+    q.line((24, 40), (40, 53), (24, 66), w=8); q.line((48, 67), (70, 67), w=8)
+def headset(q):
+    q.arc(50, 48, 36, 180, 360, 9); q.box(8, 46, 26, 76, 7); q.box(74, 46, 92, 76, 7); q.line((84, 74), (78, 88), (60, 91), w=6); q.disc(55, 91, 6.5)
+def drone(q):
+    q.box(34, 44, 66, 64, 7); q.line((36, 50), (18, 36), w=7); q.line((64, 50), (82, 36), w=7)
+    for x in (18, 82): q.line((x, 40), (x, 26), w=6); q.oval(x - 18, 20, x + 18, 28)
+    q.disc(50, 68, 8); q.line((40, 62), (32, 80), w=5); q.line((60, 62), (68, 80), w=5); q.line((22, 81), (42, 81), w=5); q.line((58, 81), (78, 81), w=5)
+def firewall(q):
+    for r in range(3):
+        for c in range(-1, 3):
+            x = 8 + c * 30 + (15 if r % 2 else 0); a, b = max(x, 8), min(x + 26, 92)
+            if b - a > 6: q.box(a, 50 + r * 15, b, 61 + r * 15, 2)
+    q.poly((50, 2), (66, 20), (64, 30), (72, 24), (76, 38), (70, 46), (30, 46), (24, 36), (30, 20), (38, 28)); q.poly((50, 24), (58, 36), (54, 46), (45, 46), (42, 36), v=0)
+def undo(q):
+    q.arc(54, 56, 30, -120, 150, 11); q.poly((8, 34), (46, 12), (44, 52))
+def coffee(q):
+    q.box(16, 40, 70, 88, 9); q.arc(72, 60, 15, -90, 90, 7); q.box(12, 90, 76, 96, 3)
+    for x in (30, 43, 56): q.line((x, 32), (x + 4, 24), (x - 2, 16), (x + 3, 6), w=5)
+def bug(q):
+    q.oval(28, 30, 72, 92); q.disc(50, 24, 14); q.line((50, 36), (50, 88), w=3.5, v=0); q.line((42, 14), (34, 4), w=4); q.line((58, 14), (66, 4), w=4)
+    for y, d in ((44, -12), (60, 0), (76, 12)): q.line((32, y), (10, y + d), w=6); q.line((68, y), (90, y + d), w=6)
+def servers(q):
+    for y in (12, 39, 66): q.box(12, y, 88, y + 22, 5); q.disc(24, y + 11, 4, 0); q.disc(36, y + 11, 4, 0); q.box(52, y + 8, 80, y + 14, 2, 0)
+
+
 def plate(q):
     q.box(6, 74, 94, 84, 4); q.poly(*[(50 + 38 * math.cos(math.radians(a)), 70 + 42 * math.sin(math.radians(a))) for a in range(180, 361, 6)]); q.disc(50, 24, 6)
     for x in (34, 66): q.line((x, 18), (x - 4, 10), (x + 2, 2), w=4)
@@ -167,13 +194,13 @@ def plate(q):
 def main():
     os.makedirs(OUT, exist_ok=True)
     tiles = []
-    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon, crosshead, horn, rush, mine, knives, plus, crate, drop, star5, book, dice, rage, controller, bunny, gas, eye, mute, curl, ring, suit, plate):
+    for f in (bullet, target, reload, bolt, grenade, skull, boot, shield, fist, slam, flame, heart, arc, leaf, wrench, wall, sentry, recycle, backpack, spikes, clock, hand, hood, speaker, dagger, clover, moon, crosshead, horn, rush, mine, knives, plus, crate, drop, star5, book, dice, rage, controller, bunny, gas, eye, mute, curl, ring, suit, plate, terminal, headset, drone, firewall, undo, coffee, bug, servers):
         q = Pen(); f(q)
         a = q.im.resize((N, N), Image.LANCZOS)
         im = Image.new("RGBA", (N, N), (255, 255, 255, 0)); im.putalpha(a)
         im.save(os.path.join(OUT, f.__name__ + ".png")); tiles.append(a)
     if os.environ.get("SHEET"):
-        s = Image.new("L", (10 * 104, 5 * 104), 30)
+        s = Image.new("L", (10 * 104, 6 * 104), 30)
         for i, t in enumerate(tiles): s.paste(255, (i % 10 * 104 + 4, i // 10 * 104 + 4), t)
         s.save(os.environ["SHEET"])
 

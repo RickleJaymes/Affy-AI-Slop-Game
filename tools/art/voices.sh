@@ -28,6 +28,10 @@ sox "$T/t.wav" -r 44100 "$OUT/tdog.wav" pitch -210 bass 6 equalizer 700 1q 3 ove
 flite -voice rms --setf duration_stretch=1.05 --setf int_f0_target_mean=122 --setf int_f0_target_stddev=48 \
 	-t "Get out! The jam!" -o "$T/r.wav"
 sox "$T/r.wav" -r 44100 "$OUT/rick.wav" pitch -60 bass 4 equalizer 1800 1q 4 overdrive 5 10 reverb 12 norm -2 pad 0 0.15
+# Lapper: awake since Tuesday, friendly about it, already looking past you.
+flite -voice kal16 --setf duration_stretch=1.02 --setf int_f0_target_mean=112 --setf int_f0_target_stddev=46 \
+	-t "Ticket closed. Next!" -o "$T/l.wav"
+sox "$T/l.wav" -r 44100 "$OUT/lapper.wav" pitch 70 equalizer 2300 1.1q 4 bass 2 overdrive 2 6 norm -2 pad 0 0.15
 # The phone booths. Somebody is always on the line.
 call() {   # name, voice, stretch, pitch, words, sox effects...
 	n=$1; v=$2; st=$3; p=$4; w=$5; shift 5

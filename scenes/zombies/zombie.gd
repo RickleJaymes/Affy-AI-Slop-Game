@@ -29,6 +29,7 @@ static var STATES := {
 	&"stagger": ZombieStaggerState.new(),
 	&"special": ZombieSpecialState.new(),
 	&"dead": ZombieDeadState.new(),
+	&"hacked": ZombieHackedState.new(),
 }
 
 @onready var health: HealthComponent = $Health
@@ -81,6 +82,12 @@ var fell_freely := false                 # physical fall instead of the plain an
 var can_see_player := false
 var target_structure: Structure          # what the break state is tearing at
 var target_point := Vector3.ZERO         # where it touched it
+var hacked := 0.0                        # seconds left on Lapper's side
+var hacker := 1                          # peer who gets the credit
+var hack_power := 0.0
+var hack_blast := 0.0
+var prey: Zombie                         # the one it goes for then
+var call_wait := 0.0
 
 var separation := Vector3.ZERO
 var slide_every := 1                      # check for collisions every so many ticks
@@ -88,6 +95,7 @@ var _unchecked := 0
 var speed_factor := 1.0
 
 const BURN_DAMAGE := 16.0      ## per second
+const CRASH_REACH := 3.5       ## metres around a hacked one that crashes
 const NOTICE_ANYWAY := 3.5     ## a lured zombie still goes for a player this close
 
 var _state: ZombieState
@@ -166,6 +174,9 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_burning = 0.0
 	_frenzy = 0.0
 	_frozen = 0.0
+	hacked = 0.0
+	prey = null
+	set_collision_mask_value(Layers.FIREWALL_BIT, not data.boss)
 	leap = Vector3.ZERO
 	special_wait = randf_range(0.5, 3.0)
 	_lured = 0.0
@@ -359,7 +370,7 @@ func ignite(seconds := 3.0) -> void:
 func freeze(seconds: float) -> void:
 	if _elsewhere(&"freeze", [seconds]):
 		return
-	if is_alive():
+	if is_alive() and not is_hacked():
 		change_state(&"chase")
 		stop()
 		velocity = Vector3.ZERO
@@ -401,6 +412,42 @@ func _killer(info: DamageInfo) -> int:
 	return _hitter if Time.get_ticks_msec() - _hit_at < NetHorde.CREDIT * 1000.0 else 0
 
 
+## Fights for whoever did this until the time is up. The big bosses have better passwords.
+func hack(seconds: float, power: float, blast: float) -> void:
+	if _elsewhere(&"hack", [seconds, power, blast]):
+		return
+	if not is_alive() or data.boss or is_hacked():
+		return
+	hacked = seconds
+	hack_power = power
+	hack_blast = blast
+	hacker = _hitter if _hitter > 0 else 1
+	leap = Vector3.ZERO
+	scaling = 0.0
+	climbing = false
+	_frozen = 0.0
+	call_wait = 0.0
+	nav.clear()
+	change_state(&"hacked")
+
+
+func is_hacked() -> bool:
+	return state_id == &"hacked"
+
+
+## The end of a hacked one, and bad for those next to it. The toughest get away with a headache.
+func crash() -> void:
+	change_state(&"stagger")
+	for o in manager.alive_zombies():
+		if o != self and not o.is_hacked() and o.global_position.distance_to(global_position) < CRASH_REACH:
+			o.note_hitter(hacker)
+			var way := o.global_position - global_position
+			o.health.take_damage(DamageInfo.create(hack_blast, DamageInfo.Type.EXPLOSION, o.eye_position(), way.normalized(), null))
+			o.stagger()
+	note_hitter(hacker)
+	health.take_damage(DamageInfo.create(health.max_health * (0.4 if data.elite else 10.0), DamageInfo.Type.EXPLOSION, eye_position(), Vector3.UP, null))
+
+
 ## Whipped up by a wailer.
 func frenzy(seconds: float) -> void:
 	_frenzy = maxf(_frenzy, seconds)
@@ -416,7 +463,7 @@ func stagger() -> void:
 		return
 	_stagger_buildup = 0.0
 	nerve = 0.0
-	if is_alive():
+	if is_alive() and not is_hacked():
 		change_state(&"stagger")
 
 
@@ -619,6 +666,8 @@ func _check_stuck(delta: float) -> void:
 
 
 func _on_damaged(info: DamageInfo) -> void:
+	if is_hacked():
+		return
 	hit_dir_local = flat_local(info.direction)
 	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
 	if info.source is Player:
@@ -641,6 +690,8 @@ func _on_damaged(info: DamageInfo) -> void:
 
 ## Plates stop bullets from the front; get behind it, or use fire, blasts and hammers.
 func _through_armor(info: DamageInfo) -> float:
+	if is_hacked():                      # it is one of ours
+		return 0.0
 	var share := armor_against(info)
 	if share < 1.0 and info.type == DamageInfo.Type.BULLET:
 		Fx.impact(info.position, -info.direction, &"metal", false)
@@ -648,6 +699,8 @@ func _through_armor(info: DamageInfo) -> float:
 
 
 func armor_against(info: DamageInfo) -> float:
+	if is_hacked():
+		return 0.0
 	if info.type != DamageInfo.Type.BULLET or data.armor_body >= 1.0:
 		return 0.75 if data.armor_body < 1.0 and info.type == DamageInfo.Type.MELEE else 1.0
 	if info.direction.dot(-global_basis.z) > 0.25:

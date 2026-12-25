@@ -18,6 +18,7 @@ VOICES = {
     "bunny": ("slt", 1.0, 168, 40, "pitch -150 bass 4 equalizer 2600 1q 3"),
     "tdog": ("rms", 1.02, 114, 44, "pitch -210 bass 6 equalizer 700 1q 3 overdrive 3 8"),
     "rick": ("rms", 1.0, 116, 36, "pitch -60 bass 4 equalizer 1800 1q 4 overdrive 4 10 reverb 8"),
+    "lapper": ("kal16", .98, 108, 40, "pitch 70 equalizer 2300 1.1q 4 bass 2 overdrive 2 6"),
     "june": ("slt", 1.02, 190, 30, "pitch 40 highpass 220 lowpass 4600 overdrive 5 6 tremolo 0.7 12"),
 }
 SAID = {"AFK": "A F K", "BD": "B D", "TDOG": "T dog", "goddamn": "god dam", "y'all": "yawl", "Y'all": "Yawl", "Junie": "Joonie"}

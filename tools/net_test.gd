@@ -430,8 +430,49 @@ func _test_skills() -> void:
 		_check(await _ask("mate.role.data.id == &'%s'" % who.id), "%s: %d of %d skills shown to the friend" % [who.display_name, used, who.skills.size()])
 		me.health.reset()
 		await _ask("z.despawn_all()")
+	await _test_admin_rights()
 	me.role.choose(CharacterData.find(&"affy"))
 	await _wait(5.0)
+
+
+## Lapper's tricks change things on the host's computer, too.
+func _test_admin_rights() -> void:
+	var me := _me()
+	await _ask("z.despawn_all()")
+	await _until(func() -> bool: return get_tree().get_nodes_in_group("firewall").is_empty() and get_tree().get_nodes_in_group("drone").is_empty(), "his last firewall and drone")
+	me.role.choose(CharacterData.find(&"lapper"))
+	await _ask_until("mate.role.data.id == &'lapper'", "Lapper shows up")
+	place(me, (_mate() as Player).global_position + Vector3(1.5, 0.1, 0))
+	await _wait(1.2)
+	_check(is_equal_approx(await _ask("p.role.mult(&'gun_damage')"), 1.1), "a team leader nearby makes the friend shoot harder")
+	var index: int = await _ask("put_zombie('walker', p.global_position + Vector3(0, 0, -9), false)")
+	await _ask("put_zombie('walker', p.global_position + Vector3(1.5, 0, -11), false)")
+	await _wait(0.6)
+	var it := Net.horde.zombie(index)
+	_aim_flat(it.global_position)
+	await _wait(0.1)
+	_check(me.role.use(0), "a guest hacks the host's zombies")
+	await _wait(0.6)
+	_check(await _ask("net.horde.zombie(%d).is_hacked() and net.horde.zombie(%d).hacker == mate.peer" % [index, index]), "the host knows whose side it is on")
+	_check(it.is_hacked() and it.find_children("*", "HackMark", true, false).size() == 1, "and it is marked on the guest's screen")
+	me.role.use(1)
+	await _wait(0.4)
+	_check(await _ask("g.get_tree().get_nodes_in_group('drone').size()") == 1, "the friend sees the drone")
+	me.role.equipped[0] = 2
+	me.role._cooldown.fill(0.0)
+	_check(me.role.use(0), "a firewall goes up")
+	await _wait(0.3)
+	_check(await _ask("g.get_tree().get_nodes_in_group('firewall').size()") == 1, "on both computers")
+	await _ask("p.health.set('health', 20.0)")
+	me.role.equipped[0] = 3
+	me.role._cooldown.fill(0.0)
+	_check(me.role.use(0), "Ctrl+Z")
+	await _wait(0.4)
+	_check(await _ask("p.health.health") >= 59.0, "gives the friend next to him some health back")
+	var seen: Vector3 = await _ask("mate.global_position")
+	_check(seen.distance_to(me.global_position) < 1.0, "and the friend sees where he went")
+	await _ask("z.despawn_all()")
+	await _ask("p.health.reset()")
 
 
 func _test_down() -> void:

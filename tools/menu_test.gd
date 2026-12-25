@@ -277,8 +277,8 @@ func _shot(dir: String, id: String, frames := 6) -> void:
 
 func _start_run() -> void:
 	await _click("NEW GAME", _is_game)
-	await _until(func() -> bool: return _all("CharacterCard").size() == 7, 5.0)
-	if _all("CharacterCard").size() != 7:
+	await _until(func() -> bool: return _all("CharacterCard").size() == 8, 5.0)
+	if _all("CharacterCard").size() != 8:
 		_check(false, "the choice screen comes up")
 		print("SMOKE TEST FAILED")
 		get_tree().quit(1)

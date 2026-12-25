@@ -27,7 +27,7 @@ def suit_seams(h, hem, trousers=False):
     return ((crease, .45), (side, .5), (fly, .8), pocket)
 
 
-def suit_jacket(D, paint, edge, lapel_paint=None, hem=.875, ease=.024, pad=.028, sleeve=None, button="#8a6a2e", lapel=1.2, buttons=None, **o):
+def suit_jacket(D, paint, edge, lapel_paint=None, hem=.875, ease=.024, pad=.028, sleeve=None, button="#8a6a2e", lapel=1.2, buttons=None, fastens=(1.145,), **o):
     """Tailored jacket, open in front. edge(y) = half gap."""
     h = D.h
     sleeve = sleeve or -h.wrist - .012
@@ -59,7 +59,7 @@ def suit_jacket(D, paint, edge, lapel_paint=None, hem=.875, ease=.024, pad=.028,
     def knob(p, n, r=.0095):
         v, f = lathe([(0, .0042), (r * .55, .0040), (r * .9, .0050), (r, .0036), (r, -.002)], p, n, 14)
         return Part("button", v, f, paint=gold, tris=40, density=1.6)
-    for yy in (1.145,):
+    for yy in fastens:
         c, n, hit = on.cast(np.array([[e(yy) + .020, y(yy), -.5]]), (0, 0, 1), .6)
         D.add(knob(c[0] + n[0] * .002, n[0], .0115))
     for i in range(4):

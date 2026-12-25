@@ -9,6 +9,7 @@ CAST = {
     "moist": NS(body={"macro": dict(gender=1, muscle=.6, weight=1.0)}, joints=dict(shoulder=(.216, .439), hands=1.1, girth=1.17, thigh_at=(.11, -.05))),
     "old_man": NS(body={"macro": dict(gender=1, age=1.0, muscle=.42, weight=.45)}, joints=dict(hip=.92, shoulder=(.178, .440), neck=.575, thigh=.43, thigh_at=(.095, -.05)),
                   face={"nose-hump-incr": .6, "nose-scale-vert-incr": .4, "nose-volume-incr": .3, "forehead-scale-vert-incr": .2, "ear-scale-incr": .5}),
+    "lapper": NS(body={"macro": dict(gender=1, muscle=.66, weight=.55)}, joints=dict(shoulder=(.194, .446), girth=1.02, thigh_at=(.099, -.05))),
     "bunny": NS(body={"macro": dict(gender=.05, muscle=.72, weight=.6, african=.75)}, joints=dict(shoulder=(.17, .442), hands=.95)),
 }
 

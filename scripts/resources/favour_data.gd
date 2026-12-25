@@ -3,7 +3,7 @@ class_name FavourData
 extends Resource
 
 const FOLDER := "res://resources/story/favours/"
-const ORDER: Array[String] = ["moist", "bunny", "tdog", "affy", "rick", "old_man", "bd"]
+const ORDER: Array[String] = ["moist", "bunny", "tdog", "affy", "rick", "old_man", "bd", "lapper"]
 
 @export var id: StringName                ## who asks; the thing lies at the marker group "favour_<id>"
 @export var title := ""

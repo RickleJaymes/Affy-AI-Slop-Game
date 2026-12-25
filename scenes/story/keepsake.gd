@@ -36,6 +36,14 @@ static func make(id: StringName) -> MeshInstance3D:
 				k.rod(Vector3(cos(a) * 0.075, 0.09 + sin(a) * 0.075, 0), Vector3(cos(b) * 0.075, 0.09 + sin(b) * 0.075, 0), 0.012, GOLD, 0.95, 0.2, 8)
 			k.block(Vector3.ONE * 0.035, MeshKit.place(Vector3(0, 0.185, 0), Vector3(0.6, 0.8, 0.3)), Color(0.75, 0.9, 0.95), 0.1, 0.06, 0.004)
 			k.block(Vector3(0.14, 0.02, 0.1), MeshKit.place(Vector3(0, 0.01, 0)), Color(0.35, 0.04, 0.08), 0.0, 0.9, 0.006)
+		&"lapper":                     # a hard drive, unplugged
+			k.block(Vector3(0.2, 0.045, 0.28), MeshKit.place(Vector3(0, 0.023, 0)), Color(0.22, 0.23, 0.25), 0.7, 0.35, 0.006)
+			k.block(Vector3(0.15, 0.004, 0.14), MeshKit.place(Vector3(0, 0.047, -0.03)), Color(0.82, 0.8, 0.72), 0.0, 0.7, 0.001)
+			k.block(Vector3(0.12, 0.003, 0.03), MeshKit.place(Vector3(0, 0.05, -0.07)), Color(0.6, 0.06, 0.04), 0.0, 0.7, 0.001)
+			k.block(Vector3(0.12, 0.02, 0.02), MeshKit.place(Vector3(0.01, 0.02, 0.145)), Color(0.03, 0.03, 0.03), 0.0, 0.7, 0.003)
+			for i in 5:                # its cable, going nowhere
+				k.rod(Vector3(0.03 + i * 0.03, 0.02, 0.15 + 0.03 * sin(i * 1.7)), Vector3(0.06 + i * 0.03, 0.012, 0.15 + 0.03 * sin((i + 1) * 1.7)), 0.008, Color(0.03, 0.03, 0.03), 0.0, 0.7, 6)
+			k.rod(Vector3(0.05, 0.047, 0.09), Vector3(0.05, 0.0495, 0.09), 0.008, Color(0.1, 0.7, 0.45), 0.0, 0.3, 8)
 		_:                             # a photograph
 			k.block(Vector3(0.2, 0.006, 0.24), MeshKit.place(Vector3(0, 0.01, 0), Vector3(0.05, 0.3, 0)), Color(0.82, 0.8, 0.74), 0.0, 0.5, 0.001)
 			k.block(Vector3(0.16, 0.004, 0.16), MeshKit.place(Vector3(0.006, 0.0135, -0.02), Vector3(0.05, 0.3, 0)), Color(0.05, 0.06, 0.08), 0.0, 0.2, 0.001)

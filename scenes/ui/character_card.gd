@@ -5,7 +5,7 @@ extends Control
 signal picked                   ## selected
 signal confirmed                ## double click or Enter: play as them
 
-const SIZE := Vector2(192, 150)
+const SIZE := Vector2(174, 150)
 
 var data: CharacterData
 var selected := false
@@ -50,7 +50,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(13, 0), Vector2(0, 13)]), Color(0.02, 0.02, 0.025))
 	for i in 12:
 		draw_rect(Rect2(1, size.y - 49 + i * 4, size.x - 2, 4), Color(0.03, 0.035, 0.04, i / 11.0 * 0.9))
-	HudDraw.text(self, Vector2(size.x * 0.5, size.y - 12), data.display_name.to_upper(), 20, HudDraw.BONE.lerp(data.color, _hover), 0)
+	HudDraw.text(self, Vector2(size.x * 0.5, size.y - 12), data.display_name.to_upper(), 18, HudDraw.BONE.lerp(data.color, _hover), 0)
 	if _hover > 0.0:
 		var w := size.x * _hover
 		draw_rect(Rect2((size.x - w) * 0.5, size.y - 4, w, 4), data.color)

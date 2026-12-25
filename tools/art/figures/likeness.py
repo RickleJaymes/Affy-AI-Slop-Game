@@ -19,7 +19,7 @@ KEY_OF = {"r_out": "out", "r_in": "in", "r_top": "top", "r_low": "low", "br_in":
 LEFT = {k.replace("r_", "l_", 1) if k[:2] == "r_" else k.replace("br_", "bl_"): v for k, v in KEY_OF.items()}
 MIDDLE = ["tip", "base", "seam", "lip_top", "lip_low", "chin"]
 TRUST = {"chin": .7, "lobe": .2, "ear": .15, "base": .7, "lip_low": .7, "wing": .8, "bin": .7, "bmid": .6, "bout": .6}
-TILT = {"bd": .12, "bunny": .1, "tdog": .06, "moist": .03}       # chin up, radians
+TILT = {"lapper": .04, "bd": .12, "bunny": .1, "tdog": .06, "moist": .03}       # chin up, radians
 KNOBS = """head-fat head-oval+ head-round+ head-rectangular+ head-square+ head-triangular+ head-invertedtriangular+ head-diamond+ head-angle
  forehead-scale-vert forehead-temple eyebrows-angle eyebrows-trans-v nose-trans-v nose-scale-vert nose-scale-horiz nose-scale-depth nose-nostrils-width nose-point-width nose-base nose-width1 nose-width2 nose-width3
  nose-point nose-hump nose-volume nose-flaring mouth-scale-horiz mouth-scale-vert mouth-trans-v mouth-lowerlip-height mouth-upperlip-height mouth-angles mouth-cupidsbow mouth-lowerlip-volume mouth-upperlip-volume

@@ -8,7 +8,7 @@ const EVERY := 5                      ## physics ticks between two snapshots
 const PER_PACKET := 90                ## zombies, so that it fits into one packet
 const RECORD := 14                    ## bytes per zombie
 const CLOSE := 90                     ## so many of the closest are in every snapshot, the others in every third
-const STATES: Array[StringName] = [&"idle", &"wander", &"investigate", &"chase", &"attack", &"break", &"stagger", &"special", &"dead", &"brace"]
+const STATES: Array[StringName] = [&"idle", &"wander", &"investigate", &"chase", &"attack", &"break", &"stagger", &"special", &"dead", &"brace", &"hacked"]
 const CREDIT := 6.0                   ## seconds a hit counts for whoever made it, if fire does the rest
 
 var _tick := 0
@@ -149,7 +149,7 @@ func _act(index: int, generation: int, what: StringName, args: Array) -> void:
 	var z := zombie(index)
 	if Net.guest or z == null or not z.is_alive() or z.generation & 255 != generation & 255:
 		return
-	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback"]:
+	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback", &"hack"]:
 		z.note_hitter(multiplayer.get_remote_sender_id())
 		z.callv(what, args)
 

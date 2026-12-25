@@ -1,5 +1,5 @@
 ## Automated test of the playable characters: data, passives, every skill, levels, perks and the screens.
-## Run: godot --headless --fixed-fps 60 --path . -- --character-test[=guns|build|sneak|extra|new]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --character-test[=guns|build|sneak|extra|new|legends|lapper]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
@@ -39,6 +39,8 @@ func _run() -> void:
 	if argument in ["", "extra"]:
 		await _test_new_skills()
 		await _test_boons()
+	if argument in ["", "lapper"]:
+		await _test_lapper()
 	if argument in ["", "legends"]:
 		await _test_legends()
 
@@ -107,7 +109,7 @@ func _test_data() -> void:
 		for id: StringName in c.kit:
 			if Items.get_item(id) == null:
 				problems.append("%s kit" % id)
-	_check(_people.size() == 7 and problems.is_empty(), "7 characters with complete data %s" % [problems])
+	_check(_people.size() == 8 and problems.is_empty(), "8 characters with complete data %s" % [problems])
 	_check(CharacterData.find(&"gunner").id == &"moist" and CharacterData.find(&"drifter").id == &"bd" and CharacterData.find(&"nobody") == null, "old saves find the new characters")
 
 
@@ -313,13 +315,13 @@ func _test_screens() -> void:
 	_check(not get_parent().get_node("InventoryScreen").is_open(), "the backpack can't open on top of it")
 	var cards := screen.find_children("*", "PerkCard", true, false).filter(func(c: PerkCard) -> bool: return not c.fixed)
 	(cards[1] as PerkCard).pressed.emit()
-	_check(cards.size() == 21 * 3 + 4 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
+	_check(cards.size() == 21 * 3 + 1 + 4 and _role.owned == [_role.data.perks[1].id], "clicking a card picks the perk")
 	await _tap("skills")
 	_check(not screen.is_open() and _player.has_control(), "K closes it")
 
 	var select := get_parent().get_node("CharacterSelect")
 	select.open(_player)
-	_check(get_tree().paused and not GameState.running and select.find_children("*", "CharacterCard", true, false).size() == 7, "the choice shows 7 characters and holds the game")
+	_check(get_tree().paused and not GameState.running and select.find_children("*", "CharacterCard", true, false).size() == 8, "the choice shows 8 characters and holds the game")
 	select._cards[3].grab_focus()
 	select.start()
 	await _wait(0.1)
@@ -440,7 +442,7 @@ func _test_legends() -> void:
 		for p in c.perks:
 			if ids.has(p.id):
 				problems.append("%s twice" % p.id)
-	_check(ids.size() == 42 and problems.is_empty(), "21 perks for everybody and 21 legends with complete data %s" % [problems])
+	_check(ids.size() == 43 and problems.is_empty(), "21 perks for everybody and 22 legends with complete data %s" % [problems])
 	var weight := PlayerRole.BASICS.perks.filter(func(p: PerkData) -> bool: return p.modifiers.has(&"carry"))
 	_check(weight.size() >= 9, "%d of them are for carrying more" % weight.size())
 
@@ -680,6 +682,131 @@ func _test_bd_and_rick() -> void:
 	crowd = _crowd(3, 6.0)
 	_role.use(1)
 	_check(crowd.all(func(z: Zombie) -> bool: return z.state_id == &"stagger"), "they look at the suit")
+
+
+## Everything about him that nobody else has: hacking, the drone, the firewall and taking it all back.
+func _test_lapper() -> void:
+	await _become("lapper")
+	_check(is_equal_approx(_role.mult(&"turret_damage"), 1.3) and _role.habit.ratio() == 0.0, "Lapper is good with machines, and alone")
+	_player.health.invulnerable = true
+	var crowd := _crowd(6, 9.0)
+	await _wait(0.2)
+	_check(_role.use(0), "Root Access")
+	var ours := crowd.filter(func(z: Zombie) -> bool: return z.is_hacked())
+	_check(ours.size() == 2 and ours.all(func(z: Zombie) -> bool: return z.find_children("*", "HackMark", true, false).size() == 1), "two of them change sides, for everybody to see")
+	var mine: Zombie = ours[0]
+	var full := mine.health.health
+	mine.health.take_damage(DamageInfo.create(50.0, DamageInfo.Type.BULLET, mine.eye_position(), Vector3.FORWARD, _player))
+	mine.stagger()
+	mine.freeze(1.0)
+	_check(mine.health.health == full and mine.is_hacked(), "nothing he does hurts or stops them")
+	await _wait(1.0)
+	_check(_role.habit.crew == 2 and _role.mult(&"gun_damage") > 1.11, "they count as his team")
+	await _wait(4.0)
+	var others := crowd.filter(func(z: Zombie) -> bool: return not ours.has(z)) as Array[Zombie]
+	_check(others.any(func(z: Zombie) -> bool: return not z.is_alive() or z.health.health < z.health.max_health), "and they go for the others (%d of 4 dead)" % _dead(others))
+	var last := _spawn(Vector3(6, 0, -6))
+	last.freeze(20.0)
+	last.global_position = mine.global_position + Vector3(1.2, 0, 0)
+	mine.hacked = 0.05
+	var before := last.health.health
+	await _wait(0.4)
+	_check(not mine.is_alive() and last.health.health < before, "then they crash, and hurt whoever is near")
+	await _wait(6.5)
+	_check(ours.all(func(z: Zombie) -> bool: return not z.is_alive()) and _manager.alive_zombies().all(func(z: Zombie) -> bool: return not z.is_hacked()), "all of them")
+	var boss := _manager.spawn(load("res://resources/zombies/foreman.tres"), _spot + Vector3(0, 0, -8), false)
+	boss.hack(5.0, 10.0, 10.0)
+	_check(not boss.is_hacked(), "the Foreman has a better password")
+	_role._cooldown.fill(0.0)
+	_manager.despawn_all()
+	_check(not _role.use(0), "and thin air can't be hacked")
+
+	# The drone
+	crowd = _crowd(5, 9.0, 1.6)
+	for z in crowd:
+		z.freeze(20.0)
+	await _wait(0.2)
+	_check(_role.use(1), "Help Desk")
+	var drones := get_tree().get_nodes_in_group("drone")
+	_check(drones.size() == 1, "a drone goes up")
+	var far := crowd[4]
+	_role.on_hit(DamageInfo.Type.BULLET, false, false, far, far.eye_position())
+	await _wait(1.4)
+	_check(far.health.health < far.health.max_health or not far.is_alive(), "and shoots at what he shot at")
+	await _wait(7.0)
+	_check(_dead(crowd) >= 2, "then at the others (%d of 5)" % _dead(crowd))
+	_player.global_position = _spot + Vector3(5, 0, 4)
+	_player.reset_physics_interpolation()
+	await _wait(1.5)
+	_check((drones[0] as Node3D).global_position.distance_to(_player.global_position) < 4.0, "it stays with him")
+	_role._cooldown.fill(0.0)
+	_role.use(1)
+	_check(get_tree().get_nodes_in_group("drone").size() == 1, "a new one takes over from the old")
+	(get_tree().get_first_node_in_group("drone") as Drone).recall()
+	await _wait(1.0)
+	_player.global_position = _spot
+	_player.reset_physics_interpolation()
+
+	# The firewall
+	_learn("firewall")
+	_role.equipped[1] = 3
+	_role._cooldown.fill(0.0)
+	_player.health.invulnerable = false
+	_player.health.reset()
+	_manager.despawn_all()
+	_check(_role.use(0), "Firewall")
+	var wall := get_tree().get_first_node_in_group("firewall") as Firewall
+	crowd.clear()
+	for i in 6:
+		crowd.append(_spawn(Vector3(-2.0 + i * 0.8, 0, -9), true, TANK if i == 0 else WALKER))
+	await _wait(5.0)
+	var through := crowd.filter(func(z: Zombie) -> bool: return z.is_alive() and z.global_position.z > wall.global_position.z)
+	_check(through.is_empty() and _player.health.health == _player.health.max_health, "nobody gets through (%d did)" % through.size())
+	_check(crowd.any(func(z: Zombie) -> bool: return z.health.health < z.health.max_health), "and it burns to try")
+	var shot := get_world_3d_of(_player).direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_spot + Vector3.UP, _spot + Vector3(0, 1, -5), Layers.SHOT_MASK))
+	_check(shot.is_empty() or shot.collider != wall, "bullets do")
+	_player.global_position = wall.global_position + Vector3(0, 0.05, 1.0)
+	_manager.despawn_all()
+	_player.velocity = Vector3.ZERO
+	Input.action_press("move_forward")
+	await _wait(0.8)
+	Input.action_release("move_forward")
+	_check(_player.global_position.z < wall.global_position.z - 0.3, "and so does he")
+	await _wait(4.0)
+	_check(get_tree().get_nodes_in_group("firewall").is_empty(), "after a while it is gone")
+
+	# Ctrl+Z
+	_player.global_position = _spot
+	_player.velocity = Vector3.ZERO
+	_player.reset_physics_interpolation()
+	_learn("undo")
+	_role._cooldown.fill(0.0)
+	await _wait(5.2)
+	_player.weapons._stack.rounds = _player.weapons.current.mag_size
+	await _wait(0.3)
+	_hurt(60.0)
+	_player.weapons._stack.rounds = 2
+	Input.action_press("move_back")
+	await _wait(1.6)
+	Input.action_release("move_back")
+	var moved := _player.global_position.distance_to(_spot)
+	crowd = []
+	for i in 3:
+		crowd.append(_manager.spawn(WALKER, _player.global_position + Vector3(-1.5 + i * 1.5, 0, 1.6), false))
+	_check(moved > 3.0 and _player.health.health < _player.health.max_health - 20.0, "in trouble, %.1f m from where he was" % moved)
+	_check(_role.use(0), "Ctrl+Z")
+	await _wait(0.1)
+	_check(_player.global_position.distance_to(_spot) < 0.7, "he is back (%.2f m off)" % _player.global_position.distance_to(_spot))
+	_check(_player.health.health > _player.health.max_health - 1.0 and _player.weapons.get_mag() > 2, "in one piece, with his rounds")
+	_check(crowd.all(func(z: Zombie) -> bool: return z.health.health < z.health.max_health), "and they got the error message")
+	_role._cooldown.fill(0.0)
+	await _wait(1.0)
+	_check(_role.use(0) and _player.global_position.distance_to(_spot) < 0.7, "standing still it works, too")
+	_manager.despawn_all()
+
+
+func get_world_3d_of(n: Node3D) -> World3D:
+	return n.get_world_3d()
 
 
 func _test_tdog() -> void:

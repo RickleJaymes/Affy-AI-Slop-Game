@@ -1,5 +1,5 @@
 ## What people left lying about, and what still moves: story pages and tapes, things somebody wants
-## back, washing on the line, animals, camps, and what the seven of them did to the place.
+## back, washing on the line, animals, camps, and what the eight of them did to the place.
 ## The town doesn't get bigger by any of it.
 extends RefCounted
 
@@ -32,7 +32,8 @@ func build(layout: RefCounted) -> void:
 	_yards()
 	_porches()
 	_camps()
-	_marks_of_the_seven()
+	_marks_of_the_eight()
+	_help_desk()
 	_memorials()
 	_animals()
 	_air()
@@ -221,6 +222,10 @@ func _favours() -> void:
 	_spot("favour_affy", Vector3(-26.6, 5.83, 180.6), PI * 0.5 + 0.3)
 	_spot("favour_rick", Vector3(-23.0, 1.39, -186.98), 1.7)
 	_spot("favour_old_man", Vector3(-60.0, 1.05, 24.2), 0.4)              # the altar
+	var screen := Vector3(-87.6, 0, 107.4)                                  # the projector's box
+	_crate(screen, -0.3, Vector3(0.7, 0.62, 0.55))
+	k.box(Vector3(0.3, 0.34, 0.42), screen + Vector3(-0.75, 0.17, 0.1), "metal", Color(0.24, 0.25, 0.26), {"rot": Basis(Vector3.UP, 0.5)})
+	_spot("favour_lapper", screen + Vector3(0, 0.63, 0), 0.7)
 	_spot("favour_bd", Vector3(-117.75, 1.58, -91.65), 0.0)                # the mantelpiece
 
 
@@ -383,8 +388,68 @@ func _affys_jukebox() -> void:
 		k.pipe(from + Vector3.UP * 0.03, to, 0.009, "plaster", Color(0.6, 0.05, 0.03) if red else DARK, 5)
 
 
+## Between the drug store and the police: Lapper, a table, and what is left of the town's network.
+func _help_desk() -> void:
+	var c := Vector3(43.2, 0, -8.7)
+	var green := Color(0.42, 0.86, 0.68)
+	var front := func(x: float, y: float, z: float) -> Vector3: return c + Vector3(x, y, z)     # +z = the street
+	k.marker("npc_lapper", front.call(0.1, 0.02, 0.0), l.markers).rotation.y = PI
+	# Roof: a blue tarp on four posts
+	for x: float in [-2.15, 2.15]:
+		parts._post(front.call(x, 0.0, 1.5), 2.6)
+		parts._post(front.call(x, 0.0, -1.9), 2.95)
+	k.box(Vector3(4.6, 0.025, 3.75), front.call(0, 2.8, -0.2), "plaster", Color(0.07, 0.15, 0.24), {"rot": Basis(Vector3.RIGHT, 0.103)})
+	k.box(Vector3(3.0, 0.5, 0.04), front.call(0, 2.42, 1.58), "planks", Color(0.16, 0.15, 0.14))
+	_text("HELP DESK", front.call(0, 2.45, 1.605), 0.0, 0.34, green, 60.0)
+	_text("TAKE A NUMBER", front.call(-1.55, 1.95, 1.55), 0.0, 0.1, Color(0.85, 0.82, 0.74), 14.0)
+	# The desk: a door on two crates would do, but he has standards
+	_table(front.call(0.0, 0.0, 0.95), 0.0, Vector2(2.6, 0.7), 0.86)
+	for q: Array in [[-0.85, 0.35], [0.95, -0.3]]:                 # his screens, seen from behind
+		var r := Basis(Vector3.UP, q[1])
+		var p: Vector3 = front.call(q[0], 0.885, 0.95)
+		k.box(Vector3(0.2, 0.015, 0.16), p, "metal", DARK, {"rot": r})
+		k.box(Vector3(0.03, 0.14, 0.03), p + Vector3.UP * 0.07, "metal", DARK, {"rot": r})
+		k.box(Vector3(0.54, 0.33, 0.035), p + Vector3.UP * 0.28, "plaster", DARK, {"rot": r})
+		k.box(Vector3(0.5, 0.29, 0.006), p + Vector3.UP * 0.28 + r * Vector3(0, 0, -0.02), "neon", Color(0.05, 0.2, 0.15), {"rot": r})
+	k.box(Vector3(0.44, 0.02, 0.15), front.call(-0.1, 0.895, 0.78), "plaster", Color(0.12, 0.12, 0.12))
+	k.box(Vector3(0.12, 0.1, 0.12), front.call(0.36, 0.93, 1.06), "plaster", Color(0.7, 0.68, 0.62))       # number 409, for four weeks
+	_text("409", front.call(0.36, 0.935, 1.125), 0.0, 0.06, Color(0.5, 0.05, 0.03), 7.0)
+	for i in 5:                                                     # coffee, coffee, coffee
+		var p: Vector3 = front.call(-0.42 + (i % 3) * 0.1, 0.885, 1.06 + (i / 3) * 0.1)
+		k.pipe(p, p + Vector3.UP * 0.095, 0.034, "plaster", [Color(0.7, 0.68, 0.6), Color(0.2, 0.34, 0.44), Color(0.5, 0.14, 0.1)][i % 3], 9)
+	# The rack
+	var rack: Vector3 = front.call(-1.15, 0.0, -1.35)
+	k.box(Vector3(0.72, 2.0, 0.7), rack + Vector3.UP * 1.0, "metal", Color(0.1, 0.105, 0.11), {"solid": true, "foot": 0.7})
+	for i in 9:
+		var y := 0.3 + i * 0.185
+		k.box(Vector3(0.62, 0.15, 0.02), rack + Vector3(0, y, 0.355), "metal", Color(0.19, 0.2, 0.21))
+		for j in 4:
+			if rng.randf() < 0.7:
+				k.box(Vector3(0.018, 0.018, 0.006), rack + Vector3(-0.26 + j * 0.045, y + 0.02, 0.37), "neon", [green * 0.8, green * 0.8, Color(0.7, 0.35, 0.05)][rng.randi() % 3])
+		k.pipe(rack + Vector3(0.1 + 0.02 * (i % 3), y, 0.37), rack + Vector3(0.36, maxf(y - 0.35, 0.05), 0.45), 0.009, "plaster", [Color(0.06, 0.16, 0.32), Color(0.45, 0.32, 0.05), DARK][i % 3], 4)
+	_text("DO NOT TOUCH\nTHIS MEANS YOU, MOIST", rack + Vector3(0, 1.93, 0.36), 0.0, 0.055, Color(0.9, 0.86, 0.7), 9.0)
+	# Batteries, a dish and wires to everywhere
+	for i in 6:
+		var p: Vector3 = front.call(0.75 + (i % 3) * 0.32, 0.12 + (i / 3) * 0.24, -1.45)
+		k.box(Vector3(0.28, 0.22, 0.2), p, "plaster", DARK)
+		k.pipe(p + Vector3(0.08, 0.11, 0), p + Vector3(0.08, 0.14, 0), 0.014, "metal", Color(0.5, 0.06, 0.04), 6)
+	k.collide(Vector3(1.0, 0.5, 0.3), front.call(1.07, 0.25, -1.45), &"metal")
+	var dish: Vector3 = front.call(2.15, 2.95, -1.9)
+	k.pipe(dish, dish + Vector3(0, 0.35, 0), 0.025, "metal", STEEL, 6)
+	k.pipe(dish + Vector3(0, 0.38, 0), dish + Vector3(0.08, 0.5, 0.22), 0.36, "metal", Color(0.6, 0.6, 0.58), 16, 0.06)
+	k.pipe(front.call(-1.15, 2.0, -1.35), front.call(-2.9, 3.4, -1.7), 0.012, "plaster", DARK, 4)
+	k.pipe(front.call(-1.0, 2.0, -1.35), dish + Vector3(0, 0.2, 0), 0.012, "plaster", DARK, 4)
+	# The people who work here, on a whiteboard
+	var board: Vector3 = front.call(0.95, 1.55, -1.87)
+	k.box(Vector3(1.35, 0.95, 0.03), board, "plaster", Color(0.72, 0.72, 0.69))
+	_text("TODAY\n[x] STAY ALIVE\n[x] HEAD COUNT\n[ ] PRINTER", board + Vector3(0, 0.0, 0.02), 0.0, 0.13, Color(0.06, 0.1, 0.28), 12.0)
+	parts._sandwich_board(front.call(2.75, 0.06, 2.6), -0.25, "HAVE YOU TRIED\nNOT GETTING\nBITTEN?", green)
+	parts._light(front.call(-1.0, 1.7, -0.5), Color(0.55, 0.95, 0.8), 0.25, 2.6)
+	_text("NO WIFI. STOP ASKING", _wall(Vector3(60.0, 1.6, -31.9), 0.0), 0.0, 0.2, Color(0.1, 0.34, 0.26), 22.0)
+
+
 ## Paint, paper and opinions.
-func _marks_of_the_seven() -> void:
+func _marks_of_the_eight() -> void:
 	_affys_jukebox()
 	# Affy, who can see what is wrong with every car from here
 	for q: Array in [["NO GAS", 13.6, 0.55, 2.2], ["ALSO NO GAS", -50.8, 0.55, 1.4], ["HAD GAS. NOT NO MORE", 30.4, 0.5, -4.4]]:

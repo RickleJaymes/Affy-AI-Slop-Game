@@ -32,12 +32,16 @@ var fixed := false
 func _ready() -> void:
 	add_to_group("sentry")
 	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
-	_head = SentryModel.create(self).get_node("Head")
+	_head = _build()
 	_flash.position = Vector3(0, 0.02, -0.56)
 	_head.add_child(_flash)
 	scale = Vector3.ONE * 0.2
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	AudioManager.play_3d(DEPLOY, global_position, 0.0, 0.05, 6.0, 40.0)
+
+
+func _build() -> Node3D:
+	return SentryModel.create(self).get_node("Head")
 
 
 func _physics_process(delta: float) -> void:
@@ -89,7 +93,7 @@ func _shoot(dir: Vector3) -> void:
 
 
 func _is_target(z: Zombie) -> bool:
-	return z != null and z.is_alive() and z.global_position.distance_to(global_position) <= reach
+	return z != null and z.is_alive() and not z.is_hacked() and z.global_position.distance_to(global_position) <= reach
 
 
 func _find_target() -> Zombie:
@@ -97,7 +101,7 @@ func _find_target() -> Zombie:
 	var best_distance := reach
 	for z in _manager.alive_zombies():
 		var d := z.global_position.distance_to(global_position)
-		if d < best_distance and _can_see(z):
+		if d < best_distance and not z.is_hacked() and _can_see(z):
 			best = z
 			best_distance = d
 	return best

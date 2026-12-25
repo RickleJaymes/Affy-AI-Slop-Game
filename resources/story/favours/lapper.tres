@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FavourData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/favour_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lapper"
+title = "Last known good backup"
+thing = "the backup drive"
+label = "DRIVE-IN"
+hint = "Get Lapper's backup drive from the drive-in"
+ask = Array[String](["The whole town is on one backup drive. I ran the drive-in's projector off the same box. Don't judge me.", "It's still out there, by the screen. Bring me that drive. Do not, under any circumstances, drop it."])
+found = "A hard drive with a label: DO NOT UNPLUG. Somebody unplugged it."
+thanks = Array[String](["Nine years of the town's records, and four hundred movies I will not be discussing.", "You brought back a backup. Nobody ever brings back a backup. Here, take this. You earned it."])
+arrives = "Support's here! Get behind me and stay behind me, I've got admin rights!"
+later = "Lapper had the quarantine camp online in a day. The first message he sent was a list of everybody who made it."
+weapon = "smg"
+xp = 260
+reward = {&"scrap": 40, &"pistol_ammo": 140}

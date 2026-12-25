@@ -63,8 +63,8 @@ func _draw_level(role: PlayerRole) -> void:
 func _draw_habit(role: PlayerRole) -> void:
 	var habit := role.habit
 	var hot := habit.active()
-	var red := Color(1.0, 0.2, 0.1)
-	var shake := Vector2(randf_range(-1.5, 1.5), randf_range(-1.0, 1.0)) if hot else Vector2.ZERO
+	var red := habit.color()
+	var shake := Vector2(randf_range(-1.5, 1.5), randf_range(-1.0, 1.0)) if habit.shakes() else Vector2.ZERO
 	var at := Vector2(4, -26) + shake
 	HudDraw.glyph(self, Rect2(at, Vector2(24, 24)), habit.icon(), red if hot else HudDraw.BONE.lerp(red, habit.ratio()))
 	HudDraw.bar(self, Rect2(at + Vector2(32, 9), Vector2(200, 9)), habit.ratio(), red.lightened(0.15) if hot else HudDraw.AMBER.lerp(red, habit.ratio()), 0.0, 10, 4.0)

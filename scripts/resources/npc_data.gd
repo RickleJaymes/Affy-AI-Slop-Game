@@ -39,6 +39,6 @@ func paint(mesh: MeshInstance3D) -> void:
 
 static func all() -> Array[NpcData]:
 	var list: Array[NpcData] = []
-	for id in ["bd", "affy", "old_man", "moist", "bunny", "tdog", "rick"]:
+	for id in ["bd", "affy", "old_man", "moist", "bunny", "tdog", "rick", "lapper"]:
 		list.append(load("res://resources/npcs/%s.tres" % id))
 	return list

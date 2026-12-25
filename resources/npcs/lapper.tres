@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NpcData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/npc_data.gd" id="1"]
+[ext_resource type="Resource" path="res://assets/models/npc_lapper.res" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/lapper.wav" id="3"]
+[ext_resource type="Resource" path="res://resources/motion/lapper.tres" id="motion"]
+[ext_resource type="Resource" path="res://resources/voices/lapper.tres" id="words"]
+
+[resource]
+script = ExtResource("1")
+id = &"lapper"
+display_name = "Lapper"
+line = "TICKET CLOSED. NEXT!"
+voice = ExtResource("3")
+words = ExtResource("words")
+manner = 3
+lamp = Color(1, 0.86, 0.68, 1)
+body = ExtResource("2")
+motion = ExtResource("motion")

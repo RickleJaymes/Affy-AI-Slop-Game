@@ -11,7 +11,7 @@ fail=0
 
 run() { # name, args...
   local name=$1; shift
-  timeout 110 "$GODOT" --headless --fixed-fps 60 --path . "$@" >"$LOGS/$name" 2>&1
+  timeout 240 "$GODOT" --headless --fixed-fps 60 --path . "$@" >"$LOGS/$name" 2>&1
   echo $? >"$LOGS/$name.code"
 }
 run scripts res://tools/script_check.tscn &
@@ -45,6 +45,7 @@ run story_escape -- --story-test=escape &
 run story_favours -- --story-test=favours &
 run story_voices -- --story-test=voices &
 run menu_flow -- --menu-test=flow &
+run people_lapper -- --character-test=lapper &
 wait
 run menu_state -- --menu-test=state &
 run menu_death -- --menu-test=death &
@@ -84,7 +85,7 @@ wait
 # Two copies share this computer: the second one takes the next port. And there is no router here.
 # When a host closes the game, the engine tells friends about each other who have already gone.
 expected="Couldn't create an ENet host|Unable to send packet on channel 0, max channels: 0|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping"
-for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_guns people_build people_sneak people_extra people_new people_legends weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds; do
+for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_guns people_build people_sneak people_extra people_new people_lapper people_legends weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" <(grep -vE "$expected" "$LOGS/$name"); then

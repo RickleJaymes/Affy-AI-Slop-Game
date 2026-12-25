@@ -124,8 +124,9 @@ func _add_page(column: Node, tab_row: Node, title: String, items: Array) -> void
 	page.add_theme_constant_override("separation", 10)
 	column.add_child(page)
 	var row: HBoxContainer = null
+	var per_row := maxi(PER_ROW, ceili(items.size() / 3.0))      # never more than three rows
 	for i in items.size():
-		if i % PER_ROW == 0:
+		if i % per_row == 0:
 			row = _row(page, 10)
 		var item: Resource = items[i]
 		var card := _card(row, PerkCard.new(item, role))
@@ -151,6 +152,7 @@ func show_page(which: int) -> void:
 func _canvas(size: Vector2, painter: Callable) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = size
+	c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	c.draw.connect(painter)
 	return c
 

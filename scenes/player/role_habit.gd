@@ -34,6 +34,14 @@ func icon() -> StringName:
 	return &"rage"
 
 
+func color() -> Color:
+	return Color(1.0, 0.2, 0.1)
+
+
+func shakes() -> bool:
+	return active()
+
+
 ## Whether the title is written beside the bar.
 func shows_title() -> bool:
 	return active()

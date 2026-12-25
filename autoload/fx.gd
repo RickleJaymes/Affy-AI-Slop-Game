@@ -169,6 +169,8 @@ func tracer(from: Vector3, to: Vector3) -> void:
 
 ## Short glowing line that fades: electric sparks.
 func streak(from: Vector3, to: Vector3, color: Color, seconds: float) -> void:
+	if from.distance_to(to) < 0.02:
+		return
 	var line := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.022, 0.022, from.distance_to(to))

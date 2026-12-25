@@ -30,6 +30,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Bigger nights, everything shared, building upwards" (asked for after 2.0.1) | ✅ done |
 | "Something to work towards" (asked for after 2.1.0) | ✅ done |
 | "Own songs, a chest and bigger guns" (asked for after 2.2.1) | ✅ done |
+| "Lapper" (asked for after 2.3.2) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -655,3 +656,17 @@ No change to the balance.
 
 ### 2.3.2 – Affy's own jukebox
 - A third **jukebox** next to Affy at the gas station plays "AFFA" (`tools/town/lived_in.gd`, `Jukebox.SONGS`). Like the others it follows the player, replaces the game's music, waits its turn and is heard by friends.
+
+### 2.4.0 – Lapper
+The eighth character: the one who keeps the machines and the people running. Everything he does is new code, nobody else has it.
+- **Looks** after his reference sheet, by the same way as the others (`tools/art/figures/lapper.py`, sheet in `tools/art/heroes/sheets/`): round wire glasses, swept hair, stubble, tweed blazer over an
+  open shirt, trousers with dirty knees. Own portrait, voice, 128 lines, icons, sounds and way of moving.
+- **Team Lead** (passive, `TeamLead`): everybody fighting near him, friends, machines and hacked zombies, makes him shoot 6% harder, reload 6% faster and take 3% less, up to five of them. Friends near him shoot 10% harder and
+  reload 10% faster (`PerkData.shared`). **Sysadmin**: turrets and drones shoot 30% harder, everything he fixes, builds or searches goes quicker.
+- **Root Access** (`HijackEffect`, `ZombieHackedState`): the two zombies he looks at fight for him for ten seconds, can't be hurt by him, and then crash, which hurts whoever stands around them. Bosses can't be hacked.
+- **Help Desk** (`Drone`): flies over his shoulder and shoots, first at what he shot at.
+- **Firewall** (level 3, `Firewall`): a pane of code the dead can't walk through and burn on. Players, bullets and grenades pass. Bosses do, too.
+- **Ctrl+Z** (level 6, `UndoEffect`): takes back his last five seconds: place, health and rounds. Zombies where he was get the damage, friends next to him some health.
+- 21 perks, a legend (Restore Point), an errand and a keepsake, and a **help desk** in town between the drug store and the police.
+- With friends: the host decides who is hacked; mark, drone, firewall and the crash are seen by all.
+- Tests: `--character-test=lapper`, more in `net_test.sh people`.

@@ -21,9 +21,10 @@ def blur(im, r):
 
 
 class Portrait:
-    """The big face of a sheet, ready to be looked up by points of the head."""
+    """The big face of a sheet, ready to be looked up by points of the head. holes: not skin, painted over; mend: thin things
+    drawn across the face (glasses), filled from both sides."""
 
-    def __init__(self, name, h, tone, side=None, holes=(), once=()):
+    def __init__(self, name, h, tone, side=None, holes=(), once=(), mend=()):
         self.once = np.array(once, float).reshape(-1, 2)
         from .likeness import KEY_OF, LEFT, MIDDLE, MIRROR, SPOTS, view
         from scipy.interpolate import RBFInterpolator
@@ -56,8 +57,8 @@ class Portrait:
             ring = [a, (a + t) / 2 + (0, -1), t, (b + t) / 2 + (0, -1), b, (b + l) / 2 + (0, 1), l, (a + l) / 2 + (0, 1)]
             ring = [tuple(c + (np.array(q) - c) * (.93, .86)) for q in ring]
             d.polygon(ring, fill=0)
-        for hole in holes:
-            d.polygon(hole, fill=0)
+        for hole in (*holes, *mend):
+            d.polygon([tuple(q) for q in hole], fill=0)
         ok = np.asarray(m, np.float32) / 255
         ok = (blur(ok, 1.2) > .93).astype(np.float32)
         lo, hi = (o.min(0) - 90).astype(int).clip(0), (o.max(0) + 90).astype(int)

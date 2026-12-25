@@ -133,6 +133,15 @@ icon = &"ring"
 modifiers = {&"turret_damage": 0.6, &"trap_damage": 0.6, &"free_craft": 0.25}
 deed = &"favour:old_man"
 
+[sub_resource type="Resource" id="restore_point"]
+script = ExtResource("perk")
+id = &"restore_point"
+display_name = "Restore Point"
+description = "Turrets and drones do 40% more damage, reloads are 20% faster, and all skills are ready 15% sooner."
+icon = &"servers"
+modifiers = {&"turret_damage": 0.4, &"reload_speed": 0.2, &"skill_rest": -0.15}
+deed = &"favour:lapper"
+
 [sub_resource type="Resource" id="nothing_said"]
 script = ExtResource("perk")
 id = &"nothing_said"
@@ -210,5 +219,5 @@ reach = 35.0
 
 [resource]
 script = ExtResource("book")
-perks = Array[ExtResource("perk")]([SubResource("somebody_cared"), SubResource("badge"), SubResource("sap_blood"), SubResource("junes_list"), SubResource("last_train"), SubResource("foremans_hands"), SubResource("shut_it_off"), SubResource("one_more_seat"), SubResource("save_file"), SubResource("camera_seventeen"), SubResource("paprika"), SubResource("stop_sign"), SubResource("ricks_shoes"), SubResource("fifty_years"), SubResource("nothing_said"), SubResource("odd_jobs"), SubResource("union_rates"), SubResource("town_owes")])
+perks = Array[ExtResource("perk")]([SubResource("somebody_cared"), SubResource("badge"), SubResource("sap_blood"), SubResource("junes_list"), SubResource("last_train"), SubResource("foremans_hands"), SubResource("shut_it_off"), SubResource("one_more_seat"), SubResource("save_file"), SubResource("camera_seventeen"), SubResource("paprika"), SubResource("stop_sign"), SubResource("ricks_shoes"), SubResource("fifty_years"), SubResource("nothing_said"), SubResource("restore_point"), SubResource("odd_jobs"), SubResource("union_rates"), SubResource("town_owes")])
 skills = Array[ExtResource("skill")]([SubResource("air_mail"), SubResource("junes_dose"), SubResource("dead_air")])

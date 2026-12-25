@@ -104,6 +104,12 @@ func _init() -> void:
 	_save("m4_shot", _gunshot(0.52, 0.55, 82.0, 13.0))
 	rng.seed = 60
 	_save("aa12_shot", _gunshot(0.55, 0.26, 50.0, 10.0))
+	rng.seed = 61
+	_save("hack", _modem(0.75, 0.0))
+	_save("hack_crash", _modem(0.6, 1.0))
+	_save("drone_hum", _drone(1.0))
+	_save("firewall_up", _shield(0.9))
+	_save("undo", _undo(0.8))
 	print("generate_sounds: done")
 	quit()
 
@@ -140,6 +146,59 @@ func _incoming(length: float) -> PackedFloat32Array:
 
 
 ## Feedback and static from every radio at once.
+## Two computers shaking hands, or falling out (sour = 1).
+func _modem(length: float, sour: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(length * RATE))
+	var hz := 1200.0
+	var phase := 0.0
+	var low := 0.0
+	for i in out.size():
+		var u := float(i) / out.size()
+		if i % 1470 == 0:
+			hz = [980.0, 1180.0, 1650.0, 1850.0, 2250.0][rng.randi() % 5] * lerpf(1.0, 1.0 - 0.75 * u, sour)
+		phase += TAU * hz / RATE
+		low = lerpf(low, rng.randf_range(-1.0, 1.0), 0.35)
+		out[i] = (tanh(sin(phase) * lerpf(1.0, 3.0, sour)) * 0.5 + low * lerpf(0.12, 0.7 * u, sour)) * minf(u * 40.0, 1.0) * minf((1.0 - u) * 6.0, 1.0)
+	return _normalize(out, 0.55)
+
+
+## Four small rotors, a little out of step. Whole numbers of beats, so that it loops.
+func _drone(length: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(length * RATE))
+	for i in out.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for hz: float in [176.0, 181.0, 187.0, 190.0]:
+			v += sin(TAU * hz * t) * 0.5 + sin(TAU * hz * 2.0 * t + 1.0) * 0.35 + sin(TAU * hz * 5.0 * t) * 0.12
+		out[i] = tanh(v * 0.6) * (0.8 + 0.2 * sin(TAU * 11.0 * t))
+	return _normalize(out, 0.5)
+
+
+## A hum that slams shut.
+func _shield(length: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(length * RATE))
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		phase += TAU * (70.0 + 340.0 * minf(t * 4.5, 1.0) * exp(-maxf(t - 0.22, 0.0) * 6.0)) / RATE
+		out[i] = (tanh(sin(phase) * 2.0) * 0.6 + sin(phase * 3.02) * 0.25 + rng.randf_range(-1.0, 1.0) * 0.16 * exp(-absf(t - 0.22) * 14.0)) * minf(t * 20.0, 1.0) * exp(-maxf(t - 0.25, 0.0) * 5.0)
+	return _normalize(out, 0.7)
+
+
+## Something played backwards, and a click at the end.
+func _undo(length: float) -> PackedFloat32Array:
+	var out := _chime([659.25, 493.88, 392.0])
+	out.resize(int(length * RATE))
+	out.reverse()
+	for i in out.size():
+		var u := float(i) / out.size()
+		out[i] = out[i] * u * u + rng.randf_range(-1.0, 1.0) * 0.10 * u * u * u
+	return _normalize(out, 0.7)
+
+
 func _radio_scream(length: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(int(length * RATE))

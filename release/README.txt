@@ -64,9 +64,10 @@ and after that bolts an Auto Turret to the roof.
 
 
 WHO YOU ARE
-Pick one of seven: Big Moist rages, Big Bunny Bar takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
+Pick one of eight: Big Moist rages, Big Bunny Bar takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
 Rick gets out of the jam, This Old Man builds, TDOG carries everything and
-cooks for everybody, dead or not.
+cooks for everybody, dead or not, and Lapper hacks them: he turns the dead on each other, flies a drone,
+puts up a firewall and takes back his last five seconds.
 
 
 HANDY

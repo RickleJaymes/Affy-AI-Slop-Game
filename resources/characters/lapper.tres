@@ -1,0 +1,282 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/character_data.gd" id="character"]
+[ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
+[ext_resource type="Resource" path="res://resources/npcs/lapper.tres" id="looks"]
+[ext_resource type="Texture2D" path="res://assets/ui/characters/lapper.jpg" id="portrait"]
+[ext_resource type="Script" path="res://scenes/skills/hijack_effect.gd" id="hijack"]
+[ext_resource type="Script" path="res://scenes/skills/drone_effect.gd" id="drone"]
+[ext_resource type="Script" path="res://scenes/skills/firewall_effect.gd" id="firewall"]
+[ext_resource type="Script" path="res://scenes/skills/undo_effect.gd" id="undo"]
+[ext_resource type="Script" path="res://scenes/player/team_lead.gd" id="team_lead"]
+
+[sub_resource type="Resource" id="team_lead"]
+script = ExtResource("perk")
+id = &"team_lead"
+display_name = "Team Lead"
+description = "Up to 5 friends, machines and hacks nearby make him 6% stronger each. Friends get 10%."
+icon = &"headset"
+modifiers = {}
+habit = ExtResource("team_lead")
+shared = {&"gun_damage": 0.1, &"reload_speed": 0.1}
+
+[sub_resource type="Resource" id="sysadmin"]
+script = ExtResource("perk")
+id = &"sysadmin"
+display_name = "Sysadmin"
+description = "Turrets and drones hit 30% harder. Crafts, searches and repairs 40% faster, skills are ready 10% sooner."
+icon = &"servers"
+modifiers = {&"turret_damage": 0.3, &"interact_speed": 0.4, &"craft_speed": 0.4, &"repair_cost": -0.3, &"skill_rest": -0.1}
+
+[sub_resource type="Resource" id="hotfix"]
+script = ExtResource("perk")
+id = &"hotfix"
+display_name = "Hotfix"
+description = "Guns do 15% more damage."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.15}
+
+[sub_resource type="Resource" id="hotkeys"]
+script = ExtResource("perk")
+id = &"hotkeys"
+display_name = "Hotkeys"
+description = "Reload and draw weapons 25% faster."
+icon = &"reload"
+modifiers = {&"reload_speed": 0.25, &"draw_speed": 0.25}
+
+[sub_resource type="Resource" id="backups"]
+script = ExtResource("perk")
+id = &"backups"
+display_name = "Backups"
+description = "30 more health."
+icon = &"shield"
+modifiers = {&"max_health": 30.0}
+
+[sub_resource type="Resource" id="fourth_coffee"]
+script = ExtResource("perk")
+id = &"fourth_coffee"
+display_name = "Fourth Coffee"
+description = "90 more stamina, and it comes back 25% faster."
+icon = &"coffee"
+modifiers = {&"max_stamina": 90.0, &"stamina_regen": 0.25}
+
+[sub_resource type="Resource" id="debugger"]
+script = ExtResource("perk")
+id = &"debugger"
+display_name = "Debugger"
+description = "Headshots do 30% more damage."
+icon = &"bug"
+modifiers = {&"headshot": 0.3}
+needs = 1
+
+[sub_resource type="Resource" id="cable_management"]
+script = ExtResource("perk")
+id = &"cable_management"
+display_name = "Cable Management"
+description = "Carries 12 kg more, and every stack is 40% bigger."
+icon = &"backpack"
+modifiers = {&"carry": 12.0, &"stacks": 0.4}
+needs = 1
+
+[sub_resource type="Resource" id="spare_batteries"]
+script = ExtResource("perk")
+id = &"spare_batteries"
+display_name = "Spare Batteries"
+description = "The drone stays 40% longer and hits 25% harder."
+icon = &"drone"
+modifiers = {&"drone_time": 0.4, &"drone_power": 0.25}
+needs = 1
+
+[sub_resource type="Resource" id="superuser"]
+script = ExtResource("perk")
+id = &"superuser"
+display_name = "Superuser"
+description = "Hacked zombies last 40% longer and hit half as hard again."
+icon = &"terminal"
+modifiers = {&"hijack_time": 0.4, &"hijack_power": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="deny_all"]
+script = ExtResource("perk")
+id = &"deny_all"
+display_name = "Deny All"
+description = "The firewall is 40% wider and burns 50% hotter."
+icon = &"firewall"
+modifiers = {&"firewall_reach": 0.4, &"firewall_power": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="packet_loss"]
+script = ExtResource("perk")
+id = &"packet_loss"
+display_name = "Packet Loss"
+description = "Bullets go through one more body."
+icon = &"arc"
+modifiers = {&"pierce": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="daisy_chain"]
+script = ExtResource("perk")
+id = &"daisy_chain"
+display_name = "Daisy Chain"
+description = "One hit in eight jumps to three more zombies nearby."
+icon = &"bolt"
+modifiers = {&"chain": 0.125}
+needs = 4
+
+[sub_resource type="Resource" id="patch_notes"]
+script = ExtResource("perk")
+id = &"patch_notes"
+display_name = "Self-Healing"
+description = "Heals 1 health a second, all the time."
+icon = &"heart"
+modifiers = {&"regen": 1.0}
+needs = 5
+
+[sub_resource type="Resource" id="botnet"]
+script = ExtResource("perk")
+id = &"botnet"
+display_name = "Botnet"
+description = "Root Access takes two more."
+icon = &"terminal"
+modifiers = {&"hijack_count": 2.0}
+needs = 7
+
+[sub_resource type="Resource" id="stand_up"]
+script = ExtResource("perk")
+id = &"stand_up"
+display_name = "Stand-Up Meeting"
+description = "All skills are ready 20% sooner."
+icon = &"clock"
+modifiers = {&"skill_rest": -0.2}
+needs = 9
+
+[sub_resource type="Resource" id="rack_mounted"]
+script = ExtResource("perk")
+id = &"rack_mounted"
+display_name = "Rack Mounted"
+description = "50 more health."
+icon = &"servers"
+modifiers = {&"max_health": 50.0}
+needs = 8
+
+[sub_resource type="Resource" id="stack_trace"]
+script = ExtResource("perk")
+id = &"stack_trace"
+display_name = "Stack Trace"
+description = "Ctrl+Z leaves an error message 60% worse, over a wider area."
+icon = &"undo"
+modifiers = {&"undo_power": 0.6, &"undo_reach": 0.35}
+needs = 8
+
+[sub_resource type="Resource" id="ergonomics"]
+script = ExtResource("perk")
+id = &"ergonomics"
+display_name = "Ergonomics"
+description = "20% less recoil and spread, and moves 40% faster while aiming."
+icon = &"target"
+modifiers = {&"recoil": -0.2, &"spread": -0.2, &"aim_move": 0.4}
+needs = 9
+
+[sub_resource type="Resource" id="headcount"]
+script = ExtResource("perk")
+id = &"headcount"
+display_name = "Headcount"
+description = "Three more fit on his team."
+icon = &"headset"
+modifiers = {&"crew_size": 3.0}
+needs = 10
+
+[sub_resource type="Resource" id="redundancy"]
+script = ExtResource("perk")
+id = &"redundancy"
+display_name = "Redundancy"
+description = "Help Desk sends a second drone."
+icon = &"drone"
+modifiers = {&"drone_count": 1.0}
+needs = 11
+
+[sub_resource type="Resource" id="auto_save"]
+script = ExtResource("perk")
+id = &"auto_save"
+display_name = "Auto-Save"
+description = "Once a day, a blow that would kill him leaves 30 health."
+icon = &"recycle"
+modifiers = {&"cheat_death": 1.0}
+needs = 12
+
+[sub_resource type="Resource" id="root_of_all"]
+script = ExtResource("perk")
+id = &"root_of_all"
+display_name = "Root of All"
+description = "20% more gun damage, 30% stronger turrets and drones, and every kill brings all skills half a second closer."
+icon = &"bug"
+modifiers = {&"gun_damage": 0.2, &"turret_damage": 0.3, &"kill_cooldown": 0.5}
+needs = 14
+
+[sub_resource type="Resource" id="hijack"]
+script = ExtResource("skill")
+id = &"hijack"
+display_name = "Root Access"
+description = "Hacks the two zombies closest to the crosshair. They fight for him for 10 seconds, then crash and hurt everything around them. Not for bosses."
+icon = &"terminal"
+level = 1
+effect = ExtResource("hijack")
+cooldown = 14.0
+duration = 10.0
+power = 60.0
+reach = 30.0
+
+[sub_resource type="Resource" id="drone"]
+script = ExtResource("skill")
+id = &"drone"
+display_name = "Help Desk"
+description = "A drone flies over his shoulder for 14 seconds and shoots whatever he shoots at, or whoever is closest."
+icon = &"drone"
+level = 1
+effect = ExtResource("drone")
+cooldown = 18.0
+duration = 14.0
+power = 20.0
+reach = 26.0
+
+[sub_resource type="Resource" id="firewall"]
+script = ExtResource("skill")
+id = &"firewall"
+display_name = "Firewall"
+description = "8 metres of code for 9 seconds. The dead burn on it, friends and bullets go through. So do bosses."
+icon = &"firewall"
+level = 3
+effect = ExtResource("firewall")
+cooldown = 17.0
+duration = 9.0
+power = 90.0
+reach = 8.0
+
+[sub_resource type="Resource" id="undo"]
+script = ExtResource("skill")
+id = &"undo"
+display_name = "Ctrl+Z"
+description = "Takes back his last 5 seconds: place, health, rounds. Zombies there get hurt, friends near him get 40 health."
+icon = &"undo"
+level = 6
+effect = ExtResource("undo")
+cooldown = 16.0
+duration = 0.0
+power = 160.0
+reach = 6.0
+
+[resource]
+script = ExtResource("character")
+id = &"lapper"
+display_name = "Lapper"
+tagline = "Runs the team, the network, and now the dead."
+color = Color(0.3, 0.9, 0.68, 1)
+order = 7
+passives = Array[ExtResource("perk")]([SubResource("team_lead"), SubResource("sysadmin")])
+skills = Array[ExtResource("skill")]([SubResource("hijack"), SubResource("drone"), SubResource("firewall"), SubResource("undo")])
+perks = Array[ExtResource("perk")]([SubResource("hotfix"), SubResource("hotkeys"), SubResource("backups"), SubResource("fourth_coffee"), SubResource("debugger"), SubResource("cable_management"), SubResource("spare_batteries"), SubResource("superuser"), SubResource("deny_all"), SubResource("packet_loss"), SubResource("daisy_chain"), SubResource("patch_notes"), SubResource("botnet"), SubResource("stand_up"), SubResource("rack_mounted"), SubResource("stack_trace"), SubResource("ergonomics"), SubResource("headcount"), SubResource("redundancy"), SubResource("auto_save"), SubResource("root_of_all")])
+kit = {&"smg": 1, &"bandage": 3, &"medkit": 1, &"pistol_ammo": 280}
+known_for_skill = true
+looks = ExtResource("looks")
+portrait = ExtResource("portrait")

@@ -8,6 +8,8 @@ const STRUCTURE := 1 << 3
 const HITBOX := 1 << 4
 const INTERACTABLE := 1 << 5
 const TRAP := 1 << 8          ## built things that don't block movement: spikes, open doors
+const FIREWALL := 1 << 9      ## stops the dead and nobody else
+const FIREWALL_BIT := 10
 
 ## What bullets and melee traces can hit.
 const SHOT_MASK := WORLD | STRUCTURE | HITBOX

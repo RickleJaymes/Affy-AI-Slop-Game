@@ -59,21 +59,28 @@ def head(D):
         L.add(*hair.coil(p[i] - n[i] * .001, n[i], long * rng.uniform(.8, 1.15), lean, rng.uniform(.0014, .0042), rng.uniform(.8, 1.5), rng.uniform(.0022, .0034), rng, steps=26, taper=.35, droop=.35))
     base = hair.head_shape(h, area, lambda q: .005 + .016 * step(-q[:, 1], -.05, -.0) * step(-q[:, 2], .02, .07))
     D.add(hair.melt("beard", L, h, "#d6d0c4", tip="#f3eee4", tris=7000, voxel=.0024, base=base, gloss=.35, strands=6, shade=.20, line_ink=.38, density=1.5))
-    # round glasses
+    spectacles(D, "#4a3a28", .0021)
+
+
+def spectacles(D, color, wire, size=(.0235, .0225), apart=.0345, low=.002, bow=.006, pads=False):
+    """Round glasses that rest on the nose and the ears. wire: thickness, size: half width and height of a lens, bow: rise of the bridge."""
+    h, k = D.h, D.h.head_size
     e = [h.verts[np.unique(human_eye(s))].mean(0) for s in (1, -1)]
     nose = h.verts[np.abs(h.verts[:, 0]) < .004]
     bridge = nose[np.argmin(np.where(np.abs(nose[:, 1] - e[0][1] - .000) < .004, nose[:, 2], 9))]
     zf = min(e[0][2] - .030, bridge[2] - .004)
-    wire = metal("#4a3a28", rough=.3)
     parts, t = [], np.linspace(0, 2 * np.pi, 33)
+    inner = apart * k - size[0]
     for s, c in zip((1, -1), e):
-        c = np.array([s * .0345 * k, c[1] - .002, zf])
-        ring = c + np.stack([np.cos(t) * .0235, np.sin(t) * .0225, .004 * np.cos(t) * s], 1)
-        parts.append(Part("g", *tube(ring, .0021, 7, caps=False)[:2]))
+        c = np.array([s * apart * k, c[1] - low, zf])
+        ring = c + np.stack([np.cos(t) * size[0], np.sin(t) * size[1], .004 * np.cos(t) * s], 1)
+        parts.append(Part("g", *tube(ring, wire, 7, caps=False)[:2]))
         ear = np.array([s * .083 * k, h.head_y + .140 * k, .008])
-        parts.append(Part("g", *tube(curve([c + (s * .0235, .004, .004), (s * .074 * k, c[1] + .008, zf + .030), (s * .083 * k, h.head_y + .142 * k, -.02), ear, ear + (s * .001, -.016, .016)], 24), .0018, 6)[:2]))
-    parts.append(Part("g", *tube(curve([(.0115, e[0][1] + .002, zf + .002), (0, e[0][1] + .006, zf - .002), (-.0115, e[0][1] + .002, zf + .002)], 9), .0020, 7)[:2]))
-    D.add(join("glasses", parts, paint=wire, tris=900, density=1.5, skin=(("head", 1.0),)))
+        parts.append(Part("g", *tube(curve([c + (s * size[0], .004, .004), (s * .074 * k, c[1] + .008, zf + .030), (s * .083 * k, h.head_y + .142 * k, -.02), ear, ear + (s * .001, -.016, .016)], 24), wire * .86, 6)[:2]))
+        if pads:
+            parts.append(Part("g", *tube(curve([(s * (inner + .001), c[1] - .004, zf + .001), (s * (inner - .002), c[1] - .007, zf + .006), (s * (inner - .0015), c[1] - .012, zf + .008)], 7), wire * 1.1, 6)[:2]))
+    parts.append(Part("g", *tube(curve([(inner, e[0][1] + .002, zf + .002), (0, e[0][1] + bow, zf - .002), (-inner, e[0][1] + .002, zf + .002)], 9), wire * .95, 7)[:2]))
+    D.add(join("glasses", parts, paint=metal(color, rough=.3), tris=900, density=1.5, skin=(("head", 1.0),)))
 
 
 def human_eye(side):

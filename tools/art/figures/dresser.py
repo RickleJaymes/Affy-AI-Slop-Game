@@ -257,12 +257,12 @@ class Dresser:
 
     # ------------------------------------------------------------ the person
 
-    def flesh(self, name, tone, iris, tris=9500, density=1.7, side=None, holes=(), once=(), eye={}, feet=True, **o):
+    def flesh(self, name, tone, iris, tris=9500, density=1.7, side=None, holes=(), once=(), mend=(), eye={}, feet=True, **o):
         """Skin with the face of the sheet, and the eyes."""
         from .skin import Blank, Portrait, eye_ball, skin
         W = self.wear
         faces = self.faces if feet else self.faces[self.h.verts[self.faces][:, :, 1].min(1) > .27]        # boots need no feet
-        p = Part("skin", self.h.verts, faces, a=W.a, arm=W.arm, paint=skin(Portrait(name, self.h, tone, side, holes, once) if name else Blank(self.h), tone, **o), tris=tris, density=density)
+        p = Part("skin", self.h.verts, faces, a=W.a, arm=W.arm, paint=skin(Portrait(name, self.h, tone, side, holes, once, mend) if name else Blank(self.h), tone, **o), tris=tris, density=density)
         self.add(p)
         for s in (1, -1):
             self.add(eye_ball(self.h, s, iris, **eye))

@@ -21,7 +21,7 @@ Twelve chapters, told by the voice on the radio, by pages and by the tapes your 
 will stand next to you when the helicopter comes. The journal (J) keeps track. The characters swear.
 
 ## Characters
-Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them and 21 for everybody, many of those for carrying more. 21 **legends** (three of them skills) can't be bought: the story, favours and side jobs hand them out, to everybody in the game.
+Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them and 21 for everybody, many of those for carrying more. 22 **legends** (three of them skills) can't be bought: the story, favours and side jobs hand them out, to everybody in the game.
 Everybody starts with one gun, ammunition for it, three bandages and a med kit.
 
 | Who | Known for |
@@ -33,6 +33,7 @@ Everybody starts with one gun, ammunition for it, three bandages and a med kit.
 | **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, again and again |
 | **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
 | **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
+| **Lapper** | Root Access: hacks the dead so they fight for him, then crash; brings a drone, a firewall and Ctrl+Z, and makes everybody near him better |
 
 ## Legendary guns
 Nine guns can't be found, only made (Tab, page LEGENDS or WEAPONS): two from pistol parts, five from rifle parts (the M4A1, the LMG and both full-auto shotguns among them), two from sniper parts. The parts are all over town, and a spare pistol or rifle
@@ -69,11 +70,11 @@ A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friend
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
 - `tools/make_portraits.sh` — photograph the characters again for the choice screen (needs a display).
-- `cd tools/art && python3 -m figures.build <name>` — model, dress and paint one of the seven townspeople in Blender (needs `pip install bpy meshoptimizer xatlas numba scipy pillow`; 2–4 min each, longer the first time because the clothes have to fall; `python3 -m figures.sew <name> <garments>` does that part on several cores), then import and `godot --headless --path . --script tools/bake_models.gd -- npc_<name>`.
+- `cd tools/art && python3 -m figures.build <name>` — model, dress and paint one of the eight townspeople in Blender (needs `pip install bpy meshoptimizer xatlas numba scipy pillow`; 2–4 min each, longer the first time because the clothes have to fall; `python3 -m figures.sew <name> <garments>` does that part on several cores), then import and `godot --headless --path . --script tools/bake_models.gd -- npc_<name>`.
 - `godot --path . res://tools/reel.tscn -- <out.png> <character> <motions>` — contact sheet of walks and reloads (needs a display).
 - `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).
-- `python3 tools/art/lines.py` — speak the lines of the seven characters that are missing (needs `flite` and `sox`); the words are in `resources/voices/`.
+- `python3 tools/art/lines.py` — speak the lines of the eight characters that are missing (needs `flite` and `sox`); the words are in `resources/voices/`.
 - `python3 tools/art/radio.py` — speak the radio lines of the story that are missing (needs `flite` and `sox`).
 - `tools/make_icons.sh` — redo the item pictures after adding an item (needs a display).
 - `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).

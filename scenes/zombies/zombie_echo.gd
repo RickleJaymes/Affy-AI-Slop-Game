@@ -48,6 +48,8 @@ static func _enter(z: Zombie, state: StringName) -> void:
 				z.play_voice(Zombie.ALERT_SOUND)
 		&"special":
 			SpecialMoves.announce(z)
+		&"hacked":
+			HackMark.put(z)
 
 
 static func tick(z: Zombie, delta: float) -> void:
@@ -74,6 +76,8 @@ static func tick(z: Zombie, delta: float) -> void:
 			z.model.pose_brace(z.state_time)
 		&"stagger":
 			z.model.pose_stagger(minf(z.state_time / d.stagger_time, 1.0), z.hit_dir_local)
+		&"hacked":
+			ZombieHackedState.pose(z, delta)
 		&"special":
 			var s := d.special
 			z.model.pose_special(s.kind, 1.0 if z.attack_landed else minf(z.state_time / s.windup, 1.0), maxf(z.state_time - s.windup, 0.0) if z.attack_landed else 0.0, delta)

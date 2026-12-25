@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="VoiceSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/voice_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lapper"
+lines = {
+&"start": ["Alright, team. Quick stand-up. Goal for today: don't get eaten. Any blockers? Good.", "I took one day off. ONE day. Look at this place.", "Let's go. I've got a plan, a backup plan, and a gun for when both of them crash.", "Okay, who changed something without telling me?"],
+&"kill": ["Resolved.", "User error.", "Closing that one. Won't fix.", "You have been logged out.", "Access revoked, motherfucker.", "That's going in the report.", "Escalated. To the floor.", "End task. End task. End fucking task.", "Did you read the manual? No. Nobody reads the manual.", "And that's why we have a process."],
+&"headshot": ["Hard drive failure.", "Well, there's your problem.", "Straight through the motherboard.", "No signal. No signal at all.", "Clean uninstall."],
+&"empty": ["Out of storage. Of course.", "Four oh four. Bullets not found.", "I budgeted for this! I put it in the SPREADSHEET!", "Empty. Great. Love that for me."],
+&"reload": ["Hold on, it's loading.", "Buffering! Buffering!", "Changing the battery. Cover me.", "Please do not turn off your Lapper during the update."],
+&"hurt": ["Ow! That's a human resources issue!", "Hands off the hardware!", "Watch the glasses! WATCH the GLASSES!", "Okay, ow. Noted. Logged. You're dead.", "Son of a bitch, this is the good jacket!"],
+&"low": ["I'm at one percent, and nobody brought a charger.", "System is not okay. System is really not okay.", "If I go down, the password's under the keyboard. It's always under the keyboard."],
+&"night": ["Alright, people, overtime. Nobody's getting paid for it.", "That's a lot of traffic. That's a hell of a lot of traffic.", "Night shift. Watch your corners, watch each other, and drink some water.", "Here comes the queue. Take a number, assholes.", "Everybody stays on the call. Nobody drops."],
+&"dawn": ["We're back online. Good work. I mean that, good fucking work.", "Zero downtime. Some of us bled a little. Zero downtime.", "Morning. What went well, what didn't, and who's making coffee?", "And that is why you test your setup.", "Everybody still here? Then it was a good night."],
+&"gun": ["Oh, that's an upgrade.", "New hardware day. Best day of the year.", "Now that has got some specs on it.", "Plug and play. Mostly play."],
+&"special": ["What version is THAT?", "That's not supposed to be in production.", "Nope. I'm not supporting that. That's out of warranty.", "Somebody customized one. Why would you customize one?", "Big one! Focus on the big one, then we clean up!"],
+&"foreman": ["Management. I should've known this was a management problem."],
+&"idle": ["Nobody's opened a ticket in two weeks. I should be happy.", "Signal's dead out here. Everything's dead out here.", "I had four hundred unread messages. Now it's just quiet. I hate how much I like it.", "You know the worst part? The vending machine still doesn't take cards.", "Every one of these buildings has the router in the bathroom. Every one.", "I led a team of nine. I still count to nine when I walk into a room.", "It's always the cable. World ends, and I bet you it's the cable.", "I could fix this town. Give me a weekend and nobody asking me about the printer."],
+&"heal": ["Applying patch.", "Rebooting. Give me a second.", "Okay. Vitals green. Greenish."],
+&"build": ["Measure twice, deploy once.", "That'll hold. I've seen worse hold up a whole company.", "It's temporary. So it'll be here in ten years."],
+&"level": ["New certification. Put it on the wall.", "Update installed. No bugs so far. Give it a minute."],
+&"self": ["Oh, thank God. Somebody competent."],
+&"talk": ["Welcome to the help desk. Yes, I turned it off and on again. The town came back wrong.", "That box behind me? That's what's left of the town's network. It's mostly me and duct tape now.", "I got a team on the radio. Moist answers with burping. I count it as a check-in.", "You eat today? You drink water? Then go do that first. I'm serious. The dead aren't going anywhere.", "Affy wanted his truck fixed. I told him that's not a computer problem. He said, it ain't got no gas in it. He was right."],
+&"hail": ["Do you have a ticket?", "Hey. Good, you're alive. Come here."],
+&"car": ["Finally, something with a warranty.", "Check engine light's on. Same, buddy.", "Seat belts. I mean it. I'm responsible for you people."],
+&"roadkill": ["Drag and drop.", "Moved to trash!", "That one's not coming back from the recycle bin.", "I'm so sorry! No, I'm not!", "Speed bump had shoes on."],
+&"wreck": ["Critical error! Critical error! Everybody out!", "Well. That's not covered."],
+&"throw": ["Sending you an attachment!", "Open this!", "Fire drill!"],
+&"swarm": ["Too many requests! TOO many requests!", "We're getting overloaded! Tighten up, stay together!", "This is exactly why I asked for more people!"],
+&"loot": ["Free hardware. Don't tell accounting.", "Label it, bag it, put it where the team can find it."],
+&"music": ["Finally. Something in this town with decent uptime.", "Whoever wired these speakers, I want them on my team."],
+&"hungry": ["I've been living on coffee and spite, and I'm out of coffee.", "Lunch break. I'm calling it. Where's TDOG?"],
+&"joined": ["Good, you made it. You're on my team now. That's how this works.", "New hire! Stay close, ask questions, shoot things."],
+&"friend_down": ["Man down! I've got you, stay with me!", "Nope. Nobody quits on my shift. Get up.", "Hang on! I don't lose people!"],
+&"saved": ["Thanks. I owe you one. I'll put it on the calendar.", "Back up and running. You did that. Good job."]
+}
+after = {
+&"train": "The conductor stayed on the brake until the end. I've worked with people who wouldn't stay on a phone call.",
+&"fort": "They scheduled it. They put burning us alive on a calendar. Somebody sent a fucking invite.",
+&"wren": "Eleven days alone on that radio. No relief, no shift change. That's not her failing us. That's us failing her."
+}
+replies = {
+&"message": "June ran the clinic, I ran the clinic's computers. She once paid me in soup. I'm on my way.",
+&"shift": "Eleven people clocked in and nobody clocked out. And nobody checked. Somebody always has to check.",
+&"grove": "So the bug was in there from the start. Before the plant, before the town. Great. Legacy code.",
+&"children": "Nineteen out of nineteen. June, that's a perfect score.",
+&"train": "He knew it wouldn't stop, and he held it anyway. I'd have hired him.",
+&"fort": "I read the order twice. We're a line item. I'm taking that shit personally.",
+&"foreman": "He's down. He was in charge of eleven men. I keep thinking about that.",
+&"case": "She documented everything. Every dose, every name. June, you beautiful, organized woman.",
+&"valve": "Turned it off. We are not turning it on again.",
+&"dispatch": "You've been on shift since Thursday, Wren. Shift's over. Somebody's coming to relieve you.",
+&"wren": "Hey. I'm Lapper. You did good. Put the headset down, we're going home.",
+&"out": "Do a head count. Then do it again. Nobody gets on until the number's right."
+}

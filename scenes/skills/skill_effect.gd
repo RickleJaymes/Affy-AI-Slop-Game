@@ -9,6 +9,11 @@ func start(_player: Player, _skill: SkillData) -> bool:
 	return true
 
 
+## Every physics tick, used or not, while its owner is at this computer.
+func watch(_player: Player, _delta: float) -> void:
+	pass
+
+
 ## Every physics tick while the skill lasts.
 func tick(_player: Player, _skill: SkillData, _delta: float) -> void:
 	pass

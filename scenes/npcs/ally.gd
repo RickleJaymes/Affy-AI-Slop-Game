@@ -73,7 +73,7 @@ func _shoot(at: Vector3) -> void:
 
 
 func _in_reach(z: Zombie) -> bool:
-	return is_instance_valid(z) and z.is_alive() and z.global_position.distance_to(global_position) <= REACH
+	return is_instance_valid(z) and z.is_alive() and not z.is_hacked() and z.global_position.distance_to(global_position) <= REACH
 
 
 func _find() -> Zombie:
@@ -81,7 +81,7 @@ func _find() -> Zombie:
 	var nearest := REACH
 	for z in _manager.alive_zombies():
 		var d := z.global_position.distance_to(global_position)
-		if d < nearest and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		if d < nearest and not z.is_hacked() and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 				global_position + Vector3.UP * 1.5, z.eye_position(), Layers.WORLD)).is_empty():
 			best = z
 			nearest = d
