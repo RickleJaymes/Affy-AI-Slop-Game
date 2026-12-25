@@ -45,7 +45,7 @@ func refresh() -> void:
 	_code.text = Net.code if Net.code != "" else "ONE MOMENT..."
 	_copy.disabled = Net.code == ""
 	_door.text = Net.door_text()
-	_door.add_theme_color_override("font_color", HudDraw.GREEN if Net.door == Net.Door.OPEN else (HudDraw.BONE if Net.door == Net.Door.CHECKING else HudDraw.AMBER))
+	_door.add_theme_color_override("font_color", HudDraw.GREEN if Net.door in [Net.Door.OPEN, Net.Door.MEET] else (HudDraw.BONE if Net.door == Net.Door.CHECKING else HudDraw.AMBER))
 	var names := PackedStringArray()
 	for id: int in Net.roster:
 		names.append(Net.name_of(id) + ("" if Net.roster[id].in_game else "  (coming in)"))

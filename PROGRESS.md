@@ -670,3 +670,14 @@ The eighth character: the one who keeps the machines and the people running. Eve
 - 21 perks, a legend (Restore Point), an errand and a keepsake, and a **help desk** in town between the drug store and the police.
 - With friends: the host decides who is hacked; mark, drone, firewall and the crash are seen by all.
 - Tests: `--character-test=lapper`, more in `net_test.sh people`.
+
+### 2.4.1 – Hosting without opening a router
+Some providers put many homes behind one address (CGNAT), and then no setting of one's own router lets friends in. Now the game gets through by itself, with the same eight letters as before.
+- **Meeting halfway**: host and friend call each other at the same moment, so each router takes the other one's call for an answer. `Stun` asks two servers which address and port the game's own port is
+  seen at, `MeetingPoint` passes these addresses on, `Approach` is the friend's side, `Net._on_called` the host's. The game itself runs directly between the players, never through a server.
+- **MeetingPoint** speaks MQTT with three public message boards (HiveMQ, EMQX, Mosquitto) at once. What is left there are addresses only, encrypted with the join code, in a room named after its hash. The code is short, so this keeps
+  passers-by out, not somebody who puts real computing power into it; all there is to find are the addresses.
+- The friend calls first and the host 0.6 s later: a router that hears a stranger before its own side has called takes the line for busy and gives out another port.
+- Without a meeting point, or without a call getting through, the friend tries the known addresses one after the other. That is enough for an open router.
+- INVITE FRIENDS says "Ready" when this will work. It can't when *both* providers hand out another port for every destination ("symmetric NAT"); the friend is told, and somebody else has to host.
+- Tests: `tools/shut_test.sh shared|sloppy|shifty|open` builds a provider, routers and an internet out of network namespaces. Not tested: the real message boards and a real provider, neither can be reached from here. No IPv6 yet.

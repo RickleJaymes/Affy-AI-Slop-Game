@@ -26,6 +26,13 @@ func _run() -> void:
 	SaveSystem.folder = "user://net_test_%d" % OS.get_process_id()
 	Records.path = SaveSystem.folder.path_join("records.cfg")
 	DirAccess.make_dir_recursive_absolute(SaveSystem.folder)
+	Stun.servers.clear()                 # nothing here goes out into the real internet
+	MeetingPoint.boards.clear()
+	if OS.has_environment("NET_TEST_INTERNET"):      # see tools/shut_test.sh
+		for ip in OS.get_environment("NET_TEST_INTERNET").split(","):
+			Stun.servers.append(ip + ":3478")
+			if OS.get_environment("NET_TEST_MODE") != "open":
+				MeetingPoint.boards.append(ip + ":1883")
 	if words[0] == "buddy":
 		await _tag_along(words[1])
 	elif words[0] == "door":
@@ -57,8 +64,13 @@ func _test_door(log: String) -> void:
 				caught += int(JoinCode.read(code.left(i) + letter + code.substr(i + 1)).is_empty())
 	_check(caught > 210, "%d of 248 typing mistakes are noticed at once (%s)" % [caught, code])
 	_check(JoinCode.read("10.0.0.7").get("ip") == "10.0.0.7" and JoinCode.read(" 10.0.0.7:27803 ").get("port") == 27803, "an address works, too")
-	_check(PortOpener.ask_stun_at("127.0.0.1", 34780) == "93.184.216.34", "asking the internet for the own address")
-	PortOpener.stun_servers = ["127.0.0.1:34780"]
+	Stun.servers = ["127.0.0.1:34780"]
+	var stun := Stun.new()
+	stun.open(0)
+	stun.wait()
+	stun.close()
+	_check(stun.seen == (["93.184.216.34:%d" % stun.local_port] as Array[String]) and not stun.is_shifty(), "asking the internet for the own address %s" % [stun.seen])
+	_check(Approach.sound(["1.2.3.4:99999", "me", 7, "[::1]:4000", "9.8.7.6:4000"]) == (["9.8.7.6:4000"] as Array[String]) and Approach.sound({}).is_empty(), "nonsense from the message board is dropped")
 	if not Net.host():
 		_check(false, "hosting")
 		return
@@ -92,7 +104,15 @@ func _serve(file: String) -> void:
 		var alone := await measure()
 		print("  info the host alone: %.0f fps, %.1f ms" % [alone.fps, alone.cpu_ms])
 	var f := FileAccess.open(file + ".tmp", FileAccess.WRITE)
-	f.store_string("%s\n127.0.0.1:%d" % [JoinCode.make("127.0.0.1", Net.port), Net.port])
+	if OS.has_environment("NET_TEST_INTERNET"):
+		var mode := OS.get_environment("NET_TEST_MODE")
+		var want: Net.Door = Net.Door.MEET if mode in ["shared", "sloppy"] else Net.Door.UNSURE
+		await _until(func() -> bool: return Net.door == want, "the door")
+		_check(Net.door == want, "%s: %s" % [Net.Door.keys()[Net.door], Net.door_text()])
+		await _wait(3.0)
+		f.store_string("%s\n" % Net.code)
+	else:
+		f.store_string("%s\n127.0.0.1:%d" % [JoinCode.make("127.0.0.1", Net.port), Net.port])
 	f.close()
 	DirAccess.rename_absolute(file + ".tmp", file)
 	print("  ok   hosting on port %d, code %s" % [Net.port, Net.code])
@@ -215,6 +235,9 @@ func _visit(file: String, part: String) -> void:
 		get_tree().current_scene.show_page("friends")
 		get_tree().current_scene._code.text = code[0]
 		await _picture("menu")
+	if part == "shut" and OS.get_environment("NET_TEST_MODE") == "shifty":
+		await _test_shut_out(code[0])
+		return
 	if part == "world":
 		await _get_in(code[1])            # by address
 	elif part == "three":
@@ -265,6 +288,19 @@ func _visit(file: String, part: String) -> void:
 		await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu", "the title screen after the host left")
 		_check(not Net.active and Net.crew.mates.is_empty(), "when the host quits, everybody is back at the title screen")
 		_check("host" in get_tree().current_scene._word.text.to_lower(), "which says why: \"%s\"" % get_tree().current_scene._word.text)
+
+
+## No way in for these two. The game has to notice, and say something useful.
+func _test_shut_out(code: String) -> void:
+	var said := []
+	Net.join_failed.connect(func(why: String) -> void: said.append(why))
+	patience = 40.0
+	Net.join(JoinCode.make("11.0.1.2", 27809))
+	await _until(func() -> bool: return said.size() == 1, "a word about the wrong code")
+	_check("newest" in said[0], "a code nobody has: %s" % said[0])
+	Net.join(code)
+	await _until(func() -> bool: return said.size() == 2, "a word about the shut doors")
+	_check("else host" in said[1] and "answered" in said[1], "no way through: %s" % said[1])
 
 
 func _test_wrong_codes() -> void:

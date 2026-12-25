@@ -10,8 +10,9 @@ The first start may show "Windows protected your PC", since the game isn't signe
 Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 
 ### With friends
-Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no server, no VPN: the game
-opens the port on the host's router by itself with UPnP. Games in the same house are found without a code. If a router refuses, let somebody else host.
+Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no VPN: the game
+opens the port on the host's router by itself with UPnP. If that can't work, because the provider puts many homes behind one address (CGNAT) for example, both games meet halfway: they find each other
+through public message boards (MQTT), where only their two addresses are left, encrypted with the join code, and then connect directly. Games in the same house are found without a code.
 Zombies, loot, buildings, story, jukebox and voices are the same for everybody. Nights are five times as big as they once were alone, six times for two, seven for three, and so on.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.

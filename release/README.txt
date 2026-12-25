@@ -24,9 +24,11 @@ Joining:
 
 - Everybody needs the same version of the game.
 - The game asks the host's router to let friends in (UPnP) and closes the door again afterwards.
-  Esc > INVITE FRIENDS says whether the router agreed.
-- Can't get in? Let somebody else host, one of you usually has a router that plays along.
-  Or forward UDP port 27800 to the host's computer in the router.
+  If the router or the internet provider won't, both games call each other at the same moment and meet
+  halfway. For that they leave their addresses, locked with the join code, on public message boards.
+- Esc > INVITE FRIENDS says "Ready" or "Your router is open" when friends can get in.
+- Can't get in? The message says why. Let somebody else host, or forward UDP port 27800 to the host's
+  computer in the router.
 - The code changes when the host's internet address does, so send a fresh one each time.
 - At zero health you are down, not dead: a friend has 45 seconds to help you up (hold E).
   Too late means you are out until morning. It is over when nobody is left standing.

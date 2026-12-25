@@ -51,7 +51,7 @@ for t in $TESTS; do
   n=$((n + 1)); [ $((n % 4)) = 0 ] && wait
 done
 wait
-for pair in "people horde" "world plot" "three homes" finds cost; do
+for pair in "people horde" "world plot" "three homes" "finds shut-shared" cost; do
   for t in $pair; do
     ( bash "$PWD/tools/net_test.sh" "$t" "$TMP/game" >"$TMP/net=$t.log" 2>&1 && echo 0 >"$TMP/net=$t.code" || echo "$?" >"$TMP/net=$t.code" ) &
     TESTS="$TESTS net=$t"

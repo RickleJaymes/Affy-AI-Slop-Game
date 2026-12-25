@@ -11,13 +11,19 @@ signal joined
 signal join_failed(why: String)
 signal lan_found(game: Dictionary)
 
-enum Door { NONE, CHECKING, OPEN, UNSURE, SHARED, SHUT }
+enum Door { NONE, CHECKING, OPEN, MEET, UNSURE, SHARED, SHUT }
 
 const MOST := 8                      ## players, the host included
 const KNOCK_TIME := 12.0             ## seconds until an address counts as dead
 const COLORS: Array[Color] = [Color(0.45, 0.78, 0.95), Color(0.62, 0.85, 0.42), Color(0.95, 0.6, 0.85), Color(1.0, 0.75, 0.3),
 		Color(0.7, 0.6, 1.0), Color(0.4, 0.9, 0.75), Color(1.0, 0.5, 0.4), Color(0.85, 0.85, 0.8)]
+const MEET_TIME := 24.0             ## the same for a code, where both sides have to find each other
 const LAN_TIME := 0.9                ## seconds the own network gets to answer first
+const TAP_TIME := 10.0               ## how long the host calls a friend who wants in
+## The friend has to call first. If a call comes in at a router before one went out, some of them take
+## the line for busy and give the one going out another port.
+const TAP_WAIT := 0.6
+const AWAKE_EVERY := 12.0            ## routers forget a line nobody uses
 const KEEP_EVERY := 30.0             ## how often guests hand their character to the host for the save
 
 var active := false                  ## hosting or visiting
@@ -42,6 +48,15 @@ var plot := NetPlot.new()
 var loot := NetLoot.new()
 
 var _opener: PortOpener
+var _meeting := MeetingPoint.new()
+var _approach: Approach              # friend: looking for a way in
+var _tried_for := 0.0                # seconds with the address of the moment
+var _found := {}                     # host: what the router said, see PortOpener._work
+var _seen: Array[String] = []        # host: addresses the internet sees the port at
+var _shifty := false                 # host: a different one for everybody
+var _calling := {}                   # host: who wants in -> {"at": addresses, "left": seconds}
+var _next_tap := 0.0
+var _next_awake := 0.0
 var _lan := LanFinder.new()
 var _tokens := {}                    # peer id -> guest token
 var _waiting: Array[int] = []        # want in, and get in as soon as the run is up
@@ -54,10 +69,12 @@ var _kept := false                   # the host has the character as it is now
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	for part: Array in [["Crew", crew], ["Horde", horde], ["Town", town], ["Plot", plot], ["Loot", loot], ["Lan", _lan]]:
+	for part: Array in [["Crew", crew], ["Horde", horde], ["Town", town], ["Plot", plot], ["Loot", loot], ["Lan", _lan], ["Meeting", _meeting]]:
 		part[1].name = part[0]
 		add_child(part[1])
 	_lan.found.connect(_on_lan_found)
+	_meeting.opened.connect(_judge_door)
+	_meeting.heard.connect(_on_called)
 	multiplayer.peer_disconnected.connect(_on_gone)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func() -> void: _give_up("Nobody answered there."))
@@ -116,6 +133,13 @@ func host() -> bool:
 	var peer := ENetMultiplayerPeer.new()
 	port = 0
 	for i in JoinCode.PORTS:
+		var stun := Stun.new()               # has to ask from the very port the game will use
+		if not stun.open(JoinCode.FIRST_PORT + i):
+			continue
+		stun.wait()
+		stun.close()
+		_seen = stun.seen
+		_shifty = stun.is_shifty()
 		if peer.create_server(JoinCode.FIRST_PORT + i, MOST - 1) == OK:
 			port = JoinCode.FIRST_PORT + i
 			break
@@ -133,7 +157,8 @@ func host() -> bool:
 	_lan.answer(func() -> Dictionary: return {"mark": mark, "port": port, "code": code, "host": my_name(), "players": roster.size()})
 	_opener = PortOpener.new()
 	_opener.finished.connect(_on_door)
-	_opener.open(port)
+	_found = {}
+	_opener.open(port, "" if _seen.is_empty() else Approach.split(_seen[0])[0])
 	if App.is_frozen(get_tree()):         # nobody waits behind a menu any more
 		App.freeze(get_tree(), true)
 	changed.emit()
@@ -143,17 +168,65 @@ func host() -> bool:
 func _on_door(result: Dictionary) -> void:
 	if not active or guest:
 		return
-	var ip: String = result.ip
-	if result.shared:
-		door = Door.SHARED
-	elif result.open:
+	_found = result
+	code = JoinCode.make(result.ip if result.ip != "" else local_ip(), port)
+	_meeting.enter(code)
+	_judge_door()
+
+
+func _judge_door() -> void:
+	if guest or not active or _found.is_empty():
+		return
+	if _found.open and not _found.shared:
 		door = Door.OPEN
-	elif ip != "":
+	elif _meeting.is_open() and not _shifty and not _seen.is_empty():
+		door = Door.MEET
+	elif _found.shared:
+		door = Door.SHARED
+	elif _found.ip != "":
 		door = Door.UNSURE
 	else:
 		door = Door.SHUT
-	code = JoinCode.make(ip if ip != "" else local_ip(), port)
 	changed.emit()
+
+
+## Host: somebody with the code stands at the meeting point. Tells them where we are, and calls them.
+func _on_called(message: Dictionary) -> void:
+	if guest or not active or message.get("host", false) or (_calling.size() >= MOST and not _calling.has(message.me)):
+		return
+	var at := Approach.sound(message.get("at"))
+	if not _calling.has(message.me):
+		_calling[message.me] = {"wait": TAP_WAIT}
+	_calling[message.me].merge({"at": at, "left": TAP_TIME}, true)
+	var mine := _seen.duplicate()
+	for ip: String in [_found.wan, local_ip()]:       # for neighbours behind the same provider's router, or the same one at home
+		if ip != "" and not mine.has("%s:%d" % [ip, port]):
+			mine.append("%s:%d" % [ip, port])
+	_meeting.say({"host": true, "at": mine})
+
+
+## Host: calls whoever wants in, and keeps the router from forgetting the line in between.
+func _keep_line_open(delta: float) -> void:
+	var line := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
+	_next_awake -= delta
+	if _next_awake <= 0.0:
+		_next_awake = AWAKE_EVERY
+		for server: Array in Stun.known():
+			line.socket_send(server[0], server[1], Stun.request(Crypto.new().generate_random_bytes(12)))
+	_next_tap -= delta
+	if _next_tap > 0.0:
+		return
+	_next_tap = Approach.TAP_EVERY
+	for who: String in _calling.keys():
+		_calling[who].wait -= Approach.TAP_EVERY
+		if _calling[who].wait > 0.0:
+			continue
+		for address: String in _calling[who].at:
+			var to := Approach.split(address)
+			line.socket_send(to[0], to[1], Approach.TAP)
+		_calling[who].left -= Approach.TAP_EVERY
+		if _calling[who].left <= 0.0:
+			_calling.erase(who)
 
 
 ## What the state of the router means, for people who don't want to know what a router is.
@@ -163,10 +236,12 @@ func door_text() -> String:
 			return "Asking your router to let your friends in..."
 		Door.OPEN:
 			return "Your router is open. Send this code to your friends."
+		Door.MEET:
+			return "Ready. Your router stays shut, so your friends and you will meet halfway. Send them this code."
 		Door.UNSURE:
 			return "Your router didn't open the door by itself (UPnP). Friends may not get in. If they can't, switch UPnP on in the router, or let one of them host."
 		Door.SHARED:
-			return "Your router sits behind another one (often the internet provider's), so friends from outside can't reach you. Let one of them host. In the same house the code works."
+			return "Your router sits behind another one (often the internet provider's), so friends from outside may not reach you. If they can't get in, let one of them host. In the same house the code works."
 		Door.SHUT:
 			return "No internet connection found. The code works for everybody in your house."
 	return ""
@@ -213,20 +288,23 @@ func is_joining() -> bool:
 func look_around(on: bool) -> void:
 	if on:
 		_lan.search()
+		Stun.look_up()
 	elif not active:
 		_lan.stop()
 
 
 func _on_lan_found(game: Dictionary) -> void:
 	if is_joining() and not active and _target.get("code", "") != "" and game.get("code") == _target.code:
+		_forget_approach()
 		_target = game
 		_knock()
 	lan_found.emit(game)
 
 
 func _knock() -> void:
+	_tried_for = 0.0
 	var peer := ENetMultiplayerPeer.new()
-	if peer.create_client(_target.ip, _target.port) != OK:
+	if peer.create_client(_target.ip, _target.port, 0, 0, 0, _target.get("local", 0)) != OK:
 		_give_up("That address doesn't work.")
 		return
 	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
@@ -235,7 +313,14 @@ func _knock() -> void:
 	guest = true
 
 
+func _forget_approach() -> void:
+	if _approach:
+		_approach.close()
+		_approach = null
+
+
 func _on_connected() -> void:
+	_forget_approach()
 	_be_patient(1)
 	var token: String = Settings.get_value("guest_token")
 	if token == "":
@@ -255,6 +340,9 @@ func _give_up(why: String) -> void:
 func leave() -> void:
 	_knocking = -1.0
 	_lan.stop()
+	_forget_approach()
+	_meeting.leave()
+	_calling.clear()
 	if not active:
 		return
 	if not guest and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
@@ -320,8 +408,21 @@ func _on_gone(id: int) -> void:
 func _process(delta: float) -> void:
 	if is_joining():
 		_knocking += delta
-		if not active and _knocking > LAN_TIME:
-			_knock()
+		if _approach:
+			_approach.poll(delta)
+			_tried_for += delta
+			if _knocking > MEET_TIME:
+				_give_up(_why_not())
+			elif not active and not _approach.way.is_empty():
+				_target = _approach.way
+				_knock()
+			elif active and not _approach.sure and _tried_for > Approach.TRY:
+				multiplayer.multiplayer_peer.close()
+				_approach.next()
+				_target = _approach.way
+				_knock()
+		elif not active and _knocking > LAN_TIME:
+			_approach = Approach.new(_target, _meeting)
 		elif _knocking > KNOCK_TIME:
 			_give_up("Nobody answered. Is the code right and the game open? The host has to click \"Allow\" when Windows asks about the firewall. If it still fails, let somebody else host.")
 	if not active:
@@ -331,8 +432,18 @@ func _process(delta: float) -> void:
 		if _keep > KEEP_EVERY:
 			_keep = 0.0
 			keep_character()
-	elif not _waiting.is_empty() and _game() and RunState.is_up(_game()):
+		return
+	_keep_line_open(delta)
+	if not _waiting.is_empty() and _game() and RunState.is_up(_game()):
 		_let_in(_waiting.pop_front())
+
+
+func _why_not() -> String:
+	if _approach.met:
+		return "Your friend's game answered, but your two internet connections won't let each other through. Let somebody else host."
+	if _meeting.is_open():
+		return "Nobody has a game open with that code. It changes every time, so ask your friend for the newest one."
+	return "Nobody answered. Is the code right and the game open? The host has to click \"Allow\" when Windows asks about the firewall. If it still fails, let somebody else host."
 
 
 ## Loading the town takes a while on both ends; nobody is thrown out for that. And ENet mustn't take

@@ -4,11 +4,13 @@
 # With `three` somebody else is there already.
 # LAG=1 puts a bad internet connection between them (tools/bad_line.py).
 # `cost` measures what a friend does to the frame rate; run nothing else meanwhile.
+# `shut-shared` and the like: routers that let nobody in, see tools/shut_test.sh.
 # Usage: [LAG=1] tools/net_test.sh people|horde|world|homes|finds|plot|three|cost|door [command to start the game...]
 set -u
 part=$1; shift
 here=$(cd "$(dirname "$0")" && pwd)
 [ $# -gt 0 ] || { cd "$here/.."; set -- "${GODOT:-godot}" --path .; }
+case $part in shut-*) exec "$here/shut_test.sh" "${part#shut-}" "$@";; esac
 TMP=$(mktemp -d)
 host=; buddy=; line=
 trap '[ -n "$host" ] && kill $host $buddy $line 2>/dev/null; rm -rf "$TMP"' EXIT
