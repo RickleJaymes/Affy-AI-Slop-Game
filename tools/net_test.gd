@@ -542,8 +542,8 @@ func _test_specials() -> void:
 		var index: int = await _ask("put_zombie('%s', Vector3(%f, 0, %f))" % [kind, here.x + 1, here.z - away])
 		await _ask("net.horde.zombie(%d).set('special_wait', 0.2)" % index)
 		var z := Net.horde.zombie(index)
-		await _until(func() -> bool: return z.active and z.data.id == kind, "a " + kind)
-		_check(z.active and z.data.id == kind, "a %s" % kind)
+		await _until(func() -> bool: return z.is_alive() and z.data.id == kind, "a " + kind)
+		_check(z.is_alive() and z.data.id == kind, "a %s" % kind)
 		if z.data.special and z.data.special.kind != SpecialData.Kind.BURST:
 			var end := Time.get_ticks_msec() + 9000
 			me.camera_rig.yaw += 0.01
