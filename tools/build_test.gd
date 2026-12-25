@@ -27,6 +27,7 @@ func _run() -> void:
 	await _test_breaking_in()
 	await _test_open_door()
 	await _test_spikes()
+	await _test_chest()
 
 
 func _test_data() -> void:
@@ -42,7 +43,7 @@ func _test_data() -> void:
 			var s := item.structure
 			if s.id != item.id or s.max_health <= 0.0 or Items.get_item(s.repair_item) == null:
 				problems.append("structure %s" % item.id)
-			if item.id != &"turret" and not Items.recipes.any(func(r: RecipeData) -> bool: return r.result == item):
+			if not Items.recipes.any(func(r: RecipeData) -> bool: return r.result == item):
 				problems.append("%s can't be crafted" % item.id)
 	_check(Items.recipes.size() >= 10 and problems.is_empty(), "recipes and structures are complete %s" % [problems])
 
@@ -50,7 +51,7 @@ func _test_data() -> void:
 func _test_crafting() -> void:
 	_inv.take(&"wood", 999)
 	_inv.take(&"scrap", 999)
-	_inv.add(Items.stack(&"wood", 12))
+	_inv.add(Items.stack(&"wood", 7))
 	var wall := _recipe(&"wood_wall")
 	_screen.open()
 	await get_tree().process_frame
@@ -78,6 +79,14 @@ func _test_crafting() -> void:
 	_check(_player.crafter.queue.is_empty(), "a click takes them off again")
 	panel._show_kind("Medical")
 	_check(panel.chosen.result.id == &"medkit" and not tile.visible, "kinds show only their own")
+	panel._show_kind("Weapons")
+	var on_page := func(id: StringName) -> bool: return panel.tiles.any(func(t: RecipeTile) -> bool: return t.visible and t.recipe.result.id == id)
+	_check([&"lmg", &"m4", &"aa12", &"spas"].all(on_page) and panel.tiles.filter(func(t: RecipeTile) -> bool: return t.visible and t.recipe.result.legendary).size() == 9, "guns made from parts are among the weapons")
+	panel._show_kind("Legends")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check([&"lmg", &"m4", &"aa12"].all(on_page) and get_viewport().get_visible_rect().encloses(panel.get_global_rect()) and panel.tiles.all(func(t: RecipeTile) -> bool:
+		return not t.visible or panel.get_global_rect().encloses(t.get_global_rect())), "and by name on a page of their own, all in view (%s)" % panel.get_global_rect())
 	panel._show_kind("All")
 	panel.choose(wall)
 	panel.craft()
@@ -88,10 +97,10 @@ func _test_crafting() -> void:
 	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or pause._wants_mouse_back(back), "but a click into the game does")
 	_check(_inv.count(&"wood_wall") == 0, "crafting takes time")
 	await _wait(1.8)
-	_check(_inv.count(&"wood_wall") == 1 and _inv.count(&"wood") == 7, "crafting uses materials and makes the item")
+	_check(_inv.count(&"wood_wall") == 1 and _inv.count(&"wood") == 4, "crafting uses materials and makes the item")
 	_check(_player.crafter.enqueue(wall, 5) == 1, "the queue can't promise more than the materials allow")
 	await _wait(1.8)
-	_check(_inv.count(&"wood_wall") == 2 and _inv.count(&"wood") == 2, "the queue finishes with the menu closed")
+	_check(_inv.count(&"wood_wall") == 2 and _inv.count(&"wood") == 1, "the queue finishes with the menu closed")
 	_check(_player.crafter.enqueue(wall) == 0, "no materials, no crafting")
 
 
@@ -218,10 +227,10 @@ func _test_upkeep() -> void:
 	await _wait(0.1)
 	Input.action_press("repair")
 	await _wait(0.9)
-	_check(is_equal_approx(wall.health.health, 375.0) and _inv.count(&"wood") == 8, "holding F repairs for materials")
+	_check(is_equal_approx(wall.health.health, 375.0) and _inv.count(&"wood") == 9, "holding F repairs for materials")
 	await _wait(1.6)
 	Input.action_release("repair")
-	_check(wall.health.health == 500.0 and _inv.count(&"wood") == 6, "it goes on until whole, then stops (%d hp, %d wood)" % [
+	_check(wall.health.health == 500.0 and _inv.count(&"wood") == 8, "it goes on until whole, then stops (%d hp, %d wood)" % [
 			wall.health.health, _inv.count(&"wood")])
 	_inv.take(&"wood_wall", 99)
 	Input.action_press("dismantle")
@@ -288,6 +297,51 @@ func _test_spikes() -> void:
 	await _wait(1.0)
 	_check(_player.health.health == 100.0 and _player.global_position.y < 0.3, "the player can cross them safely")
 	_reset_area()
+
+
+## What people put into their own chest is theirs: no morning refills or empties it, and breaking it loses nothing.
+func _test_chest() -> void:
+	_reset_area()
+	_inv.clear()
+	_inv.add(Items.stack(&"wood", 6))
+	_inv.add(Items.stack(&"scrap", 26))
+	_inv.add(Items.stack(&"rifle_ammo", 30))
+	_check(_player.crafter.enqueue(_recipe(&"chest")) == 1 and _player.crafter.enqueue(_recipe(&"turret")) == 1, "a chest and a turret from wood, scrap and rounds")
+	await _wait(8.0)
+	_check(_inv.count(&"chest") == 1 and _inv.count(&"turret") == 1 and _inv.count(&"scrap") == 0, "both are made")
+	var chest := _build(&"chest", Vector3(40, 0, 18.2)) as ChestStructure
+	await _wait(0.4)
+	await _aim_at(Vector3(40, 0.5, 18.2), 6)
+	await _wait(0.2)
+	_check(chest.box.inventory.is_empty() and chest.box not in get_tree().get_nodes_in_group("loot_container"), "a new chest is empty, and none of the town's")
+	await _tap("interact")
+	await _wait(0.3)
+	_check(_screen.container == chest.box, "E opens it")
+	_inv.transfer(_slot_of(&"turret"), chest.box.inventory)
+	chest.box.inventory.add(Items.stack(&"scrap", 40))
+	await _tap("interact")
+	await _wait(0.2)
+	_check(not _screen.is_open() and chest.box.inventory.count(&"scrap") == 40, "and closes it again without emptying it")
+	var loot := get_parent().get_node("Loot") as LootDirector
+	for i in 12:
+		loot.restock()
+	_check(chest.box.inventory.count(&"scrap") == 40 and chest.box.inventory.count(&"turret") == 1 and chest.box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size() == 2, "twelve mornings later it holds the same")
+	chest.dismantle(_player)
+	await _wait(0.1)
+	_check(is_instance_valid(chest), "a full chest can't be taken apart")
+	var state: Dictionary = bytes_to_var(var_to_bytes(chest.save_state()))
+	var twin := _build(&"chest", Vector3(44, 0, 18.2)) as ChestStructure
+	twin.load_state(state, _player.role)
+	_check(twin.box.inventory.count(&"scrap") == 40 and twin.box.inventory.count(&"turret") == 1, "a saved chest comes back with what was in it")
+	twin.box.inventory.clear()
+	twin.dismantle(_player)
+	chest.box.open_for(_player)
+	await _wait(0.1)
+	var before := get_tree().get_nodes_in_group("pickup").size()
+	chest.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.MELEE, chest.global_position, Vector3.FORWARD, null))
+	await _wait(0.3)
+	_check(not is_instance_valid(chest) and not _screen.is_open() and get_tree().get_nodes_in_group("pickup").size() == before + 2, "smashed: the lid closes, everything lies on the ground")
+	_inv.clear()
 
 
 # ---------------------------------------------------------------- helpers

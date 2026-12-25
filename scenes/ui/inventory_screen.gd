@@ -67,6 +67,9 @@ func open(p_container: LootContainer = null) -> void:
 	container_panel.visible = container != null
 	crafting_panel.visible = container == null
 	if container:
+		if not container.tree_exiting.is_connected(close):
+			container.tree_exiting.connect(close)         # a chest may get smashed
+		take_all_button.text = "Take all" if container.home else "Take all  [E]"
 		container_title.text = container.data.display_name.to_upper()
 		_fill(container_grid, container.inventory, 0, container.inventory.slots.size())
 		if not container.inventory.changed.is_connected(_close_if_emptied):
@@ -86,6 +89,7 @@ func close() -> void:
 	_player.menu_open = false
 	if container:
 		container.inventory.changed.disconnect(_close_if_emptied)
+		container.tree_exiting.disconnect(close)
 		container.close()
 		container = null
 	if not App.is_frozen(get_tree()):
@@ -120,7 +124,10 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("inventory") or event.is_action_pressed("pause"):
 		close()
 	elif event.is_action_pressed("interact") and container:
-		take_all()
+		if container.home:           # nobody wants to empty their own chest by closing it
+			close()
+		else:
+			take_all()
 	else:
 		return
 	get_viewport().set_input_as_handled()

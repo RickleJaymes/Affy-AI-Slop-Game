@@ -9,4 +9,4 @@ result = ExtResource("2")
 amount = 2
 ingredients = {&"pistol": 1}
 craft_time = 3.0
-order = 47
+order = 49

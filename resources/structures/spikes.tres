@@ -15,4 +15,4 @@ surface = &"wood"
 color = Color(0.66, 0.5, 0.32, 1)
 repair_item = &"wood"
 repair_amount = 1
-salvage = {&"wood": 2}
+salvage = {&"wood": 1}

@@ -14,6 +14,7 @@ const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 var inventory: Inventory
 var searched := false
 var visitors := 0                      ## host: friends who are looking into it
+var home: Structure                    ## the chest it belongs to, if a player built it: never filled or restocked
 
 var _interactable: Interactable
 var _hinge: Node3D
@@ -26,7 +27,10 @@ func _ready() -> void:
 	collision_layer = Layers.WORLD
 	collision_mask = 0
 	set_meta(&"surface", data.surface)
-	add_to_group("loot_container")
+	add_to_group("loot_container" if home == null else "chest_box")
+	if home:
+		collision_layer = 0                  # the structure around it is what gets hit
+		searched = true
 	if data.marked:
 		add_to_group("marked_loot")
 	inventory = Inventory.new(data.slots)
@@ -38,8 +42,10 @@ func _ready() -> void:
 	if has_meta("indoors"):
 		for mesh: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 			mesh.layers = Graphics.INDOORS
+	if home:
+		return
 	_interactable = Interactable.create(data.size + Vector3.ONE * 0.15, Vector3.UP * data.size.y * 0.5, "", self)
-	_interactable.interacted.connect(_on_interacted)
+	_interactable.interacted.connect(open_for)
 	add_child(_interactable)
 	_update_prompt()
 
@@ -62,7 +68,7 @@ func try_restock() -> bool:
 	return true
 
 
-func _on_interacted(player: Player) -> void:
+func open_for(player: Player) -> void:
 	if Net.guest:
 		Net.loot.open(self)
 		return
@@ -170,14 +176,13 @@ func _build() -> void:
 	cs.shape = shape
 	cs.position.y = s.y * 0.5
 	add_child(cs)
-	if not _meshes.has(data):
-		_meshes[data] = _make_meshes()
+	var looks := looks_of(data)
 	_hinge = Node3D.new()
-	_hinge.position = Vector3(0, s.y - _lid_height(), -s.z * 0.5) if data.top_lid else Vector3(-s.x * 0.5, 0, s.z * 0.5 - DOOR)
+	_hinge.position = hinge_of(data)
 	add_child(_hinge)
 	for i in 2:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _meshes[data][i]
+		mi.mesh = looks[i]
 		mi.visibility_range_end = 75.0
 		(self if i == 0 else _hinge).add_child(mi)
 	if data.stencil != "":
@@ -198,6 +203,21 @@ func _paint_stencil() -> void:
 	add_child(t)
 
 
+## Body and moving part of a kind of container, and where the second one goes. Also for the building ghost.
+static func looks_of(kind: ContainerData) -> Array:
+	if not _meshes.has(kind):
+		var maker := LootContainer.new()
+		maker.data = kind
+		_meshes[kind] = maker._make_meshes()
+		maker.free()
+	return _meshes[kind]
+
+
+static func hinge_of(kind: ContainerData) -> Vector3:
+	var s := kind.size
+	return Vector3(0, s.y - minf(s.y * 0.22, 0.16), -s.z * 0.5) if kind.top_lid else Vector3(-s.x * 0.5, 0, s.z * 0.5 - DOOR)
+
+
 func _lid_height() -> float:
 	return minf(data.size.y * 0.22, 0.16)
 
@@ -212,7 +232,9 @@ func _make_meshes() -> Array[ArrayMesh]:
 	var trim := data.accent
 	var rough := 0.45 if data.metallic > 0.0 else 0.6
 	var black := Color(0.03, 0.03, 0.03)
-	if wooden:
+	if data.banded:
+		_chest(body, lid)
+	elif wooden:
 		_crate(body, lid)
 	elif data.top_lid:
 		var lid_h := _lid_height()
@@ -253,6 +275,46 @@ func _crate(body: MeshKit, lid: MeshKit) -> void:
 		lid.board(Vector3(s.x + 0.02, lid_h * 0.5, s.z / 4 - 0.008), MeshKit.place(Vector3(0, lid_h * 0.5, s.z * (i + 0.5) / 4)), wood * (0.85 + 0.08 * (i % 3)))
 	for x: float in [-0.36, 0.36]:
 		lid.board(Vector3(0.09, lid_h * 0.5, s.z), MeshKit.place(Vector3(x * s.x, lid_h, s.z * 0.5)), wood * 0.8)
+
+
+## The one players build: planks held by iron bands, with rope handles and a hasp.
+func _chest(body: MeshKit, lid: MeshKit) -> void:
+	var s := data.size
+	var lid_h := _lid_height()
+	var low := s.y - lid_h
+	var wood := data.color
+	var iron := data.accent
+	var rows := 3
+	var h := (low - 0.05) / rows
+	for i in rows:
+		var y := 0.05 + h * (i + 0.5)
+		for side: float in [-1.0, 1.0]:
+			body.board(Vector3(s.x - 0.02, h - 0.008, 0.035), MeshKit.place(Vector3(0, y, side * (s.z * 0.5 - 0.025))), wood * (0.8 + 0.12 * ((i * 2 + int(side)) % 3)))
+			body.board(Vector3(0.035, h - 0.008, s.z - 0.07), MeshKit.place(Vector3(side * (s.x * 0.5 - 0.025), y, 0)), wood * (0.78 + 0.1 * (i % 3)))
+	for x: float in [-1.0, 1.0]:
+		body.board(Vector3(0.12, 0.05, s.z - 0.04), MeshKit.place(Vector3(x * s.x * 0.36, 0.025, 0)), wood * 0.6)
+	body.block(Vector3(s.x - 0.08, 0.01, s.z - 0.08), MeshKit.place(Vector3(0, low - 0.04, 0)), Color(0.03, 0.025, 0.02), 0.0, 0.95, 0.002)
+	for x: float in [-0.36, 0.36]:           # bands, over the lid as well
+		for side: float in [-1.0, 1.0]:
+			body.block(Vector3(0.06, low - 0.04, 0.012), MeshKit.place(Vector3(x * s.x, low * 0.5 + 0.02, side * (s.z * 0.5 - 0.002))), iron, 0.8, 0.5, 0.003)
+			lid.block(Vector3(0.06, lid_h, 0.012), MeshKit.place(Vector3(x * s.x, lid_h * 0.5, s.z * 0.5 + side * (s.z * 0.5 + 0.008))), iron, 0.8, 0.5, 0.003)
+			for y: float in [0.1, low - 0.06]:
+				body.block(Vector3(0.022, 0.022, 0.012), MeshKit.place(Vector3(x * s.x, y, side * (s.z * 0.5 + 0.006))), iron * 1.5, 0.9, 0.4, 0.004)
+		lid.block(Vector3(0.06, 0.012, s.z + 0.02), MeshKit.place(Vector3(x * s.x, lid_h + 0.006, s.z * 0.5)), iron, 0.8, 0.5, 0.003)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			body.block(Vector3(0.07, low - 0.04, 0.07), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.03), low * 0.5 + 0.02, z * (s.z * 0.5 - 0.03))), iron * 0.85, 0.75, 0.55, 0.006)
+		body.rod(Vector3(x * (s.x * 0.5 + 0.03), low * 0.6, -0.11), Vector3(x * (s.x * 0.5 + 0.03), low * 0.6, 0.11), 0.014, Color(0.42, 0.34, 0.2), 0.0, 0.95)
+		for z: float in [-0.11, 0.11]:
+			body.rod(Vector3(x * (s.x * 0.5 - 0.02), low * 0.68, z), Vector3(x * (s.x * 0.5 + 0.03), low * 0.6, z), 0.014, Color(0.42, 0.34, 0.2), 0.0, 0.95)
+	for i in 4:
+		lid.board(Vector3(s.x, 0.04, s.z / 4 - 0.006), MeshKit.place(Vector3(0, lid_h - 0.02, s.z * (i + 0.5) / 4)), wood * (0.88 + 0.08 * (i % 3)))
+	for z: float in [0.018, s.z - 0.018]:
+		lid.board(Vector3(s.x, lid_h - 0.045, 0.035), MeshKit.place(Vector3(0, (lid_h - 0.045) * 0.5 + 0.003, z)), wood * 0.85)
+	for x: float in [-1.0, 1.0]:
+		lid.board(Vector3(0.035, lid_h - 0.045, s.z - 0.07), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.018), (lid_h - 0.045) * 0.5 + 0.003, s.z * 0.5)), wood * 0.82)
+	lid.block(Vector3(0.09, 0.15, 0.014), MeshKit.place(Vector3(0, 0.02, s.z + 0.012)), iron, 0.85, 0.45, 0.004)
+	body.block(Vector3(0.075, 0.09, 0.035), MeshKit.place(Vector3(0, low - 0.12, s.z * 0.5 + 0.018)), Color(0.55, 0.42, 0.14), 0.85, 0.4, 0.01)
 
 
 ## Fridge, locker, cabinet, medicine box: a carcass with shelves behind a door.

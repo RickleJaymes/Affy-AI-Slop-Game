@@ -136,12 +136,12 @@ func _test_jukeboxes(cafe: BunnyCafe) -> void:
 	_check(two.queued and not two.is_playing() and one.is_playing(), "its song waits for its turn")
 	await _go(Vector3(0, 0.05, -100))
 	await _wait(2.0)
-	_check(one.is_playing() and one._voice is AudioStreamPlayer and sounds._music.volume_db <= Soundscape.SILENT, "it replaces the game's music, on the other side of town too")
+	_check(one.is_playing() and one._voice is AudioStreamPlayer and maxf(sounds._calm.volume_db, sounds._fight.volume_db) <= Soundscape.SILENT, "it replaces the game's music, on the other side of town too")
 	_check(await _plays_out(one), "the first song plays to its end")
 	_check(two.is_playing() and not two.queued and one.spot.prompt == "Play \"BBB\"", "then the second one starts")
 	_check(await _plays_out(two) and not one.is_playing(), "plays to its end, and that's that")
 	await _wait(2.0)
-	_check(not tunes.any(quiet) and sounds._music.volume_db > -4.0, "the game's music and the radios are back")
+	_check(not tunes.any(quiet) and maxf(sounds._calm.volume_db, sounds._fight.volume_db) > -12.0, "the game's music and the radios are back")
 
 
 ## Skips to the last moments of a song and waits for it to stop by itself.

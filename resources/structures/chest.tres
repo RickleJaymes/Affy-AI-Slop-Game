@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="StructureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/structure_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chest"
+display_name = "Chest"
+kind = 9
+look = 11
+size = Vector3(1.2, 0.78, 0.7)
+max_health = 900.0
+snaps = false
+surface = &"wood"
+color = Color(0.5, 0.34, 0.2, 1)
+repair_item = &"wood"
+repair_amount = 1
+salvage = {&"wood": 2, &"scrap": 1}

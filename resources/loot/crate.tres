@@ -19,14 +19,14 @@
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
 item = ExtResource("i_scrap")
-weight = 5.0
+weight = 5.61
 min_count = 10
 max_count = 20
 
 [sub_resource type="Resource" id="e_wood"]
 script = ExtResource("2")
 item = ExtResource("i_wood")
-weight = 7.0
+weight = 7.61
 min_count = 8
 max_count = 16
 
@@ -68,9 +68,9 @@ max_count = 14
 [sub_resource type="Resource" id="e_energy_bar"]
 script = ExtResource("2")
 item = ExtResource("i_energy_bar")
-weight = 1.5
+weight = 0.27
 min_count = 1
-max_count = 2
+max_count = 1
 
 [sub_resource type="Resource" id="e_bat"]
 script = ExtResource("2")

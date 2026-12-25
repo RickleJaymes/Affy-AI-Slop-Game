@@ -1,22 +1,28 @@
-## The world's continuous sound: wind, birds by day, crickets by night, and music in three layers
-## that fade in with danger. The layers run in lockstep, so any mix of them stays in time.
+## The world's continuous sound: wind, birds by day, crickets by night, and the music: one song all the
+## time, and another one that takes over while there is a fight or a horde on the way.
 class_name Soundscape
 extends Node
 
-const LAYERS: Array[AudioStream] = [
-	preload("res://assets/audio/loops/music_calm.ogg"),
-	preload("res://assets/audio/loops/music_tension.ogg"),
-	preload("res://assets/audio/loops/music_horde.ogg"),
-]
+const CALM := preload("res://assets/audio/music/dusk_walk.mp3")
+const FIGHT := preload("res://assets/audio/music/black_basement.mp3")
+const CALM_VOLUME := 0.34
+const FIGHT_VOLUME := 0.58
+const FADE_IN := 1.4             ## seconds until the fight's song has taken over
+const FADE_OUT := 4.0
+const LINGER := 9.0              ## a fight isn't over the moment the last one falls
+const FRESH_AFTER := 40.0        ## a song that was away longer than this starts from the top
+const BRAWL := 0.29              ## danger that counts as a fight: more than one of them close by (or any that hits or gets hit)
 const NIGHT_FALLS := preload("res://assets/audio/generated/night_falls.wav")
 const DAWN_BREAKS := preload("res://assets/audio/generated/dawn_breaks.wav")
 const SILENT := -60.0
 const DANGER_RANGE := 38.0
-const FULL_DANGER := 14.0        ## this many hunters close by = the horde layer at full volume
+const FULL_DANGER := 14.0        ## this many hunters close by = as bad as it gets
 
 ## 0 calm .. 1 overrun. Smoothed; read by tests.
 var intensity := 0.0
 var indoors := false
+## The fight's song is on.
+var fighting := false
 
 var _player: Player
 var _manager: ZombieManager
@@ -24,8 +30,13 @@ var _clock: DayNight
 var _wind: AudioStreamPlayer
 var _birds: AudioStreamPlayer
 var _crickets: AudioStreamPlayer
-var _music: AudioStreamPlayer
-var _mix := AudioStreamSynchronized.new()
+var _spawner: WaveSpawner
+var _calm: AudioStreamPlayer
+var _fight: AudioStreamPlayer
+var _swap := 0.0                 # 0 = calm song .. 1 = fight song
+var _linger := 0.0
+var _away := INF                 # how long the fight's song has been silent
+var _struck := 0.0               # somebody was hit a moment ago, by the player or the other way round
 var _target := 0.0
 var _shelter := 0.0
 var _room := 1.0                 # how much of the music is left while a song from a jukebox plays
@@ -37,11 +48,10 @@ func _ready() -> void:
 	_wind = _loop(preload("res://assets/audio/loops/wind.ogg"), AudioManager.AMBIENCE)
 	_birds = _loop(preload("res://assets/audio/loops/birds.ogg"), AudioManager.AMBIENCE)
 	_crickets = _loop(preload("res://assets/audio/loops/crickets.ogg"), AudioManager.AMBIENCE)
-	_mix.stream_count = LAYERS.size()
-	for i in LAYERS.size():
-		_mix.set_sync_stream(i, LAYERS[i])
-		_mix.set_sync_stream_volume(i, SILENT)
-	_music = _loop(_mix, AudioManager.MUSIC)
+	_calm = _song(CALM)
+	_fight = _song(FIGHT)
+	Events.hit_confirmed.connect(func(_at: Vector3, _damage: float, _head: bool, _killed: bool) -> void: _struck = 1.5)
+	Events.player_damaged.connect(func(_info: DamageInfo) -> void: _struck = 1.5)
 	Events.night_started.connect(func(_day: int) -> void: AudioManager.play_2d(NIGHT_FALLS, -5.0))
 	Events.day_started.connect(func(_day: int) -> void: AudioManager.play_2d(DAWN_BREAKS, -8.0))
 
@@ -57,24 +67,41 @@ func _loop(stream: AudioStream, bus: StringName) -> AudioStreamPlayer:
 	return p
 
 
+func _song(stream: AudioStreamMP3) -> AudioStreamPlayer:
+	stream.loop = true
+	return _loop(stream, AudioManager.MUSIC)
+
+
 func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
 		_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 		_clock = get_tree().get_first_node_in_group("day_night") as DayNight
+		_spawner = get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 		return
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = 0.3
 		_target = _measure_danger()
 		indoors = _has_roof()
+		_watch_fight()
 		_room_target = 0.0 if Jukebox.is_on(get_tree()) else 1.0
 	# Danger builds quickly and fades slowly.
 	intensity = move_toward(intensity, _target, delta * (0.35 if _target > intensity else 0.07))
 	_shelter = move_toward(_shelter, 1.0 if indoors else 0.0, delta * 2.5)
 	_room = move_toward(_room, _room_target, delta * 0.8)
 	_mix_ambience()
-	_mix_music()
+	_struck = maxf(_struck - delta, 0.0)
+	_linger = maxf(_linger - delta, 0.0)
+	_mix_music(delta)
+
+
+## Combat, or a horde out there.
+func _watch_fight() -> void:
+	var horde := _spawner != null and _spawner.phase in [WaveSpawner.Phase.SPAWNING, WaveSpawner.Phase.CLEARING, WaveSpawner.Phase.SIEGE]
+	if GameState.running and (horde or _target >= BRAWL or (_struck > 0.0 and _target > 0.0)):
+		_linger = LINGER
+	fighting = _linger > 0.0
 
 
 func _measure_danger() -> float:
@@ -106,12 +133,16 @@ func _mix_ambience() -> void:
 	AudioManager.set_ambience_cutoff(lerpf(20000.0, 1100.0, sqrt(_shelter)))
 
 
-func _mix_music() -> void:
-	_music.volume_db = _db(0.708 * _room)
-	var night := _clock.darkness if _clock else 0.0
-	_mix.set_sync_stream_volume(0, _db((0.42 + night * 0.2) * (1.0 - smoothstep(0.55, 0.95, intensity) * 0.7)))
-	_mix.set_sync_stream_volume(1, _db(smoothstep(0.12, 0.5, intensity) * 0.85))
-	_mix.set_sync_stream_volume(2, _db(smoothstep(0.45, 0.9, intensity)))
+func _mix_music(delta: float) -> void:
+	if fighting and _swap == 0.0 and _away > FRESH_AFTER:
+		_fight.play()
+	_swap = move_toward(_swap, 1.0 if fighting else 0.0, delta / (FADE_IN if fighting else FADE_OUT))
+	_away = 0.0 if _swap > 0.0 else _away + delta
+	_calm.volume_db = _db(CALM_VOLUME * cos(_swap * PI * 0.5) * _room)
+	_fight.volume_db = _db(FIGHT_VOLUME * sin(_swap * PI * 0.5) * _room)
+	# Neither goes on unheard: each picks up where it left off.
+	_calm.stream_paused = _calm.volume_db <= SILENT
+	_fight.stream_paused = _fight.volume_db <= SILENT
 
 
 static func _db(volume: float) -> float:

@@ -72,6 +72,8 @@ func _build(d: StructureData) -> void:
 			_stairs(d.size)
 		StructureData.Look.FLOOR:
 			_floor(d.size)
+		StructureData.Look.CHEST:
+			_chest()
 
 
 func _wood_wall(s: Vector3) -> void:
@@ -130,6 +132,16 @@ func _floor(s: Vector3) -> void:
 		if part != k:
 			_loose.append(part.instance(self))
 	k.instance(self)
+
+
+func _chest() -> void:
+	var looks := LootContainer.looks_of(ChestStructure.DATA)
+	for i in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = looks[i]
+		if i == 1:
+			mi.position = LootContainer.hinge_of(ChestStructure.DATA)
+		add_child(mi)
 
 
 func _nails(k: MeshKit, x: Transform3D, spots: Array) -> void:

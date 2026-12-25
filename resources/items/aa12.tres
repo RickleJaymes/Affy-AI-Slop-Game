@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/weapons/aa12.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"aa12"
+display_name = "AA-12"
+description = "Thirty shells, fully automatic, and it hardly kicks. Every kill gives you some breath back."
+category = 0
+weight = 5.0
+max_stack = 1
+icon = 0
+color = Color(0.5, 0.55, 0.32, 1)
+weapon = ExtResource("2")
+legendary = true

@@ -7,6 +7,6 @@
 script = ExtResource("1")
 result = ExtResource("2")
 amount = 1
-ingredients = {&"wood": 5}
+ingredients = {&"wood": 3}
 craft_time = 1.5
 order = 1

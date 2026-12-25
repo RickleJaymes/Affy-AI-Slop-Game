@@ -228,7 +228,7 @@ func _test_upkeep() -> void:
 	await _wait(2.5)
 	_check(_car.gun.rounds < 100 and _manager.alive_count == 0, "which shoots (%d rounds left)" % _car.gun.rounds)
 	_check(_car.trunk._interactable.body == _car and _car.trunk.collision_layer == 0, "the trunk is no obstacle")
-	_car.trunk._on_interacted(_player)
+	_car.trunk.open_for(_player)
 	(get_parent().get_node("InventoryScreen") as InventoryScreen).close()
 	_check(_car.trunk.searched, "and can be searched")
 
@@ -290,7 +290,7 @@ func _test_power() -> void:
 	var z := _manager.spawn(WALKER, fence.global_position + Vector3(0, 0, -2.5), true)
 	await _wait(8.0)
 	_check(not z.is_alive() or z.health.health < z.health.max_health - 60.0, "the fence cooks what touches it")
-	_check(gen.fuel < gas - 0.8, "and all of it takes gas (%.1f litres)" % (gas - gen.fuel))
+	_check(gen.fuel < gas - 0.1 and gen.fuel > gas - 0.6, "and all of it takes gas, though not much (%.2f litres)" % (gas - gen.fuel))
 	_check(z.global_position.z < fence.global_position.z or not z.is_alive(), "nobody gets through")
 	_player.inventory.add(Items.stack(&"gas_can", 1))
 	gen.fuel = 5.0
@@ -301,7 +301,7 @@ func _test_power() -> void:
 	again.load_state(state, _player.role)
 	_check(again.running and again.fuel == 25.0, "it goes on where it was saved")
 	again.queue_free()
-	gen.fuel = 0.05
+	gen.fuel = 0.01
 	await _wait(1.6)
 	_check(not gen.running and not lamp.live and not lamp._lamp.visible, "an empty one turns everything off")
 	for s: Node in [gen, lamp, fence, far]:
@@ -386,16 +386,18 @@ func _test_pumps() -> void:
 	_check(pumps.size() == 2, "two pumps at the station")
 	var had := _player.inventory.count(&"gas_can")
 	pool._crank(_player, pumps[0])
-	_check(_player.inventory.count(&"gas_can") == had + 1 and pool.left == 70.0, "a pump fills a can")
+	_check(_player.inventory.count(&"gas_can") == had + 1 and pool.left == MotorPool.TANK - 20.0, "a pump fills a can")
 	var car := pool.cars[0]
 	var home := car.global_transform
 	car.global_position = pumps[1].global_position + Vector3(0, -0.9, 3.0)
 	car.fuel = 5.0
 	pool._crank(_player, pumps[1])
-	_check(car.fuel == 15.0 and pool.left == 60.0, "or the car next to it")
+	_check(car.fuel == 25.0 and pool.left == MotorPool.TANK - 40.0, "or the car next to it")
 	pool.left = 0.0
 	pool._crank(_player, pumps[1])
-	_check(car.fuel == 15.0, "until it is dry")
+	_check(car.fuel == 25.0, "until it is dry")
+	pool.load_state({"left": 45.0, "cars": pool.save_state().cars})
+	_check(is_equal_approx(pool.left, MotorPool.TANK * 0.5), "a tank half full in an older save is half full")
 	car.global_transform = home
 
 
@@ -406,7 +408,7 @@ func _test_saving() -> void:
 	car.fuel = 11.0
 	car.set_plow()
 	car.set_turret(77, 20.0)
-	car.trunk._on_interacted(_player)
+	car.trunk.open_for(_player)
 	(get_parent().get_node("InventoryScreen") as InventoryScreen).close()
 	pool.cars[2].wreck()
 	var state: Dictionary = bytes_to_var(var_to_bytes(pool.save_state()))

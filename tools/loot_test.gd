@@ -425,7 +425,7 @@ func _test_guns() -> void:
 		for i in 30:
 			legends += c.data.loot.roll().filter(func(s: ItemStack) -> bool: return s.item.legendary).size()
 	var made := Items.recipes.filter(func(r: RecipeData) -> bool: return r.result.legendary)
-	_check(legends == 0 and made.size() == 7, "legendary guns are never found, but %d can be made" % made.size())
+	_check(legends == 0 and made.size() == 9, "legendary guns are never found, but %d can be made" % made.size())
 	_check(made.all(func(r: RecipeData) -> bool: return r.ingredients.keys().any(func(id: StringName) -> bool: return Items.get_item(id).icon == ItemData.Icon.PARTS) and not r.result.weapon.modifiers.is_empty()), "from gun parts, and each does something of its own")
 	_inv.clear()
 	for id: StringName in [&"pistol_parts", &"scrap"]:
@@ -469,8 +469,10 @@ func _test_economy() -> void:
 		var drops: float = config.count_for(wave) * walker.loot_chance * (5.0 / 14.0 * 12.0 + 4.0 / 14.0 * 7.5)
 		var restock: float = (totals[&"rifle_ammo"] + totals[&"pistol_ammo"]) * 0.5
 		print("  info wave %d: needs ~%d rounds with body shots only; restock ~%d + drops ~%d" % [wave, need, restock, drops])
-	_check(totals[&"rifle_ammo"] > 120.0 and totals[&"canned_food"] > 1.5 and totals[&"bandage"] > 3.0,
+	_check(totals[&"rifle_ammo"] > 120.0 and totals[&"canned_food"] + totals[&"energy_bar"] > 0.4 and totals[&"bandage"] > 3.0,
 			"the map holds enough ammo, food and medicine")
+	var food: float = totals[&"canned_food"] + totals[&"energy_bar"]
+	_check(food < 3.0 and totals[&"scrap"] > 90.0 and totals[&"wood"] > 70.0, "food is rare (%.0f), scrap and wood are not (%.0f and %.0f)" % [food, totals[&"scrap"], totals[&"wood"]])
 
 
 # ---------------------------------------------------------------- helpers

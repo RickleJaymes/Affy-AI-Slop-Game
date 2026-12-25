@@ -185,64 +185,6 @@ def drum(f0, f1, length, noise, rng):
     return np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 7.0 / length * 0.7) + band(rng.normal(size=len(t)), 200, 2600) * np.exp(-t * 60) * noise
 
 
-def music_calm():
-    rng = np.random.default_rng(11)
-    x = np.zeros(N)
-    for i, c in enumerate(CHORDS):
-        add(x, i * 4 * BEAT - 0.4, pad(c, 0, 4 * BEAT + 1.4, 0.35, rng), 0.12)
-    keys = np.zeros(N)                                      # sparse, far away piano
-    for beat, m in ((2, 74), (3.5, 69), (6, 72), (10, 70), (11, 74), (13.5, 65), (18, 70), (20.5, 67), (25, 73), (26.5, 69), (29, 76)):
-        t = np.arange(int(3 * R)) / R
-        f = hz(m)
-        k = sum(np.sin(2 * np.pi * f * h * (1 + 0.0004 * h * h) * t) * np.exp(-t * (1.1 + h * 0.7)) / h ** 1.6 for h in range(1, 6))
-        add(keys, beat * BEAT, k * np.minimum(t * 250, 1), 0.7)
-    keys = loop_reverb(keys, 3.5, 0.6, rng)
-    air = loop_noise(N, lambda f: np.exp(-((f - 900) / 500) ** 2), rng) * 0.05 * lfo(N, 2)
-    l, r = loop_reverb(x, 2.5, 0.4, rng, 2200), loop_reverb(x, 2.5, 0.4, rng, 2200)
-    write_loop("music_calm", l + keys * 0.8 + air, r + keys * 0.6 + np.roll(keys, 700) * 0.2 + np.roll(air, 3000), 0.085)
-
-
-def music_tension():
-    rng = np.random.default_rng(12)
-    x = np.zeros(N); beat = np.zeros(N)
-    for i, c in enumerate(CHORDS):
-        root = c[0]
-        for e in range(8):                                  # pulsing low eighths
-            t = np.arange(int(0.34 * R)) / R
-            f = hz(root + (12 if e % 4 == 3 else 0))
-            p = sum(np.sin(2 * np.pi * f * h * t) / h ** 1.3 for h in range(1, 9)) * np.exp(-t * 9) * np.minimum(t * 300, 1)
-            add(x, (i * 4 + e * 0.5) * BEAT, p, 0.4 if e % 2 else 0.6)
-        add(x, i * 4 * BEAT - 0.3, pad([c[2] + 12, c[2] + 13] if i % 2 else [c[2] + 12], 0, 4 * BEAT + 1, 0.5, rng), 0.06)
-        for b in (0, 0.42, 2, 2.42):                        # heartbeat
-            add(beat, (i * 4 + b) * BEAT, drum(95, 46, 0.4, 0.1, rng), 1.0 if b in (0, 2) else 0.6)
-    x = band(np.concatenate([x, x]), 35, 3200)[N:]
-    write_loop("music_tension", loop_reverb(x, 1.6, 0.3, rng) + beat, loop_reverb(x, 1.6, 0.3, rng) + beat, 0.1)
-
-
-def music_horde():
-    rng = np.random.default_rng(13)
-    d = np.zeros(N); s = np.zeros(N); hats = np.zeros(N)
-    pattern = [1, 0, 0, .6, 0, 0, .9, 0, 1, 0, .5, 0, .8, 0, .6, .7]
-    for bar in range(BARS):
-        for i, v in enumerate(pattern):
-            at = (bar * 4 + i / 4) * BEAT
-            if v: add(d, at, drum(150 if v > .8 else 210, 52 if v > .8 else 88, 0.5, 0.5, rng), v)
-            t = np.arange(int(0.05 * R)) / R
-            add(hats, at, band(rng.normal(size=len(t)), 5000, 11000) * np.exp(-t * 110), 0.2 if i % 4 == 2 else 0.09)
-            m = CHORDS[bar][0] + 12 + [0, 0, 12, 0, 1, 0, 12, 7][i % 8]     # driving string figure
-            t = np.arange(int(0.17 * R)) / R
-            c = sum(np.sin(2 * np.pi * hz(m + dt) * h * t) / h for h in range(1, 14) for dt in (-0.06, 0.06)) * np.minimum(t * 140, 1) * np.exp(-t * 13)
-            add(s, at, c, 0.3 if i % 4 else 0.45)
-        for b in (1, 3):
-            t = np.arange(int(0.3 * R)) / R
-            add(d, (bar * 4 + b) * BEAT, band(rng.normal(size=len(t)), 300, 4200) * np.exp(-t * 17), 0.55)
-    t = np.arange(int(2 * 4 * BEAT * R)) / R                # riser into the repeat
-    add(s, 6 * 4 * BEAT, band(rng.normal(size=len(t)), 500, 6000) * (t / t[-1]) ** 3, 0.5)
-    for bar in (0, 4):
-        add(s, bar * 4 * BEAT, pad([50, 51, 56, 62], 0, 4 * BEAT, 0.95, rng), 0.05)
-    write_loop("music_horde", loop_reverb(d + s * 0.7, 1.3, 0.22, rng, 5000) + hats, loop_reverb(d + s * 0.7, 1.3, 0.22, rng, 5000) + np.roll(hats, 40), 0.14)
-
-
 # ---------------------------------------------------------------- one-shots
 
 def footsteps():
@@ -326,7 +268,7 @@ def stings():
     write_clip("dawn_breaks", d * 0.4 + wet * 0.6, 0.55)
 
 
-JOBS = [wind, birds, crickets, fire, music_calm, music_tension, music_horde, footsteps, voices, stings]
+JOBS = [wind, birds, crickets, fire, footsteps, voices, stings]
 
 if __name__ == "__main__":
     wanted = [j for j in JOBS if len(sys.argv) < 2 or j.__name__ in sys.argv[1:]]

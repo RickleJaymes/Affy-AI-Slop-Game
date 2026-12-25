@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://resources/items/medkit.tres" id="i_medkit"]
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
 [ext_resource type="Resource" path="res://resources/items/water.tres" id="i_water"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
 
 [sub_resource type="Resource" id="e_bandage"]
 script = ExtResource("2")
@@ -24,20 +26,34 @@ max_count = 2
 [sub_resource type="Resource" id="e_energy_bar"]
 script = ExtResource("2")
 item = ExtResource("i_energy_bar")
-weight = 2.0
+weight = 0.36
 min_count = 1
-max_count = 2
+max_count = 1
 
 [sub_resource type="Resource" id="e_water"]
 script = ExtResource("2")
 item = ExtResource("i_water")
-weight = 2.0
+weight = 0.7
 min_count = 1
 max_count = 2
 
+[sub_resource type="Resource" id="e_scrap"]
+script = ExtResource("2")
+item = ExtResource("i_scrap")
+weight = 1.47
+min_count = 6
+max_count = 14
+
+[sub_resource type="Resource" id="e_wood"]
+script = ExtResource("2")
+item = ExtResource("i_wood")
+weight = 1.47
+min_count = 5
+max_count = 12
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_bandage"), SubResource("e_medkit"), SubResource("e_energy_bar"), SubResource("e_water")])
+entries = Array[ExtResource("2")]([SubResource("e_bandage"), SubResource("e_medkit"), SubResource("e_energy_bar"), SubResource("e_water"), SubResource("e_scrap"), SubResource("e_wood")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 0.3

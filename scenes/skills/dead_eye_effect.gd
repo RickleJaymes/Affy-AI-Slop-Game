@@ -1,32 +1,52 @@
-## Dead Eye: a shot through the head for everyone in view, one after the other.
+## Dead Eye: a shot through the head for everyone in the picture, one after the other.
 extends SkillEffect
 
 const SOUND := preload("res://assets/audio/generated/skill_surge.wav")
 const TARGETS := 6
 const PACE := 0.11
+const CONE := 0.34                     ## 70 degrees to either side
 
 
 func start(player: Player, skill: SkillData) -> bool:
-	var view := player.camera_rig.get_aim_ray()
-	var space := player.get_world_3d().direct_space_state
-	var seen: Array[Zombie] = []
-	for z in (player.get_tree().get_first_node_in_group("zombie_manager") as ZombieManager).alive_zombies():
-		var to := z.eye_position() - player.get_shoulder_position()
-		if to.length() > player.role.reach(skill) or to.normalized().dot(view.direction) < 0.72:
-			continue
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(player.get_shoulder_position(), z.eye_position(), Layers.WORLD)).is_empty():
-			seen.append(z)
+	var seen := in_view(player, player.role.reach(skill))
 	if seen.is_empty():
 		Events.notice.emit("Nobody in sight", Events.NOTICE_WARN)
 		return false
-	seen.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.distance_to_player() < b.distance_to_player())
 	AudioManager.play_2d(SOUND, -5.0)
 	player.weapons.combat_timer = 1.5
 	var chain := player.create_tween()
-	for z in seen.slice(0, TARGETS + player.role.extra(skill)):
-		chain.tween_callback(func() -> void: Net.as_ghost(player is Teammate, player.get_shoulder_position(), _shoot.bind(player, z, player.role.power(skill))))
+	for i in mini(seen.size(), TARGETS + player.role.extra(skill)):
+		chain.tween_callback(func() -> void:
+			while not seen.is_empty():           # somebody else got that one? The next in line
+				var z: Zombie = seen.pop_front()
+				if z.is_alive():
+					Net.as_ghost(player is Teammate, player.get_shoulder_position(), _shoot.bind(player, z, player.role.power(skill)))
+					return)
 		chain.tween_interval(PACE)
 	return true
+
+
+## Whoever is anywhere in the picture, right to its edges, and a bit beyond them. The nearest first.
+static func in_view(player: Player, reach: float) -> Array[Zombie]:
+	var camera := player.camera_rig.camera
+	var ahead: Vector3 = player.camera_rig.get_aim_ray().direction
+	var from := player.get_shoulder_position()
+	var space := player.get_world_3d().direct_space_state
+	var clear := func(a: Vector3, b: Vector3) -> bool: return space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, Layers.WORLD)).is_empty()
+	var seen: Array[Zombie] = []
+	for z in (player.get_tree().get_first_node_in_group("zombie_manager") as ZombieManager).alive_zombies():
+		var head := z.eye_position()
+		var chest := z.global_position.lerp(head, 0.6)
+		var to := head - from
+		if to.length() > reach:
+			continue
+		var on_screen := not player is Teammate and (camera.is_position_in_frustum(head) or camera.is_position_in_frustum(chest))
+		if not on_screen and to.normalized().dot(ahead) < CONE:
+			continue
+		if clear.call(from, head) or clear.call(from, chest) or (on_screen and clear.call(camera.global_position, head)):
+			seen.append(z)
+	seen.sort_custom(func(a: Zombie, b: Zombie) -> bool: return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+	return seen
 
 
 func _shoot(player: Player, z: Zombie, damage: float) -> void:

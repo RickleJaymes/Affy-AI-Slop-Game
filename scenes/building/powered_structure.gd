@@ -4,7 +4,7 @@ extends Structure
 
 const ASK := 0.5
 const JOLT := 0.6                      ## seconds between two shocks
-const JOLT_LITRES := 0.12
+const JOLT_LITRES := 0.005
 const ZAP := preload("res://assets/audio/generated/fence_zap.wav")
 
 var live := false

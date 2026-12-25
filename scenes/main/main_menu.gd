@@ -3,7 +3,7 @@ extends Node3D
 
 const THEME := preload("res://assets/ui/theme.tres")
 const WIND := preload("res://assets/audio/loops/wind.ogg")
-const MUSIC := preload("res://assets/audio/loops/music_calm.ogg")
+const MUSIC := preload("res://assets/audio/music/dusk_walk.mp3")
 const LEFT := 110.0
 const WIDTH := 400.0
 

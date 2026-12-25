@@ -230,7 +230,7 @@ shout = true
 script = ExtResource("skill")
 id = &"money_shot"
 display_name = "Money Shot"
-description = "Six shots from the hip, six heads."
+description = "Six shots from the hip, six heads. Anybody on the screen will do."
 icon = &"crosshead"
 level = 1
 effect = ExtResource("dead_eye")
@@ -239,7 +239,7 @@ fastest = 3.0
 duration = 0.0
 modifiers = {}
 power = 150.0
-reach = 26.0
+reach = 40.0
 
 [sub_resource type="Resource" id="side_step"]
 script = ExtResource("skill")

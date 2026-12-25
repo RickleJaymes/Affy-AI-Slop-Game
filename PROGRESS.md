@@ -29,6 +29,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | 10 – Playing together (asked for after 1.9.0) | ✅ done |
 | "Bigger nights, everything shared, building upwards" (asked for after 2.0.1) | ✅ done |
 | "Something to work towards" (asked for after 2.1.0) | ✅ done |
+| "Own songs, a chest and bigger guns" (asked for after 2.2.1) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -630,3 +631,16 @@ No change to the balance.
 - The crafting details use the whole width of their panel.
 - Gone: functions, fields, layers and a sound nothing used, and comments that stood in front of the wrong function.
 - Tests: `loot-test` and `menu-test=keys` have more to do, `net_test.sh world` covers storing, taking all, ammunition and markers with a friend.
+
+### 2.3.0 – Own songs, a chest and bigger guns
+- **Money Shot** takes whoever is in the picture, out to its edges, and a bit beyond (70° to either side of the shoulder; it was 44°), up to 40 m. What the shoulder can't see but the camera can
+  counts too. A shot whose target has died already goes to the next one.
+- **Gas**: the generator burns 0.015 litres a second instead of 0.1, a jolt of the fence 0.005 instead of 0.12. The station holds 900 litres instead of 90, gives 20 a go and gets 300 back overnight.
+  Older saves keep their share.
+- **Chest** (`ChestStructure`, 6 wood and 2 scrap): thirty stacks, never restocked, saved with the run, shared with friends. It can't be taken apart while something is in it; smashed, it drops everything.
+- **Building** costs about half of what it did, and gives less back. The **Auto Turret** can be crafted (24 scrap, 30 rifle rounds).
+- **Loot**: about an eighth of the food (257 → 31 in a full sweep of the town, worked out from the tables), a third of the drinks, twice the scrap, two and a half times the wood.
+- **Guns**: M4A1 (60 rounds, 41 damage, barely any spread; 8 rifle parts) and AA-12 (30 shells, full auto; 14 rifle parts). The LMG had a recipe, but as a dark picture without a name on a page of its own:
+  guns made from parts are now on the WEAPONS page as well, and on LEGENDS with their names.
+- **Music**: Dusk Walk plays all the time, Black Basement takes over in a fight, a horde or a siege (`Soundscape`). The generated music is gone. The jukeboxes still replace either.
+- Tests: `build-test` (chest, turret, pages), `character-test` (Money Shot), `net_test.sh homes` and `three` (a chest with friends, and for somebody who comes later), `town-test=night` and `story-test=cafe` (music).

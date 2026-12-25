@@ -1,4 +1,4 @@
-## A bought turret: a sentry gun that stays, as long as somebody feeds it rifle ammo.
+## A turret from the shop or the workbench: a sentry gun that stays, as long as somebody feeds it rifle ammo.
 class_name TurretStructure
 extends Structure
 

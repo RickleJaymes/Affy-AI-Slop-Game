@@ -5,7 +5,7 @@ extends Structure
 
 const REACH := 16.0                    ## metres
 const LITRES := 60.0
-const THIRST := 0.1                    ## litres per second
+const THIRST := 0.015                  ## litres per second: a can runs it for over twenty minutes
 const HEARD := 26.0
 const HUM := preload("res://assets/audio/generated/generator.wav")
 

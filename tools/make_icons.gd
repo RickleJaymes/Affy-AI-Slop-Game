@@ -1,5 +1,5 @@
 ## Photographs every item for the inventory. Run through tools/make_icons.sh (needs a display).
-extends SceneTree
+extends Node
 
 const OUT := "res://assets/ui/icons/"
 
@@ -9,14 +9,14 @@ var _stage: Node3D
 var _env: Environment
 
 
-func _initialize() -> void:
-	await process_frame
+func _ready() -> void:
+	await get_tree().process_frame
 	_view = SubViewport.new()
 	_view.transparent_bg = true
 	_view.msaa_3d = Viewport.MSAA_8X
 	_view.own_world_3d = true
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root.add_child(_view)
+	add_child(_view)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0, 0, 0, 0)
@@ -40,6 +40,8 @@ func _initialize() -> void:
 	_stage = Node3D.new()
 	_view.add_child(_stage)
 	for file in DirAccess.get_files_at("res://resources/items"):
+		if not OS.get_cmdline_user_args().is_empty() and file.get_basename() not in OS.get_cmdline_user_args():
+			continue
 		var item: ItemData = load("res://resources/items/" + file)
 		if item.is_weapon():
 			await _shoot(item, _gun(item.weapon), Vector2i(512, 224), "_wide", Vector3(0, 92, 0), 0.0)
@@ -50,7 +52,7 @@ func _initialize() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = ItemModel.mesh(item)
 			await _shoot(item, mi, Vector2i(192, 192), "", Vector3(-30, 32, 0), 0.0)
-	quit()
+	get_tree().quit()
 
 
 ## `look`: camera angles in degrees. `roll` turns the picture.
@@ -61,7 +63,7 @@ func _shoot(item: ItemData, model: Node3D, size: Vector2i, suffix: String, look:
 	var upright := item.is_weapon() and item.weapon.is_melee()
 	if upright:
 		model.rotation.x = -PI * 0.5   # blades are modelled standing up
-	await process_frame
+	await get_tree().process_frame
 	_cam.basis = Basis.from_euler(look * PI / 180.0) * Basis(Vector3.BACK, deg_to_rad(roll))
 	# Frame the model: project every vertex onto the camera plane.
 	var lo := Vector2(INF, INF)
@@ -82,7 +84,7 @@ func _shoot(item: ItemData, model: Node3D, size: Vector2i, suffix: String, look:
 	_cam.size = maxf(span.y, span.x * size.y / size.x) * 1.06
 	_cam.global_position = _cam.basis * Vector3(mid.x, mid.y, 6.0)
 	for i in 4:
-		await process_frame
+		await get_tree().process_frame
 	_view.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUT + item.id + suffix + ".png"))
 	print("%s%s" % [item.id, suffix])
 	model.free()

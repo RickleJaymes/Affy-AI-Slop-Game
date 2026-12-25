@@ -1,15 +1,17 @@
 ## The cars that still drive, at the places the map marks for them, and the pumps at the gas station,
-## which have a little left at the bottom.
+## which have plenty left.
 class_name MotorPool
 extends Node3D
 
 const PUMP := preload("res://assets/audio/generated/use_drink.wav")
 const LOCKED_AFFY := "Affy's truck  ·  no gas in it"
-const PER_CRANK := 10.0
+const PER_CRANK := 20.0
+const TANK := 900.0                  ## litres below the station
+const OVERNIGHT := 300.0             ## comes back every night
 const NEAR_PUMP := 6.5
 
 var cars: Array[Vehicle] = []
-var left := 90.0                     ## litres in the tank below the station
+var left := TANK
 
 var _pumps: Array[Interactable] = []
 
@@ -47,7 +49,7 @@ func _ready() -> void:
 		_pumps.append(it)
 	_update_pumps()
 	Events.wave_cleared.connect(func(_wave: int) -> void:
-		left = minf(left + 20.0, 90.0)           # it seeps back in overnight
+		left = minf(left + OVERNIGHT, TANK)
 		_update_pumps())
 
 
@@ -60,7 +62,7 @@ func _crank(player: Player, pump: Interactable) -> void:
 		Net.town.crank(_pumps.find(pump))
 		return
 	if left <= 0.0:
-		Events.notice.emit("Dry. It fills up a little overnight", Events.NOTICE_WARN)
+		Events.notice.emit("Dry. It fills up overnight", Events.NOTICE_WARN)
 		return
 	var car := _car_at(pump.global_position)
 	if car:
@@ -107,7 +109,7 @@ func cranked(what: String) -> void:
 	var player := Party.me(get_tree())
 	match what:
 		"":
-			Events.notice.emit("Dry. It fills up a little overnight", Events.NOTICE_WARN)
+			Events.notice.emit("Dry. It fills up overnight", Events.NOTICE_WARN)
 		"low":
 			Events.notice.emit("Not enough left for a can. Park a car next to it", Events.NOTICE_WARN)
 		"can":
@@ -128,11 +130,11 @@ func _update_pumps() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"left": left, "cars": cars.map(func(c: Vehicle) -> Dictionary: return c.save_state())}
+	return {"left": left, "tank": TANK, "cars": cars.map(func(c: Vehicle) -> Dictionary: return c.save_state())}
 
 
 func load_state(s: Dictionary) -> void:
-	left = s.left
+	left = s.left / float(s.get("tank", 90.0)) * TANK           # they used to hold only 90
 	_update_pumps()
 	for i in mini(cars.size(), s.cars.size()):
 		cars[i].load_state(s.cars[i])

@@ -56,7 +56,7 @@ func greet(id: int) -> void:
 			lying.append([net_id, p.stack.save_state(), p.global_position])
 	_put_down.rpc_id(id, lying)
 	var known := []
-	for box: LootContainer in get_tree().get_nodes_in_group("loot_container"):
+	for box in _all():
 		if box.searched:
 			known.append([key(box), box.inventory.save_state()])
 	_all_contents.rpc_id(id, known)
@@ -163,8 +163,17 @@ func _taken(id: int, peer: int) -> void:
 
 # ---------------------------------------------------------------- in boxes
 
-## What every computer calls a container: where it stands, which car it is part of, or which crate.
+## The town's containers, and the chests people built.
+func _all() -> Array[LootContainer]:
+	var out: Array[LootContainer] = []
+	out.assign(get_tree().get_nodes_in_group("loot_container") + get_tree().get_nodes_in_group("chest_box"))
+	return out
+
+
+## What every computer calls a container: where it stands, which car it is part of, which crate or whose chest.
 func key(box: LootContainer) -> Variant:
+	if box.home:
+		return "chest%d" % Net.town.number_of(box.home)
 	if box.has_meta(&"in_car"):
 		return MotorPool.of(get_tree()).cars.find(box.get_parent())
 	return box.get_meta(&"crate") if box.has_meta(&"crate") else box.place()
@@ -172,7 +181,7 @@ func key(box: LootContainer) -> Variant:
 
 func _box(id: Variant) -> LootContainer:
 	if not is_instance_valid(_boxes.get(id)):
-		for box: LootContainer in get_tree().get_nodes_in_group("loot_container"):
+		for box in _all():
 			_boxes[key(box)] = box
 	var found: Variant = _boxes.get(id)
 	return found if is_instance_valid(found) else null

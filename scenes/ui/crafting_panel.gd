@@ -6,6 +6,7 @@ extends PanelContainer
 
 const WIDTH := 510.0
 const COLUMNS := 6
+const WIDE_COLUMNS := 3           ## guns made from parts: side on, with their names
 const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemData.Category.AMMO], "Weapons": [ItemData.Category.WEAPON], "Medical": [ItemData.Category.MEDICAL], "Legends": []}
 
 var chosen: RecipeData
@@ -13,6 +14,7 @@ var amount := 1
 var craft_button: Button
 var track_button: Button
 var tiles: Array[RecipeTile] = []
+var _grid: GridContainer
 
 var _player: Player
 var _tabs: Array[Button] = []
@@ -83,15 +85,17 @@ func _show_kind(kind: String) -> void:
 	for tab in _tabs:
 		tab.button_pressed = tab.text == kind.to_upper()
 	var first: RecipeTile = null
+	_grid.columns = WIDE_COLUMNS if kind == "Legends" else COLUMNS
 	for tile in tiles:
-		tile.visible = is_legend(tile.recipe) == (kind == "Legends") and (TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category))
+		tile.named = kind == "Legends"
+		tile.visible = (is_legend(tile.recipe) == (kind == "Legends") or (kind == "Weapons" and tile.recipe.result.legendary)) and (TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category))
 		if tile.visible and first == null:
 			first = tile
 	if chosen == null or not _tile(chosen).visible:
 		choose(first.recipe)
 
 
-## Legendary guns, and taking others apart for what they need, have a page to themselves.
+## Legendary guns, and taking others apart for what they need, have a page to themselves. The guns are among the weapons, too.
 static func is_legend(recipe: RecipeData) -> bool:
 	return recipe.result.legendary or recipe.result.icon == ItemData.Icon.PARTS
 
@@ -120,6 +124,7 @@ func _build() -> void:
 		_tabs.append(tab)
 
 	var grid := GridContainer.new()
+	_grid = grid
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)

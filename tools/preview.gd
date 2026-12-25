@@ -161,7 +161,7 @@ func _props() -> void:
 
 
 func _guns() -> void:
-	var sets := [["rifle", "smg", "shotgun", "spas", "lmg"], ["sniper", "crossbow", "pistol", "revolver", "speedloader", "shell", "two_shells"], ["machete", "bat", "axe", "sledge", "crowbar"]]
+	var sets := [["rifle", "smg", "shotgun", "spas", "lmg", "m4", "aa12"], ["sniper", "crossbow", "pistol", "revolver", "speedloader", "shell", "two_shells"], ["machete", "bat", "axe", "sledge", "crowbar"]]
 	for s in sets.size():
 		for i in sets[s].size():
 			var id: String = sets[s][i]

@@ -13,6 +13,7 @@ extends Resource
 @export var color := Color(0.45, 0.33, 0.2)
 @export var accent := Color(0.25, 0.2, 0.15)
 @export var metallic := 0.0
+@export var banded := false             ## a chest with iron bands, see LootContainer
 @export var stencil := ""              ## painted on the front
 @export var marked := false            ## shown on the map until it has been searched
 ## True: a lid on top swings up. False: a door on the front swings open.

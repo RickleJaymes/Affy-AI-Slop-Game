@@ -346,7 +346,7 @@ func _test_day_and_night() -> void:
 	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= 3 * _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
 	await _wait(75.0)
 	_check(_clock.darkness > 0.8 and _clock._sun.light_energy < bright, "it gets properly dark")
-	_check(sound.intensity > 0.2, "the music follows the danger (%.2f)" % sound.intensity)
+	_check(sound.fighting and sound._fight.playing and sound._fight.volume_db > -10.0 and sound._calm.stream_paused, "Black Basement plays while the horde is on (%.2f)" % sound.intensity)
 	_check(_manager.alive_zombies().any(func(z: Zombie) -> bool: return z.distance_to_player() < 6.0), "the horde reaches the player")
 	# Killing everything early makes the rest of the night pass quickly.
 	var guard := 0

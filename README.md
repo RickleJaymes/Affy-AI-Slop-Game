@@ -35,7 +35,7 @@ Everybody starts with one gun, ammunition for it, three bandages and a med kit.
 | **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
 
 ## Legendary guns
-Seven guns can't be found, only made (Tab, page LEGENDS): two from pistol parts, three from rifle parts, two from sniper parts. The parts are all over town, and a spare pistol or rifle
+Nine guns can't be found, only made (Tab, page LEGENDS or WEAPONS): two from pistol parts, five from rifle parts (the M4A1, the LMG and both full-auto shotguns among them), two from sniper parts. The parts are all over town, and a spare pistol or rifle
 can be taken apart for some. Each of these guns does something no other does.
 
 ## Run from source
@@ -58,7 +58,9 @@ Building upwards: a Wooden Floor joins on to the top of walls, a Wooden Staircas
 At a structure (your own or a friend's): hold F repair, hold X dismantle, E open/close a door.
 
 Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. Next to one: hold R pour in gas, hold F repair, hold X fit a ram, then a roof turret.
-A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m.
+A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m; a can keeps it going for over twenty minutes.
+
+A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friends. The town's own containers get restocked, a chest never is: what is in it stays in it.
 
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~9 min).

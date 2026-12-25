@@ -5,6 +5,8 @@ Every third-party asset used by the game is listed here with its source and lice
 | Asset | Path | Source | License |
 |---|---|---|---|
 | Song "BBB" | `assets/audio/jukebox/bbb.mp3` | Supplied by the project's owner as an MP3 (tagged: Big Orca, "Necessary Hate", 2025) | Used with permission: the project's owner states that they own the rights |
+| Song "Dusk Walk" | `assets/audio/music/dusk_walk.mp3` (without the silent second at its end and the cover picture) | Supplied by the project's owner as an MP3 | Used with permission: the project's owner states that they made it and own the rights |
+| Song "Black Basement" | `assets/audio/music/black_basement.mp3` (without the cover picture) | Supplied by the project's owner as an MP3 | Same as above |
 | MakeHuman base mesh, its shape targets, bone weights | not in the game as such: `tools/art/figures/human.npz`, the starting point of the seven townspeople's bodies in `assets/models/npc_*.res` | github.com/makehumancommunity/makehuman | CC0 1.0 (its base mesh, targets and rigs) |
 | Song "WHER TF IS MY BBB" | `assets/audio/jukebox/wher_tf_is_my_bbb.mp3` | Supplied by the project's owner as an MP3 | Same as above |
 
@@ -27,7 +29,7 @@ characters wear the drawings of their own reference sheets, which belong to the 
 | Skill and perk symbols | `assets/ui/glyphs/*.png` | `tools/art/glyphs.py` |
 | Character portraits | `assets/ui/characters/*.jpg` | Photographed from our own models (`tools/make_portraits.sh`) |
 | UI theme and HUD | `assets/ui/`, `scenes/ui/` | Hand-written; font variations of the engine's default font |
-| Ambience and music loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py`; the music box, wheel, projector and shop radios `tools/art/world_sounds.py` |
+| Ambience loops | `assets/audio/loops/*.ogg` | `tools/art/sounds.py`; the music box, wheel, projector and shop radios `tools/art/world_sounds.py` |
 | Bell, phone, swing, wings, failing lamp | `assets/audio/generated/{bell,phone_ring,swing,wings,lamp_out}.wav` | `tools/art/world_sounds.py` |
 | Footsteps, zombie voices, night and dawn stings | `assets/audio/generated/{step_*,zombie_*,night_falls,dawn_breaks}.wav` | `tools/art/sounds.py` |
 | Weapon, item, building, skill, car and generator sounds | other `assets/audio/generated/*.wav` | `tools/generate_sounds.gd` |

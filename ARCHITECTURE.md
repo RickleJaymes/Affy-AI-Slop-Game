@@ -40,7 +40,7 @@ affy-ai-slop-game/
 │  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
 │  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), voice_shelf (fetches recordings in the background), favours + keepsake, journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
-│  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5); generator, floodlight and wire fence
+│  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5); generator, floodlight and wire fence; chest (a LootContainer nobody restocks)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
 ├─ scripts/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
@@ -57,7 +57,7 @@ affy-ai-slop-game/
 ```
 Game (Node3D, game.gd)                 – picks the map, wires systems together for one play session
 ├─ DayNight (day_night.gd)             – clock, sun, sky and fog; starts nights and days
-├─ Soundscape (soundscape.gd)          – ambience and layered music
+├─ Soundscape (soundscape.gd)          – ambience, the constant song and the one for fights
 ├─ Weather (weather.gd)                – rain, lightning, crows, distant gunfire
 ├─ Jobs (job_board.gd)                 – side jobs
 ├─ Story (story_line.gd), Journal      – chapters, radio, pages; what the journal shows

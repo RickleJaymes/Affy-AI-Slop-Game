@@ -39,6 +39,11 @@ const SHOTS := {
 	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:old_man", "perks"]],
 	"air_mail": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:14", "learn:air_mail", "skill:0", "wait:36"]],
 	"dead_air": [21.5, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:9", "learn:dead_air", "skill:0", "wait:3"]],
+	"armoury": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory", "legends:Weapons"]],
+	"chest": [14.0, Vector3(-8.6, 0, 47), 180.0, -14.0, ["loot", "chest"]],
+	"stash": [14.0, Vector3(-8.6, 0, 47), 180.0, -14.0, ["loot", "chest:open"]],
+	"m4": [13.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["as:rick", "give:m4", "zombies:8:9", "wait:8"]],
+	"aa12": [13.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["as:moist", "give:aa12", "aim", "zombies:8:9", "wait:8"]],
 	"legends": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory", "legends"]],
 	"perks_tdog": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:tdog", "perks"]],
 	"perks_rick": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:rick", "perks"]],
@@ -286,7 +291,7 @@ func _do(what: String) -> void:
 		"legends":
 			for id: StringName in [&"rifle_parts", &"pistol_parts", &"scrap"]:
 				_player.inventory.add(Items.stack(id, 40 if id == &"scrap" else 9))
-			(_game.get_node("InventoryScreen").crafting_panel as CraftingPanel)._show_kind("Legends")
+			(_game.get_node("InventoryScreen").crafting_panel as CraftingPanel)._show_kind(parts[1] if parts.size() > 1 else "Legends")
 		"cars":
 			var x := -6.0
 			for id: StringName in [&"sedan", &"police", &"pickup", &"van"]:
@@ -464,13 +469,24 @@ func _do(what: String) -> void:
 			_player.crafter.enqueue(Items.recipes[5], 2)
 			screen.crafting_panel.choose(Items.recipes[2])
 			screen.crafting_panel.change_amount(1)
+		"chest":
+			_player.inventory.add(Items.stack(&"scrap", 60))
+			var chests: Array[ChestStructure] = []
+			for x: float in [-0.9, 0.7]:
+				chests.append(Structure.spawn(get_tree().get_first_node_in_group("structure_root"), Items.get_item(&"chest").structure, Transform3D(Basis(Vector3.UP, PI + x * 0.3), Vector3(-9 + x, 0, 49.6))))
+			await _frames(4)
+			for id: StringName in [&"scrap", &"wood", &"rifle_ammo", &"medkit", &"canned_food", &"turret", &"m4"]:
+				chests[1].box.inventory.add(Items.stack(id, 30 if id in [&"scrap", &"wood", &"rifle_ammo"] else 1))
+			if parts.size() > 1:
+				chests[1].box.open_for(_player)
+				await _frames(20)
 		"open":
 			await _frames(6)
 			var box: LootContainer = null
 			for c: LootContainer in get_tree().get_nodes_in_group("loot_container"):
 				if box == null or c.global_position.distance_to(_player.global_position) < box.global_position.distance_to(_player.global_position):
 					box = c
-			box._on_interacted(_player)
+			box.open_for(_player)
 			await _frames(4)
 		"map":
 			var map := _game.get_node_or_null("HUD/BigMap")

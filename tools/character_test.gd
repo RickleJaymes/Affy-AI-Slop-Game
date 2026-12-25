@@ -663,6 +663,18 @@ func _test_bd_and_rick() -> void:
 	await _wait(6.6)
 	_check(_player.collision_mask & Layers.ZOMBIE and is_equal_approx(_role.mult(&"move_speed"), walk), "until it ends")
 	_player.global_position = _spot
+	_player.camera_rig.yaw = 0.0
+	_player.camera_rig.pitch = 0.0
+	_learn("money_shot", 1)
+	_manager.despawn_all()
+	var wide: Array[Zombie] = []
+	for at: Vector3 in [Vector3(-4.2, 0, -3.2), Vector3(4.6, 0, -3.2), Vector3(-8, 0, -9), Vector3(9, 0, -9), Vector3(0, 0, -14), Vector3(3, 0, -5)]:
+		wide.append(_spawn(at))
+	await _wait(0.5)
+	wide[5].health.take_damage(DamageInfo.create(1.0, DamageInfo.Type.BULLET, wide[5].global_position, Vector3.FORWARD, null))
+	_role.use(1)
+	await _wait(1.2)
+	_check(wide.all(func(z: Zombie) -> bool: return not z.is_alive()), "Money Shot gets everybody in the picture, out to its edges (%d of 6)" % _dead(wide))
 	_learn("the_suit", 1)
 	crowd = _crowd(3, 6.0)
 	_role.use(1)

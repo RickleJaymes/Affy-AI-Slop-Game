@@ -14,5 +14,5 @@ snaps = true
 surface = &"wood"
 color = Color(0.62, 0.45, 0.28, 1)
 repair_item = &"wood"
-repair_amount = 2
-salvage = {&"wood": 3}
+repair_amount = 1
+salvage = {&"wood": 2}

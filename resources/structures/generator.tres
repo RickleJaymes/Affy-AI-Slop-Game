@@ -14,5 +14,5 @@ snaps = false
 surface = &"metal"
 color = Color(0.46, 0.07, 0.04, 1)
 repair_item = &"scrap"
-repair_amount = 3
-salvage = {&"scrap": 12}
+repair_amount = 2
+salvage = {&"scrap": 7}

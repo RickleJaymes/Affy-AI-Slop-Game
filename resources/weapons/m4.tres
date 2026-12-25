@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/m4.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/m4_shot.wav" id="3_snd"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/dry_fire.wav" id="5_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+empty_sound = ExtResource("5_snd")
+id = &"m4"
+display_name = "M4A1"
+kind = 0
+hold = 0
+grip_slack = 0.09
+damage = 41.0
+headshot_multiplier = 2.7
+range = 170.0
+impact_force = 4.0
+fire_rate = 12.0
+automatic = true
+noise_radius = 55.0
+ammo_type = &"rifle_ammo"
+mag_size = 60
+reload_time = 2.2
+reload = 0
+spread_hip = 1.4
+spread_aim = 0.03
+spread_move = 1.5
+spread_air = 5.0
+spread_per_shot = 0.16
+spread_max_bloom = 1.4
+spread_recovery = 9.0
+recoil_pitch = 0.5
+recoil_yaw = 0.18
+recoil_recovery = 0.6
+aim_recoil_mult = 0.4
+equip_time = 0.38
+fire_volume_db = -2.5
+pierce = 0
+modifiers = {&"headshot": 0.25}

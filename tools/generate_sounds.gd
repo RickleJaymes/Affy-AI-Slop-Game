@@ -100,6 +100,10 @@ func _init() -> void:
 	rng.seed = 58
 	_save("incoming", _incoming(1.05))
 	_save("dead_air", _radio_scream(1.5))
+	rng.seed = 59
+	_save("m4_shot", _gunshot(0.52, 0.55, 82.0, 13.0))
+	rng.seed = 60
+	_save("aa12_shot", _gunshot(0.55, 0.26, 50.0, 10.0))
 	print("generate_sounds: done")
 	quit()
 

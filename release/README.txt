@@ -102,9 +102,13 @@ HOW TO LAST TEN NIGHTS
 - The characters swear and talk a lot. Settings > Sound > Character comments turns the chatter off.
 - The Big Bunny Bar has two jukeboxes, a song each. Press E at one
   and it plays instead of the game's music, wherever you go, until it ends.
-- The map shows every car that still runs. Gas is in garages, trunks and shops, and there is some left
+- The map shows every car that still runs. Gas is in garages, trunks and shops, and there is plenty
   in the pumps at the gas station. Cars are loud, they break, and a burning one gives you three seconds.
-- A generator feeds floodlights and wire fences around it. It needs gas, and they can hear it.
+- A generator feeds floodlights and wire fences around it. It needs a little gas, and they can hear it.
+- Build a chest (Tab, page BUILD) and keep your things in it. Nothing in it ever gets reset. If they
+  smash it, everything lies on the ground.
+- Food is rare, wood and scrap are not. Eat when it says so, not before.
+- Rifle parts make an M4A1, an LMG, an AA-12 and more (Tab, page WEAPONS or LEGENDS).
 - Get the substation running and every street lamp in town comes back on.
 
 

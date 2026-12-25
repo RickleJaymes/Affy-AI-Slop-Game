@@ -245,6 +245,7 @@ func _visit(file: String, part: String) -> void:
 			await _test_finds()
 		"homes":
 			await _test_shared_buildings()
+			await _test_shared_chest()
 		"three":
 			await _test_three()
 		"cost":
@@ -305,6 +306,8 @@ func _tag_along(file: String) -> void:
 	_me().health.invulnerable = true
 	await _ask("g.extraction.open()")
 	await _ask("g.extraction.call_helicopter()")
+	await _ask("t.host_builds(40.0, 18.0, 'chest')")
+	await _ask("t.chest().inventory.add(t.stack('scrap', 17))")
 	FileAccess.open(file + ".buddy", FileAccess.WRITE).store_string("in")
 	patience = 90.0                          # it has yet to start
 	await _until(func() -> bool: return Net.crew.mates.size() == 2, "the third one")
@@ -329,6 +332,7 @@ func _test_three() -> void:
 	_check(Net.headcount() == 3 and Net.crew.mates.size() == 2 and await _ask("net.crew.mates.size()") == 2, "three are playing")
 	await _wait(1.0)
 	_check(_game().extraction.state == Extraction.State.CALLED and _game().extraction.time_left > 5.0, "the newcomer knows of the helicopter (%d s)" % _game().extraction.time_left)
+	_check(chest() != null and chest().inventory.count(&"scrap") == 17, "and what is in the chest")
 	var third := buddy()
 	var there: Vector3 = await _ask("t.buddy().global_position")
 	_check(third.global_position.distance_to(there) < 0.5, "guests see each other, through the host (off by %.2f m)" % third.global_position.distance_to(there))
@@ -723,6 +727,43 @@ func _test_shared_buildings() -> void:
 	_check(structures().is_empty() and await _ask("t.structures().is_empty()"), "nothing holds the floor: down on both sides")
 
 
+## One chest for everybody, whoever built it.
+func _test_shared_chest() -> void:
+	var me := _me()
+	var screen: InventoryScreen = _game().get_node("InventoryScreen")
+	var spot := Vector3(40, 0, 18)
+	Net.town.build(&"chest", Transform3D(Basis(), spot))
+	await _until(func() -> bool: return structures().size() == 1 and structures()[0].net_id != 0, "a chest")
+	var chest: ChestStructure = structures()[0]
+	me.inventory.clear()
+	me.inventory.add(Items.stack(&"scrap", 30))
+	chest.box.open_for(me)
+	await _until(func() -> bool: return screen.container == chest.box, "the lid to open")
+	me.inventory.transfer(me.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null), chest.box.inventory)
+	await _until(func() -> bool: return chest.box.inventory.count(&"scrap") == 30, "the scrap in the chest")
+	_check(me.inventory.count(&"scrap") == 0 and await _ask("t.chest().inventory.count('scrap')") == 30, "what the guest puts in is in there for the host")
+	screen.close()
+	await _ask("t.chest().inventory.add(t.stack('medkit', 2))")
+	await _ask("g.get_node('Loot').restock()")
+	await _until(func() -> bool: return chest.box.inventory.count(&"medkit") == 2, "the host's medkits")
+	_check(chest.box.inventory.count(&"medkit") == 2 and chest.box.inventory.count(&"scrap") == 30, "and the other way round, a morning later too")
+	chest.dismantle(me)
+	await _wait(0.5)
+	_check(structures().size() == 1, "nobody takes a full chest apart")
+	var lying := pickup_count()
+	await _ask("t.structures()[0].health.take_damage(t.blow(99999.0))")
+	await _until(func() -> bool: return structures().is_empty() and pickup_count() == lying + 2, "the contents on the ground")
+	_check(structures().is_empty() and pickup_count() == lying + 2 and await _ask("t.pickup_count()") == lying + 2, "smashed: everything lies there for both")
+
+
+func chest() -> LootContainer:
+	return (get_tree().get_first_node_in_group("chest_box") as LootContainer)
+
+
+func stack(id: StringName, count: int) -> ItemStack:
+	return Items.stack(id, count)
+
+
 func clear_structures() -> void:
 	for s: Structure in structures():
 		Net.town.broke(s)
@@ -809,7 +850,7 @@ func fill_box(x: int, y: int, z: int) -> void:
 
 func grab(x: int, y: int, z: int, id: StringName) -> void:
 	var b := boxes(Vector3i(x, y, z))
-	b._on_interacted(_game().player)
+	b.open_for(_game().player)
 	(_game().get_node("InventoryScreen") as InventoryScreen)._take(b.inventory, b.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == id))
 
 
@@ -824,7 +865,7 @@ func _test_loot() -> void:
 	var box: LootContainer = get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool: return not c.searched and not c.has_meta(&"in_car"))[0]
 	var at := box.place()
 	var where := "%d, %d, %d" % [at.x, at.y, at.z]
-	box._on_interacted(me)
+	box.open_for(me)
 	await _until(func() -> bool: return screen.container == box and box.searched, "the box to open")
 	var there: Array = await _ask("t.box_state(%s, 'scrap')" % where)
 	var used := box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size()
@@ -854,7 +895,7 @@ func _test_loot() -> void:
 	me.inventory.clear()
 	me.inventory.add(Items.stack(&"scrap", 6))
 	me.inventory.add(Items.stack(&"wood", 3))
-	box._on_interacted(me)
+	box.open_for(me)
 	await _until(func() -> bool: return screen.container == box, "the box once more")
 	screen.store_button.pressed.emit()
 	await _until(func() -> bool: return box.inventory.count(&"scrap") == 15, "the scrap in the box")
@@ -863,7 +904,7 @@ func _test_loot() -> void:
 	await _until(func() -> bool: return not screen.is_open(), "the empty box to close")
 	_check(not screen.is_open() and me.inventory.count(&"scrap") == 15 and me.inventory.count(&"medkit") == 1, "taking everything closes it, as when playing alone")
 	var car := MotorPool.of(get_tree()).cars[0]
-	car.trunk._on_interacted(me)
+	car.trunk.open_for(me)
 	await _until(func() -> bool: return screen.container == car.trunk, "the trunk")
 	_check(await _ask("cars[0].trunk.searched and cars[0].trunk.inventory.slots.size() == %d" % car.trunk.inventory.slots.size()), "the trunk of a car as well")
 	screen.close()

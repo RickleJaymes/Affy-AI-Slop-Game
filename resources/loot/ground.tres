@@ -17,28 +17,28 @@
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
 item = ExtResource("i_scrap")
-weight = 4.0
+weight = 5.1
 min_count = 4
 max_count = 12
 
 [sub_resource type="Resource" id="e_wood"]
 script = ExtResource("2")
 item = ExtResource("i_wood")
-weight = 6.0
+weight = 7.1
 min_count = 4
 max_count = 8
 
 [sub_resource type="Resource" id="e_canned_food"]
 script = ExtResource("2")
 item = ExtResource("i_canned_food")
-weight = 1.5
+weight = 0.27
 min_count = 1
 max_count = 1
 
 [sub_resource type="Resource" id="e_soda"]
 script = ExtResource("2")
 item = ExtResource("i_soda")
-weight = 1.5
+weight = 0.52
 min_count = 1
 max_count = 1
 

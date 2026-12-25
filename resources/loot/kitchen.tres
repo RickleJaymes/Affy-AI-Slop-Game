@@ -7,38 +7,54 @@
 [ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
 [ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
 
 [sub_resource type="Resource" id="e_canned_food"]
 script = ExtResource("2")
 item = ExtResource("i_canned_food")
-weight = 5.0
+weight = 0.9
 min_count = 1
-max_count = 2
+max_count = 1
 
 [sub_resource type="Resource" id="e_water"]
 script = ExtResource("2")
 item = ExtResource("i_water")
-weight = 5.0
+weight = 1.75
 min_count = 1
 max_count = 2
 
 [sub_resource type="Resource" id="e_soda"]
 script = ExtResource("2")
 item = ExtResource("i_soda")
-weight = 3.0
+weight = 1.05
 min_count = 1
 max_count = 2
 
 [sub_resource type="Resource" id="e_energy_bar"]
 script = ExtResource("2")
 item = ExtResource("i_energy_bar")
-weight = 2.0
+weight = 0.36
 min_count = 1
-max_count = 2
+max_count = 1
+
+[sub_resource type="Resource" id="e_scrap"]
+script = ExtResource("2")
+item = ExtResource("i_scrap")
+weight = 5.47
+min_count = 6
+max_count = 14
+
+[sub_resource type="Resource" id="e_wood"]
+script = ExtResource("2")
+item = ExtResource("i_wood")
+weight = 5.47
+min_count = 5
+max_count = 12
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_canned_food"), SubResource("e_water"), SubResource("e_soda"), SubResource("e_energy_bar")])
+entries = Array[ExtResource("2")]([SubResource("e_canned_food"), SubResource("e_water"), SubResource("e_soda"), SubResource("e_energy_bar"), SubResource("e_scrap"), SubResource("e_wood")])
 min_rolls = 2
 max_rolls = 3
 nothing_weight = 1.0

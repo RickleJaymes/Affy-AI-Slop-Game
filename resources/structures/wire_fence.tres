@@ -15,5 +15,5 @@ surface = &"metal"
 color = Color(0.6, 0.6, 0.62, 1)
 repair_item = &"scrap"
 repair_amount = 1
-salvage = {&"wood": 1, &"scrap": 3}
+salvage = {&"scrap": 1}
 spike_damage = 34.0

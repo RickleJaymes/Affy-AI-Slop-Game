@@ -15,4 +15,4 @@ surface = &"metal"
 color = Color(0.72, 0.5, 0.06, 1)
 repair_item = &"scrap"
 repair_amount = 1
-salvage = {&"scrap": 4}
+salvage = {&"scrap": 2}

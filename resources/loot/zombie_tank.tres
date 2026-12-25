@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="i_canned_food"]
 [ext_resource type="Resource" path="res://resources/items/pipe_bomb.tres" id="i_pipe_bomb"]
 [ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
 
 [sub_resource type="Resource" id="e_rifle_ammo"]
 script = ExtResource("2")
@@ -43,16 +44,16 @@ max_count = 1
 [sub_resource type="Resource" id="e_scrap"]
 script = ExtResource("2")
 item = ExtResource("i_scrap")
-weight = 3.0
+weight = 3.82
 min_count = 10
 max_count = 20
 
 [sub_resource type="Resource" id="e_canned_food"]
 script = ExtResource("2")
 item = ExtResource("i_canned_food")
-weight = 2.0
+weight = 0.36
 min_count = 1
-max_count = 2
+max_count = 1
 
 [sub_resource type="Resource" id="e_pipe_bomb"]
 script = ExtResource("2")
@@ -61,9 +62,16 @@ weight = 1.2
 min_count = 1
 max_count = 2
 
+[sub_resource type="Resource" id="e_wood"]
+script = ExtResource("2")
+item = ExtResource("i_wood")
+weight = 0.82
+min_count = 8
+max_count = 16
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_medkit"), SubResource("e_scrap"), SubResource("e_canned_food"), SubResource("e_pipe_bomb")])
+entries = Array[ExtResource("2")]([SubResource("e_rifle_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_medkit"), SubResource("e_scrap"), SubResource("e_canned_food"), SubResource("e_pipe_bomb"), SubResource("e_wood")])
 min_rolls = 3
 max_rolls = 3
 nothing_weight = 0.0

@@ -78,6 +78,13 @@ func _register(s: Structure) -> void:
 	_known[s.net_id] = s
 
 
+## What everybody calls this building.
+func number_of(s: Structure) -> int:
+	if not Net.guest:
+		_register(s)
+	return s.net_id
+
+
 ## Host: somebody has just come in and knows only what the welcome said.
 func greet(id: int) -> void:
 	var all := []
