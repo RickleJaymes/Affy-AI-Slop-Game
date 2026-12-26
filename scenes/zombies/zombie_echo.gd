@@ -83,6 +83,8 @@ static func tick(z: Zombie, delta: float) -> void:
 			z.model.animate(delta, z.flat_speed(), 1.0)
 			var u := z.state_time / d.attack_duration
 			z.model.pose_attack(fmod(u, 1.0) if z.state_id == &"break" else minf(u, 1.0), d.attack_windup / d.attack_duration, z.braced)
+		&"reach":
+			z.model.pose_reach(z.state_time, delta)
 		&"brace":
 			z.model.animate(delta, z.flat_speed(), 1.0)
 			z.model.pose_brace(z.state_time)

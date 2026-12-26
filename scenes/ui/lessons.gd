@@ -57,7 +57,9 @@ func _look_around() -> void:
 			behind = z.is_unaware()
 		hunted = hunted or (not z.is_unaware() and d < 18.0)
 	if hunted:
-		if say(&"run", [], "It has seen you. It is slower than you are. Get out of its sight and it loses you"):
+		if say(&"run", [], "It has seen you. Get out of its sight and it loses you"):
+			return
+		if near < 6.0 and say(&"lunge", [], "Arms up means it is about to jump. Step aside, then hit. One is a fight, two are a risk, three are a reason to run"):
 			return
 	elif near < 26.0:
 		if say(&"crouch", [&"crouch"], "Crouch. You make no sound, and they see you much later"):

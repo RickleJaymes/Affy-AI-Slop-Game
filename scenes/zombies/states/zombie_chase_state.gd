@@ -1,5 +1,5 @@
 ## After somebody, step by step and without a pause. It doesn't run, it doesn't think, and it doesn't stop until
-## it has not seen them for `memory` seconds.
+## it has not seen them for `memory` seconds. Whoever is up on something is gone for by the legs.
 class_name ZombieChaseState
 extends ZombieState
 
@@ -34,9 +34,11 @@ func think(z: Zombie, delta: float) -> void:
 		return
 	if z.data.special and SpecialMoves.can_start(z):
 		z.change_state(&"special")
+	elif ZombiePerch.in_reach(z) and z.has_clear_line():
+		z.change_state(&"reach")
 	elif z.in_attack_range(ZombieBraceState.LUNGE) and z.has_clear_line():
 		z.change_state(&"brace")
-	elif ZombieClimb.go_up(z):
+	elif ZombiePerch.go_after(z) or z.can_see_player and ZombiePerch.shuffle_up(z, delta):
 		pass
 	elif z.can_see_player and z.distance_to_player() < DIRECT_RANGE \
 			and absf(player.global_position.y - z.global_position.y) < 0.6:
@@ -47,5 +49,3 @@ func think(z: Zombie, delta: float) -> void:
 
 func tick(z: Zombie, delta: float) -> void:
 	z.model.animate(delta, z.flat_speed(), 0.75)
-	if z.scaling != 0.0:
-		z.model.pose_attack(fposmod(z.state_time * 0.8, 1.0), 0.45)

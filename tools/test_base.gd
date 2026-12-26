@@ -59,3 +59,12 @@ func _send(action: String, pressed: bool) -> void:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, true).timeout
+
+
+## Waits for something, but not for ever. True if it came.
+func _until(done: Callable, seconds: float) -> bool:
+	var left := seconds
+	while left > 0.0 and not done.call():
+		await get_tree().physics_frame
+		left -= 1.0 / 60.0
+	return done.call()

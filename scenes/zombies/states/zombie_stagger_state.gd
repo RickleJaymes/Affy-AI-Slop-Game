@@ -12,7 +12,7 @@ func exit(z: Zombie) -> void:
 
 
 func tick(z: Zombie, _delta: float) -> void:
-	var u := z.state_time / z.data.stagger_time
+	var u := z.state_time / z.stagger_length
 	z.model.pose_stagger(minf(u, 1.0), z.hit_dir_local)
 	if u >= 1.0:
 		z.change_state(&"chase")

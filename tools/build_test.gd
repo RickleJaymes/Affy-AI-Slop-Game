@@ -250,7 +250,7 @@ func _test_detour() -> void:
 	_player.health.invulnerable = true
 	var wall := _build(&"wood_wall", Vector3(40, 0, 14))
 	var z := _manager.spawn(load("res://resources/zombies/walker.tres"), Vector3(40, 0, 10), true)
-	await _wait(8.0)
+	await _until(func() -> bool: return z.distance_to_player() < 2.0, 11.0)       # the last steps are a lunge, and it takes its time before that
 	_check(z.distance_to_player() < 2.0, "a zombie walks around a lone wall (%.1f m away)" % z.distance_to_player())
 	_check(wall.health.health == wall.health.max_health, "without wasting time on it")
 
@@ -297,7 +297,7 @@ func _test_spikes() -> void:
 	var trap := _build(&"spikes", Vector3(40, 0, 15))
 	var with_spikes := _manager.spawn(load("res://resources/zombies/runner.tres"), Vector3(40, 0, 11), true)
 	await _wait(3.0)
-	_check(with_spikes.health.health < with_spikes.health.max_health * 0.85 or not with_spikes.is_alive(),
+	_check(with_spikes.health.health < with_spikes.health.max_health - 15.0 or not with_spikes.is_alive(),
 			"spikes hurt zombies (%.0f hp left)" % with_spikes.health.health)
 	_check(trap.health_ratio() < 1.0 and trap.health_ratio() > 0.5, "and wear out slowly (%.0f%%)" % (trap.health_ratio() * 100.0))
 	_manager.despawn_all()

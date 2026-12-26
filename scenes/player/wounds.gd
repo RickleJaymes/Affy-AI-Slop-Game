@@ -71,8 +71,9 @@ func _on_damaged(info: DamageInfo) -> void:
 			mark("Sprain, from a fall", PARTS.slice(4))
 	if info.type != DamageInfo.Type.ZOMBIE:
 		return
-	if info.amount < Struggle.BITE_DAMAGE * 0.8:
-		mark("Claw marks", PARTS)
+	if info.amount >= Struggle.DEADLY:
+		return
+	mark("Claw marks", PARTS)
 	if randf() < SCRATCH_BLEEDS * _player.role.mult(&"bleed_chance"):
 		bleed()
 		infect(SCRATCH)

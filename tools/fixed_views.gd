@@ -25,6 +25,8 @@ const MENDED := {
 	"tent": [Vector3(188, 1.7, 36.2), Vector3(188, 1.0, 43), 55.0],
 	"booth": [Vector3(79.0, 1.8, 71.0), Vector3(75, 1.1, 73.4), 55.0],
 	"wreck": [Vector3(-9.0, 2.2, -8.5), Vector3(4, 0.8, -3), 60.0],
+	"ladder": [Vector3(35.5, 1.7, -25.5), Vector3(31, 2.6, -19.3), 60.0],                # Milestone 2
+	"ladder_south": [Vector3(45.0, 1.7, 162.0), Vector3(40.5, 2.6, 155.5), 60.0],
 	"tower_foot": [Vector3(158, 2.6, 4.0), Vector3(199, 6, 3), 40.0],
 }
 

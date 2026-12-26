@@ -198,7 +198,7 @@ func _car(id: String, pos: Vector3, yaw: float, trunk: bool, paint := Color.TRAN
 	var info: Dictionary = load("res://assets/models/%s.res" % id).get_meta("info")
 	var s := Vector3(info.size[0], info.size[1], info.size[2])
 	var basis := Basis(Vector3.UP, yaw)
-	k.prop(id, pos + Vector3.UP * 0.01, yaw, paint if paint.a > 0.0 else CAR_COLORS[k.rng.randi() % CAR_COLORS.size()], Vector3.ZERO, "vehicle", 130.0)
+	k.prop(id, pos + Vector3.UP * 0.01, yaw, paint if paint.a > 0.0 else CAR_COLORS[k.rng.randi() % CAR_COLORS.size()], Vector3.ZERO, "vehicle", 130.0).add_to_group("car_body", true)
 	# Body plus cabin, so bullets pass over the hood.
 	k.collide(Vector3(s.x * 0.94, s.y * 0.6, s.z * 0.97), pos + Vector3.UP * s.y * 0.34, &"metal", basis, false, true)
 	if id == "van":

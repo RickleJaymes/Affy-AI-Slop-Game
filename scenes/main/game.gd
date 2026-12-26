@@ -13,6 +13,7 @@ const ENVIRONMENT := preload("res://assets/environment/town_environment.tres")
 const TOOLS := {
 	"--smoke-test": ["res://tools/smoke_test.gd", TEST_RANGE],
 	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
+	"--fight-test": ["res://tools/fight_test.gd", TEST_RANGE],
 	"--stealth-test": ["res://tools/stealth_test.gd", TEST_RANGE],
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],

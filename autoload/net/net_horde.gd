@@ -8,7 +8,7 @@ const EVERY := 5                      ## physics ticks between two snapshots
 const PER_PACKET := 90                ## zombies, so that it fits into one packet
 const RECORD := 14                    ## bytes per zombie
 const CLOSE := 90                     ## so many of the closest are in every snapshot, the others in every third
-const STATES: Array[StringName] = [&"idle", &"wander", &"investigate", &"chase", &"attack", &"break", &"stagger", &"special", &"dead", &"brace", &"hacked", &"feed", &"held", &"grapple"]
+const STATES: Array[StringName] = [&"idle", &"wander", &"investigate", &"chase", &"attack", &"break", &"stagger", &"special", &"dead", &"brace", &"hacked", &"feed", &"held", &"grapple", &"reach"]
 const CREDIT := 6.0                   ## seconds a hit counts for whoever made it, if fire does the rest
 
 var _tick := 0

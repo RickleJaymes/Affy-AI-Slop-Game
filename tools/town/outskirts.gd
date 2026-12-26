@@ -270,7 +270,7 @@ func _scrapyard() -> void:
 		var p := c + Vector3(-14 + (i % 6) * 6.4, 0, 1.5 + (i / 6) * 9.0)
 		l._car(kinds[(i * 5) % 6], p, k.rng.randf_range(-0.2, 0.2) + PI * (i % 2), i % 4 == 0)
 		if i % 3 != 2:             # another one on top
-			k.prop("sedan", p + Vector3(k.rng.randf_range(-0.2, 0.2), 1.32 if kinds[(i * 5) % 6] == "sedan" else 1.62, 0), k.rng.randf_range(-0.3, 0.3), l.CAR_COLORS[k.rng.randi() % 7] * 0.7, Vector3.ZERO, "vehicle", 90.0)
+			k.prop("sedan", p + Vector3(k.rng.randf_range(-0.2, 0.2), 1.32 if kinds[(i * 5) % 6] == "sedan" else 1.62, 0), k.rng.randf_range(-0.3, 0.3), l.CAR_COLORS[k.rng.randi() % 7] * 0.7, Vector3.ZERO, "vehicle", 90.0).add_to_group("car_body", true)
 			k.collide(Vector3(1.7, 1.2, 4.2), p + Vector3.UP * 2.1, &"metal", Basis.IDENTITY, false, true)
 	for q: Array in [[-17, -8], [20, -9], [18, 14], [-6, -9]]:
 		k.prop("tyres", c + Vector3(q[0], 0, q[1]), k.rng.randf() * TAU, Color.WHITE, Vector3(1.1, 0.7, 1.1), "prop", 55.0)

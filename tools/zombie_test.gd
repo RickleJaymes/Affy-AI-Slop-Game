@@ -116,6 +116,7 @@ func _test_window() -> void:
 	z = _manager.spawn(FRESH, Vector3(40, 0, 11), true)
 	while z.state_id != &"brace":
 		await get_tree().physics_frame
+	z.global_position = _player.global_position + Vector3(0, 0, -1.8)       # as if somebody had gone up to it
 	_player.camera_rig.yaw = 0.0
 	await _wait(0.05)
 	var before := _player.stats.stamina
@@ -131,11 +132,21 @@ func _test_window() -> void:
 	_player.health.reset()
 	for i in 14:
 		_manager.spawn(FRESH, Vector3(40, 0, 20) + Vector3(0, 0, -7).rotated(Vector3.UP, i * TAU / 14.0), true)
-	await _wait(2.0)
-	before = _player.health.health
-	await _wait(4.0)
-	var rate := (before - _player.health.health) / 4.0
-	_check(rate > 8.0 and rate < 45.0, "fourteen at once do %.0f damage a second" % rate)
+	var last := _player.health.refuse_death
+	var died := [-1]
+	var first := [-1]
+	_player.health.refuse_death = func() -> float:
+		died[0] = Engine.get_physics_frames() if died[0] < 0 else died[0]
+		return 1.0
+	for i in 900:
+		await get_tree().physics_frame
+		if first[0] < 0 and _player.health.health < _player.health.max_health:
+			first[0] = Engine.get_physics_frames()
+		if died[0] >= 0:
+			break
+	var lasted: float = (died[0] - first[0]) / 60.0
+	_check(died[0] >= 0 and lasted > 0.8 and lasted < 8.0, "whoever is surrounded by fourteen lasts %.1f s" % lasted)
+	_player.health.refuse_death = last
 	_manager.despawn_all()
 	_player.health.max_health = 100.0
 

@@ -1,5 +1,6 @@
-## The dead who live here. Every sector has a handful, each with a place of its own: in a dark room, on its knees
-## over somebody, on a round between the same few corners, or out in the open with its face to the wall. Where they
+## The dead who live here. Most of them stand together in small groups where there is something to find, because that is
+## where people went. The others have places of their own: in a dark room, on their knees over somebody, on a round
+## between the same few corners, or out in the open with their face to the wall. Where they
 ## are is decided once, when a sector is seen for the first time; they are there when people come near, and
 ## whoever is dead stays dead. But it never stays quiet: one at a time others walk in from somewhere out of
 ## sight, more often at night, every morning there are some more, and with the days there is room for a few more of them.
@@ -9,8 +10,12 @@ extends RefCounted
 const NEAR := 78.0                    ## metres at which they are put in their places
 const FAR := 115.0                    ## and beyond which they aren't needed
 const UNSEEN := 17.0
-const INDOORS := 0.4                  ## share of them behind doors
-const APART := 11.0
+const TOGETHER := 0.6                 ## share of them that stands in groups
+const GROUP := [3, 5]                 ## so many, at least and at most
+const GROUPS_APART := 24.0
+const LOOT_NEAR := 9.0                ## metres in which things to search count for a place
+const INDOORS := 0.4                  ## share of the others behind doors
+const APART := 9.0
 const FROM_START := 24.0              ## nobody this close to where it all begins
 const FROM_SHELTER := 9.0
 const MORE := 4                       ## that many more in each part, once enough days have passed
@@ -53,7 +58,7 @@ func morning() -> void:
 func _take_places(s: int, count: int) -> void:
 	count = mini(count, most(s) - left(s))
 	for place: Dictionary in (_plan(s) if count > 0 else []):
-		if count > 0 and not Party.anybody_near(_tree(), place.at, 30.0) and (plans[s] as Array).all(func(o: Dictionary) -> bool: return o.at.distance_to(place.at) > APART * 0.5):
+		if count > 0 and not Party.anybody_near(_tree(), place.at, 30.0) and (plans[s] as Array).all(func(o: Dictionary) -> bool: return o.at.distance_to(place.at) > (1.0 if place.get("group", false) else APART * 0.5)):
 			plans[s].append(place)
 			count -= 1
 
@@ -159,13 +164,14 @@ func _plan(sector: int) -> Array:
 	for m: Node3D in _tree().get_nodes_in_group("shelter"):
 		taboo.append(m.global_position)
 	var start := _tree().get_first_node_in_group("story_street") as Node3D
+	_gather(sector, roundi(wanted * TOGETHER), out, taboo, start)
 	var marks := _marks("zombie_feast", sector)
 	for m: Node3D in marks.slice(0, 2 if sector < 5 else 3):
 		if out.size() < wanted and _is_apart(m.global_position, out, taboo, start):
 			var side: Vector3 = -m.global_basis.x.normalized()
 			var at := Ground.nearest(_manager.nav_map, m.global_position + side * 0.75)
 			out.append(_place(sector, at, atan2(side.x, side.z), &"feed"))
-	var inside := mini(out.size() + roundi(wanted * INDOORS), wanted)
+	var inside := mini(out.size() + roundi((wanted - out.size()) * INDOORS), wanted)
 	for m: Node3D in _marks("zombie_lurk", sector):
 		if out.size() >= inside:
 			break
@@ -182,6 +188,42 @@ func _plan(sector: int) -> Array:
 			place.beat = _round_from(at, sector)
 		out.append(place)
 	return out
+
+
+## Groups around places with much to search, the richest first, but not the same ones every time.
+func _gather(sector: int, count: int, out: Array, taboo: Array[Vector3], start: Node3D) -> void:
+	var things: Array[Vector3] = []
+	for c: Node3D in _tree().get_nodes_in_group("loot_container"):
+		if c.global_position.y < 1.6 and Sectors.of(c.global_position) == sector:
+			things.append(c.global_position)
+	var order := []
+	for t in things:
+		var rich := things.reduce(func(n: int, o: Vector3) -> int: return n + int(o.distance_to(t) < LOOT_NEAR), 0) as int
+		order.append([rich * randf_range(0.6, 1.4), t])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var middles: Array[Vector3] = []
+	for o: Array in order:
+		if count < GROUP[0]:
+			return
+		var at := Ground.nearest(_manager.nav_map, o[1])
+		if middles.any(func(m: Vector3) -> bool: return m.distance_to(at) < GROUPS_APART) or not _is_apart(at, [], taboo, start) or at.y > 0.8:
+			continue
+		var size := mini(randi_range(GROUP[0], GROUP[1]), count)
+		var turn := randf() * TAU
+		var there := []
+		for i in size * 3:
+			if there.size() >= size:
+				break
+			var spot := Ground.nearest(_manager.nav_map, at + Vector3.FORWARD.rotated(Vector3.UP, turn + i * 2.4) * (0.8 + 0.35 * i))
+			if absf(spot.y - at.y) < 0.5 and Sectors.of(spot) == sector and there.all(func(p: Dictionary) -> bool: return p.at.distance_to(spot) > 1.1):
+				var place := _place(sector, spot, to_the_wall(spot) + randf_range(-0.5, 0.5), &"idle")
+				place.group = true
+				there.append(place)
+		if there.size() < 2:
+			continue
+		middles.append(at)
+		out.append_array(there)
+		count -= there.size()
 
 
 func _marks(group: String, sector: int) -> Array[Node3D]:

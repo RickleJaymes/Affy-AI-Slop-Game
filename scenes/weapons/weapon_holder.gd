@@ -20,6 +20,13 @@ const CHAMBER := 0.9                    ## more for a gun that has been run dry
 
 ## Share of the walking and rapid fire spread that is left while aiming down the sights.
 const AIM_STEADY := 0.3
+## A swing is a decision: it goes where it was aimed, the feet are slow until the hands are free again, and one
+## that hits nobody takes longer to recover from.
+const SWING_PACE := 0.42
+const RECOVER_PACE := 0.65
+const SWING_TURN := 0.6                 ## radians the blow can still follow the view
+const MISSED := 1.8
+const SECOND := 0.55                    ## of the blow is left for each one after the first
 
 const SOUNDS := {
 	&"mag_out": preload("res://assets/audio/generated/mag_out.wav"), &"mag_in": preload("res://assets/audio/generated/mag_in.wav"), &"mag_slap": preload("res://assets/audio/generated/mag_slap.wav"),
@@ -49,6 +56,9 @@ var _bloom := 0.0
 var _model: Node3D
 var _flashes: Array[MuzzleFlash] = []
 var _melee_hit_done := false
+var _swing_yaw := 0.0            # where the swing was aimed when it began
+var _swing_missed := false
+var _recover := 0.0              # seconds until the hands are free after a swing
 var _clip_time := 0.0
 var _clip_length := 1.0
 var _clip_sounds := 0            ## how many sounds of the clip have played
@@ -90,6 +100,7 @@ func _physics_process(delta: float) -> void:
 	if current == null:
 		return
 	_cooldown -= delta
+	_recover -= delta
 	combat_timer -= delta
 	_state_time += delta
 	_bloom = move_toward(_bloom, 0.0, current.spread_recovery * delta)
@@ -143,6 +154,29 @@ func interrupt() -> void:
 		clip = &""
 
 
+## Hit or seized in the middle of a swing: nothing comes of it.
+func break_off() -> void:
+	interrupt()
+	if state == State.SWINGING:
+		state = State.READY
+		_recover = maxf(_recover, 0.25)
+
+
+## In a swing or still getting over it: no guard up. They don't plan for that, but it is when they get through.
+func is_open() -> bool:
+	return state == State.SWINGING or _recover > 0.0
+
+
+## What a swing leaves of the walking speed.
+func pace() -> float:
+	return SWING_PACE if state == State.SWINGING else RECOVER_PACE if _recover > 0.0 else 1.0
+
+
+## Where the body faces during a swing: it follows the view only a little.
+func swing_yaw() -> float:
+	return _swing_yaw + clampf(wrapf(_player.camera_rig.yaw - _swing_yaw, -PI, PI), -SWING_TURN, SWING_TURN)
+
+
 func start_reload() -> void:
 	if current == null or current.is_melee() or state != State.READY:
 		return
@@ -175,7 +209,7 @@ func get_reserve() -> int:
 
 ## True while attacking, so the player can't sprint at the same time.
 func blocks_sprint() -> bool:
-	return state == State.SWINGING or _player.item_use.is_active() or (_player.has_control() and Input.is_action_pressed("fire"))
+	return is_open() or _player.item_use.is_active() or (_player.has_control() and Input.is_action_pressed("fire"))
 
 
 ## Current cone half-angle in degrees (used for shots and the crosshair).
@@ -274,7 +308,7 @@ func _handle_trigger() -> void:
 	var just := Input.is_action_just_pressed("fire")
 	if state == State.RELOADING and just and current.loads_singly() and get_mag() > 0:
 		interrupt()                     # enough shells, back to work
-	if state != State.READY or _cooldown > 0.0:
+	if state != State.READY or _cooldown > 0.0 or _recover > 0.0:
 		return
 	if current.is_melee():
 		_start_swing()
@@ -409,6 +443,8 @@ func _start_swing() -> void:
 	state = State.SWINGING
 	_state_time = 0.0
 	_melee_hit_done = false
+	_swing_missed = true
+	_swing_yaw = _player.camera_rig.yaw
 	swing_clip = current.swings[_swings % current.swings.size()]
 	_swings += 1
 	combat_timer = combat_pose_time
@@ -424,6 +460,7 @@ func _update_swing() -> void:
 			return
 	if _state_time >= swing_time():
 		state = State.READY
+		_recover = current.recovery * (MISSED if _swing_missed else 1.0) / _player.role.mult(&"melee_speed")
 
 
 func _melee_hit() -> void:
@@ -442,6 +479,7 @@ func _melee_hit() -> void:
 		aimed_hb = aimed.collider as Hitbox
 	# The camera sits beside the player, so swing at the point under the crosshair, not along the view.
 	var facing: Vector3 = (aimed.position - chest) if aimed else aim.direction
+	facing = facing.rotated(Vector3.UP, wrapf(swing_yaw() - _player.camera_rig.yaw, -PI, PI))
 	var targets := WeaponTrace.melee_targets(space, chest, facing, reach, current.melee_arc)
 	var hits := 0
 	for hb in targets:
@@ -449,8 +487,9 @@ func _melee_hit() -> void:
 			break
 		var use := aimed_hb if aimed_hb and aimed_hb.health == hb.health else hb
 		_apply_hit({"position": use.global_position, "normal": -aim.direction, "collider": use},
-				aim.direction, current.damage * role.mult(&"melee_damage"), DamageInfo.Type.MELEE)
+				aim.direction, current.damage * role.mult(&"melee_damage") * pow(SECOND, hits), DamageInfo.Type.MELEE)
 		hits += 1
+	_swing_missed = hits == 0
 	if hits > 0:
 		wear_out(_stack, 1)
 		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
@@ -459,6 +498,7 @@ func _melee_hit() -> void:
 		if aimed.collider is Breakable:
 			aimed.collider.strike(current.damage * role.mult(&"melee_damage"), _player)
 			wear_out(_stack, 1)
+			_swing_missed = false
 		Fx.impact(aimed.position, aimed.normal, Town.surface_of(aimed.collider, aimed.position), aimed.collider is StaticBody3D and not aimed.collider is Structure)
 	Events.noise_emitted.emit(_player.global_position, noise, _player)
 	role.on_attack()

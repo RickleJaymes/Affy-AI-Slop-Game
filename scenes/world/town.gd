@@ -16,6 +16,7 @@ func _ready() -> void:
 	lights.name = "Lights"
 	add_child(lights)
 	add_child(GasPumps.new())
+	add_child(Ladders.new())
 	for m: Node3D in get_tree().get_nodes_in_group("jukebox"):
 		var box := Jukebox.create(m.get_meta("song"))
 		add_child(box)

@@ -57,4 +57,4 @@ func _draw_struggle(c: Vector2) -> void:
 	HudDraw.key_cap(self, c + Vector2(-18.0 - 3.0 * beat, -20.0 - 3.0 * beat), key, 36.0 + 6.0 * beat, HudDraw.BONE)
 	HudDraw.text(self, c + Vector2(0, 112), "PUSH IT OFF", 24, HudDraw.RED.lerp(HudDraw.BONE, beat), 0)
 	if Takedown.blade_of(_player):
-		HudDraw.text(self, c + Vector2(0, 138), "or %s to stab it" % Controls.key_name(&"fire"), 17, HudDraw.BONE, 0, HudDraw.BODY)
+		HudDraw.text(self, c + Vector2(0, 138), "or %s to stab it" % Controls.key_name(&"fire"), 17, Color(HudDraw.BONE, 1.0 if s.can_stab() else 0.3), 0, HudDraw.BODY)

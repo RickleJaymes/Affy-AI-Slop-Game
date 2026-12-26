@@ -237,6 +237,26 @@ func marker(group: String, pos: Vector3, parent: Node3D) -> Marker3D:
 	return m
 
 
+## A steel ladder up a wall to a flat roof, see Ladders. `foot`: on the ground 0.62 m in front of the wall, `yaw`: looking
+## at it, `edge`: how high the top of the parapet is.
+func roof_ladder(foot: Vector3, yaw: float, edge: float, parent: Node3D) -> void:
+	var turn := Basis(Vector3.UP, yaw)
+	var steel := Color(0.42, 0.36, 0.3)
+	var over := edge + 0.95
+	for x: float in [-0.24, 0.24]:
+		pipe(foot + turn * Vector3(x, 0.0, -0.5), foot + turn * Vector3(x, over, -0.5), 0.022, "metal", steel, 6)
+		for y: float in [0.6, edge * 0.5, edge - 0.3]:
+			pipe(foot + turn * Vector3(x, y, -0.5), foot + turn * Vector3(x, y, -0.64), 0.016, "metal", steel, 5)
+		pipe(foot + turn * Vector3(x, over, -0.5), foot + turn * Vector3(x, over - 0.25, -0.95), 0.022, "metal", steel, 6)
+	var y := 0.3
+	while y < edge + 0.1:
+		pipe(foot + turn * Vector3(-0.24, y, -0.5), foot + turn * Vector3(0.24, y, -0.5), 0.014, "metal", steel * 1.2, 5)
+		y += 0.3
+	var m := marker("roof_ladder", foot, parent)
+	m.basis = turn
+	m.set_meta(&"height", edge)
+
+
 ## Furniture and the like that can be broken up: only a marker is saved (see Breakables). While the
 ## navigation is baked something solid stands in its place.
 func breakable(kind: StringName, pos: Vector3, yaw: float, parent: Node3D, tint := Color.WHITE, size := Vector3.ZERO) -> Marker3D:

@@ -24,11 +24,12 @@ static var _kinds: Array[ZombieData] = []
 @export var turn_speed := 6.0
 
 @export_group("Attack")
-@export var damage := 12.0
+@export var damage := 18.0
 @export var structure_damage := 14.0    ## per blow against walls, doors and barricades
 @export var attack_range := 1.35
 @export var arrival := 0.5              ## seconds it stands there with raised arms before the first blow
 @export var attack_windup := 0.45       ## seconds before the blow lands (time to dodge)
+@export var lunge_speed := 6.9          ## metres per second over the last steps; a sprint is 5.7
 @export var attack_duration := 1.1      ## full attack including recovery
 
 @export_group("Special")

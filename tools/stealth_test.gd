@@ -234,7 +234,7 @@ func _test_grab() -> void:
 		await _tap("shove")
 		if not _player.struggle.active():
 			break
-	_check(not _player.struggle.active() and _player.health.health > _player.health.max_health * 0.8, "hammering the key throws it off")
+	_check(not _player.struggle.active() and _player.health.health > _player.health.max_health * 0.5, "hammering the key throws it off")
 	_manager.despawn_all()
 	_player.health.reset()
 	_player.wounds.infection = 0.0
@@ -242,17 +242,28 @@ func _test_grab() -> void:
 	_put(OPEN)
 	z = _zombie(OPEN + Vector3(0, 0, -1.2), true)
 	_player.struggle.grab(z)
-	await _wait(4.0)
-	_check(_player.health.health < _player.health.max_health - 45.0 and _player.wounds.bleeding and _player.wounds.infection > 25.0,
-			"doing nothing gets the player bitten: %.0f health, infection %.0f" % [_player.health.health, _player.wounds.infection])
+	var last := _player.health.refuse_death
+	var died := [false]
+	_player.health.refuse_death = func() -> float:
+		died[0] = true
+		return 60.0
+	await _wait(2.4)
+	_check(not died[0], "there is time to do something")
+	await _until(func() -> bool: return died[0], 1.5)
+	_check(died[0] and _player.wounds.bleeding and _player.wounds.infection > 25.0, "doing nothing: one bite, and that was it")
+	_player.health.refuse_death = last
 	_manager.despawn_all()
+	await _wait(0.2)
 	_player.inventory.add(Items.stack(&"shiv"))
 	_player.health.reset()
 	z = _zombie(OPEN + Vector3(0, 0, -1.2), true)
 	_player.struggle.grab(z)
 	await _wait(0.2)
 	await _tap("fire")
-	_check(not _player.struggle.active() and z.health.health < z.health.max_health - 100.0, "a shiv ends it at once")
+	_check(_player.struggle.active(), "it takes a moment to get a hand free")
+	await _wait(0.8)
+	await _tap("fire")
+	_check(not _player.struggle.active() and z.health.health < z.health.max_health - 100.0, "then a shiv ends it")
 	_manager.despawn_all()
 	# Somebody who keeps walking isn't caught.
 	_player.health.reset()
@@ -311,15 +322,41 @@ func _test_roof() -> void:
 	top.add_child(cs)
 	get_parent().add_child(top)
 	top.global_position = OPEN + Vector3(0, -0.1, 0)
-	_player.health.max_health = 400.0
 	_player.health.reset()
+	var noises := [0]
+	var listen := func(_at: Vector3, radius: float, _who: Node) -> void:
+		noises[0] += int(radius > 5.0)
+	Events.noise_emitted.connect(listen)
 	_put(OPEN + Vector3(0, 1.6, 0))
 	await _wait(0.5)
 	_check(_player.on_vehicle, "standing on a car roof")
-	_manager.spawn(WALKER, OPEN + Vector3(0, 0, -8), true)
-	_manager.spawn(WALKER, OPEN + Vector3(7, 0, 3), true)
-	await _wait(14.0)
-	_check(_player.health.health < 390.0, "is no help against them (%.0f of 400 health)" % _player.health.health)
+	await _wait(6.5)
+	_check(noises[0] >= 2, "it creaks, even under somebody who stands still (%d times)" % noises[0])
+	Events.noise_emitted.disconnect(listen)
+	_manager.spawn(WALKER, OPEN + Vector3(0, 0, -6), true)              # from the front, where the hood is too long for its arms
+	var highest := 0.0
+	var waited := 0.0
+	while waited < 12.0 and _player.on_vehicle:
+		await _wait(0.1)
+		waited += 0.1
+		highest = maxf(highest, _manager.alive_zombies()[0].global_position.y)
+	_check(waited < 12.0 and highest < 0.4 and _player.health.health < _player.health.max_health, "one gets hold of a leg and pulls the player off after %.0f s, without climbing" % waited)
+	await _wait(0.3)
+	_check(_player.global_position.y < 0.6 and _player.is_reeling(), "down on the street, and dizzy")
+	_manager.despawn_all()
+	# Too many for that car: it goes over before anybody has a leg.
+	_player.health.invulnerable = true
+	_put(OPEN + Vector3(0, 1.6, 0))
+	await _wait(1.5)
+	for i in 7:
+		var z := _manager.spawn(WALKER, OPEN + Vector3(2.1 if i % 2 else -2.1, 0, i * 0.7 - 2.1), true)
+		z.freeze(30.0)
+	var roof := _player.get_node("CarRoof") as CarRoof
+	await _wait(1.0)
+	_check(roof.rocking > 0.1 and _player.on_vehicle, "a crowd makes it rock (%.2f)" % roof.rocking)
+	await _until(func() -> bool: return not _player.on_vehicle, 6.0)
+	_check(not _player.on_vehicle, "until the player falls off")
+	_player.health.invulnerable = false
 	_manager.despawn_all()
 	top.queue_free()
 

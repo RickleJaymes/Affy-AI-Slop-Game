@@ -34,7 +34,9 @@ const SHADE := 0.68          ## how much less they see of somebody who stands in
 const RANK_EVERY := 12          # ticks between two looks at who stands where
 const SHADOWS := 40             # so many of the closest have one
 const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
-const BLOW_GAP := 1.1           # seconds between two of them striking at the same player
+const BLOW_GAP := 0.75          # seconds between two of them striking at the same player
+const BLOW_GAP_OPEN := 0.2      # and at one who has no guard up
+const STEERING := 26            # so many of the closest look where the others are going, see Zombie.set_steering
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 static var haste := 1.0          ## what their speed is multiplied by
@@ -45,9 +47,9 @@ var people: Array[Player] = []       ## everybody on their feet, looked up once 
 var nav_map: RID
 var shade := {}              ## player -> 1 while they are out of the sun
 var marked := false          ## a Marked Day: they all know where everybody is (see OddTown)
-var perches := {}                      ## player -> where they are out of reach, see ZombieClimb
+var perches := {}                      ## player -> where they are out of reach, see ZombiePerch
 var alive_count := 0
-var _blows := {}                       # player -> tick from which the next one may strike
+var _blows := {}                       # player -> tick in which the last one struck
 var met := {}                  # special infected already introduced, by id
 
 var _all: Array[Zombie] = []
@@ -218,7 +220,7 @@ func find_path(z: Zombie) -> void:
 		return
 	_path_budget -= 1
 	var start := Time.get_ticks_usec()
-	z.nav.compute(nav_map, z.global_position)
+	z.nav.compute(nav_map, z.global_position, z.tier == 0)
 	_path_time += Time.get_ticks_usec() - start
 
 
@@ -227,9 +229,10 @@ func may_strike(z: Zombie) -> bool:
 	if z.data.boss or z.data.elite:
 		return true
 	var who := z.player()
-	if _frame < int(_blows.get(who, 0)):
+	var since := _frame - int(_blows.get(who, -1000))
+	if since < roundi((BLOW_GAP_OPEN if who.weapons.is_open() or who.is_reeling() else BLOW_GAP) * Engine.physics_ticks_per_second):
 		return false
-	_blows[who] = _frame + roundi(BLOW_GAP * Engine.physics_ticks_per_second)
+	_blows[who] = _frame
 	return true
 
 
@@ -253,7 +256,7 @@ func _physics_process(delta: float) -> void:
 			shade[p] = move_toward(shade.get(p, 0.0), _look_for_shade(p) if _clock else 0.0, 0.5)
 		if not Net.guest:
 			for p in people:
-				perches[p] = ZombieClimb.look_up_to(p, nav_map)
+				perches[p] = ZombiePerch.look_up_to(p, nav_map)
 	if Net.guest:
 		_echo(delta)
 		return
@@ -269,6 +272,9 @@ func _physics_process(delta: float) -> void:
 				var elapsed: float = _think_timers[z]
 				_think_timers[z] = 0.0
 				z.tier = _tier_for(z.global_position)
+				if z.tier == 2:
+					z.nav.leave_agent()
+				z.set_steering(z.tier == 0 and z.rank < STEERING)
 				z.max_slides = 4 if z.tier == 0 else 2
 				z.slide_every = _slide_rate(z)
 				z.model.set_lod(_lod_for(z))
@@ -313,6 +319,7 @@ func _echo(delta: float) -> void:
 		if (_frame + i) % 15 == 0 and z.state_id != &"dead":
 			z.model.set_lod(_lod_for(z))
 			z.model.pose_every = _pose_rate(z)
+			z.groan(15.0 * delta)
 			if z.data.tip and z.global_position.distance_to(player.global_position) < 26.0:
 				introduce(z.data)
 		if z.pace == 1 or z.state_id == &"special":
@@ -330,7 +337,7 @@ func _tier_for(pos: Vector3) -> int:
 
 ## In the open, bodies further off check what they bump into only now and then (see Zombie._move).
 func _slide_rate(z: Zombie) -> int:
-	if z.climbing:
+	if z.on_stairs:
 		return 1
 	if z.pace > 1:
 		return 2

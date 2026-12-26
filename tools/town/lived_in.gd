@@ -28,6 +28,9 @@ func build(layout: RefCounted) -> void:
 	_tapes()
 	_pages()
 	_yards()
+	# The only two roofs one gets up to: behind the shops on Main Street, and behind the clinic.
+	k.roof_ladder(Vector3(31.0, 0.0, -19.92), PI, 4.2, l.markers)
+	k.roof_ladder(Vector3(40.5, 0.0, 156.12), 0.0, 4.3, l.markers)
 	_porches()
 	_camps()
 	_marks_of_the_eight()

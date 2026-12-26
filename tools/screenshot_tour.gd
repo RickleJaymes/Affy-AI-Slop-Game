@@ -61,6 +61,7 @@ const SHOTS := {
 	"parts": [17.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "give:spear", "story:home", "wait:10"]],
 	"lamp": [22.5, Vector3(-179.0, 0.05, 88.6), 40.0, -8.0, ["as:moist", "wait:10"]],
 	"gate_night": [22.5, Vector3(-20.0, 0.05, 134), -80.0, 2.0, ["as:bd", "story:gate_1", "wait:10"]],
+	"dread": [16.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:bd", "zombies:2:3.2", "wait:40"]],
 	"grabbed": [17.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:lapper", "zombies:3:2", "grab", "wait:12"]],
 	"breakables": [13.0, Vector3(-61.2, 0.05, -33.0), 200.0, -18.0, ["as:old_man", "wait:6"]],
 	"ping": [21.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:lapper", "learn:ping", "zombies:9:14", "skill:0", "wait:14"]],

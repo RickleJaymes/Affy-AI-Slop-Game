@@ -70,7 +70,8 @@ const RELOADS := {
 @export var melee_arc := 80.0         ## degrees
 @export var stamina_cost := 14.0
 @export var swings: Array[StringName] = [&"slash", &"backhand", &"chop"]   ## combo, see WeaponClips
-@export var max_targets := 3
+@export var max_targets := 3           ## the first takes all of it, the others what is left of the blow
+@export var recovery := 0.3            ## seconds after a blow before the hands are free again, longer if it hit nobody
 @export var takedown_time := 0.0      ## seconds for a quiet kill from behind; 0 = no good for that
 @export var lasts := 0                ## blows until it breaks; 0 = for ever
 

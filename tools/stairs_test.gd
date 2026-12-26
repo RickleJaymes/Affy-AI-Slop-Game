@@ -146,7 +146,7 @@ func _test_climbers() -> void:
 	await _wait(0.2)
 	_place(base + Vector3(0, 2.65, -0.6))
 	var z := _manager.spawn(load("res://resources/zombies/walker.tres"), base + Vector3(5, 0, 9), true)
-	while z.index % ZombieClimb.WRECKERS == 0:
+	while z.index % ZombiePerch.WRECKERS == 0:
 		z = _manager.spawn(load("res://resources/zombies/walker.tres"), base + Vector3(5, 0, 9), true)
 	var took := -1.0
 	for i in 60:
@@ -186,19 +186,20 @@ func _test_roof() -> void:
 	if not roof.is_finite():
 		return
 	_place(roof + Vector3.UP * 0.1)
+	_player.health.invulnerable = false
+	_player.health.reset()
 	var crowd: Array[Zombie] = []
-	for i in 3:         # one alone can't
-		crowd.append(_manager.spawn(load("res://resources/zombies/walker.tres"), NavigationServer3D.map_get_closest_point(_manager.nav_map, Vector3(roof.x - 1.5 + i * 1.5, 0, roof.z + 12)), true))
-	var z := crowd[0]
-	var took := -1.0
-	for i in 140:
+	for i in 6:
+		crowd.append(_manager.spawn(load("res://resources/zombies/walker.tres"), NavigationServer3D.map_get_closest_point(_manager.nav_map, Vector3(roof.x - 2.5 + i, 0, roof.z + 9)), true))
+	var highest := 0.0
+	for i in 100:
 		await _wait(0.25)
-		var up := crowd.filter(func(c: Zombie) -> bool: return c.in_attack_range(0.4))
-		if not up.is_empty():
-			z = up[0]
-			took = i * 0.25
-			break
-	_check(took > 0.0, "up on a roof they come over the wall (%.1f s, at %s)" % [took, z.global_position])
+		for z in crowd:
+			highest = maxf(highest, z.global_position.y)
+	var close := crowd.filter(func(z: Zombie) -> bool: return z.distance_to_player() < 9.0).size()
+	_check(highest < roof.y - 1.0, "nobody climbs up to a real roof (%.1f m of %.1f)" % [highest, roof.y])
+	_check(_player.health.health == _player.health.max_health, "and nobody can do anything to who is up there")
+	_check(close >= 3, "but they are waiting (%d of 6)" % close)
 
 
 ## Something solid between 2.4 and 5 m up with nothing above it.

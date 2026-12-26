@@ -131,7 +131,7 @@ func _physics_process(_delta: float) -> void:
 func _report() -> void:
 	var p := _me
 	var hidden := p.is_hidden()
-	var flags := int(p.is_sprinting) | int(p.is_aiming) << 1 | int(p.crouching) << 2 | int(p.is_on_floor()) << 3 | int(p.on_vehicle) << 4 \
+	var flags := int(p.is_sprinting) | int(p.is_aiming) << 1 | int(p.crouching) << 2 | int(p.grounded()) << 3 | int(p.on_vehicle) << 4 \
 			| int(hidden) << 5 | int(p.flashlight.on) << 6 | int(p.weapons.combat_timer > 0.0 or p.builder.is_active()) << 7 | int(p.health.is_dead()) << 8
 	_state.rpc(p.global_position, p.velocity, p.model.rotation.y, Vector2(p.camera_rig.yaw, p.camera_rig.pitch), flags,
 			p.health.health / p.health.max_health, p.weapons.held_item().id if p.weapons.held_item() else &"")
@@ -201,6 +201,7 @@ func _hold(how: int, index: int, seconds: float, blade: StringName) -> void:
 	var z := Net.horde.zombie(index)
 	if mate == null:
 		return
+	mate.held = how == SurvivorModel.Hold.FEND
 	if how == SurvivorModel.Hold.NONE or z == null:
 		mate.model.let_go()
 		mate.weapons.redraw()
@@ -301,6 +302,17 @@ func pass_on_shove(mate: Teammate, speed: Vector3) -> void:
 func _shove(speed: Vector3) -> void:
 	if is_instance_valid(_me):
 		_me.shove(speed)
+
+
+func pass_on_pull(mate: Teammate, to: Vector3) -> void:
+	if not Net.guest and not Net.ghost and not mate.downed:
+		_pull.rpc_id(mate.peer, to)
+
+
+@rpc("authority", "reliable")
+func _pull(to: Vector3) -> void:
+	if is_instance_valid(_me):
+		_me.pull_down(to)
 
 
 # ---------------------------------------------------------------- down and up again

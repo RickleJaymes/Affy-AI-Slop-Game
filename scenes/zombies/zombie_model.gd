@@ -272,6 +272,20 @@ func pose_brace(since: float) -> void:
 	_apply_pose()
 
 
+## Both arms up at somebody who stands higher, groping for a leg.
+func pose_reach(t: float, delta: float) -> void:
+	if _skip(delta):
+		return
+	t += _seed
+	_stance(0.02)
+	_hips.rotation = Vector3(0.05, sin(t * 2.1) * 0.1, 0)
+	_spine.rotation = Vector3(0.12, sin(t * 2.7) * 0.12, sin(t * 1.9) * 0.08)
+	_head.rotation = Vector3(0.5, sin(t * 3.1) * 0.15, sin(t * 1.3) * 0.15)
+	_arm("l", 2.35 + sin(t * 5.3) * 0.28, 0.1, 0.3 + maxf(sin(t * 3.7), 0.0) * 0.5)
+	_arm("r", 2.35 - sin(t * 4.7) * 0.28, 0.1, 0.3 + maxf(-sin(t * 4.1), 0.0) * 0.5)
+	_apply_pose()
+
+
 ## On its knees, both hands in something on the ground. `up` 1 = it has raised its head.
 func pose_feed(t: float, up: float, delta: float) -> void:
 	if _skip(delta):

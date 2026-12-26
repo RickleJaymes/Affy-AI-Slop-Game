@@ -20,7 +20,7 @@ zombie = ExtResource("stiff")
 min_wave = 2
 weight = 1.0
 weight_per_wave = 0.25
-max_alive = 3
+max_alive = 5
 
 [sub_resource type="Resource" id="e_fresh"]
 script = ExtResource("entry")
@@ -28,7 +28,7 @@ zombie = ExtResource("fresh")
 min_wave = 4
 weight = 0.8
 weight_per_wave = 0.1
-max_alive = 2
+max_alive = 3
 
 [resource]
 script = ExtResource("cfg")
@@ -37,10 +37,10 @@ count_per_wave = 0
 max_count = 8
 min_spawn_interval = 2.0
 max_alive = 10
-most_at_once = 24
-residents = PackedInt32Array(0, 6, 7, 7, 8, 8, 8, 9, 10, 10)
+most_at_once = 44
+residents = PackedInt32Array(0, 10, 13, 14, 15, 16, 16, 18, 20, 20)
 refill_every = 80.0
-pack_size = 2
+pack_size = 3
 health_per_wave = 0.03
 last_wave = 0
 entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_stiff"), SubResource("e_fresh")])

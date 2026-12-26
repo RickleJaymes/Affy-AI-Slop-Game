@@ -45,15 +45,6 @@ func _give(id: StringName, rounds: int, reserve: int) -> WeaponHolder:
 	await _until(func() -> bool: return w.state == WeaponHolder.State.READY, 3.0)
 	return w
 
-
-func _until(done: Callable, seconds: float) -> bool:
-	var left := seconds
-	while left > 0.0 and not done.call():
-		await get_tree().physics_frame
-		left -= 1.0 / 60.0
-	return done.call()
-
-
 ## Everybody with every gun: hands where they belong, neither guns nor hands inside the body.
 func _test_hands() -> void:
 	var guns: Array[WeaponData] = []

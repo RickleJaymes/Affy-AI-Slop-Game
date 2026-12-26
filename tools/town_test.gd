@@ -37,6 +37,8 @@ func _run() -> void:
 	if argument in ["", "cars"]:
 		_test_cars()
 		_test_pumps()
+	if argument in ["", "ladders"]:
+		await _test_ladders()
 	if argument in ["", "walk"]:
 		_test_windows()
 		await _test_walks()
@@ -685,3 +687,41 @@ func _test_coming_back() -> void:
 	_clock.day = 9
 	_check(r.most(4) == early + Residents.MORE - clampi((day - 1) / 2, 0, Residents.MORE), "later on there are more of them")
 	_clock.day = day
+
+
+## The two roofs with a ladder: up, nobody can follow, down again, and hands from below on the first rungs.
+func _test_ladders() -> void:
+	var ladders := get_tree().get_first_node_in_group("ladders") as Ladders
+	var offers := ladders.get_children()
+	_check(offers.size() == 4, "two ladders (%d ends)" % offers.size())
+	_player.health.invulnerable = false
+	for i in 2:
+		_manager.despawn_all()
+		_player.health.reset()
+		var up := offers[i * 2] as Interactable
+		var down := offers[i * 2 + 1] as Interactable
+		_player.global_position = Ground.nearest(_manager.nav_map, up.global_position * Vector3(1, 0, 1))
+		_player.reset_physics_interpolation()
+		await _wait(0.3)
+		up.interacted.emit(_player)
+		_check(_player.is_climbing() and not _player.has_control(), "on the ladder")
+		await _wait(5.0)
+		_check(not _player.is_climbing() and _player.is_on_floor() and _player.global_position.y > 3.4, "up on the roof (%.1f m)" % _player.global_position.y)
+		var foot := Ground.nearest(_manager.nav_map, up.global_position * Vector3(1, 0, 1))
+		for n in 5:
+			_manager.spawn(preload("res://resources/zombies/walker.tres"), foot + Vector3(n - 2.0, 0, -5.0), true)
+		await _wait(9.0)
+		var highest := _manager.alive_zombies().reduce(func(m: float, z: Zombie) -> float: return maxf(m, z.global_position.y), 0.0) as float
+		_check(_player.health.health == _player.health.max_health and highest < 1.0, "nobody comes after (%.1f m)" % highest)
+		# Some go into the house below, and then the way down is free. These here know better.
+		var out := foot - Vector3(0, 0, foot.z).direction_to(Vector3(0, 0, down.global_position.z))
+		for n in 5:
+			var z := _manager.alive_zombies()[n]
+			z.global_position = out + Vector3(n * 0.8 - 1.6, 0, 0)
+			z.reset_physics_interpolation()
+		down.interacted.emit(_player)
+		await _until(func() -> bool: return _player.is_reeling() or _player.struggle.active() or not _player.is_climbing(), 6.0)
+		await _until(func() -> bool: return _player.health.health < _player.health.max_health or _player.struggle.active(), 1.5)
+		_check(_player.health.health < _player.health.max_health or _player.struggle.active(), "and coming down among them is a mistake (%.1f m)" % _player.global_position.y)
+	_manager.despawn_all()
+	_player.health.reset()

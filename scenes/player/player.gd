@@ -3,6 +3,7 @@
 class_name Player
 extends CharacterBody3D
 
+const RUNGS: Array[AudioStream] = [preload("res://assets/audio/generated/step_metal_1.wav"), preload("res://assets/audio/generated/step_metal_2.wav"), preload("res://assets/audio/generated/step_metal_3.wav")]
 const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 
 @export_group("Speeds")
@@ -74,7 +75,7 @@ var is_sprinting := false
 var is_aiming := false
 var model_hidden := false      ## by a menu or a photo; the scope hides the body too
 var crouching := false
-## Standing on a car: nothing on the ground can reach up there.
+## Standing on a car, see CarRoof.
 var on_vehicle := false
 ## What it is hiding in, or null.
 var hidden_in: HideSpot
@@ -84,6 +85,10 @@ var crouch_amount := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _dash := Vector3.ZERO
 var _dash_left := 0.0
+var _reeling := 0.0            # seconds left of being knocked about
+var _climb: Array[Vector3] = []      # what is left of the way up or down a ladder
+var _climb_yaw := 0.0
+var _steady := 0.0             # and of standing firm after that
 var _coyote := 0.0
 var _jump_buffer := 0.0
 var _was_on_floor := true
@@ -94,6 +99,10 @@ var rescues := 0               ## times it had to be put back on the ground
 var _capsule: CapsuleShape3D
 const FALL_SAFE := 12.5        ## metres per second
 const FALL_HURT := 9.0
+const CLIMB_SPEED := 1.7       ## metres per second on a ladder
+const RUNG_HEARD := 6.0        ## metres
+const REELING_PACE := 0.3      ## of the walking speed while reeling
+const STANDS_FIRM := 1.1       ## seconds after it in which another blow only hurts
 var _latched := {}             # action -> switched on, see _holds()
 
 
@@ -113,6 +122,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_read_input()
+	if is_climbing():
+		_go_on_climbing(delta)
+		return
 	_update_crouch(delta)
 	_apply_gravity(delta)
 	_handle_jump(delta)
@@ -145,7 +157,7 @@ func _catch_fall() -> void:
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
-	return hidden_in == null and not struggle.active() and not takedown.active() and can_look()
+	return hidden_in == null and not is_climbing() and not struggle.active() and not takedown.active() and can_look()
 
 
 ## Nobody can find this one: out of sight by a trick, or in something they weren't seen climbing into.
@@ -207,6 +219,31 @@ func shove(speed: Vector3) -> void:
 	velocity += speed
 
 
+## A blow that lands: the swing is gone, and for a moment the legs do what they want.
+func stagger(seconds: float, push := Vector3.ZERO) -> void:
+	velocity += push
+	weapons.break_off()
+	camera_rig.jolt(0.5)
+	if _steady > 0.0:
+		return
+	_reeling = seconds
+	_steady = seconds + STANDS_FIRM
+
+
+func is_reeling() -> bool:
+	return _reeling > 0.0
+
+
+## Hands around the legs: down from whatever it stands on, towards `to`.
+func pull_down(to: Vector3) -> void:
+	let_go_of_ladder()
+	var way := ((to - global_position) * Vector3(1, 0, 1)).normalized()
+	item_use.cancel()
+	dash(way * 3.6, 0.45)
+	velocity.y = 1.2
+	stagger(0.9)
+
+
 ## Rushes in one direction, through the crowd instead of around it.
 func dash(speed: Vector3, seconds: float) -> void:
 	_dash = speed
@@ -214,9 +251,50 @@ func dash(speed: Vector3, seconds: float) -> void:
 	collision_mask &= ~Layers.ZOMBIE
 
 
-## Feet on something. A friend's body is told so instead of finding out.
+## Up or down a ladder along these points, hands and eyes on the rungs.
+func climb(way: Array[Vector3], yaw: float) -> void:
+	if is_climbing() or not has_control():
+		return
+	weapons.break_off()
+	item_use.cancel()
+	crouching = false
+	_climb = way.duplicate()
+	_climb_yaw = yaw
+
+
+func is_climbing() -> bool:
+	return not _climb.is_empty()
+
+
+func let_go_of_ladder() -> void:
+	_climb.clear()
+
+
+func _go_on_climbing(delta: float) -> void:
+	if health.is_dead():
+		let_go_of_ladder()
+		return
+	var before := global_position
+	global_position = global_position.move_toward(_climb[0], CLIMB_SPEED * delta)
+	velocity = (global_position - before) / delta
+	model.rotation.y = lerp_angle(model.rotation.y, _climb_yaw, 1.0 - exp(-turn_sharpness * delta))
+	_noise_timer -= delta
+	if _noise_timer <= 0.0:
+		_noise_timer = 0.45
+		AudioManager.play_3d(RUNGS.pick_random(), global_position, -12.0, 0.1, 5.0, 30.0)
+		Events.noise_emitted.emit(global_position, RUNG_HEARD * role.mult(&"noise"), self)
+	if global_position.distance_to(_climb[0]) < 0.02:
+		_climb.pop_front()
+		if _climb.is_empty():
+			velocity = Vector3.ZERO
+	_was_on_floor = true
+	_last_vertical_speed = 0.0
+	RenderingServer.global_shader_parameter_set("player_position", global_position)
+
+
+## Feet on something, or on a rung. A friend's body is told so instead of finding out.
 func grounded() -> bool:
-	return is_on_floor()
+	return is_on_floor() or is_climbing()
 
 
 ## Where shots are traced from (roughly the right shoulder height).
@@ -240,7 +318,7 @@ func _read_input() -> void:
 			crouching = true
 
 	var wants_sprint := _holds(&"sprint", "toggle_sprint") and input_dir.length() > 0.2 and not is_aiming \
-			and not weapons.blocks_sprint()
+			and not weapons.blocks_sprint() and not is_reeling()
 	is_sprinting = wants_sprint and not stats.exhausted and is_on_floor()
 	if is_sprinting and crouching and not _try_stand():
 		is_sprinting = false
@@ -296,12 +374,14 @@ func _handle_jump(delta: float) -> void:
 	if crouching:
 		_try_stand()   # jump while crouched = stand up
 		return
-	if stats.try_spend(jump_cost):
+	if not is_reeling() and stats.try_spend(jump_cost):
 		velocity.y = jump_velocity
 		_coyote = 0.0
 
 
 func _apply_movement(delta: float) -> void:
+	_reeling -= delta
+	_steady -= delta
 	if _dash_left > 0.0:
 		_dash_left -= delta
 		velocity.x = _dash.x
@@ -320,7 +400,7 @@ func _apply_movement(delta: float) -> void:
 
 	if takedown.dragging:
 		speed = Takedown.HAUL_SPEED
-	speed *= role.mult(&"move_speed")
+	speed *= role.mult(&"move_speed") * weapons.pace() * (REELING_PACE if is_reeling() else 1.0)
 	# Movement is relative to where the camera looks (yaw only).
 	var dir := (Basis(Vector3.UP, camera_rig.yaw) * Vector3(input_dir.x, 0.0, input_dir.y))
 	var target := dir * speed
@@ -364,7 +444,9 @@ func _update_facing(delta: float) -> void:
 		if get_horizontal_speed() > 0.3:
 			model.rotation.y = lerp_angle(model.rotation.y, atan2(velocity.x, velocity.z), 1.0 - exp(-4.0 * delta))
 		return
-	if is_aiming or builder.is_active() or weapons.combat_timer > 0.0:
+	if weapons.state == WeaponHolder.State.SWINGING:
+		target_yaw = weapons.swing_yaw()
+	elif is_aiming or builder.is_active() or weapons.combat_timer > 0.0:
 		target_yaw = camera_rig.yaw
 	elif get_horizontal_speed() > 0.4:
 		target_yaw = atan2(-velocity.x, -velocity.z)

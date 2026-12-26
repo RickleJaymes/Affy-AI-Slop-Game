@@ -13,7 +13,11 @@ var _player: Player
 var _pain: ShaderMaterial
 var _team: Control
 var _stealth: Control
+const DREAD_FROM := 8.0           ## metres
+
+var _manager: ZombieManager
 var _flash := 0.0
+var _dread := 0.0                 # one that is after the player is close, 0..1
 var _low := 0.0
 var _shown := {}                      ## panel -> seconds it still stays
 var _story: StoryLine
@@ -122,9 +126,30 @@ func _hide_behind_menus(delta: float) -> void:
 func _update_pain(delta: float) -> void:
 	_flash = move_toward(_flash, 0.0, delta * 1.4)
 	var beat := pow(0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0055), 3.0)
-	$Pain.visible = maxf(_flash, _low) > 0.01
+	_dread = move_toward(_dread, _closeness(), delta * (1.1 if _closeness() > _dread else 0.6))
+	$Pain.visible = maxf(maxf(_flash, _low), _dread) > 0.01
+	_pain.set_shader_parameter("dread", _dread * (0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.0035)))
 	_pain.set_shader_parameter("strength", maxf(_flash, _low * (0.55 + 0.25 * beat)))
 	_pain.set_shader_parameter("grey", _low * 0.75)
+
+
+## How close the next one is that is after the player: nothing from eight metres, all of it at arm's length. Those that
+## can't be seen count for more.
+func _closeness() -> float:
+	if _player == null or _player.health.is_dead() or not GameState.running:
+		return 0.0
+	if _manager == null:
+		_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+		return 0.0
+	var most := 0.0
+	var ahead := -_player.camera_rig.global_basis.z
+	for z in _manager.alive_zombies():
+		if z.is_unaware() or z.is_hacked():
+			continue
+		var to := z.global_position - _player.global_position
+		var near := clampf(inverse_lerp(DREAD_FROM, 1.4, to.length()), 0.0, 1.0)
+		most = maxf(most, near * (0.7 if to.dot(ahead) > 0.0 else 1.0))
+	return most
 
 
 ## Converts the weapon's spread cone (degrees) into an on-screen pixel gap.

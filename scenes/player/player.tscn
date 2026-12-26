@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/player/car_roof.gd" id="car_roof"]
 [ext_resource type="Script" path="res://scenes/player/wounds.gd" id="wounds"]
 [ext_resource type="Script" path="res://scenes/player/struggle.gd" id="struggle"]
 [ext_resource type="Script" path="res://scenes/player/takedown.gd" id="takedown"]
@@ -65,6 +66,9 @@ script = ExtResource("19_boons")
 
 [node name="Wounds" type="Node" parent="."]
 script = ExtResource("wounds")
+
+[node name="CarRoof" type="Node" parent="."]
+script = ExtResource("car_roof")
 
 [node name="Struggle" type="Node" parent="."]
 script = ExtResource("struggle")

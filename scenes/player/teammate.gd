@@ -12,6 +12,7 @@ const BAR := 1.95                    ## height of the name over the feet
 
 var peer := 0
 var on_ground := true
+var held := false                    # one of the dead has hold of this friend: any blow frees them
 var downed := false
 var ammo: Array[StringName] = []      ## what the friend's guns take
 var bleeding := 0.0                  ## seconds left to help them, 0 = too late or not needed
@@ -84,6 +85,15 @@ func grounded() -> bool:
 
 func shove(speed: Vector3) -> void:
 	Net.crew.pass_on_shove(self, speed)
+
+
+func pull_down(to: Vector3) -> void:
+	Net.crew.pass_on_pull(self, to)
+
+
+## What becomes of a blow is up to their own computer.
+func stagger(_seconds: float, _push := Vector3.ZERO) -> void:
+	pass
 
 
 ## Dresses it as whoever the friend plays, with their perks, which some buildings and skills ask for.
@@ -223,5 +233,7 @@ func _update_tag() -> void:
 		_tag.text = "%s\n%s" % [Net.name_of(peer), "DOWN  %d" % ceili(bleeding) if bleeding > 0.0 else "OUT"]
 		_help.prompt = "Help %s up" % Net.name_of(peer)
 		_help.hold_time = Lifeline.HELP
+	elif held:
+		_tag.text = "%s\nGRABBED" % Net.name_of(peer)
 	_tag.position.y = 1.2 if downed else BAR
-	_tag.modulate = Color(HudDraw.RED if downed else Net.color_of(peer), 0.9 if downed else (1.0 if doing() != "" else clampf(far / 6.0, 0.45, 0.95)))
+	_tag.modulate = Color(HudDraw.RED if downed or held else Net.color_of(peer), 0.9 if downed or held else (1.0 if doing() != "" else clampf(far / 6.0, 0.45, 0.95)))

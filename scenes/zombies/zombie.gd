@@ -33,11 +33,13 @@ static var STATES := {
 	&"feed": ZombieFeedState.new(),
 	&"held": ZombieHeldState.new(),
 	&"grapple": ZombieGrappleState.new(),
+	&"reach": ZombieReachState.new(),
 }
 
 @onready var health: HealthComponent = $Health
 @onready var model: ZombieModel = $Model
 @onready var collision: CollisionShape3D = $CollisionShape3D
+@onready var agent: NavigationAgent3D = $Agent
 
 var data: ZombieData
 var manager: ZombieManager
@@ -76,10 +78,10 @@ var lost_time := 0.0
 var attack_landed := false
 var braced := false                      # arms are up already
 var hit_dir_local := Vector3.BACK
-var climbing := false                    # on its way up to somebody
+var on_stairs := false                   # on its way up to somebody
 var holder: Player                       # who drags it along, or null
-var called_at := 0                       # when it last called others to the foot of a wall
-var scaling := 0.0                       # climbs a wall up to this height, 0 = no
+var stagger_length := 0.5
+var skirting := 0.0                      # seconds left of going along something instead of up to it
 var special_wait := 0.0                  # until its trick is ready again
 var leap := Vector3.ZERO                 # flies or charges at this speed instead of walking
 var hit_someone := false
@@ -112,6 +114,8 @@ var speed_factor := 1.0
 
 const BURN_DAMAGE := 16.0      ## per second
 const CRASH_REACH := 3.5       ## metres around a hacked one that crashes
+const STEADIES := 0.3          ## per second it forgets how to take a hit again
+const HEARD_FROM := 18.0       ## metres from which the groans of one on the hunt grow
 const NOTICE_ANYWAY := 3.5     ## a lured zombie still goes for a player this close
 
 var _state: ZombieState
@@ -119,6 +123,8 @@ var _move_speed := 0.0
 var _direct_goal := Vector3.INF   # when set, walk straight at it instead of along the path
 var _knock := Vector3.ZERO
 var _stagger_buildup := 0.0
+var _braced_for := 0.0                    # how used to being hit it is: each time it takes more, and it is up again sooner
+var _way := Vector3.ZERO                  # the velocity the agent suggests, around the others
 var _stuck_time := 0.0
 var _last_pos := Vector3.ZERO
 var _voice_timer := 0.0
@@ -137,6 +143,8 @@ var _hit_at := -100000
 
 func _ready() -> void:
 	collision.shape = CapsuleShape3D.new()
+	nav.agent = agent
+	agent.velocity_computed.connect(func(safe: Vector3) -> void: _way = safe)
 	model.build(health)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
@@ -177,6 +185,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	separation = Vector3.ZERO
 	_knock = Vector3.ZERO
 	_stagger_buildup = 0.0
+	_braced_for = 0.0
 	_stuck_time = 0.0
 	rank = 0
 	pace = 1
@@ -194,10 +203,9 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	beat_at = 0
 	lost_time = 0.0
 	_slow_time = 0.0
-	climbing = false
-	called_at = 0
+	on_stairs = false
+	skirting = 0.0
 	holder = null
-	scaling = 0.0
 	_burning = 0.0
 	_frenzy = 0.0
 	_frozen = 0.0
@@ -226,6 +234,7 @@ func deactivate() -> void:
 	collision_layer = 0
 	collision.disabled = true
 	model.set_hitboxes_active(false)
+	set_steering(false)
 	state_id = &""
 	_state = null
 
@@ -269,12 +278,32 @@ func think(delta: float) -> void:
 	if not _direct_goal.is_finite() and nav.needs_path(global_position):
 		manager.find_path(self)
 	_check_stuck(delta)
+	_braced_for = maxf(_braced_for - STEADIES * delta, 0.0)
 	_stagger_buildup = move_toward(_stagger_buildup, 0.0, data.stagger_threshold * 0.4 * delta)
+	groan(delta)
+
+
+## The closer one that is after somebody comes, the louder it gets and the less it stops. Others that hear it turn around.
+func groan(delta: float) -> void:
 	_voice_timer -= delta
-	if _voice_timer <= 0.0:
-		_voice_timer = randf_range(9.0, 24.0)
-		if tier < 2 and state_id != &"held" and manager.take_voice():
-			play_voice(GROANS.pick_random(), -7.0)
+	var near := 0.0
+	if not is_unaware() and not is_hacked():
+		near = clampf(inverse_lerp(HEARD_FROM, 2.0, distance_to_player()), 0.0, 1.0)
+		_voice_timer = minf(_voice_timer, lerpf(8.0, 2.4, near) * (1.0 + 0.4 * sin(index * 2.4)))
+	if _voice_timer > 0.0:
+		return
+	_voice_timer = randf_range(9.0, 24.0)
+	if tier < 2 and not state_id in [&"held", &"dead"] and manager.take_voice():
+		play_voice(GROANS.pick_random(), lerpf(-8.0, 3.0, near * near))
+		if near > 0.4 and not Net.guest:
+			manager.tell_others(self)
+
+
+## Whether it walks around the others with the help of its agent. Only the ones close by do.
+func set_steering(on: bool) -> void:
+	if agent.avoidance_enabled != on:
+		agent.avoidance_enabled = on
+		_way = Vector3.INF
 
 
 func tick(delta: float) -> void:
@@ -452,8 +481,7 @@ func hack(seconds: float, power: float, blast: float) -> void:
 	hack_blast = blast
 	hacker = _hitter if _hitter > 0 else 1
 	leap = Vector3.ZERO
-	scaling = 0.0
-	climbing = false
+	on_stairs = false
 	_frozen = 0.0
 	call_wait = 0.0
 	nav.clear()
@@ -546,9 +574,16 @@ func is_unaware() -> bool:
 func stagger() -> void:
 	if _elsewhere(&"stagger", []):
 		return
-	_stagger_buildup = 0.0
 	if is_alive() and not is_hacked():
-		change_state(&"stagger")
+		_reel()
+
+
+## Nobody can be kept reeling: every time in a row it takes more, and is over sooner.
+func _reel() -> void:
+	_stagger_buildup = 0.0
+	stagger_length = data.stagger_time / (1.0 + 0.6 * _braced_for)
+	_braced_for = minf(_braced_for + 1.0, 3.0)
+	change_state(&"stagger")
 
 
 func add_knockback(v: Vector3) -> void:
@@ -572,11 +607,9 @@ func has_clear_line() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## A car roof is no island: it reaches up there, and climbs what it can't reach over (see ZombieClimb).
+## Close enough for a blow, on about the same level. For those who stand on something see ZombiePerch.
 func in_attack_range(extra := 0.0) -> bool:
-	if player().on_vehicle:
-		extra += 0.9
-	return player().gap_to(global_position) <= data.attack_range + extra and absf(player().global_position.y - global_position.y) < 1.9   # reaches up onto crates
+	return player().gap_to(global_position) <= data.attack_range + extra and absf(player().global_position.y - global_position.y) < 1.0
 
 
 func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
@@ -613,9 +646,6 @@ func _move(delta: float) -> void:
 
 
 func _walk(delta: float) -> void:
-	if scaling != 0.0:
-		ZombieClimb.scale_wall(self, delta)
-		return
 	if leap != Vector3.ZERO:
 		leap.y -= 14.0 * delta if data.special and data.special.kind == SpecialData.Kind.POUNCE else 0.0
 		velocity = leap if leap.y != 0.0 else leap + Vector3.DOWN * 2.0
@@ -640,6 +670,10 @@ func _walk(delta: float) -> void:
 		face(global_position + dir, delta)
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	flat = flat.lerp(dir * speed, 1.0 - exp(-data.acceleration * delta))
+	if agent.avoidance_enabled:
+		agent.velocity = flat                 # answered in the next tick
+		if _way.is_finite():
+			flat = Vector3(_way.x, 0, _way.z)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	if tier == 2:
@@ -738,7 +772,7 @@ func _check_stuck(delta: float) -> void:
 	_stuck_time += delta
 	if _stuck_time > 2.5:
 		_stuck_time = 0.0
-		if climbing:                                    # queueing on the stairs
+		if on_stairs:                                   # queueing there
 			return
 		nav.clear()
 		global_position = Ground.nearest(manager.nav_map, global_position)
@@ -763,9 +797,8 @@ func _on_damaged(info: DamageInfo) -> void:
 	if health.is_dead():
 		return
 	_stagger_buildup += info.amount
-	if _stagger_buildup >= data.stagger_threshold and state_id != &"stagger":
-		_stagger_buildup = 0.0
-		change_state(&"stagger")
+	if _stagger_buildup >= data.stagger_threshold * (1.0 + 1.2 * _braced_for) and state_id != &"stagger":
+		_reel()
 	elif info.source is Player and is_unaware():
 		alarm = 1.0
 		change_state(&"chase")

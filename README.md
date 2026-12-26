@@ -25,7 +25,8 @@ Thirty-seven steps, from the first can to the top of the wall, told in text boxe
 are spread over the town, one behind each gate. Between them the tower at the end of Main Street has to grow: wood, scrap and nails, carried there and hammered in while they listen. The journal (J) keeps track. The characters swear. Works alone, too.
 
 ## How it plays
-- **Few, slow, deadly.** Six to ten of them live in each part of town, and others walk in for the ones you kill, a few more with every day. You can outwalk every one. They take a lot of beating, break doors, climb after you onto cars and roofs, and the one that gets hold of you kills you unless you get free. Bites bleed and infect.
+- **Slow, until they are close.** Ten to twenty of them are in each part of town, in small groups where the loot is, and noise brings the ones nearby. You can outwalk every one, but within a few steps they lunge. One is a fight you can win with good timing, two are a real risk, three are a reason to run. The one that gets hold of you kills you unless you hammer yourself free, stab it, or a friend hits it.
+- **No safe car roofs.** They don't climb and they don't open doors. They grab your legs, and a crowd rocks the car until you fall. Only two roofs in town have a ladder.
 - **Sneaking.** They have eyes: cover, shade and crouching hide you, corners make them lose you. Throw something to send them away, hide in a bin or under a bed, get behind one and press F, or E to drag it round a corner first. Hammering, breaking furniture, cars and guns carry far.
 - **An empty screen.** Health, hunger, thirst, noise, and the objective. Everything else shows up when it matters (or all the time: Settings > Game > Everything on the screen).
 - **Nothing is lying around.** Food, bullets and guns are rare. Take furniture apart for wood, make spears, clubs and bows. They wear out. Water has to be boiled.

@@ -11,7 +11,7 @@ without a tick, read its findings, go on.
 
 - [x] **0** Audit and plan
 - [x] **1** Remove cars and fix broken items
-- [ ] **2** Make zombies a real threat
+- [x] **2** Make zombies a real threat
 - [ ] **3** Skill-based stealth
 - [ ] **4** Slow the pace and bring the map to life
 - [ ] **5** Rework Rick
@@ -53,14 +53,14 @@ The newest wish wins unless the owner says otherwise. Marked **?** = worth an an
 
 | Point | Brief says | Now | Default |
 |---|---|---|---|
-| **?** Bite | One bite kills | A lost struggle costs 55 health and infects (death in about 12 minutes) | Milestone 2: a lost struggle kills (in co-op: down, a friend can help up). Blows hurt, stagger and can infect |
+| **?** Bite | One bite kills | A lost struggle costs 55 health and infects (death in about 12 minutes) | Done in Milestone 2: a lost struggle kills (in co-op: down, a friend can help up). Blows hurt, stagger and can infect |
 | **?** Text cutscene | No cutscenes, players always in control | The text pages asked for in 4.1 freeze the player when alone | Keep the pages until told otherwise |
 | Screen | Health, thirst, hunger, noise, nothing else | Also an objective box, asked for in 4.1 | Keep the objective box, add visibility (Milestone 3), nothing more |
 | Wall | Three storeys | 96 m, asked for in 4.0 | Stays |
 | Rick | Fast, good with pistols; Affy is the scavenger | Same | Milestone 5 wins: Rick scavenges and sneaks. Affy keeps "takes things apart and repairs" |
 | Name | No Pulse | AFFY AI SLOP (window, .exe, menu, repository) | Stays; renaming also moves the folder with the saves |
 | Cast | Zamlz, Juicy and Gob can be picked | Only in the pages | Not in any milestone, so not done |
-| Climbing | They never climb | They pile up and scale walls to roofs | Milestone 2 removes it |
+| Climbing | They never climb | Right since Milestone 2 | Stays |
 | Doors | They don't open doors | Right; a crowd breaks down what players built | Stays (step 6 of the brief has them hammering the store front) |
 
 ---
@@ -129,17 +129,50 @@ The newest wish wins unless the owner says otherwise. Marked **?** = worth an an
 - Good already: near, middle and far ones think at different rates, a pool of 120, a budget for paths, groans of their own.
 
 **To do**
-- [ ] Melee: committed swings (slower walking, no turning around), recovery after a miss, more stamina, fewer hit at once, staggering that wears off so
+- [x] Melee: committed swings (slower walking, no turning around), recovery after a miss, more stamina, fewer hit at once, staggering that wears off so
       nobody can be locked; swinging next to a second one risks a grab
-- [ ] Goal, checked by a test that fights with good timing: one alone is beatable, two are a real risk, three win
-- [ ] Lunge faster than a sprint over the last steps, a grab to break free from or be stabbed out of, blows that stagger the player
-- [ ] Losing the struggle, see the table above
-- [ ] Cars and other low things: hands at the legs pull one down, a crowd rocks the car and throws one off, standing there makes noise
-- [ ] No climbing any more (`zombie_climb.gd`); only roofs with a ladder are safe, and few of them
-- [ ] Groups in the places with loot, more in all, noise draws those nearby
-- [ ] `NavigationAgent3D` with avoidance for the near ones; far ones stay on the cheap path
-- [ ] Groans that grow as they come closer, the screen answers when one is close (no jump scares)
-- [ ] Time per frame with the new numbers (`--zombie-bench`), co-op tests
+- [x] Goal, checked by a test that fights with good timing: one alone is beatable, two are a real risk, three win
+- [x] Lunge faster than a sprint over the last steps, a grab to break free from or be stabbed out of, blows that stagger the player
+- [x] Losing the struggle, see the table above
+- [x] Cars and other low things: hands at the legs pull one down, a crowd rocks the car and throws one off, standing there makes noise
+- [x] No climbing any more (`zombie_climb.gd`); only roofs with a ladder are safe, and few of them
+- [x] Groups in the places with loot, more in all, noise draws those nearby
+- [x] `NavigationAgent3D` with avoidance for the near ones; far ones stay on the cheap path
+- [x] Groans that grow as they come closer, the screen answers when one is close (no jump scares)
+- [x] Time per frame with the new numbers (`--zombie-bench`), co-op tests
+
+**Done**
+
+`--fight-test` lets a practice fighter with good timing (steps aside when the arms go up, hits what has missed) fight 32 times. Final numbers:
+
+| Against | Won | Fights | Notes |
+|---|---|---|---|
+| One, bat | 100 % | 64 | about 80 of 100 health left, a grab in every second or third fight |
+| Two, bat | 48 % | 128 | about 30 health left. Machete 47 %, shiv 3 % (32 fights each) |
+| Three, bat | 0 % | 96 | dead after about 10 seconds |
+
+Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % over 64.
+
+| | Before | Now |
+|---|---|---|
+| Lunge | 2 m at 4.4 m/s | from 1.8 m beyond its reach at 6.9 m/s, a sprint is 5.7 |
+| A blow | 12 damage | 16 (stiff ones 28), throws one back and off balance |
+| Swing | full walking speed, no price | 42 % speed, hardly turns, a third of a second open afterwards, 1.8 times as long after a miss, 19 to 42 stamina for most weapons |
+| Hit at once | 4 (bat), 6 (sledge) | 2 and 3, and each further body takes about half |
+| Stagger | every hit | each one makes the next harder to get and shorter |
+| Losing the struggle | 55 health | dead (co-op: down) |
+| In each part of town | 6 to 10, at least 11 m apart | 10 to 20, groups of 3 to 5 near loot |
+| Time per frame, 24 / 40 / 60 alive | 3.3 / 4.6 / 6.7 ms | 3.6 / 4.4 / 6.0 ms (processor of the build container, not a player's) |
+
+- **Grab** (`struggle.gd`): sure if the player is open, off balance, out of breath or a second one is near, otherwise 60 %. Three seconds. Hammer the key, stab after
+  0.8 s with a blade, or a friend's blow. It is loud (13 m). Friends read "GRABBED" over the name.
+- **Low things** (`zombie_perch.gd`, `zombie_reach_state.gd`, `car_roof.gd`): hands at the legs up to 2.3 m; three or more rock a car until one falls; a car
+  makes noise under whoever stands on it. `zombie_climb.gd` is gone. They still walk up stairs that players built.
+- **Roofs** (`ladders.gd`, `Kit.roof_ladder`): two have a ladder, one behind Main Street (31, -20), one behind the clinic in the south (40, 156). Nothing else that high can be
+  reached by jumping, except the bridge, which can be walked on, and two small spots at the wreck of the plane and in the east (98, -74).
+- **Walking**: `NavigationAgent3D` for the ones up close, giving way to each other within 26 m; the others stay on the cheap path.
+- **Tension**: groans within 18 m, louder and more often the closer; the edge of the screen darkens from 8 m, only for one that is after the player.
+- Those who wait below a roof may stand inside the house: then the ladder outside is a way out.
 
 ## Milestone 3: Skill-based stealth
 
