@@ -61,7 +61,8 @@ Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack, crafting, health
 G and V ............ your two skills      K ................. level and perks
-F .................. shove; press F behind one that hasn't noticed you: quiet kill, E: drag it away
+F .................. shove; close behind one that hasn't noticed you: F takes hold, F again when the hand
+                     is on the mark kills it quietly. E: drag it away
 Q (hold, let go) ... throw something, and they go and look there
 Hold C or Ctrl ..... at a bed: hide under it. Bins have E
 Z .................. patch yourself up    B ................. mark a spot (friends see it)
@@ -96,20 +97,25 @@ HOW TO STAY ALIVE
 - You start with a bandage. The box at the top left always says what to do next, which way and how far. J shows all of it.
 - The way out is the tower at the end of Main Street. Every time you bring it wood and scrap it grows, and the hammering brings company.
 - Don't fall off it. A fall from the first landing hurts. From higher up it kills.
-- They are few and slow. You can walk away from any of them. But they take a lot, and the one that gets hold of you kills you.
+- They walk slowly, until they are close: then they lunge faster than you can sprint. One is a fight, two are a risk, three are a reason
+  to run. They stand in small groups where the loot is, and noise brings the ones nearby.
 - They see with their eyes: from the front, in the light, standing up. Crouch behind a car or a counter and they don't. In the shade
   and under a roof it takes them much longer.
-- They hear: running, shots, hammering, breaking glass and wood. The mark at the bottom left shows how loud you are.
+- The eye at the bottom left shows how well they can see you: shade, dark rooms, crouching and pressing up against something close it, sun,
+  lamps, standing up and moving fast open it.
+- They hear: running, shots, hammering, breaking glass and wood. The waves next to the eye show how loud you are. Grass is quiet, boards
+  creak, metal rings, and broken glass crunches even when you creep. Walls swallow small sounds.
 - One that turns its head has noticed something. Get out of its sight now, and it comes to look and gives up.
 - Seen? Break the line of sight, go round a corner or two, or climb into a bin or under a bed while nobody is watching.
 - Throw something (Q) to send them somewhere else.
-- Quiet kill: get behind one that hasn't noticed you and press F. A knife or shiv is quick, bare hands take long and make noise.
-- Or press E there and drag it round a corner first: whoever sees one of their own go comes over. You walk backwards and slowly, F kills it,
+- Quiet kill: get close behind one that suspects nothing and press F. Press F again when the hand is on the mark. A blade needs one such
+  press, bare hands two. Too early or too late, and it is loose and knows. Crouched and straight behind it you have the most time.
+- Or press E there and drag it round a corner first: whoever sees one of their own go comes over. You walk backwards and slowly, F begins the kill,
   E lets go, and after a while it gets loose by itself.
 - They come back. Others walk in all the time, more at night, and after every night some places are taken again. Later on there are more of them.
 - Tab, page HEALTH: where you are hurt, how sick you are and how long you have, and a button for whatever in your bag helps.
 - When one has you, hammer the key it shows. A friend can knock it off you.
-- Standing on a car doesn't help. They climb.
+- Standing on a car doesn't help. They don't climb, but they pull you down by the legs and rock it. A roof with a ladder is safe, for a while.
 - A bite bleeds and may infect. A bandage stops the bleeding, pills and herbs hold the fever back. Don't wait.
 - Guns are rare, bullets rarer, and everybody hears them. Spears, clubs and bows are what you live by. They break.
 - Break up tables, chairs and shelves for wood and nails. That is loud, too, and so is hammering.
@@ -118,7 +124,7 @@ HOW TO STAY ALIVE
 - New recipes come with the story, better ones with every part of town.
 - The gates are loud. Clear the street first, and know where you will run.
 - It is always four o'clock. "Night" is when more of them walk.
-- The screen shows health, hunger, thirst, noise and what to do next, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
+- The screen shows health, hunger, thirst, how well you are seen and heard, and what to do next, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
   the corner, the compass and everything else.
 
 
@@ -137,7 +143,7 @@ HANDY FOR LATER
 - Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
 - The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.
 - People speak in text boxes. If you want to hear voices as well: Settings > Sound > Spoken voices.
-- Saves from before 4.0 don't work any more, it is a different story.
+- Saves from 4.0 and later still work. Older ones don't, it is a different story.
 
 
 IF IT DOESN'T RUN WELL
