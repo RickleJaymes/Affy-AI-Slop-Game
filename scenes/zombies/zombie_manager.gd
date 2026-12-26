@@ -18,9 +18,10 @@ const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
 ## Seconds between think() calls for tiers near / mid / far.
 const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
-## After dark they are three times the trouble: twice the health, and blows half as hard again.
-const NIGHT_HEALTH := 2.0
-const NIGHT_BLOWS := 1.5
+## After dark they are quicker, hit harder and take more.
+const NIGHT_HEALTH := 1.25
+const NIGHT_BLOWS := 1.25
+const NIGHT_HASTE := 1.22
 const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
@@ -35,6 +36,7 @@ const DETAILED := 130           # so many bend their knees, as long as the rest 
 const BLOW_GAP := 0.26           # seconds between two of them striking at the same player
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
+static var haste := 1.0          ## what their speed is multiplied by
 static var fury := 1.0           ## what everything they do to people and walls is multiplied by
 
 var player: Player
@@ -76,6 +78,23 @@ func _ready() -> void:
 		_free.append(z)
 
 
+## One of them has found somebody and screams.
+func tell_others(z: Zombie) -> void:
+	for o in alive_zombies():
+		if o != z and o.is_unaware() and o.global_position.distance_to(z.global_position) < ZombieAwareness.TELLS * (0.5 if o.still else 1.0):
+			o.hear(z.player().global_position)
+			o.searches = ZombieAwareness.LOOKS
+
+
+## How close they are to finding `who`: 0 = nobody has an idea, 1 = somebody is after them.
+func danger_to(who: Player) -> float:
+	var most := 0.0
+	for z in alive_zombies():
+		if z.alarm > most and z.global_position.distance_to(who.global_position) < 60.0 and (not Net.active or Party.nearest(get_tree(), z.global_position) == who):
+			most = z.alarm if z.is_unaware() or z.is_hacked() else 1.0
+	return most
+
+
 ## True once the navigation map can answer path queries (the map's
 ## regions arrive a few frames after loading).
 func is_ready_to_spawn() -> bool:
@@ -111,6 +130,7 @@ func _night_health(data: ZombieData) -> float:
 func _watch_night() -> void:
 	var now := _clock != null and _clock.is_night
 	fury = NIGHT_BLOWS if now else 1.0
+	haste = NIGHT_HASTE if now else 1.0
 	if now == _night:
 		return
 	_night = now

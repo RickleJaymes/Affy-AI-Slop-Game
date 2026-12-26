@@ -1,89 +1,67 @@
 [gd_resource type="Resource" script_class="LootTable" format=3]
 
-[ext_resource type="Resource" path="res://resources/loot/parts.tres" id="parts"]
 [ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
-[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
-[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
-[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="i_canned_food"]
-[ext_resource type="Resource" path="res://resources/items/soda.tres" id="i_soda"]
-[ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
-[ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
-[ext_resource type="Resource" path="res://resources/items/shells.tres" id="i_shells"]
-[ext_resource type="Resource" path="res://resources/items/bandage.tres" id="i_bandage"]
-[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
-[ext_resource type="Resource" path="res://resources/items/gas_can.tres" id="i_gas_can"]
+[ext_resource type="Resource" path="res://resources/items/stone.tres" id="i0"]
+[ext_resource type="Resource" path="res://resources/items/bottle.tres" id="i1"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i2"]
+[ext_resource type="Resource" path="res://resources/items/cloth.tres" id="i3"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i4"]
+[ext_resource type="Resource" path="res://resources/items/glass.tres" id="i5"]
+[ext_resource type="Resource" path="res://resources/items/herbs.tres" id="i6"]
 
-[sub_resource type="Resource" id="e_scrap"]
+[sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
-item = ExtResource("i_scrap")
-weight = 5.1
-min_count = 4
-max_count = 12
+item = ExtResource("i0")
+weight = 3.0
+min_count = 1
+max_count = 2
 
-[sub_resource type="Resource" id="e_wood"]
+[sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
-item = ExtResource("i_wood")
-weight = 7.1
-min_count = 4
-max_count = 8
-
-[sub_resource type="Resource" id="e_canned_food"]
-script = ExtResource("2")
-item = ExtResource("i_canned_food")
-weight = 0.27
+item = ExtResource("i1")
+weight = 1.6
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_soda"]
+[sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-item = ExtResource("i_soda")
-weight = 0.52
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_pistol_ammo"]
-script = ExtResource("2")
-item = ExtResource("i_pistol_ammo")
-weight = 2.0
-min_count = 10
-max_count = 24
-
-[sub_resource type="Resource" id="e_rifle_ammo"]
-script = ExtResource("2")
-item = ExtResource("i_rifle_ammo")
-weight = 2.0
-min_count = 17
-max_count = 34
-
-[sub_resource type="Resource" id="e_shells"]
-script = ExtResource("2")
-item = ExtResource("i_shells")
-weight = 1.0
-min_count = 5
-max_count = 11
-
-[sub_resource type="Resource" id="e_bandage"]
-script = ExtResource("2")
-item = ExtResource("i_bandage")
+item = ExtResource("i2")
 weight = 1.0
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_gas_can"]
+[sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-item = ExtResource("i_gas_can")
-weight = 0.35
+item = ExtResource("i3")
+weight = 0.8
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+item = ExtResource("i4")
+weight = 0.8
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2")
+item = ExtResource("i5")
+weight = 0.6
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2")
+item = ExtResource("i6")
+weight = 0.5
 min_count = 1
 max_count = 1
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_canned_food"), SubResource("e_soda"), SubResource("e_pistol_ammo"), SubResource("e_rifle_ammo"), SubResource("e_shells"), SubResource("e_bandage"), SubResource("e_gas_can")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6")])
 min_rolls = 1
 max_rolls = 1
-nothing_weight = 0.0
-guns = ExtResource("guns")
-gun_chance = 0.12
-parts = ExtResource("parts")
-parts_chance = 0.08
+nothing_weight = 2.0

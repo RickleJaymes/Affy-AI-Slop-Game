@@ -34,6 +34,7 @@ func _initialize() -> void:
 	layout.build(kit, _node("Probes"), _node("Markers"))
 	var land: RefCounted = Land.new()
 	land.build(kit, layout, HALF)
+	layout.quarantine.scatter(land)
 	if not ResourceLoader.exists("res://assets/town/ground_mask.png"):
 		print("pictures painted; import them and run again")
 		town.free()
@@ -43,6 +44,7 @@ func _initialize() -> void:
 	kit.commit()
 	print("geometry %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
 	await _bake_navigation()
+	kit.stand_ins.free()
 	var packed := PackedScene.new()
 	var err := packed.pack(town)
 	if err == OK:

@@ -10,8 +10,8 @@ const LENGTH := 0.42                  ## of the move
 const LANDS := 0.1
 const REACH := 2.4
 const WIDTH := 0.35                   ## cosine of the angle to either side
-const FORCE := 11.0
-const HEAVY := 300.0                  ## health from which on they only sway
+const FORCE := 8.0
+const HEAVY := 550.0                  ## health from which on they only sway
 const SOUND := preload("res://assets/audio/generated/swing.wav")
 const HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
 
@@ -22,7 +22,7 @@ var _landed := true
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("shove") and _player.has_control() \
+	if event.is_action_pressed("shove") and _player.has_control() and _player.takedown.target == null \
 			and not (_player.interactor.offers(&"repair") and _in_front().is_empty()):
 		push()
 

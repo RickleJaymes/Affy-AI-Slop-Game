@@ -6,7 +6,11 @@
 script = ExtResource("1")
 id = &"grocery"
 title = "Shopping list"
-place = "Checkout 2, Grocery"
-text = "milk\neggs\nbatteries (lots)\nthe good bread\nsomething for Dad's fever\nask manager why the tap water is brown\nnails\nmore nails"
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+place = "The grocery store"
+text = "Bread
+Batteries
+Anything
+
+The man at the till still said have a nice day. Every shelf was empty and there was blood on the scanner, and he said have a nice day, and I said you too.
+
+I've thought about that more than about anything else."

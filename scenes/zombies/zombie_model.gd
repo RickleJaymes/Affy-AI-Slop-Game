@@ -284,6 +284,21 @@ func _stance(drop: float) -> void:
 
 
 ## u: 0..1. Recoils along `local_dir` (direction the hit pushed, in zombie space).
+## Sitting on the ground with the legs out and the head low (see NoraFigure).
+func pose_sitting() -> void:
+	_hips.position.y = 0.16
+	_hips.rotation = Vector3(-0.12, 0, 0)
+	_spine.rotation = Vector3(0.08, 0, 0.05)
+	_head.rotation = Vector3(0.42, 0.25, 0.1)
+	_thigh_l.rotation = Vector3(-1.45, 0, -0.12)
+	_thigh_r.rotation = Vector3(-1.75, 0, 0.1)
+	_shin_l.rotation = Vector3(0.12, 0, 0)
+	_shin_r.rotation = Vector3(0.75, 0, 0)
+	_arm("l", 0.5, 0.1, 0.4)
+	_arm("r", 0.55, 0.12, 0.6)
+	_apply_pose()
+
+
 func pose_stagger(u: float, local_dir: Vector3) -> void:
 	var k := sin(PI * minf(u * 1.15, 1.0))
 	rotation = Vector3(local_dir.z * 0.18, 0, -local_dir.x * 0.18) * k

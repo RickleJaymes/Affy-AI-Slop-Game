@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"sports"
-title = "Team sheet"
-place = "Timberjack Sports"
-text = "BRANNOCK TIMBERJACKS - Saturday\n\nGAME CANCELLED. Half the team works at the mill. The other half has been told to stay away from that half.\n\nBats are by the door. Take one. Coach's orders."
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Lost and found"
+place = "The sports store"
+text = "Took: one bat, one helmet, two pairs of socks. Left: my watch. It's a good watch. I'm not a thief.
+
+If I make it I'll come back and pay. Name's in the watch.
+
+(In another hand:) The watch is still here. So is he. He's by the canoes."

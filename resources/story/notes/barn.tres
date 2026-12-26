@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"barn"
-title = "Feed chart"
-place = "Barn"
-text = "COWS 14   off their feed. All facing the mill.\nCOWS 14   gave milk. Smelled of pine.\nCOWS 11\nCOWS 11, and three things that are nearly cows\n\nSold the farm. Nobody bought it. Left anyway."
-story = false
-paper = Color(0.82, 0.76, 0.62, 1)
+title = "Milk"
+place = "On a bale of hay in the barn"
+text = "Cows are quiet. That's what I noticed. Cows are never quiet.
+
+I've put the bell from the big one under my pillow, so I don't have to hear it out there.
+
+If you need to sleep: the loft holds one. Pull the ladder up. Don't answer if it sounds like me."

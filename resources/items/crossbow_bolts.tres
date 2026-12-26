@@ -9,6 +9,6 @@ display_name = "Crossbow Bolts"
 description = "Reusable, if you go and get them."
 category = 1
 weight = 0.03
-max_stack = 150
+max_stack = 20
 icon = 18
 color = Color(0.4, 0.3, 0.2, 1)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tell"
+title = "What do you say to her?"
+kind = 8
+place = "story_home"
+label = "THE RADIO"
+hint = "Tell Nora the truth, or let her walk on"
+prompt = "Tell her the truth"
+prompt_2 = "Tell her that he is waiting"
+xp = 120
+calls = Array[String](["You can say it. Whatever it is. I've told hundreds of people hundreds of things, in the night, in that corridor. I know how it sounds when somebody's looking for the words."])
+done_calls = Array[String](["He's at the train. Of course he is. I knew that. Thank you for looking.", "I'll walk a bit faster, then. He hates it when the coffee's cold."])
+told_done = Array[String](["Oh.", "Oh. That's what the dirt is.", "Give me a minute. Don't switch off. Just, don't switch off.", "All right. Then we get you on that train. He'd want somebody to drive it."])
+summary = "You answered her."

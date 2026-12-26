@@ -5,8 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"highway"
-title = "Work order 118"
-place = "The highway to nowhere"
-text = "EXIT 9 OVERPASS\n\nREQUEST: finish it.\nSTATUS: next year.\nSTATUS: next year.\nSTATUS: next year.\n\nREMARKS: Somebody keeps jumping the gap in a truck. We know who. Everybody knows who. He put up the STOP sign himself and then he jumped it.\n\nHe has made it zero times.\n\n- Road crew, District 4"
-story = false
-paper = Color(0.92, 0.8, 0.5, 1)
+title = "Lanes 1 to 4"
+place = "Up on the highway"
+text = "Tuesday: the cars stand still.
+Wednesday: people turned their engines off.
+Thursday: people started to talk to each other. Somebody had a guitar. It was nice.
+Friday: a woman five cars down stopped answering her husband, and he laughed and rolled down his window to ask what was wrong.
+
+Four lanes. Nobody could open their doors far enough."

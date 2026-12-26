@@ -75,7 +75,7 @@ func _send_all() -> void:
 		records.encode_s16(at + 9, clampi(roundi(z.global_position.z * 100.0), -32768, 32767))
 		records[at + 11] = roundi(wrapf(z.rotation.y, 0.0, TAU) / TAU * 255.0)
 		records[at + 12] = clampi(ceili(z.health.health / z.health.max_health * 255.0), 1, 255)
-		records[at + 13] = int(z.is_burning()) | int(z.is_frozen()) << 1 | int(z.hunting) << 2
+		records[at + 13] = int(z.is_burning()) | int(z.is_frozen()) << 1 | int(z.hunting) << 2 | roundi(z.alarm * 31.0) << 3
 	var step := PER_PACKET * RECORD
 	for from in range(0, maxi(records.size(), 1), step):
 		_snapshot.rpc(around + records.slice(from, from + step))
@@ -149,7 +149,7 @@ func _act(index: int, generation: int, what: StringName, args: Array) -> void:
 	var z := zombie(index)
 	if Net.guest or z == null or not z.is_alive() or z.generation & 255 != generation & 255:
 		return
-	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback", &"hack"]:
+	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback", &"hack", &"seize", &"let_go"]:
 		z.note_hitter(multiplayer.get_remote_sender_id())
 		z.callv(what, args)
 

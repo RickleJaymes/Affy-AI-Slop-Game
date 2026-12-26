@@ -45,8 +45,21 @@ func load_state(id: StringName) -> void:
 		track(Items.recipes[at])
 
 
+## The best bench in reach, and whether there is a fire. See RecipeData.station.
+func can_make_here(recipe: RecipeData) -> bool:
+	if recipe.station == 0:
+		return true
+	for n: Node3D in get_tree().get_nodes_in_group(StationStructure.GROUP):
+		var level: int = n.get_meta(&"station")
+		if (level == recipe.station or (level == 3 and recipe.station == 2)) and n.global_position.distance_to(_player.global_position) < StationStructure.REACH:
+			return true
+	return false
+
+
 ## Adds up to `times` crafts, as far as the materials reach. Returns how many were added.
 func enqueue(recipe: RecipeData, times := 1) -> int:
+	if not recipe.is_known() or not can_make_here(recipe):
+		return 0
 	var added := mini(times, affordable(recipe))
 	for i in added:
 		queue.append(recipe)
@@ -91,6 +104,10 @@ func _physics_process(delta: float) -> void:
 	if _player.health.is_dead():
 		cancel_all()
 		return
+	if not can_make_here(queue[0]):
+		Events.notice.emit("You walked away from the bench", Events.NOTICE_WARN)
+		cancel_all()
+		return
 	_time += delta
 	if _time < _craft_time():
 		return
@@ -112,6 +129,7 @@ func _physics_process(delta: float) -> void:
 	if stack.count > 0:
 		Net.loot.drop(stack, _player.global_position)
 	AudioManager.play_2d(DONE_SOUND, -6.0, 0.05)
+	Events.item_crafted.emit(recipe.result.id)
 
 
 func _craft_time() -> float:
@@ -120,6 +138,8 @@ func _craft_time() -> float:
 
 ## How many more of these the materials reach for, after everything that is already on the list.
 func affordable(recipe: RecipeData) -> int:
+	if not recipe.is_known():
+		return 0
 	var most := MAX_QUEUE - queue.size()
 	for id: StringName in recipe.ingredients:
 		var left := _player.inventory.count(id)

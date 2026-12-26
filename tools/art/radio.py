@@ -19,8 +19,10 @@ def jobs():
     for path in sorted(glob.glob(os.path.join(ROOT, "resources/story/chapters/*.tres"))):
         n = os.path.basename(path)[:-5]
         for name, lines in lists(path):
+            if not name.endswith(("calls", "done")):
+                continue
             for i, line in enumerate(lines):
-                yield f"{n}_{ {'done_calls': 'done', 'hold_calls': 'hold'}.get(name, 'start')}_{i}", line
+                yield f"{n}_{ {'done_calls': 'done', 'hold_calls': 'hold', 'told_calls': 'told', 'told_done': 'told_done'}.get(name, 'start')}_{i}", line
     for name, lines in lists(os.path.join(ROOT, "resources/story/radio.tres")):
         for i, line in enumerate(lines):
             yield f"{name}_{i}", line
@@ -32,7 +34,7 @@ def speak(job):
     if not line or (os.path.exists(out) and "--all" not in sys.argv):
         return
     with tempfile.TemporaryDirectory() as t:
-        subprocess.run(["flite", "-voice", "slt", "--setf", "duration_stretch=1.08", "--setf", "int_f0_target_mean=172",
+        subprocess.run(["flite", "-voice", "slt", "--setf", "duration_stretch=1.14", "--setf", "int_f0_target_mean=158",
                         "--setf", "int_f0_target_stddev=24", "-t", line, "-o", t + "/v.wav"], check=True)
         # A small speaker on a bad channel: narrow, crushed, with hiss and a click at both ends.
         subprocess.run(["sox", t + "/v.wav", "-r", "22050", t + "/r.wav", "highpass", "420", "lowpass", "2900",
@@ -45,6 +47,12 @@ def speak(job):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    wanted = {name for name, _ in jobs()}
+    for old in glob.glob(os.path.join(OUT, "*.ogg")):          # what nobody says any more
+        if os.path.basename(old)[:-4] not in wanted or "--all" in sys.argv:
+            for f in (old, old + ".import"):
+                if os.path.exists(f):
+                    os.remove(f)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(speak, jobs()))
     print("radio lines:", len(os.listdir(OUT)))

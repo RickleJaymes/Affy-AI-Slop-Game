@@ -2,8 +2,6 @@
 class_name LootTable
 extends Resource
 
-const MAGS_MIN := 2          ## a gun is never found without something to load it with
-const MAGS_MAX := 4
 const PARTS_PER_FRIEND := 0.35     ## everybody wants a gun of their own
 
 @export var entries: Array[LootEntry] = []
@@ -39,5 +37,6 @@ func _put(result: Array[ItemStack], e: LootEntry) -> void:
 	result.append(ItemStack.create(e.item, randi_range(e.min_count, e.max_count)))
 	if e.item.is_weapon() and not e.item.weapon.is_melee():
 		var w := e.item.weapon
-		var spare := maxi(w.mag_size * randi_range(MAGS_MIN, MAGS_MAX), 6)
-		result.append(Items.stack(w.ammo_type, spare))
+		result[-1].rounds = randi_range(1, maxi(w.mag_size / 2, 1))          # what its last owner didn't get to
+		if w.mag_size == 1:
+			result.append(Items.stack(w.ammo_type, randi_range(2, 4)))

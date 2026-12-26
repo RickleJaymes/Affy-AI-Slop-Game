@@ -9,6 +9,6 @@ display_name = "Rifle Ammo"
 description = "For the Scav Rifle and the Meat Grinder."
 category = 1
 weight = 0.007
-max_stack = 600
+max_stack = 60
 icon = 4
 color = Color(0.55, 0.62, 0.42, 1)

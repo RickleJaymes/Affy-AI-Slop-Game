@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_5"
-title = "Tape 5: The bridge"
-place = "The highway to nowhere"
-text = "They blew up the bridge one hour after my bus went over it. One hour.\n\nI sat down in the road and laughed like a lunatic.\n\nNow I am going back for the sample. I know. I KNOW."
-story = false
-paper = Color(0.78, 0.77, 0.74, 1)
 tape = true
+title = "For the drive"
+place = "Under the highway, a pocket recorder"
+text = "Hello, my love. It's Walt. You never answer at work, so I'm talking to this instead.
+
+I've got her fuelled, and I've swept out both coaches. I put your blanket in the front one, on the left, where the heater works.
+
+It's quarter past four. I've never left late in my life, and I'm not leaving."

@@ -9,6 +9,6 @@ display_name = "Shotgun Shells"
 description = "12 gauge, for both shotguns."
 category = 1
 weight = 0.022
-max_stack = 250
+max_stack = 24
 icon = 4
 color = Color(0.62, 0.16, 0.12, 1)

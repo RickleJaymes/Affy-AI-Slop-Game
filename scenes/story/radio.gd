@@ -1,9 +1,9 @@
-## Everything that is said while the game goes on, one line after the other: Wren on the hand radio,
-## June's tapes, and what the player has to say to it. Waits its turn when more is said at once.
+## Everything that is said while the game goes on, one line after the other: Nora on the hand radio,
+## Walt's tapes, and what the player has to say to it. Waits its turn when more is said at once.
 class_name Radio
 extends Node
 
-const WHO := "Wren  (radio)"
+const WHO := "Nora  (radio)"
 const VOICES := "res://assets/audio/radio/%s.ogg"
 const CLICK := preload("res://assets/audio/generated/radio.wav")
 const PEN := preload("res://assets/audio/generated/marker.wav")
@@ -24,15 +24,15 @@ func _ready() -> void:
 
 
 ## `name` + "_<number>" are the recordings that go with these lines.
-func say(name: String, lines: Array[String], after := 0.0) -> void:
+func say(name: String, lines: Array[String], after := 0.0, who := "") -> void:
 	for i in lines.size():
-		say_one(name, lines, i, after)
+		say_one(name, lines, i, after, who)
 
 
-func say_one(name: String, lines: Array[String], index: int, after := 0.0) -> void:
+func say_one(name: String, lines: Array[String], index: int, after := 0.0, who := "") -> void:
 	if index >= 0 and index < lines.size() and lines[index] != "":
 		var path := VOICES % ("%s_%d" % [name, index])
-		add(WHO, lines[index], load(path) if ResourceLoader.exists(path) else null, after)
+		add(who if who != "" else WHO, lines[index], load(path) if ResourceLoader.exists(path) else null, after)
 
 
 ## Any line by anybody.

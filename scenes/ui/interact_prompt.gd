@@ -22,7 +22,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _player == null or not _player.has_control():
+	if _player == null or not (_player.has_control() or _player.takedown.active()):
 		return
 	var rows: Array[Dictionary] = []
 	var title := ""
@@ -35,10 +35,14 @@ func _draw() -> void:
 		warn = b.problem != ""
 		title = b.problem if warn else b.structure_name()
 		rows = [{"key": &"fire", "text": "Place"}, {"key": &"rotate_build", "text": "Rotate"}, {"key": &"aim", "text": "Cancel"}]
+	elif _player.takedown.active():
+		title = "Quiet..."
+	elif _player.takedown.target:
+		rows.append({"key": &"shove", "text": _player.takedown.prompt()})
 	elif is_instance_valid(target):
 		for o in target.options():
 			rows.append({"key": o.action, "text": o.prompt, "hold": o.hold})
-	elif _player.health.health < _player.health.max_health * 0.45 and _player.item_use.best_medicine():
+	elif (_player.wounds.bleeding or _player.health.health < _player.health.max_health * 0.45) and _player.item_use.best_medicine():
 		rows.append({"key": &"heal", "text": "Patch yourself up"})
 	elif _clock and _clock.darkness > 0.45 and _dark_for < 25.0:
 		rows.append({"key": &"flashlight", "text": "Switch on the flashlight"})

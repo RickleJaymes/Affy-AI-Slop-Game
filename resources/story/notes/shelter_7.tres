@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_7"
+story = true
+title = "Seventh door"
+place = "On the table in the shelter"
+text = "dont go in the tents there is a soldier on the table with a form
+
+I signed it. I told him it was approved. he was so glad
+
+I am hungry
+
+not for the can"

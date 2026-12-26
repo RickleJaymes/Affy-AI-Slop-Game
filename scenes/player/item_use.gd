@@ -83,6 +83,12 @@ func best_medicine() -> ItemStack:
 	var missing := _player.health.max_health - _player.health.health
 	var good := _player.role.mult(&"nourish")
 	var best: ItemStack = null
+	if _player.wounds.bleeding:                 # first things first, and not with the good stuff
+		for s in _player.inventory.slots:
+			if s and s.item.stops_bleeding and (best == null or s.item.heal < best.item.heal):
+				best = s
+		if best:
+			return best
 	for s in _player.inventory.slots:
 		if s == null or s.item.category != ItemData.Category.MEDICAL or s.item.heal <= 0.0:
 			continue
@@ -153,10 +159,18 @@ func _finish() -> void:
 	_player.needs.add_food(item.food * good)
 	_player.needs.add_water(item.water * good)
 	_player.stats.restore(item.stamina)
+	if item.stops_bleeding:
+		_player.wounds.bandage()
+	if item.cures > 0.0:
+		_player.wounds.treat(item.cures * good)
+	if item.infects > 0.0 and randf() < item.infects:
+		_player.wounds.infect(4.0)
+		Events.notice.emit("That wasn't clean", Events.NOTICE_WARN)
 
 
 func _would_help(item: ItemData) -> bool:
 	return (item.heal > 0.0 and _player.health.health < _player.health.max_health) \
 			or (item.food > 0.0 and _player.needs.food < 97.0) \
 			or (item.water > 0.0 and _player.needs.water < 97.0) \
+			or (item.stops_bleeding and _player.wounds.bleeding) or (item.cures > 0.0 and _player.wounds.infection > 0.0) \
 			or (item.stamina > 0.0 and _player.stats.stamina < _player.stats.max_stamina * 0.9)

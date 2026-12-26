@@ -5,8 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = &"trailers"
-title = "Stuck to a trailer door"
-place = "Trailer park"
-text = "Moist,\n\nyour game has been yelling since Tuesday.\n\nSince Wednesday something has been yelling back.\n\nPlease turn one of them off.\n\n- Lot 4"
-story = false
-paper = Color(0.95, 0.86, 0.5, 1)
+title = "House rules"
+place = "A trailer on the south side"
+text = "1. We share.
+2. We share food.
+3. We share water.
+4. Dale does not decide who gets what.
+5. Dale is not in charge of the list.
+6. There is no list.
+7. Whoever took the list, put it back, we need to know who's left.
+
+There are two of us. I'm the one writing this. I don't trust him either."

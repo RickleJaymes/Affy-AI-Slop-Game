@@ -10,6 +10,7 @@ const Outskirts := preload("res://tools/town/outskirts.gd")
 const Dressing := preload("res://tools/town/dressing.gd")
 const Frontier := preload("res://tools/town/frontier.gd")
 const Places := preload("res://tools/town/places.gd")
+const Quarantine := preload("res://tools/town/quarantine.gd")
 const PAINT := Color(0.85, 0.84, 0.8)
 const YELLOW := Color(0.85, 0.64, 0.18)
 const CAR_COLORS: Array[Color] = [Color(0.42, 0.1, 0.08), Color(0.14, 0.22, 0.32), Color(0.62, 0.6, 0.55), Color(0.2, 0.28, 0.2), Color(0.55, 0.46, 0.28), Color(0.12, 0.12, 0.13), Color(0.36, 0.45, 0.5)]
@@ -17,6 +18,7 @@ const CAR_COLORS: Array[Color] = [Color(0.42, 0.1, 0.08), Color(0.14, 0.22, 0.32
 var k: RefCounted
 var b: RefCounted
 var markers: Node3D
+var quarantine: RefCounted = Quarantine.new()
 ## Shapes painted into the ground mask: {rect: Rect2, yaw, kind: "road"/"dirt"/"clear"/"field"}
 var areas: Array[Dictionary] = []
 var no_spawn: Array[Rect2] = []       ## where zombies must not appear out of thin air
@@ -45,6 +47,7 @@ func build(kit: RefCounted, probes: Node3D, p_markers: Node3D) -> void:
 	Places.new().build(self)
 	LivedIn.new().build(self)
 	Litter.new().build(self)
+	quarantine.build(self)
 	for f in b.footprints:
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(0.4, 0.4), "kind": "clear", "wood": f.wood})
 		areas.append({"pos": f.pos, "yaw": f.yaw, "size": f.size + Vector2(2.2, 2.2), "kind": "dirt"})

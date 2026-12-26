@@ -1,105 +1,83 @@
 [gd_resource type="Resource" script_class="LootTable" format=3]
 
-[ext_resource type="Resource" path="res://resources/loot/parts.tres" id="parts"]
 [ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
-[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i_scrap"]
-[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i_wood"]
-[ext_resource type="Resource" path="res://resources/items/rifle_ammo.tres" id="i_rifle_ammo"]
-[ext_resource type="Resource" path="res://resources/items/pistol_ammo.tres" id="i_pistol_ammo"]
-[ext_resource type="Resource" path="res://resources/items/shells.tres" id="i_shells"]
-[ext_resource type="Resource" path="res://resources/items/heavy_ammo.tres" id="i_heavy_ammo"]
-[ext_resource type="Resource" path="res://resources/items/crossbow_bolts.tres" id="i_crossbow_bolts"]
-[ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i_energy_bar"]
-[ext_resource type="Resource" path="res://resources/items/bat.tres" id="i_bat"]
-[ext_resource type="Resource" path="res://resources/items/crowbar.tres" id="i_crowbar"]
-[ext_resource type="Resource" path="res://resources/items/molotov.tres" id="i_molotov"]
-[ext_resource type="Resource" path="res://resources/loot/guns.tres" id="guns"]
+[ext_resource type="Resource" path="res://resources/items/nails.tres" id="i0"]
+[ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i1"]
+[ext_resource type="Resource" path="res://resources/items/wood.tres" id="i2"]
+[ext_resource type="Resource" path="res://resources/items/cloth.tres" id="i3"]
+[ext_resource type="Resource" path="res://resources/items/rope.tres" id="i4"]
+[ext_resource type="Resource" path="res://resources/items/tape.tres" id="i5"]
+[ext_resource type="Resource" path="res://resources/items/powder.tres" id="i6"]
+[ext_resource type="Resource" path="res://resources/items/arrows.tres" id="i7"]
+[ext_resource type="Resource" path="res://resources/items/canned_food.tres" id="i8"]
 
-[sub_resource type="Resource" id="e_scrap"]
+[sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
-item = ExtResource("i_scrap")
-weight = 5.61
-min_count = 10
-max_count = 20
+item = ExtResource("i0")
+weight = 2.0
+min_count = 4
+max_count = 8
 
-[sub_resource type="Resource" id="e_wood"]
+[sub_resource type="Resource" id="e1"]
 script = ExtResource("2")
-item = ExtResource("i_wood")
-weight = 7.61
-min_count = 8
-max_count = 16
+item = ExtResource("i1")
+weight = 2.0
+min_count = 1
+max_count = 3
 
-[sub_resource type="Resource" id="e_rifle_ammo"]
+[sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
-item = ExtResource("i_rifle_ammo")
-weight = 3.5
-min_count = 41
-max_count = 82
+item = ExtResource("i2")
+weight = 2.0
+min_count = 1
+max_count = 2
 
-[sub_resource type="Resource" id="e_pistol_ammo"]
+[sub_resource type="Resource" id="e3"]
 script = ExtResource("2")
-item = ExtResource("i_pistol_ammo")
-weight = 2.8
-min_count = 31
-max_count = 61
+item = ExtResource("i3")
+weight = 1.0
+min_count = 1
+max_count = 1
 
-[sub_resource type="Resource" id="e_shells"]
+[sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
-item = ExtResource("i_shells")
-weight = 2.1
-min_count = 11
-max_count = 25
-
-[sub_resource type="Resource" id="e_heavy_ammo"]
-script = ExtResource("2")
-item = ExtResource("i_heavy_ammo")
-weight = 1.12
-min_count = 8
-max_count = 19
-
-[sub_resource type="Resource" id="e_crossbow_bolts"]
-script = ExtResource("2")
-item = ExtResource("i_crossbow_bolts")
+item = ExtResource("i4")
 weight = 0.7
-min_count = 5
-max_count = 14
-
-[sub_resource type="Resource" id="e_energy_bar"]
-script = ExtResource("2")
-item = ExtResource("i_energy_bar")
-weight = 0.27
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_bat"]
+[sub_resource type="Resource" id="e5"]
 script = ExtResource("2")
-item = ExtResource("i_bat")
-weight = 0.4
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_crowbar"]
-script = ExtResource("2")
-item = ExtResource("i_crowbar")
+item = ExtResource("i5")
 weight = 0.5
 min_count = 1
 max_count = 1
 
-[sub_resource type="Resource" id="e_molotov"]
+[sub_resource type="Resource" id="e6"]
 script = ExtResource("2")
-item = ExtResource("i_molotov")
-weight = 0.7
+item = ExtResource("i6")
+weight = 0.25
 min_count = 1
-max_count = 2
+max_count = 1
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+item = ExtResource("i7")
+weight = 0.3
+min_count = 1
+max_count = 3
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2")
+item = ExtResource("i8")
+weight = 0.15
+min_count = 1
+max_count = 1
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_scrap"), SubResource("e_wood"), SubResource("e_rifle_ammo"), SubResource("e_pistol_ammo"), SubResource("e_shells"), SubResource("e_heavy_ammo"), SubResource("e_crossbow_bolts"), SubResource("e_energy_bar"), SubResource("e_bat"), SubResource("e_crowbar"), SubResource("e_molotov")])
-min_rolls = 2
-max_rolls = 3
-nothing_weight = 0.8
-guns = ExtResource("guns")
-gun_chance = 0.24
-parts = ExtResource("parts")
-parts_chance = 0.12
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8")])
+min_rolls = 1
+max_rolls = 2
+nothing_weight = 5.0

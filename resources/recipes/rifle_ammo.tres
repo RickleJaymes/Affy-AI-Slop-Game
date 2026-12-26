@@ -6,7 +6,9 @@
 [resource]
 script = ExtResource("1")
 result = ExtResource("2")
-amount = 90
-ingredients = {&"scrap": 4}
-craft_time = 2.0
-order = 5
+amount = 8
+ingredients = {&"scrap": 5, &"powder": 2}
+craft_time = 5.0
+order = 32
+station = 3
+chapter = 15

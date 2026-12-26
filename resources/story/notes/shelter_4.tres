@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_4"
+story = true
+title = "Fourth door"
+place = "On the table in the shelter"
+text = "I could see the lamp from here that Walt proposed under. He'd rehearsed it, and then a truck went by and he had to say it again, louder. Half the street clapped.
+
+There's one of them standing under it now. It doesn't mean anything. They stand under things.
+
+Don't go down Main Street. If you have to, go after dark, and don't touch the cars.
+
+- N."

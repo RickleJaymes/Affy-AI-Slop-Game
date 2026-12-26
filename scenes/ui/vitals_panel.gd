@@ -9,6 +9,7 @@ var _stamina := 1.0
 var _food := 1.0
 var _water := 1.0
 var _shake := 0.0
+var _player: Player
 
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player") as Player
 	_trail_wait -= delta
 	_trail = maxf(_trail, _health) if _trail_wait > 0.0 else move_toward(_trail, _health, delta * 0.6)
 	_shake = move_toward(_shake, 0.0, delta * 4.0)
@@ -48,6 +51,28 @@ func _draw() -> void:
 	_need(Vector2(350 - 4, 31), _water, HudDraw.WATER, false)
 	HudDraw.text(self, Vector2(312, 65), "%d" % roundi(_food * 100), 13, HudDraw.MUTED, 0)
 	HudDraw.text(self, Vector2(346, 65), "%d" % roundi(_water * 100), 13, HudDraw.MUTED, 0)
+
+
+	_draw_wounds()
+
+
+## Over the plate, only when there is something to worry about.
+func _draw_wounds() -> void:
+	if _player == null:
+		return
+	var w := _player.wounds
+	var x := 0.0
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+	if w.infection > 0.0:
+		var tone := Color(0.66, 0.74, 0.3).lerp(HudDraw.RED, clampf(w.infection / 90.0, 0.0, 1.0))
+		HudDraw.plate(self, Rect2(0, -36, 232, 30), HudDraw.PLATE, 7, tone)
+		HudDraw.text(self, Vector2(12, -15), w.stage_name(), 15, tone)
+		HudDraw.bar(self, Rect2(100, -26, 90, 9), w.infection / 100.0, tone, 0.0, 5, 3.0)
+		HudDraw.text(self, Vector2(222, -15), str(ceili(w.infection)), 15, tone, 1)
+		x = 240.0
+	if w.bleeding:
+		HudDraw.plate(self, Rect2(x, -36, 126, 30), HudDraw.PLATE, 7, HudDraw.RED)
+		HudDraw.text(self, Vector2(x + 12, -15), "BLEEDING", 15, HudDraw.RED.lerp(HudDraw.BONE, beat * 0.6))
 
 
 func _need(c: Vector2, value: float, color: Color, food: bool) -> void:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"strip"
+story = true
+title = "Manifest 2"
+place = "The radio table at the landing zone"
+text = "FLIGHT 2. Seats: 180. Waiting: 412.
+
+06:00 delayed.
+09:00 delayed.
+12:00 They're asking me. I'm telling them it's in the air.
+15:00 A man offered me his seat. There are no seats. I thanked him.
+18:00 Command says there was never a second plane. Command says to keep the line orderly.
+
+I kept it orderly. God forgive me, they were still in line when it got dark."

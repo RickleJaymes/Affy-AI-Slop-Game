@@ -33,6 +33,7 @@ var _info := {}
 var _dropped := false
 var _last_clip := &""
 var _cycle := 0.0                              # slide thrown back by a shot
+var _drawn := 0.0                     # how far back the string of a bow is
 var _kick := 0.0
 var _kick_vel := 0.0
 var _side := 0                                 # paired guns: which one fired last
@@ -414,7 +415,7 @@ func _move_bolts(w: WeaponHolder, clip: StringName, u: float) -> void:
 	for i in _models.size():
 		var shot := _cycle if (_models.size() == 1 or i == _side) and data.cycle == &"" else 0.0
 		var bolt := _bolts[i]
-		if bolt and data.reload == WeaponData.Reload.CROSSBOW:
+		if bolt and data.reload in [WeaponData.Reload.CROSSBOW, WeaponData.Reload.BOW]:
 			_draw_string(bolt, w, clip, u)
 		elif bolt:
 			bolt.position.z = maxf(back, shot) * travel
@@ -441,6 +442,10 @@ func _place_mag(i: int, w: WeaponHolder, clip: StringName, c: Dictionary, u: flo
 	mag.visible = true
 	if data.reload == WeaponData.Reload.CROSSBOW:
 		mag.visible = w.get_mag() > 0 if not clip else u >= c.fresh[1]
+		return
+	if data.reload == WeaponData.Reload.BOW:            # the arrow comes back with the string
+		mag.visible = w.get_mag() > 0 if not clip else u >= c.nocked
+		mag.position.z = -float(_info.nock) * (1.0 - _drawn)
 		return
 	if c.has("open"):                                   # cylinder on its crane
 		var out := smoothstep(c.open[0], c.open[0] + 0.05, u) * (1.0 - smoothstep(c.open[1] - 0.03, c.open[1], u))
@@ -486,6 +491,7 @@ func _draw_string(string: MeshInstance3D, w: WeaponHolder, clip: StringName, u: 
 	if clip:
 		var t: Array = WeaponClips.GUN[clip].string
 		drawn = smoothstep(t[0], t[1], u)
+	_drawn = drawn
 	const TIPS := -0.275
 	var depth := lerpf(0.02, 1.0, drawn)
 	string.transform = Transform3D(Basis.from_scale(Vector3(1, 1, depth)), Vector3(0, 0, TIPS * (1.0 - depth)))
@@ -611,7 +617,7 @@ func _pose_melee(p: Player, bob: Vector2) -> void:
 	var w := p.weapons
 	var u := w.swing_progress()
 	var both := data.hold == WeaponData.Hold.TWO_HANDED
-	var t := WeaponClips.swing_pose(w.swing_clip if u >= 0.0 else (&"swing" if both else &"slash"), maxf(u, 0.0))
+	var t := WeaponClips.swing_pose(w.swing_clip if u >= 0.0 else data.swings[0], maxf(u, 0.0))
 	t.origin += Vector3(bob.x, bob.y - (1.0 - w.equip_progress()) * 0.3, 0.0)
 	t = _thrust(t, p.push_off.reach())
 	var grip := _point("right")

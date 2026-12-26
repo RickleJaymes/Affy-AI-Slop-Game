@@ -24,11 +24,9 @@ func build(layout: RefCounted) -> void:
 	rng.seed = 160
 	parts.rng.seed = 161
 	k.begin("LivedIn", Transform3D.IDENTITY)
-	_hut(Vector3(-174.6, 0, -166.0))
 	_story()
 	_tapes()
 	_pages()
-	_favours()
 	_yards()
 	_porches()
 	_camps()
@@ -124,51 +122,14 @@ func _bedroll(p: Vector3, yaw: float, tint: Color) -> void:
 
 # ---------------------------------------------------------------- the story
 
-## A shed at the foot of the mast, with somebody in it. The chain is on the outside.
-func _hut(c: Vector3) -> void:
-	var tin := Color(0.5, 0.52, 0.5)
-	var half := Vector2(1.5, 1.9)
-	for s: float in [-1.0, 1.0]:
-		k.box(Vector3(half.x * 2.0, 2.4, 0.08), c + Vector3(0, 1.2, s * half.y), "corrugated", tin, {"solid": true, "foot": 0.6})
-	k.box(Vector3(0.08, 2.4, half.y * 2.0), c + Vector3(-half.x, 1.2, 0), "corrugated", tin, {"solid": true, "foot": 0.6})
-	for z: float in [-1.2, 1.2]:
-		k.box(Vector3(0.08, 2.4, 1.4), c + Vector3(half.x, 1.2, z), "corrugated", tin, {"foot": 0.6})
-	k.box(Vector3(0.08, 0.3, 1.0), c + Vector3(half.x, 2.25, 0), "corrugated", tin)
-	k.box(Vector3(0.07, 2.1, 1.0), c + Vector3(half.x, 1.05, 0), "planks", Color(0.4, 0.3, 0.22))
-	k.collide(Vector3(0.12, 2.4, half.y * 2.0), c + Vector3(half.x, 1.2, 0), &"metal")
-	k.box(Vector3(3.5, 0.08, 4.4), c + Vector3(0.1, 2.5, 0), "corrugated", tin * 0.7, {"rot": Basis(Vector3.BACK, 0.07)})
-	k.collide(Vector3(3.4, 0.1, 4.2), c + Vector3(0, 2.5, 0), &"metal", Basis.IDENTITY, true)
-	var face := c + Vector3(half.x + 0.06, 0, 0)
-	for q: Array in [[0.95, -0.6, 1.3, 0.6], [1.3, -0.6, 0.95, 0.6]]:      # chain, crossed
-		for i in 9:
-			var t := i / 9.0
-			var a := face + Vector3(0.0, lerpf(q[0], q[2], t), lerpf(q[1], q[3], t))
-			var d := face + Vector3(0.02, lerpf(q[0], q[2], t + 0.085), lerpf(q[1], q[3], t + 0.085))
-			k.pipe(a, d, 0.022, "metal", Color(0.55, 0.55, 0.53), 5)
-	k.box(Vector3(0.06, 0.13, 0.1), face + Vector3(0.03, 1.1, 0), "metal", Color(0.7, 0.55, 0.2))
-	k.box(Vector3(0.05, 0.36, 0.46), c + Vector3(half.x + 0.03, 1.75, 1.2), "neon", Color(0.42, 0.28, 0.12))
-	for z: float in [1.08, 1.32]:
-		k.pipe(c + Vector3(half.x + 0.07, 1.56, z), c + Vector3(half.x + 0.07, 1.94, z), 0.012, "metal", DARK, 5)
-	_text("DO NOT OPEN\nI MEAN IT\n- W.", face + Vector3(0.04, 1.72, 0.0), PI * 0.5, 0.13, Places.SPRAY_WHITE, 26.0, 0.03)
-	_text("DAY 1  DAY 2  DAY 3\nDAY 4  DAY 5  DAY 6", c + Vector3(half.x + 0.06, 1.3, -1.2), PI * 0.5, 0.09, DARK, 14.0)
-	k.pipe(c + Vector3(-0.6, 2.5, -1.2), c + Vector3(-0.6, 5.2, -1.2), 0.02, "metal", STEEL, 5)
-	k.pipe(c + Vector3(-0.6, 5.0, -1.2), Vector3(-168.8, 5.4, -164.4), 0.012, "metal", DARK, 3)
-	for i in 7:                 # water bottles, all empty
-		_bottle(c + Vector3(half.x + 0.3 + rng.randf() * 0.5, 0.0, 0.9 + rng.randf() * 0.9), Color(0.3, 0.4, 0.45), 0.26)
-	_lawn_chair(c + Vector3(half.x + 1.1, 0, -1.5), -0.9, Color(0.3, 0.36, 0.28))
-	parts._light(c + Vector3(half.x + 0.9, 2.0, 0.6), Color(1.0, 0.66, 0.34), 0.7, 5.0, true)
-	_spot("story_wren", c + Vector3(half.x + 0.25, 0, 0))
-	l.no_spawn.append(Rect2(c.x - 3.0, c.z - 3.0, 7.0, 6.0))
-
-
 func _story() -> void:
 	_spot("story_train", Vector3(-16.6, 1.39, -185.02), 0.3)              # on a seat of the first coach
 	var fort := Vector3(112, 0, -46)
 	_table(fort + Vector3(-13.2, 0, -10.6), 0.05, Vector2(1.5, 0.8))
 	k.pipe(fort + Vector3(-13.7, 0.77, -10.7), fort + Vector3(-13.7, 1.0, -10.7), 0.05, "metal", STEEL, 8, 0.07)
 	_spot("story_fort", fort + Vector3(-13.1, 0.77, -10.55), 0.1)
-	_spot("story_dispatch", Vector3(36.6, 0.81, 120.5), 0.2)              # Wren's desk
-	_text("NIGHT DESK\nW. OSTER", Vector3(38.72, 1.95, 118.2), -PI * 0.5, 0.17, GOLD, 16.0)
+	_spot("story_dispatch", Vector3(36.6, 0.81, 120.5), 0.2)
+	_text("NIGHT DESK\nDON'T HANG UP", Vector3(38.72, 1.95, 118.2), -PI * 0.5, 0.17, GOLD, 16.0)
 	_text("OFFICE HOURS\n8 TO 4", Vector3(38.72, 1.5, 118.2), -PI * 0.5, 0.12, Color(0.75, 0.73, 0.68), 14.0)
 
 
@@ -176,12 +137,9 @@ func _tapes() -> void:
 	_spot("note_tape_1", Vector3(-112.9, 0.79, -87.4), 0.4)               # table in the lodge
 	_crate(Vector3(-105.6, 0, -16.6), 0.1, Vector3(0.5, 0.5, 0.45))
 	_spot("note_tape_2", Vector3(-105.6, 0.51, -16.6), 0.2)
-	_spot("note_tape_3", Vector3(82.6, 1.07, 85.4), 2.8)                  # the counter that guesses your weight
 	_spot("note_tape_4", Vector3(-62.6, 0.52, 25.6), 1.2)                 # a pew
 	_crate(Vector3(15.4, 5.8, 179.2), 0.3, Vector3(0.7, 0.45, 0.5))
 	_spot("note_tape_5", Vector3(15.4, 6.26, 179.2), 0.5)
-	_crate(Vector3(88.95, 0.02, -147.5), -0.2, Vector3(0.55, 0.6, 0.55))
-	_spot("note_tape_6", Vector3(88.95, 0.63, -147.5), 0.0)                # in a corner of the saw room
 
 
 func _pages() -> void:
@@ -202,31 +160,6 @@ func _pages() -> void:
 	_spot("note_fair", Vector3(76.2, 1.07, 84.0), 0.0)
 	_crate(Vector3(-85.4, 0, 108.2), 0.1, Vector3(0.6, 0.7, 0.6))
 	_spot("note_drive_in", Vector3(-85.4, 0.71, 108.2), 0.0)
-
-
-## Lost things. The finder's reward is somebody who turns up when it counts.
-func _favours() -> void:
-	var trailer := Vector3(112, 0, 116)
-	_table(trailer + Vector3(0.4, 0.02, 1.0), 0.0, Vector2(0.9, 0.5), 0.5)
-	k.box(Vector3(0.62, 0.4, 0.06), trailer + Vector3(0.4, 0.75, 1.12), "plaster", DARK)
-	k.box(Vector3(0.56, 0.33, 0.01), trailer + Vector3(0.4, 0.75, 1.085), "neon", Color(0.05, 0.12, 0.22))
-	_text("GAME OVER?", trailer + Vector3(0.4, 0.76, 1.075), PI, 0.09, Color(0.5, 0.62, 0.7), 9.0)
-	_spot("favour_moist", trailer + Vector3(0.05, 0.53, 0.88), 0.4)
-	_crate(Vector3(96.4, 0, 73.6), 0.2, Vector3(0.6, 0.7, 0.6))
-	_spot("favour_bunny", Vector3(96.4, 0.71, 73.6), 2.4)
-	var tail := Transform3D(Basis(Vector3.UP, -0.16), Vector3(125, 0, 31.6))
-	k.at = tail
-	parts._bag(Vector3(3.0, 0.36, -0.2), 0.3, Color(0.35, 0.12, 0.1), 1.0)
-	k.at = Transform3D.IDENTITY
-	_spot("favour_tdog", Vector3(2.5, 0.36, -0.25), 0.0, tail)
-	_spot("favour_affy", Vector3(-26.6, 5.83, 180.6), PI * 0.5 + 0.3)
-	_spot("favour_rick", Vector3(-23.0, 1.39, -186.98), 1.7)
-	_spot("favour_old_man", Vector3(-60.0, 1.05, 24.2), 0.4)              # the altar
-	var screen := Vector3(-87.6, 0, 107.4)                                  # the projector's box
-	_crate(screen, -0.3, Vector3(0.7, 0.62, 0.55))
-	k.box(Vector3(0.3, 0.34, 0.42), screen + Vector3(-0.75, 0.17, 0.1), "metal", Color(0.24, 0.25, 0.26), {"rot": Basis(Vector3.UP, 0.5)})
-	_spot("favour_lapper", screen + Vector3(0, 0.63, 0), 0.7)
-	_spot("favour_bd", Vector3(-117.75, 1.58, -91.65), 0.0)                # the mantelpiece
 
 
 # ---------------------------------------------------------------- gardens
@@ -499,7 +432,7 @@ func _marks_of_the_eight() -> void:
 func _memorials() -> void:
 	# A bench with one name for every night
 	var p := Vector3(-5.9, 0.06, -34.0)
-	_text("FOR JUNE\nSHE WAS RIGHT", p + Vector3(0.0, 0.0, 0.0) + Vector3.UP * 0.02, PI * 0.5, 0.24, Places.SPRAY_WHITE, 18.0, 0.0, true)
+	_text("FOR ALL OF YOU\nWE TRIED", p + Vector3(0.0, 0.0, 0.0) + Vector3.UP * 0.02, PI * 0.5, 0.24, Places.SPRAY_WHITE, 18.0, 0.0, true)
 	for i in 11:
 		parts._candle(p + Vector3(rng.randf_range(-0.6, 0.6), 0.02, (0.9 if i % 2 else -0.9) + rng.randf_range(-0.25, 0.25)), rng.randf_range(0.06, 0.16))
 	parts._light(p + Vector3.UP * 0.7, Color(1.0, 0.6, 0.26), 0.4, 3.5, true)

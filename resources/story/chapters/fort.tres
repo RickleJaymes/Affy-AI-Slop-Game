@@ -5,15 +5,19 @@
 
 [resource]
 script = ExtResource("1")
-id = &"fort"
-title = "Fort Maybe"
-hint = "Read the orders at Fort Maybe"
-kind = 0
-place = "story_fort"
-label = "FORT MAYBE"
-calls = Array[String]([])
-done_calls = Array[String](["Ten nights. So that is why the pilot would not give me a later date.", "Then we need something they do not dare to burn. June went to the saw room for it. The Foreman has the only key."])
-summary = "After the tenth night they burn the valley. Unless somebody walks out with proof."
-xp = 320
-reward = {&"shells": 40, &"heavy_ammo": 18, &"pipe_bomb": 2}
 note = ExtResource("2")
+id = &"fort"
+title = "They left at four"
+kind = 1
+place = "story_fort"
+label = "THE ARMOURY"
+prompt = "Take the fuel injector"
+sleepers = 6
+part = "Fuel injector"
+hint = "Get the injector out of the armoury tent"
+xp = 230
+reward = {&"shells": 4}
+calls = Array[String](["The soldiers took the, the thing that sprays. For the truck. It's in the long tent. The gun one.", "They were so young when they put the walls up. Twenty, twenty-two. One of them asked me if I had a form for it."])
+done_calls = Array[String](["That's five. I wrote it on my arm so I'd know. Five. It says Walt under it. It says Walt all the way down."])
+told_done = Array[String](["That's five. I wrote it on my arm so I'd know. Under it I wrote, he's in the garden. So I don't have to find out twice."])
+summary = "The fifth part. The soldiers left everything, and everybody."

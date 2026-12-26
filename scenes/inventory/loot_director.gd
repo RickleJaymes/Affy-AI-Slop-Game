@@ -3,8 +3,8 @@ class_name LootDirector
 extends Node3D
 
 @export var ground_table: LootTable
-@export_range(0, 1) var ground_chance := 0.7          ## at the start of a run
-@export_range(0, 1) var ground_restock := 0.35        ## per empty spot after each wave
+@export_range(0, 1) var ground_chance := 0.34         ## at the start of a run
+@export_range(0, 1) var ground_restock := 0.05        ## per empty spot after each wave
 @export var drop_lifetime := 150.0
 @export var max_drops := 30                           ## oldest zombie drops vanish beyond this
 

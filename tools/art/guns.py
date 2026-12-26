@@ -364,6 +364,78 @@ def speedloader(p):
     return [Part(cases, BRASS, 0.9, 0.28), Part(tips, (.3, .16, .09), 0.7, 0.4), Part(knob, POLY, 0, 0.6)]
 
 
+CLOTH, ASH, TAPED = (.27, .235, .18), (.33, .235, .14), (.17, .175, .18)
+
+
+def wrap(p, core, lo, hi, pitch=260, depth=0.0016, thick=0.004):
+    """A strip of something wound around `core` between two heights."""
+    return np.maximum(np.abs(core) - thick, np.abs(p[:, 1] - (lo + hi) / 2) - (hi - lo) / 2) - np.sin(p[:, 1] * pitch + np.arctan2(p[:, 0], p[:, 2])) * depth
+
+
+def shiv(p):
+    """A shard of sheet steel with a rag around one end."""
+    edge = polygon(p[:, 2], p[:, 1], [(.012, .03), (.014, .1), (.004, .165), (-.012, .215), (-.017, .15), (-.021, .09), (-.015, .03)])
+    blade = np.maximum(edge, np.abs(p[:, 0]) - np.clip(0.0022 - np.clip(-0.004 - p[:, 2], 0, 1) * 0.09, 0.0005, 0.0024)) + wobble(p, 120) * 0.0004
+    core = box(p, (0, -0.008, 0), (0.0085, 0.052, 0.0125), 0.007)
+    rag = wrap(p, core, -.055, .04, 210, 0.0022)
+    tail = np.minimum(box(p, (0.006, -0.075, 0.012), (0.0022, 0.03, 0.009), 0.002, rot("x", 0.4)), box(p, (-0.006, -0.07, -0.006), (0.002, 0.024, 0.007), 0.002, rot("x", -0.3)))
+    blood = np.where(wobble(p, 80) + wobble(p, 190, 3) * 0.5 > 1.0 - (p[:, 1] - 0.05) * 5, 1.0, 0.0)
+    return [Part(np.where(blood > 0, blade + 0.001, blade), (.33, .335, .34), 0.85, 0.42), Part(np.where(blood > 0, blade, blade + 0.001), (.14, .02, .015), 0.1, 0.4), Part(np.minimum(rag, tail), CLOTH, 0, 0.95)]
+
+
+def spear(p):
+    """Broom handle, a kitchen knife and all the tape there was."""
+    sway = p - np.stack([np.sin(p[:, 1] * 5) * 0.004, np.zeros(len(p)), np.cos(p[:, 1] * 4) * 0.004], 1).astype(f32)
+    shaft = cylinder(sway, (0, 0.17, 0), 1, 0.0135, 0.83, 0.004) + wobble(p, 60) * 0.0008
+    edge = polygon(p[:, 2], p[:, 1], [(.013, .93), (.015, 1.1), (.008, 1.2), (-.004, 1.27), (-.017, 1.18), (-.021, 1.05), (-.015, .93)])
+    blade = np.maximum(edge, np.abs(p[:, 0]) - np.clip(0.0026 - np.clip(-0.002 - p[:, 2], 0, 1) * 0.1, 0.0006, 0.0028))
+    lash = wrap(sway, cylinder(sway, (0, 0.95, 0), 1, 0.0165, 0.08, 0.005), .86, 1.02, 230, 0.0018)
+    grip = wrap(sway, cylinder(sway, (0, 0.02, 0), 1, 0.0135, 0.2, 0.003), -.1, .14, 190, 0.0018)
+    low_grip = wrap(sway, cylinder(sway, (0, -0.45, 0), 1, 0.0135, 0.2, 0.003), -.53, -.38, 190, 0.0018)
+    blood = np.where(wobble(p, 70) + wobble(p, 170, 3) * 0.5 > 0.9 - (p[:, 1] - 1.0) * 4, 1.0, 0.0)
+    return [Part(shaft, ASH, 0, 0.65), Part(np.where(blood > 0, blade + 0.001, blade), CHROME, 0.9, 0.35), Part(np.where(blood > 0, blade, blade + 0.001), (.13, .015, .012), 0.1, 0.4), Part(lash, TAPED, 0.1, 0.6),
+            Part(np.minimum(grip, low_grip), CLOTH, 0, 0.95)]
+
+
+def club(p):
+    """A table leg with nails through it."""
+    body = smin(box(p, (0, 0.08, 0), (0.0165, 0.19, 0.0165), 0.009), box(p, (0, 0.43, 0), (0.026, 0.2, 0.026), 0.008), 0.05) + wobble(p, 40) * 0.0012
+    ring_ = low(*[np.maximum(np.abs(body) - 0.003, np.abs(p[:, 1] - y) - 0.007) for y in (.235, .262)])
+    nails = low(*[cone(p, (0, y, 0), (np.cos(a) * 0.075, y + r, np.sin(a) * 0.075), 0.0028, 0.0011) for y, a, r in
+                  ((.38, .4, .012), (.42, 2.2, -.006), (.45, 4.5, .01), (.48, 1.1, -.004), (.52, 3.2, .012), (.55, 5.5, .0), (.57, .2, .01), (.6, 2.5, .005), (.4, 5.2, .0), (.53, 1.8, .008))])
+    heads = low(*[length(p - v(-np.cos(a) * 0.028, y, -np.sin(a) * 0.028)) - 0.005 for y, a in ((.38, .4), (.42, 2.2), (.45, 4.5), (.48, 1.1), (.52, 3.2), (.55, 5.5), (.57, .2), (.6, 2.5))])
+    grip = wrap(p, body, -.1, .1, 190, 0.002)
+    blood = np.where(wobble(p, 50) + wobble(p, 130, 3) * 0.6 > 1.0 - (p[:, 1] - 0.3) * 3, 1.0, 0.0)
+    return [Part(np.where(blood > 0, body + 0.0015, body), (.25, .15, .08), 0, 0.6), Part(np.where(blood > 0, body, body + 0.0015), (.1, .012, .01), 0.05, 0.45), Part(np.minimum(nails, heads), (.3, .22, .16), 0.75, 0.5),
+            Part(ring_, (.2, .12, .06), 0, 0.5), Part(grip, CLOTH, 0, 0.95)]
+
+
+CANT = rot("z", 0.42)        # held a little on its side, like people do who learned it last week
+
+
+def bow(p):
+    """Bent out of a bed frame's slats: tape, cord and hope."""
+    w = p @ CANT
+    q = w.copy()
+    q[:, 1] = np.abs(q[:, 1])
+    bend = q[:, 2] + 0.44 - (q[:, 1] / 0.56) ** 2 * 0.165
+    limb = np.maximum(np.maximum(np.abs(bend) - 0.0085 + q[:, 1] * 0.0075, np.abs(q[:, 0]) - 0.0165 + q[:, 1] * 0.014), q[:, 1] - 0.56) * 0.85
+    riser = smin(box(w, (0, -0.035, -0.437), (0.0135, 0.075, 0.0165), 0.011), limb, 0.02)
+    grip = wrap(w, box(w, (0, -0.05, -0.437), (0.0145, 0.06, 0.018), 0.012), -.1, .0, 230, 0.0018)
+    shelf = box(w, (-0.006, 0.008, -0.437), (0.014, 0.004, 0.012), 0.003)
+    lashes = low(*[np.maximum(np.abs(riser) - 0.003, np.abs(q[:, 1] - y) - 0.016) + np.sin(q[:, 1] * 500) * 0.0008 for y in (.15, .3, .43)])
+    horn = box(q, (0, 0.552, -0.277), (0.007, 0.012, 0.007), 0.003)
+    body = [Part(riser, (.35, .23, .12), 0, 0.55), Part(np.minimum(grip, shelf), CLOTH, 0, 0.95), Part(lashes, TAPED, 0.1, 0.6), Part(horn, DARK, 0.3, 0.5)]
+    return body, arrow(p - v(0, 0.018, -0.21)), [Part(cone(q, (0, 0.55, -0.275), (0, 0.0, 0.0), 0.0019, 0.0019), (.42, .4, .34), 0, 0.8)]
+
+
+def arrow(p):
+    shaft = cylinder(p, (0, 0, 0.0), 2, 0.0042, 0.27, 0.001) + wobble(p, 60) * 0.0004
+    head = np.minimum(np.maximum(np.abs(p[:, 0]) - 0.0013, polygon(p[:, 1], p[:, 2], [(0, -.34), (.013, -.285), (.004, -.268), (-.004, -.268), (-.013, -.285)])), cylinder(p, (0, 0, -0.262), 2, 0.0062, 0.014, 0.002))
+    fins = np.min(np.stack([np.maximum(np.abs((p @ rot("z", a))[:, 0]) - 0.0011, polygon((p @ rot("z", a))[:, 1], p[:, 2], [(.0, .17), (.02, .2), (.022, .245), (0, .25)])) for a in (0, 2.09, 4.19)]), 0)
+    return [Part(shaft, (.4, .3, .19), 0, 0.65), Part(head, STEEL, 0.85, 0.4), Part(fins, (.5, .47, .4), 0, 0.85)]
+
+
 def axe(p):
     """Fire axe: red head, long hickory handle."""
     sway = p - np.stack([np.zeros(len(p)), np.zeros(len(p)), np.sin(p[:, 1] * 7 + 0.6) * 0.012], 1).astype(f32)
@@ -651,6 +723,12 @@ WEAPONS = [
     Prop("shell", shell, (-0.014, -0.014, -0.036), (0.014, 0.014, 0.036), 0.0014, 400, None, 0.01),
     Prop("two_shells", two_shells, (-0.014, -0.014, -0.07), (0.014, 0.014, 0.07), 0.0016, 700, None, 0.01),
     Prop("speedloader", speedloader, (-0.024, -0.024, -0.036), (0.024, 0.024, 0.04), 0.0014, 900, None, 0.01),
+    *gun("bow", bow, (-0.27, -0.55, -0.48), (0.27, 0.55, -0.24), 0.0036, 5000,
+         {"right": [0.0, 0.016, 0.03], "left": [0.02, -0.044, -0.437], "muzzle": [0, 0.018, -0.55], "mag": [0, 0.018, 0.02], "bolt": [0, 0.016, 0.0], "travel": 0, "sight": 0.075, "stock": 0, "nock": 0.27},
+         ((-0.025, -0.008, -0.56), (0.025, 0.044, 0.05), 700), ((-0.26, -0.53, -0.29), (0.26, 0.53, 0.006), 700)),
+    Prop("shiv", shiv, (-0.02, -0.11, -0.03), (0.02, 0.22, 0.035), 0.0015, 1800, {"right": [0, -0.01, 0]}, 0.02),
+    Prop("spear", spear, (-0.03, -0.68, -0.035), (0.03, 1.28, 0.035), 0.0034, 2600, {"right": [0, 0.02, 0], "left": [0, -0.45, 0]}, 0.02),
+    Prop("club", club, (-0.09, -0.13, -0.09), (0.09, 0.66, 0.09), 0.0034, 3000, {"right": [0, 0.03, 0], "left": [0, -0.06, 0]}, 0.02),
     Prop("machete", machete, (-0.03, -0.1, -0.07), (0.03, 0.59, 0.05), 0.0026, 2600, {"right": [0, 0, 0]}, 0.02),
     Prop("bat", bat, (-0.08, -0.12, -0.08), (0.08, 0.71, 0.08), 0.0034, 3400, {"right": [0, 0.02, 0], "left": [0, -0.055, 0]}, 0.02),
     Prop("axe", axe, (-0.03, -0.19, -0.16), (0.03, 0.66, 0.14), 0.003, 3400, {"right": [0, 0.12, 0], "left": [0, -0.07, 0.006]}, 0.02),

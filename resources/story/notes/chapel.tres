@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"chapel"
-title = "Hymn board"
-place = "Chapel"
-text = "Sunday: 41 came.\nWednesday: 26 came.\nFriday: 9 came, and 30 stood outside among the graves and did not come in when I called them.\n\nI rang the bell. That was a mistake. They like the bell."
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Sunday"
+place = "The chapel"
+text = "I told them to come here. I rang the bell so that they would find the way. I rang it for an hour.
+
+Of course they found it.
+
+The door was locked from the outside by whoever was the last to leave, and I hope he lives with it better than I do."

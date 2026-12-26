@@ -74,6 +74,78 @@ func _build(d: StructureData) -> void:
 			_floor(d.size)
 		StructureData.Look.CHEST:
 			_chest()
+		StructureData.Look.FIRE:
+			_fire()
+		StructureData.Look.BENCH:
+			_bench(d.size, false)
+		StructureData.Look.TOOLS:
+			_bench(d.size, true)
+		StructureData.Look.CANS:
+			_cans(d.size)
+
+
+func _fire() -> void:
+	var k := MeshKit.new()
+	for i in 9:
+		var a := i * TAU / 9.0
+		var r := _rng.randf_range(0.08, 0.12)
+		k.lathe([Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 1.05, r * 0.6), Vector2(r * 0.6, r * 1.2), Vector2(0, r * 1.25)], MeshKit.place(Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), Vector3(0, a, 0)), Color(0.2, 0.195, 0.19) * _rng.randf_range(0.7, 1.2), 0.0, 0.95, 8)
+	for i in 6:
+		var a := i * TAU / 6.0
+		k.rod(Vector3(cos(a) * 0.32, 0.03, sin(a) * 0.32), Vector3(cos(a + 2.8) * 0.06, 0.24, sin(a + 2.8) * 0.06), 0.035, Color(0.07, 0.05, 0.04), 0.0, 0.95, 8)
+	k.lathe([Vector2(0, 0.012), Vector2(0.3, 0.008)], Transform3D.IDENTITY, Color(0.05, 0.045, 0.04), 0.0, 1.0, 14)
+	k.instance(self)
+
+
+## Workbench; with `heavy` the one guns are made on.
+func _bench(s: Vector3, heavy: bool) -> void:
+	var k := MeshKit.new()
+	var top := s.y
+	for i in 4:
+		k.board(Vector3(s.x, 0.055, s.z / 4.0 - 0.006), MeshKit.place(Vector3(0, top - 0.028, (i + 0.5) / 4.0 * s.z - s.z * 0.5)), OLD * _rng.randf_range(0.75, 0.95))
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			k.board(Vector3(0.09, top - 0.055, 0.09), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.1), (top - 0.055) * 0.5, z * (s.z * 0.5 - 0.08))), OLD * 0.8)
+	k.board(Vector3(s.x - 0.12, 0.03, s.z - 0.12), MeshKit.place(Vector3(0, 0.2, 0)), DARK * 0.8)
+	k.block(Vector3(0.2, 0.09, 0.12), MeshKit.place(Vector3(-s.x * 0.36, top + 0.045, s.z * 0.3)), Color(0.12, 0.2, 0.26), 0.4, 0.5, 0.012)        # vise
+	k.block(Vector3(0.2, 0.09, 0.045), MeshKit.place(Vector3(-s.x * 0.36, top + 0.045, s.z * 0.44)), Color(0.12, 0.2, 0.26), 0.4, 0.5, 0.012)
+	k.rod(Vector3(-s.x * 0.36, top + 0.03, s.z * 0.44), Vector3(-s.x * 0.36, top + 0.03, s.z * 0.62), 0.012, STEEL, 0.9, 0.35, 8)
+	k.rod(Vector3(-s.x * 0.36 - 0.08, top + 0.03, s.z * 0.6), Vector3(-s.x * 0.36 + 0.08, top + 0.03, s.z * 0.6), 0.007, STEEL, 0.9, 0.35, 6)
+	k.rod(Vector3(0.0, top + 0.02, 0.05), Vector3(0.26, top + 0.02, 0.12), 0.013, Color(0.4, 0.25, 0.12), 0.0, 0.6, 8)                              # hammer
+	k.block(Vector3(0.035, 0.035, 0.12), MeshKit.place(Vector3(0.27, top + 0.02, 0.122), Vector3(0, 0.26, 0)), STEEL, 0.9, 0.4, 0.006)
+	k.block(Vector3(0.5, 0.004, 0.1), MeshKit.place(Vector3(0.36, top + 0.004, -0.14), Vector3(0, -0.2, 0)), Color(0.45, 0.46, 0.47), 0.8, 0.4, 0.001)
+	if not heavy:
+		for i in 3:
+			k.lathe([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, 0.11), Vector2(0.04, 0.11), Vector2(0.038, 0.01)], MeshKit.place(Vector3(0.5 + i * 0.11, top, -0.22)), Color(0.45, 0.4, 0.36), 0.6, 0.5, 12)
+		k.instance(self)
+		return
+	k.sheet(Vector3(s.x, 0.012, s.z * 0.55), MeshKit.place(Vector3(0, top + 0.006, 0.06)), Color(0.55, 0.57, 0.6))
+	for x: float in [-1.0, 1.0]:                                          # tool wall behind it
+		k.board(Vector3(0.07, 0.95, 0.05), MeshKit.place(Vector3(x * (s.x * 0.5 - 0.05), top + 0.45, -s.z * 0.5 + 0.04)), OLD * 0.8)
+	for i in 4:
+		k.board(Vector3(s.x - 0.06, 0.18, 0.025), MeshKit.place(Vector3(0, top + 0.2 + i * 0.2, -s.z * 0.5 + 0.07)), OLD * _rng.randf_range(0.6, 0.8))
+	for i in 7:
+		var at := Vector3((i - 3) * 0.23, top + 0.72, -s.z * 0.5 + 0.1)
+		k.rod(at, at + Vector3(0, -0.12 - 0.03 * (i % 3), 0), 0.011, [Color(0.5, 0.1, 0.06), Color(0.35, 0.22, 0.1), Color(0.1, 0.1, 0.1)][i % 3], 0.0, 0.6, 8)
+		k.rod(at + Vector3(0, -0.12 - 0.03 * (i % 3), 0), at + Vector3(0, -0.27, 0), 0.007, STEEL, 0.9, 0.35, 6)
+	k.block(Vector3(0.22, 0.05, 0.24), MeshKit.place(Vector3(0.55, top + 0.03, 0.02)), Color(0.1, 0.24, 0.16), 0.5, 0.45, 0.01)          # drill press
+	k.rod(Vector3(0.55, top, -0.08), Vector3(0.55, top + 0.56, -0.08), 0.025, STEEL, 0.9, 0.3, 10)
+	k.block(Vector3(0.15, 0.18, 0.3), MeshKit.place(Vector3(0.55, top + 0.52, 0.0)), Color(0.1, 0.24, 0.16), 0.5, 0.45, 0.03)
+	k.rod(Vector3(0.55, top + 0.42, 0.07), Vector3(0.55, top + 0.24, 0.07), 0.012, STEEL, 0.9, 0.3, 8)
+	k.instance(self)
+
+
+func _cans(s: Vector3) -> void:
+	var k := MeshKit.new()
+	for x: float in [-1.0, 1.0]:
+		k.board(Vector3(0.05, s.y + 0.08, 0.05), MeshKit.place(Vector3(x * s.x * 0.5, (s.y + 0.08) * 0.5, 0), Vector3(0, 0, x * 0.08)), OLD * 0.8)
+	k.rod(Vector3(-s.x * 0.5, s.y, 0), Vector3(0, s.y - 0.07, 0), 0.005, Color(0.4, 0.34, 0.22), 0.0, 0.9, 5)
+	k.rod(Vector3(0, s.y - 0.07, 0), Vector3(s.x * 0.5, s.y, 0), 0.005, Color(0.4, 0.34, 0.22), 0.0, 0.9, 5)
+	for i in 6:
+		var x := (i - 2.5) * s.x * 0.15
+		var y := s.y - 0.07 + absf(x) / (s.x * 0.5) * 0.07
+		k.lathe([Vector2(0, 0), Vector2(0.035, 0), Vector2(0.036, 0.1), Vector2(0.03, 0.1), Vector2(0.03, 0.006)], MeshKit.place(Vector3(x, y - 0.13, 0), Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))), [Color(0.5, 0.16, 0.1), Color(0.55, 0.55, 0.55), Color(0.2, 0.32, 0.2)][i % 3], 0.6, 0.45, 12)
+	k.instance(self)
 
 
 func _wood_wall(s: Vector3) -> void:

@@ -14,6 +14,10 @@ var can_make := 0:
 	set(value):
 		can_make = value
 		queue_redraw()
+var known := true:
+	set(value):
+		known = value
+		queue_redraw()
 var selected := false:
 	set(value):
 		selected = value
@@ -63,6 +67,11 @@ func _draw() -> void:
 	HudDraw.plate(self, box, Color(HudDraw.AMBER, 0.2) if selected else Color(0.13, 0.135, 0.14, 0.9) if _hover else Color(HudDraw.PLATE, 0.66), 9)
 	if recipe.result.legendary:
 		draw_rect(box.grow(-1), Color(HudDraw.GOLD, 0.6 if ready else 0.25), false, 2.0)
+	if not known:
+		HudDraw.text(self, size * 0.5 + Vector2(0, 11), "?", 30, Color(HudDraw.MUTED, 0.45), 0)
+		if selected:
+			draw_rect(Rect2(0, size.y - 3, size.x - 9, 3), HudDraw.MUTED)
+		return
 	var picture := box.grow(-10)
 	var clear := 1.0 if ready else 0.65 if recipe.result.legendary else 0.3
 	if recipe.result.legendary:            # dark guns on a dark plate are hard to tell apart

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_6"
+story = true
+title = "Sixth door"
+place = "On the table in the shelter"
+text = "I live here. On this street. I can see the roof.
+
+I went in for something and when I came out it was getting dark and my hands were dirty.
+
+I feel like when you leave the house, and you know you left something on.
+
+- Nora"

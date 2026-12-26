@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/mill.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"mill"
+title = "The foreman"
+kind = 1
+place = "story_mill"
+label = "THE SAWMILL"
+prompt = "Take the oil"
+sleepers = 4
+guard = true
+part = "Engine oil"
+hint = "Get the oil. You don't have to fight him"
+xp = 260
+reward = {&"rope": 2}
+calls = Array[String](["Oil. The last one is oil. They've got a drum of it. In the, where the saws are.", "You don't have to kill him. You can go round. He doesn't see so well. Nobody ever told him, because he'd have shouted."])
+done_calls = Array[String](["Six. Six, six, six. That's all of it. Go to the train. Tell him I'm. Tell him."])
+told_done = Array[String](["Six. That's all of it. That's everything he read to me on the phone.", "I'm at the platform. I'll wait for you there. Come soon, will you? I don't think I'm going to be very good company."])
+summary = "All six parts, past the biggest of them all."

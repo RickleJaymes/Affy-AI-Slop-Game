@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_8"
+title = "The last wall"
+kind = 6
+place = "gate:7"
+label = "GATE TO SECTOR 9"
+opens = 9
+prompt = "Turn the gate handle"
+hint = "Open the last gate, at the end of Center Street"
+xp = 150
+calls = Array[String](["It's. The gate. It's the last one. I can hear the, Walt, I can hear it ticking. It ticks when it's warm."])
+told_calls = Array[String](["It's the last gate. Elm. Main. Center. I can't find the other one. It doesn't matter. I know where I am."])
+done_calls = Array[String](["Hello? Is that you? You sound like you're right here."])
+summary = "The railway. The end of the line."

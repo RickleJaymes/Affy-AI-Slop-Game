@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/police.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"police"
+title = "Serve and protect"
+kind = 1
+place = "story_police"
+label = "POLICE STATION"
+prompt = "Take the driver's handle"
+sleepers = 5
+part = "Reverser handle"
+hint = "Get what the police took off Walt"
+xp = 200
+reward = {&"pistol_ammo": 6}
+calls = Array[String](["The police took the handle off the engine, so that nobody would drive it. It'll be with the evidence.", "Don't use Main Street. Use the alleys. I counted sixty of them there, and then I stopped counting."])
+done_calls = Array[String](["Three. That's his handle. It's got tape on the grip where he burned himself. I put that tape on.", "There's a pistol down there somewhere too, isn't there? Don't fall in love with it. It's the loudest thing in the world."])
+summary = "Half of the parts. The grip has tape on it that she put there."

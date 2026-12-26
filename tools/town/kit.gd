@@ -18,6 +18,7 @@ var _groups := {}           # Vector2i chunk -> material -> arrays
 var _bodies := {}           # "name|surface" -> StaticBody3D
 var _body_name := "World"
 var _shapes := {}
+var stand_ins: StaticBody3D          ## for what can be broken up; gone after baking
 var _occluders: Array[Array] = []
 
 
@@ -203,6 +204,30 @@ func marker(group: String, pos: Vector3, parent: Node3D) -> Marker3D:
 	m.position = at * pos
 	add(parent, m)
 	m.add_to_group(group, true)
+	return m
+
+
+## Furniture and the like that can be broken up: only a marker is saved (see Breakables). While the
+## navigation is baked something solid stands in its place.
+func breakable(kind: StringName, pos: Vector3, yaw: float, parent: Node3D, tint := Color.WHITE, size := Vector3.ZERO) -> Marker3D:
+	var m := marker("breakable", pos, parent)
+	m.basis = at.basis * Basis(Vector3.UP, yaw)
+	m.set_meta("kind", kind)
+	if size != Vector3.ZERO:
+		m.set_meta("size", size)
+	if tint != Color.WHITE:
+		m.set_meta("tint", tint)
+	var solid: Vector3 = {&"chair": Vector3(0.45, 0.9, 0.45), &"sofa": Vector3(1.9, 0.75, 0.85), &"bed": Vector3(1.5, 0.6, 2.1), &"pallet": Vector3(1.2, 0.5, 1.0), &"log": Vector3(1.9, 0.4, 0.6)}.get(kind, Vector3.ZERO) if size == Vector3.ZERO else size
+	if solid != Vector3.ZERO:
+		if stand_ins == null:
+			stand_ins = StaticBody3D.new()
+			geo.add_child(stand_ins)
+		var shape := BoxShape3D.new()
+		shape.size = solid
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		stand_ins.add_child(cs)
+		cs.transform = Transform3D(m.basis, m.position + Vector3.UP * solid.y * 0.5)
 	return m
 
 

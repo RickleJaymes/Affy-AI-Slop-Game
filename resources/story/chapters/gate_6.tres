@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_6"
+title = "The fort"
+kind = 6
+place = "gate:5"
+label = "GATE TO SECTOR 7"
+opens = 7
+prompt = "Turn the gate handle"
+hint = "Open the gate to Fort Maybe"
+xp = 140
+calls = Array[String](["The fort's next. East end of Elm. They had walls inside of walls, and it still, it still got in. Bring something quiet."])
+told_calls = Array[String](["The fort's next. I'm all right. I'm better when I'm busy. Nineteen years of being better when I'm busy."])
+done_calls = Array[String](["It's very bright today. Is it bright where you are?"])
+summary = "Into Fort Maybe."

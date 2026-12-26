@@ -22,10 +22,9 @@ static func capture_world(game: Game) -> Dictionary:
 		"stats": {"kills": 0, "headshots": 0, "time": GameState.time_survived},
 		"clock": game.clock.save_state(),
 		"waves": game.spawner.save_state(),
-		"jobs": game.jobs.save_state(),
 		"story": game.story.save_state(),
-		"exit_open": game.extraction != null and not game.extraction.state in [Extraction.State.CLOSED, Extraction.State.GONE],
 		"structures": [],
+		"broken": _broken(game),
 		"containers": _containers(game).filter(func(c: Dictionary) -> bool: return c.has("dropped")),
 		"cars": MotorPool.of(game.get_tree()).save_state(),
 	}
@@ -37,6 +36,11 @@ static func capture_world(game: Game) -> Dictionary:
 ## A guest's own things, kept by the host for the next time they play.
 static func capture_guest(game: Game) -> Dictionary:
 	return {"player": game.player.save_state()}
+
+
+static func _broken(game: Game) -> PackedInt32Array:
+	var things := Breakables.of(game.get_tree())
+	return things.save_state() if things else PackedInt32Array()
 
 
 static func _containers(game: Game) -> Array:
@@ -51,10 +55,9 @@ static func capture(game: Game) -> Dictionary:
 		"clock": game.clock.save_state(),
 		"waves": game.spawner.save_state(),
 		"player": game.player.save_state(),
-		"jobs": game.jobs.save_state(),
 		"story": game.story.save_state(),
-		"exit_open": game.extraction != null and game.extraction.state != Extraction.State.CLOSED,
 		"structures": tree.get_nodes_in_group("structure").map(func(s: Structure) -> Dictionary: return s.save_state()),
+		"broken": _broken(game),
 		"containers": _containers(game),
 		"cars": MotorPool.of(tree).save_state() if MotorPool.of(tree) else {},
 		"loot": (game.get_node("Loot") as LootDirector).save_state(),
@@ -75,12 +78,11 @@ static func apply(game: Game, state: Dictionary) -> void:
 		game.player.reset_physics_interpolation()
 	if not Net.guest:
 		Net.guests = state.get("guests", {})
-	if MotorPool.of(tree) and not state.get("cars", {}).is_empty():       # before the jobs: one of them hands out a truck
+	if MotorPool.of(tree) and not state.get("cars", {}).is_empty():
 		MotorPool.of(tree).load_state(state.cars)
-	game.jobs.load_state(state.jobs)
 	game.story.load_state(state.get("story", {}))
-	if state.exit_open and game.extraction:
-		game.extraction.open.call_deferred()
+	if Breakables.of(tree):
+		Breakables.of(tree).load_state(state.get("broken", PackedInt32Array()))
 	var root := tree.get_first_node_in_group("structure_root")
 	for s: Dictionary in state.structures:
 		if Items.has(s.id):

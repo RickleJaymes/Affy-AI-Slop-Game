@@ -5,8 +5,8 @@ extends Node
 const HURT_SOUND := preload("res://assets/audio/generated/player_hurt.wav")
 
 ## While well fed (see PlayerNeeds) wounds close slowly. Meds are the real way to heal.
-@export var regen_delay := 10.0
-@export var regen_rate := 0.4
+@export var regen_delay := 25.0
+@export var regen_rate := 0.12
 
 var _since_hit := 100.0
 

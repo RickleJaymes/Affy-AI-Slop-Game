@@ -5,8 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"dispatch"
-title = "Night desk, county dispatch"
-place = "Fire station"
-text = "OPERATOR: W. Abel\n\nTHU 23:20  Dr. Hale, clinic. Wants the mill closed and the water off. Told her to call in office hours.\n\nTHU 23:59  Engine 13. Passengers acting strange. Told him to hold.\n\nFRI 00:20  Dr. Hale. Told her I'd pass it on. Did not pass it on.\n\nFRI 02:40  Dr. Hale. She said: Wren, if you won't send anybody, then at least listen for the one who's coming.\n\nSo I'm listening. I took the spare set up to the mast.\n\nThere is a jug on this desk. Tap water. It was full on Monday."
 story = true
-paper = Color(0.84, 0.82, 0.76, 1)
+title = "Last calls"
+place = "The night desk at the fire station"
+text = "02:10 Woman on Elm, husband won't stop walking into the door.
+02:12 Same woman. Told her to talk to him.
+02:14 Same woman, line open, no voice.
+02:31 Man, asks if it hurts. Told him no.
+02:40 Walt Vance, railway. Wants to know if anybody has seen his wife. Told him she's on shift at the clinic. Told him the clinic's gone.
+02:41 He says then he's going in to get her.
+02:55 I'm going to stop picking up now. I'm sorry."

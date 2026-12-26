@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_4"
+title = "The west gate"
+kind = 6
+place = "gate:3"
+label = "GATE TO SECTOR 5"
+opens = 5
+prompt = "Turn the gate handle"
+hint = "Open the gate at the west end of Main Street"
+xp = 130
+calls = Array[String](["The gate's where Main Street ends in the west. Elm, Main, Center. And the other one. With the, with the mill."])
+done_calls = Array[String](["Mill Road. It's Mill Road. I had it. I was only tired."])
+summary = "She forgot the name of a street."

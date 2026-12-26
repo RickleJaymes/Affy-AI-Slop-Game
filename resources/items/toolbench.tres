@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/structures/toolbench.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"toolbench"
+display_name = "Gunsmith Bench"
+description = "Drill, lathe and patience. Anything can be made here, for a price."
+category = 6
+weight = 10.0
+max_stack = 2
+icon = 11
+color = Color(0.4, 0.42, 0.44, 1)
+structure = ExtResource("2")

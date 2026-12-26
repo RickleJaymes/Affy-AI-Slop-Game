@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"bbq"
-title = "The recipe. DO NOT SHARE"
-place = "TDOGS BBQ"
-text = "1 brisket\nsalt, pepper\nthe rub (my cousin's flying it in)\n14 hours\noak\n\nNOT the new wood from the mill. Tried it once. That smoke smelled like somebody thinking.\n\nIf you are reading this you're standing in my kitchen. Wash your hands. Get a plate."
-story = false
-paper = Color(0.9, 0.72, 0.5, 1)
+title = "Smoke"
+place = "The barbecue"
+text = "They don't come for the smell. We tested it. They come for the talking.
+
+So we stopped talking. Four of us, eleven days, not a word. You'd think it would be hard. We got so good at it. Pete could say a whole sentence with his eyebrows.
+
+Pete died in his sleep on Monday, and none of us noticed until Tuesday, because it was so quiet."

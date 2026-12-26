@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/strip.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"strip"
+title = "There was no second plane"
+kind = 1
+place = "story_strip"
+label = "THE AIRFIELD"
+prompt = "Take the battery"
+sleepers = 5
+part = "Starter battery"
+hint = "Find a battery at the landing zone"
+xp = 180
+reward = {&"scrap": 3}
+calls = Array[String](["They've got a radio table at the landing zone. It ran on a battery that's big enough to turn an engine over.", "Four hundred people waited there. Some of them are still in line."])
+done_calls = Array[String](["Two. You're doing better than I did. I ran across. I lost a shoe and most of a hand."])
+summary = "Four hundred people waited for a plane. You have the battery."

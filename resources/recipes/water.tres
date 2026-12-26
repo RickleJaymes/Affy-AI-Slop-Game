@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/recipe_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/items/water.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+result = ExtResource("2")
+amount = 1
+ingredients = {&"dirty_water": 1}
+craft_time = 4.0
+order = 9
+station = 1
+chapter = 0

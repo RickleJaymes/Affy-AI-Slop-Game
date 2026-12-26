@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_3"
+story = true
+title = "Third door"
+place = "On the table in the shelter"
+text = "Left hand, day four. Black to the wrist. No pain, which is how I know.
+
+I'm keeping a chart. I'd want somebody to keep one for me, and there's only me.
+
+Streets today: Elm, Main, Center, Mill Road, Ring Road, School Lane. All six.
+
+The coffee in the tin is for you. It's mostly dust. So am I.
+
+- N."

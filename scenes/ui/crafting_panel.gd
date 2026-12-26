@@ -36,7 +36,8 @@ func refresh() -> void:
 	if not is_visible_in_tree() or _player == null:
 		return
 	for tile in tiles:
-		tile.can_make = tile.recipe.times(_player.inventory)
+		tile.can_make = tile.recipe.times(_player.inventory) if _player.crafter.can_make_here(tile.recipe) else 0
+		tile.known = tile.recipe.is_known()
 	_update()
 
 
@@ -74,10 +75,15 @@ func _update() -> void:
 	_amount_label.text = str(amount)
 	track_button.set_pressed_no_signal(_player.crafter.goal == chosen)
 	track_button.text = "TRACKED" if track_button.button_pressed else "TRACK"
-	craft_button.disabled = most == 0
+	var here := _player.crafter.can_make_here(chosen)
+	craft_button.disabled = most == 0 or not here or not chosen.is_known()
 	craft_button.text = "CRAFT" if amount == 1 else "CRAFT %d" % amount
 	if most == 0:
 		craft_button.text = "NOT ENOUGH" if _player.crafter.queue.is_empty() or not chosen.can_craft(_player.inventory) else "ALL PLANNED"
+	if not chosen.is_known():
+		craft_button.text = "NOT LEARNED YET"
+	elif not here:
+		craft_button.text = "NEEDS " + RecipeData.STATIONS[chosen.station]
 	_detail.queue_redraw()
 
 
@@ -202,14 +208,19 @@ func _draw_detail() -> void:
 	var item := chosen.result
 	var wide := _detail.size.x          # the tabs may make the panel wider than WIDTH
 	HudDraw.plate(_detail, Rect2(Vector2.ZERO, _detail.size), Color(HudDraw.PLATE, 0.5), 10)
+	if not chosen.is_known():
+		HudDraw.text(_detail, Vector2(18, 40), "YOU DON'T KNOW HOW YET", 24, HudDraw.MUTED)
+		HudDraw.paragraph(_detail, Vector2(18, 54), "Somebody ahead of you wrote it down. Follow the road, and read what is left for you.", wide - 36, 16, HudDraw.MUTED)
+		return
 	ItemIcon.paint(_detail, item, Rect2(12, 10, 92, 92))
 	var x := 118.0
 	var title := item.display_name.to_upper() + (" x%d" % (chosen.amount * amount) if chosen.amount * amount > 1 else "")
 	HudDraw.text(_detail, Vector2(x, 32), title, 24, HudDraw.GOLD if item.legendary else HudDraw.BONE)
-	HudDraw.text(_detail, Vector2(wide - 14, 31), "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17, HudDraw.MUTED, 1)
+	HudDraw.text(_detail, Vector2(wide - 14, 31), ("%s   ·   " % RecipeData.STATIONS[chosen.station].capitalize() if chosen.station else "") + "%s s" % String.num(_player.crafter.time_for(chosen) * amount, 1), 17,
+			HudDraw.GREEN if _player.crafter.can_make_here(chosen) else HudDraw.AMBER, 1)
 	HudDraw.paragraph(_detail, Vector2(x, 40), item.description, wide - x - 14, 14, HudDraw.MUTED)
 	HudDraw.text(_detail, Vector2(x, 100), _facts(item), 16, HudDraw.AMBER)
-	var w := (wide - 24.0 - 8.0) / 2.0
+	var w := (wide - 24.0 - 8.0 * (maxi(chosen.ingredients.size(), 2) - 1)) / maxi(chosen.ingredients.size(), 2)
 	var i := 0
 	for id: StringName in chosen.ingredients:
 		_draw_cost(Rect2(12 + i * (w + 8), 116, w, 46), Items.get_item(id), chosen.ingredients[id] * amount)

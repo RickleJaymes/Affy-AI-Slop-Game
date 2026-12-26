@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scenes/player/wounds.gd" id="wounds"]
+[ext_resource type="Script" path="res://scenes/player/struggle.gd" id="struggle"]
+[ext_resource type="Script" path="res://scenes/player/takedown.gd" id="takedown"]
 [ext_resource type="Script" path="res://scenes/player/shove.gd" id="shove"]
 [ext_resource type="Script" path="res://scenes/player/pointer.gd" id="pointer"]
 [ext_resource type="Script" path="res://scenes/player/gleaner.gd" id="gleaner"]
@@ -58,6 +61,15 @@ script = ExtResource("18_class")
 
 [node name="Boons" type="Node" parent="."]
 script = ExtResource("19_boons")
+
+[node name="Wounds" type="Node" parent="."]
+script = ExtResource("wounds")
+
+[node name="Struggle" type="Node" parent="."]
+script = ExtResource("struggle")
+
+[node name="Takedown" type="Node" parent="."]
+script = ExtResource("takedown")
 
 [node name="Vitals" type="Node" parent="."]
 script = ExtResource("10_vitals")

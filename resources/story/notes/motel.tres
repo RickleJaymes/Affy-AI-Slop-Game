@@ -5,8 +5,18 @@
 [resource]
 script = ExtResource("1")
 id = &"motel"
-title = "Room 6"
-place = "Motel"
-text = "Dear guest,\n\nwe hope you enjoyed your stay. Please note that the scratching in the wall is NOT covered by our quiet hours policy.\n\nCheckout is at 10. Nobody has checked out since Saturday."
-story = false
-paper = Color(0.8, 0.82, 0.86, 1)
+group = "story_motel"
+story = true
+title = "Room four"
+place = "The motel, under the pillow"
+text = "Nora,
+
+they took the handle and they've shut the walls, but I know the culvert by the mill, so I'm coming in to fetch you. I tried the clinic first. I looked at every face. I've never been so glad not to find you.
+
+You'll go home. You always go home first, to put the light on. So I'll be there.
+
+One of them got me on the arm, it's nothing. I've tied it with your scarf.
+
+I'll have the coffee on.
+
+Walt"

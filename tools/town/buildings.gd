@@ -248,7 +248,10 @@ func yaw(deg: float) -> float:
 
 
 func thing(id: String, x: float, z: float, deg := 0.0, tint := WHITE, solid := Vector3.ZERO) -> void:
-	k.prop(id, p(x, z, 0.03), yaw(deg), tint, solid, "prop", 45.0)
+	if id in ["chair", "sofa", "bed"]:
+		k.breakable(id, p(x, z, 0.03), yaw(deg), spots, tint)
+	else:
+		k.prop(id, p(x, z, 0.03), yaw(deg), tint, solid, "prop", 45.0)
 
 
 func chest(kind: String, x: float, z: float, deg := 0.0, y := 0.0) -> void:
@@ -271,14 +274,9 @@ func rug(x: float, z: float, w: float, d: float, tint: Color) -> void:
 
 
 func table(x: float, z: float, w := 1.4, d := 0.85, h := 0.76, tint := WHITE) -> void:
-	k.box(Vector3(w, 0.05, d), p(x, z, h), "planks", tint)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			k.box(Vector3(0.07, h, 0.07), p(x + sx * (w * 0.5 - 0.08), z + sz * (d * 0.5 - 0.08), h * 0.5), "planks", tint * 0.8)
-	k.collide(Vector3(w, h, d), p(x, z, h * 0.5), &"wood")
-	if k.rng.randf() < 0.7:
-		k.box(Vector3(0.28, 0.02, 0.2), p(x + 0.2, z, h + 0.035), "plaster", Color(0.9, 0.88, 0.8), {"rot": Basis(Vector3.UP, 0.4)})
-		k.pipe(p(x - 0.3, z + 0.1, h + 0.02), p(x - 0.3, z + 0.1, h + 0.14), 0.04, "metal", Color(0.5, 0.55, 0.6))
+	k.breakable(&"table", p(x, z, 0.03), 0.0, spots, tint, Vector3(w, h, d))
+	if k.rng.randf() < 0.7:             # keeps the rest of the town as it always was
+		pass
 
 
 ## Cupboards with a worktop, `w` along X (or along Z when turned).

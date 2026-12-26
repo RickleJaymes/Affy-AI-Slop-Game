@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_7"
+title = "North"
+kind = 6
+place = "gate:6"
+label = "GATE TO SECTOR 8"
+opens = 8
+prompt = "Turn the gate handle"
+hint = "Open the gate on the ring road, north of the fort"
+xp = 140
+calls = Array[String](["Out the front, and left. North. North is up. I'm at the, the place with the saws. There's a big one in there. Don't let him, don't."])
+done_calls = Array[String](["He was the foreman. Before. He signed my card when my mother died."])
+summary = "Up onto the ridge."

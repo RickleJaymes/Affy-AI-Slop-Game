@@ -5,11 +5,11 @@ extends Resource
 enum Kind { HITSCAN, MELEE }
 ## How the character holds it (drives the procedural arm pose).
 enum Hold { RIFLE, PISTOL, MELEE, TWO_HANDED, DUAL }
-enum Reload { MAGAZINE, STICK, PISTOL, SHELLS, QUAD, SNIPER, CYLINDER, DUAL, BOX, CROSSBOW }
+enum Reload { MAGAZINE, STICK, PISTOL, SHELLS, QUAD, SNIPER, CYLINDER, DUAL, BOX, CROSSBOW, BOW }
 ## Clips of each reload style; the shotguns repeat the middle one until the tube is full.
 const RELOADS := {
 	Reload.MAGAZINE: [&"magazine"], Reload.STICK: [&"stick"], Reload.PISTOL: [&"pistol"], Reload.SNIPER: [&"sniper"], Reload.CYLINDER: [&"cylinder"],
-	Reload.DUAL: [&"dual"], Reload.BOX: [&"box"], Reload.CROSSBOW: [&"crossbow"],
+	Reload.DUAL: [&"dual"], Reload.BOX: [&"box"], Reload.CROSSBOW: [&"crossbow"], Reload.BOW: [&"bow"],
 	Reload.SHELLS: [&"shells_start", &"shells_load", &"shells_end"], Reload.QUAD: [&"quad_start", &"quad_load", &"quad_end"],
 }
 
@@ -71,6 +71,8 @@ const RELOADS := {
 @export var stamina_cost := 14.0
 @export var swings: Array[StringName] = [&"slash", &"backhand", &"chop"]   ## combo, see WeaponClips
 @export var max_targets := 3
+@export var takedown_time := 0.0      ## seconds for a quiet kill from behind; 0 = no good for that
+@export var lasts := 0                ## blows until it breaks; 0 = for ever
 
 @export_group("Handling")
 @export var equip_time := 0.35

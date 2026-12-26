@@ -13,6 +13,7 @@ const ENVIRONMENT := preload("res://assets/environment/town_environment.tres")
 const TOOLS := {
 	"--smoke-test": ["res://tools/smoke_test.gd", TEST_RANGE],
 	"--zombie-test": ["res://tools/zombie_test.gd", TEST_RANGE],
+	"--stealth-test": ["res://tools/stealth_test.gd", TEST_RANGE],
 	"--loot-test": ["res://tools/loot_test.gd", TEST_RANGE],
 	"--build-test": ["res://tools/build_test.gd", TEST_RANGE],
 	"--stairs-test": ["res://tools/stairs_test.gd", TEST_RANGE],
@@ -29,13 +30,11 @@ const TOOLS := {
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
 
-## This tool plays the real thing: horde, jobs and story run as they do for a player.
+## This tool plays the real thing: horde and story run as they do for a player.
 const UNSCRIPTED := "res://tools/play_test.gd"
 
 var world: Node3D
 var clock: DayNight          ## null on the test range, which has fixed light
-var jobs: JobBoard
-var extraction: Extraction
 var story: StoryLine         ## null on the test range
 
 @onready var player: Player = $Player
@@ -99,11 +98,6 @@ func _ready() -> void:
 	if _character != "":
 		player.role.choose(CharacterData.find(_character))
 	$BoonScreen.automatic = _tool != "" or _character != ""
-	jobs = JobBoard.new()
-	jobs.name = "Jobs"
-	jobs.automatic = _tool in ["", UNSCRIPTED] and clock != null
-	add_child(jobs)
-	extraction = Extraction.create(self, spawner)
 	if clock:
 		story = StoryLine.new()
 		story.name = "Story"

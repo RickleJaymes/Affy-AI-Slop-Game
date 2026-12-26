@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/shelter_1.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"wake"
+title = "Still breathing"
+kind = 0
+place = "story_shelter_1"
+label = "A LETTER"
+hint = "Read what she left on the table"
+xp = 60
+calls = Array[String](["If you can hear this, you woke up. Good. I wasn't sure about you.", "I'm Nora. I'm a night nurse. I found you in a ditch by the school bus and I dragged you as far as I could.", "Your bag was empty. I left you a bandage. It's what I had. Read the paper on the table, and keep your voice down."])
+done_calls = Array[String](["I'm one wall ahead of you. My husband drives the train. He promised he'd hold it for me, and Walt has never once been late.", "If you can walk, come after me. There's room for more than two."])
+summary = "Somebody dragged you out of a ditch. She is on her way to a train."

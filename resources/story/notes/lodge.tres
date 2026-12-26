@@ -6,7 +6,13 @@
 script = ExtResource("1")
 id = &"lodge"
 title = "Guest book"
-place = "Hunting lodge"
-text = "Mar 8   Lovely stay. Bed a bit firm.\nMar 9   A deer looked in at the window. How charming!\nMar 10  Same deer.\nMar 11  Same deer, closer. It has hands.\nMar 12  Asked Harlan to shoot it. He says he already did.\nMar 13  Lovely stay. Lovely stay. Lovely stay. We are staying."
-story = false
-paper = Color(0.86, 0.8, 0.66, 1)
+place = "The hunting lodge"
+text = "Lovely stay, the beds are soft.
+Caught two trout!
+We'll be back next year.
+
+We're back. There are nine of us. We've put the beds against the windows.
+
+There are six of us.
+
+Lovely stay."

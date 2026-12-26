@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"drive_in"
-title = "Projectionist's log"
-place = "Moonlite Drive-In"
-text = "Reel 1 ran out at ten.\n\nThe picture is still going.\n\nIt's showing the parking lot.\n\nIt's showing the parking lot from above.\n\nIt's showing me, writing this. I look tired. There's somebody behind me who looks fine."
-story = false
-paper = Color(0.8, 0.8, 0.84, 1)
+title = "Last picture"
+place = "The projector at the drive-in"
+text = "They stand and look at the screen, all night, all of them, as long as something moves on it. They don't bite each other and they don't come for me. They only look.
+
+I've got fuel for the projector until Thursday. I've got one film. It's a comedy.
+
+I know every line by now. I say them out loud. It feels like somebody laughs."

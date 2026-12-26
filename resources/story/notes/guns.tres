@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"guns"
-title = "House rules"
-place = "Dead Aim Guns & Ammo"
-text = "- We do not sell to people who are already bitten.\n- We do not do refunds.\n- \"Aim for the head\" is free advice. The rest costs money.\n- Yes, the wall display is real. No, the ones on the wall don't fire. I'm not stupid.\n- If the big one from the mill comes back in: don't bother with the small calibres."
-story = false
-paper = Color(0.7, 0.68, 0.6, 1)
+title = "Inventory"
+place = "The gun store"
+text = "Rifles: 0. Shotguns: 0. Pistols: 1, mine.
+
+Everybody bought a gun and nobody bought a holster, or listened when I told them what it does to be the loudest thing in the street.
+
+Eight hundred guns sold in two days. I haven't heard a shot since Sunday."

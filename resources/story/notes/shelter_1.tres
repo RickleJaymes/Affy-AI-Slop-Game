@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_1"
+story = true
+title = "To whoever this is"
+place = "On the table in the shelter"
+text = "You were face down in a ditch and you were warm. I've been a nurse for nineteen years. Warm means I have to.
+
+Three things. They are blind to what's behind them. They hear everything. And they don't get tired, so don't run unless you know where to.
+
+Loot is gone. Take furniture apart. Boil the water. Bar the door.
+
+I'm going to the railway, right through the middle of all of it. My husband Walt is holding a train.
+
+- Nora Vance"

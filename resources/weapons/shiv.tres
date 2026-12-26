@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/shiv.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/melee_swing.wav" id="3_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+id = &"shiv"
+display_name = "Shiv"
+kind = 1
+hold = 2
+damage = 34.0
+headshot_multiplier = 2.4
+impact_force = 1.5
+noise_radius = 3.0
+ammo_type = &""
+mag_size = 40
+lasts = 40
+swing_time = 0.42
+hit_time = 0.17
+melee_reach = 1.6
+melee_arc = 55.0
+stamina_cost = 9.0
+equip_time = 0.2
+swings = Array[StringName]([&"stab", &"slash", &"stab"])
+max_targets = 1
+takedown_time = 1.2

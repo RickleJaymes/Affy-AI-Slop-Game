@@ -1,8 +1,8 @@
-## Something thrown from the quick bar: a blast or a pool of fire.
+## Something thrown from the quick bar: a blast, a pool of fire, or just something that makes a noise far away.
 class_name ThrownData
 extends Resource
 
-enum Kind { BLAST, FIRE }
+enum Kind { BLAST, FIRE, DECOY }
 
 @export var kind := Kind.BLAST
 @export var damage := 200.0          ## blast damage, or damage per second of standing in the fire

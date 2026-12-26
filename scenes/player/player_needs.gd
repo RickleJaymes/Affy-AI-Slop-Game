@@ -1,4 +1,4 @@
-## Hunger and thirst, deliberately light: they push you to scavenge, not to babysit meters.
+## Hunger and thirst: every can counts.
 ## Low water slows stamina recovery, an empty meter slowly hurts, and being well fed heals.
 class_name PlayerNeeds
 extends Node
@@ -6,13 +6,13 @@ extends Node
 const TICK := 0.5
 const LOW := 25.0
 
-@export var food_minutes := 62.0        ## full to empty
-@export var water_minutes := 44.0
+@export var food_minutes := 38.0        ## full to empty
+@export var water_minutes := 27.0
 @export var sprint_multiplier := 1.6    ## sprinting burns through both faster
 @export var starve_damage := 0.5        ## health per second for each empty meter
 
-var food := 85.0
-var water := 80.0
+var food := 62.0
+var water := 55.0
 var _timer := 0.0
 
 @onready var _player := get_parent() as Player
@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 
 
 func is_well_fed() -> bool:
-	return food > 50.0 and water > 50.0
+	return food > 50.0 and water > 50.0 and not _player.wounds.bleeding and _player.wounds.stage() < Wounds.Stage.FEVER
 
 
 func add_food(amount: float) -> void:

@@ -6,8 +6,8 @@ extends CharacterBody3D
 const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 
 @export_group("Speeds")
-@export var walk_speed := 3.6
-@export var sprint_speed := 6.4
+@export var walk_speed := 3.2
+@export var sprint_speed := 5.7
 @export var crouch_speed := 1.9
 @export var aim_speed := 2.5
 
@@ -24,12 +24,12 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @export var jump_buffer_time := 0.12
 
 @export_group("Stamina Costs")
-@export var sprint_cost := 16.0      ## per second
+@export var sprint_cost := 13.0      ## per second
 @export var jump_cost := 10.0
 
 @export_group("Noise")
-@export var sprint_noise := 11.0     ## radius zombies hear running footsteps in
-@export var walk_noise := 4.0        ## crouch-walking is silent
+@export var sprint_noise := 16.0     ## radius zombies hear running footsteps in
+@export var walk_noise := 5.5        ## crouch-walking is silent
 
 @export_group("Crouch")
 @export var stand_height := 1.8
@@ -37,12 +37,11 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @export var crouch_sharpness := 12.0
 
 @export_group("Inventory")
-@export var backpack_slots := 24
+@export var backpack_slots := 16
 @export var hotbar_slots := 8
-@export var carry_weight := 50.0     ## kg
+@export var carry_weight := 30.0     ## kg
 ## Item id -> amount given at the start of a run.
-@export var starting_kit := {&"rifle": 1, &"pistol": 1, &"machete": 1, &"bandage": 2, &"water": 1,
-		&"canned_food": 1, &"rifle_ammo": 120, &"pistol_ammo": 36}
+@export var starting_kit := {&"bandage": 1}
 
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var model: SurvivorModel = $Model
@@ -58,6 +57,9 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var weapons: WeaponHolder = $WeaponHolder
 @onready var push_off: Shove = $Shove
 @onready var pointer: Pointer = $Pointer
+@onready var wounds: Wounds = $Wounds
+@onready var struggle: Struggle = $Struggle
+@onready var takedown: Takedown = $Takedown
 @onready var flashlight: Flashlight = $Flashlight
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_check: ShapeCast3D = $CeilingCheck
@@ -145,7 +147,7 @@ func _catch_fall() -> void:
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
-	return vehicle == null and can_look()
+	return vehicle == null and not struggle.active() and not takedown.active() and can_look()
 
 
 ## The same, but also true behind the wheel, where the hands are busy.
@@ -416,7 +418,7 @@ func save_state() -> Dictionary:
 		at = at if at.is_finite() else vehicle.global_position + Vector3.UP * (vehicle.data.size.y + 0.1)
 	return {"at": at, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
 			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
-			"food": needs.food, "water": needs.water, "light": flashlight.on, "goal": crafter.save_state()}
+			"food": needs.food, "water": needs.water, "wounds": wounds.save_state(), "light": flashlight.on, "goal": crafter.save_state()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -435,5 +437,6 @@ func load_state(s: Dictionary) -> void:
 	stats.stamina = s.stamina
 	needs.food = s.food
 	needs.water = s.water
+	wounds.load_state(s.get("wounds", {}))
 	flashlight.set_on(s.light)
 	crafter.load_state(s.get("goal", &""))

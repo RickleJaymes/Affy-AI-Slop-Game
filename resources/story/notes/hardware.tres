@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"hardware"
-title = "Return slip"
-place = "Hardware store"
-text = "ITEM: 1 chainsaw\nREASON FOR RETURN: \"keeps stopping\"\nCHECKED BY: Dale\n\nCustomer was from the mill. Chain was full of white thread, like roots, but it moved when I pulled it. Threw the lot in the burn barrel.\n\nIt screamed. I'm going to say it was the barrel."
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Closed"
+place = "The hardware store"
+text = "Sold out of nails, rope, axes, locks and boards.
+
+A man came in and asked for a single hinge. I asked what for. He said his wife was on the other side of the door, and it had come loose, and he couldn't bring himself to use nails.
+
+I gave it to him. No charge."

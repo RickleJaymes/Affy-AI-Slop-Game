@@ -780,7 +780,7 @@ func _highway() -> void:
 	k.container("weapon_crate", Vector3(-17.2, DECK, 3.7), PI)
 	k.container("crate", Vector3(20.6, DECK, 3.6), PI)
 	k.container("medbox", Vector3(17.6, DECK, 3.7), PI)
-	k.prop("chair", Vector3(17.8, DECK, -0.6), -1.3, WHITE, Vector3.ZERO, "prop", 45.0)
+	k.breakable(&"chair", Vector3(17.8, DECK, -0.6), -1.3, l.markers, WHITE)
 	_body(19.6, 0.6, 20, DECK + 0.02)
 	_body(-12.0, -2.0, 70, DECK + 0.02)
 	k.pipe(Vector3(21.4, DECK, -1.4), Vector3(21.4, DECK + 0.86, -1.4), 0.29, "painted", Color(0.4, 0.2, 0.12), 12)

@@ -6,7 +6,8 @@ extends Resource
 enum Category { WEAPON, AMMO, MEDICAL, FOOD, DRINK, MATERIAL, STRUCTURE }
 ## Which drawing ItemIcon uses.
 enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTLE, SCRAP, WOOD,
-		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET, BOLTS, MOLOTOV, PIPE_BOMB, KEY, GAS_CAN, PARTS }
+		WALL, METAL_WALL, BARRICADE, DOOR, SPIKES, TURRET, BOLTS, MOLOTOV, PIPE_BOMB, KEY, GAS_CAN, PARTS,
+		CLOTH, TAPE, NAILS, ROPE, GLASS, HERB, PILLS, STONE }
 
 @export var id: StringName
 @export var display_name := "Item"
@@ -35,6 +36,9 @@ enum Icon { RIFLE, PISTOL, BLADE, BAT, BULLETS, BANDAGE, MEDKIT, CAN, BAR, BOTTL
 @export var food := 0.0
 @export var water := 0.0
 @export var stamina := 0.0
+@export var stops_bleeding := false
+@export var cures := 0.0                ## infection it takes away
+@export_range(0, 1) var infects := 0.0  ## chance to make it worse: dirty water, old rags
 
 
 func is_weapon() -> bool:
@@ -60,4 +64,10 @@ func effect_text() -> String:
 	for pair in [[heal, "health"], [food, "food"], [water, "water"], [stamina, "stamina"]]:
 		if pair[0] != 0.0:
 			parts.append("%+d %s" % [pair[0], pair[1]])
+	if stops_bleeding:
+		parts.append("stops bleeding")
+	if cures > 0.0:
+		parts.append("-%d infection" % cures)
+	if infects > 0.0:
+		parts.append("may be dirty")
 	return ", ".join(parts)

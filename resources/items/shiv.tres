@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/weapons/shiv.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"shiv"
+display_name = "Shiv"
+description = "A shard of steel and a rag. From behind it takes a second, and nobody hears it."
+category = 0
+weight = 0.2
+max_stack = 1
+icon = 2
+color = Color(0.5, 0.5, 0.5, 1)
+weapon = ExtResource("2")

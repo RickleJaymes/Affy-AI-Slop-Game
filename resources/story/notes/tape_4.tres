@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_4"
-title = "Tape 4: For my idiot"
-place = "Chapel"
-text = "This one is for you. I know you are listening. You never could leave a button alone.\n\nRemember when we borrowed that rowing boat? You rowed, I did the map, and we sank.\n\nThat is how I feel about this plan. I love you. Do not tell anybody."
-story = false
-paper = Color(0.78, 0.77, 0.74, 1)
 tape = true
+title = "Not a praying man"
+place = "On a pew in the chapel"
+text = "It's Walt again. I'm in the chapel. Don't laugh.
+
+They let me out, and it's bad, Nora. It's people we know. The woman from the bakery held a door for me and I, well. I went through it, and I shut it.
+
+I asked for one thing. I didn't ask to get out. I asked that if it has to be one of us, it's not you that finds me."

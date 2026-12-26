@@ -25,12 +25,13 @@ const SOUNDS := {
 	&"mag_out": preload("res://assets/audio/generated/mag_out.wav"), &"mag_in": preload("res://assets/audio/generated/mag_in.wav"), &"mag_slap": preload("res://assets/audio/generated/mag_slap.wav"),
 	&"bolt_back": preload("res://assets/audio/generated/bolt_back.wav"), &"bolt_home": preload("res://assets/audio/generated/bolt_home.wav"), &"bolt_slap": preload("res://assets/audio/generated/bolt_slap.wav"),
 	&"shell_in": preload("res://assets/audio/generated/shell_in.wav"), &"pump_back": preload("res://assets/audio/generated/pump_back.wav"), &"pump_home": preload("res://assets/audio/generated/pump_home.wav"),
-	&"cylinder": preload("res://assets/audio/generated/cylinder.wav"), &"casings": preload("res://assets/audio/generated/casings.wav"), &"string_creak": preload("res://assets/audio/generated/string_creak.wav"),
+	&"cylinder": preload("res://assets/audio/generated/cylinder.wav"), &"casings": preload("res://assets/audio/generated/casings.wav"), &"string_creak": preload("res://assets/audio/generated/string_creak.wav"), &"bow_draw": preload("res://assets/audio/generated/bow_draw.wav"),
 	&"dry_fire": preload("res://assets/audio/generated/dry_fire.wav"),
 }
 ## Reload sounds that shake the view a little, degrees.
 const JOLTS := {&"mag_in": 0.35, &"mag_slap": 0.4, &"bolt_home": 0.35, &"bolt_slap": 0.4, &"pump_home": 0.45, &"pump_back": 0.2, &"shell_in": 0.14}
 const GUN_MATERIAL := preload("res://assets/materials/gun.tres")
+const BREAK_SOUND := preload("res://assets/audio/generated/wood_snap.wav")
 const MELEE_HIT_SOUND := preload("res://assets/audio/generated/melee_hit.wav")
 
 var current: WeaponData          ## null = empty hands
@@ -313,7 +314,7 @@ func _fire() -> void:
 		_flashes[_shots % _flashes.size()].flash()
 	_shots += 1
 	shot.emit(_ends)
-	if data.cycle == &"" and not data.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW]:
+	if data.cycle == &"" and not data.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW, WeaponData.Reload.BOW]:
 		_eject(data)
 	if data.cycle:
 		_play_clip(data.cycle, data.fire_interval() / role.mult(&"fire_rate") * 0.96)
@@ -419,12 +420,15 @@ func _update_swing() -> void:
 	if not _melee_hit_done and _state_time >= current.hit_time / _player.role.mult(&"melee_speed"):
 		_melee_hit_done = true
 		_melee_hit()
+		if current == null:              # that was the last blow it had in it
+			return
 	if _state_time >= swing_time():
 		state = State.READY
 
 
 func _melee_hit() -> void:
 	var role := _player.role
+	var noise := current.noise_radius            # it may break on them
 	var reach := current.melee_reach + role.bonus(&"melee_reach")
 	var space := _player.get_world_3d().direct_space_state
 	var aim := _player.camera_rig.get_aim_ray()
@@ -448,12 +452,35 @@ func _melee_hit() -> void:
 				aim.direction, current.damage * role.mult(&"melee_damage"), DamageInfo.Type.MELEE)
 		hits += 1
 	if hits > 0:
+		wear_out(_stack, 1)
 		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
 		_player.camera_rig.add_recoil(deg_to_rad(-0.6), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
 	elif aimed and not aimed.get("miss", false):
+		if aimed.collider is Breakable:
+			aimed.collider.strike(current.damage * role.mult(&"melee_damage"), _player)
+			wear_out(_stack, 1)
 		Fx.impact(aimed.position, aimed.normal, Town.surface_of(aimed.collider, aimed.position), aimed.collider is StaticBody3D and not aimed.collider is Structure)
-	Events.noise_emitted.emit(_player.global_position, current.noise_radius, _player)
+	Events.noise_emitted.emit(_player.global_position, noise, _player)
 	role.on_attack()
+
+
+## Makeshift things don't last. `rounds` of a stack counts what is left in them.
+func wear_out(stack: ItemStack, blows: int) -> void:
+	if stack == null or not stack.item.is_weapon() or stack.item.weapon.lasts <= 0:
+		return
+	for i in blows:
+		if randf() < _player.role.mult(&"wear"):
+			stack.rounds -= 1
+	if stack.rounds == 8:
+		Events.notice.emit("%s won't last much longer" % stack.item.display_name, Events.NOTICE_WARN)
+	if stack.rounds > 0:
+		_player.inventory.changed.emit()
+		return
+	var slot := _player.inventory.slots.find(stack)
+	if slot >= 0:
+		AudioManager.play_2d(BREAK_SOUND, -3.0, 0.08)
+		Events.notice.emit("%s broke" % stack.item.display_name, Events.NOTICE_WARN)
+		_player.inventory.remove_at(slot, 1)
 
 
 # ---------------------------------------------------------------- helpers
@@ -511,7 +538,7 @@ func show_shot(ends: PackedVector3Array) -> void:
 	if _flashes:
 		_flashes[_shots % _flashes.size()].flash()
 	_shots += 1
-	if current.cycle == &"" and not current.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW]:
+	if current.cycle == &"" and not current.reload in [WeaponData.Reload.CYLINDER, WeaponData.Reload.CROSSBOW, WeaponData.Reload.BOW]:
 		_eject(current)
 	if current.tracer:
 		for at in ends:

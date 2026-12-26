@@ -9,6 +9,6 @@ display_name = "Pistol Ammo"
 description = "For the Service Pistol, the Twins and the Rattler."
 category = 1
 weight = 0.006
-max_stack = 600
+max_stack = 60
 icon = 4
 color = Color(0.8, 0.75, 0.55, 1)

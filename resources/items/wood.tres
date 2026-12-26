@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = &"wood"
 display_name = "Wood Planks"
-description = "Building and repair material."
+description = "Good boards. Everything starts with these."
 category = 5
-weight = 0.0625
-max_stack = 500
+weight = 0.6
+max_stack = 20
 icon = 11
 color = Color(0.68, 0.48, 0.28, 1)

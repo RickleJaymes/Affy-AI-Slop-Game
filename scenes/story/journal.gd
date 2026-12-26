@@ -1,4 +1,4 @@
-## The journal (J): what happened so far and who is waiting for what on the left, the page in hand on the right. Pages found in
+## The journal (J): what happened so far on the left, the page in hand on the right. Pages found in
 ## town open here as well. The game waits while it is open.
 class_name Journal
 extends CanvasLayer
@@ -125,13 +125,6 @@ func _make_index() -> Control:
 	var story_scroll := _scroll(box, chapters)
 	story_scroll.custom_minimum_size.y = minf(shown * ROW, ROW * 6.0)
 	(func() -> void: story_scroll.scroll_vertical = int(shown * ROW)).call_deferred()       # now is at the bottom
-	var known := story.favours.all.filter(func(f: FavourData) -> bool: return story.favours.step_of(f) != Favours.Step.UNASKED)
-	if not known.is_empty():
-		_head(box, "FAVOURS   %d / %d" % [story.favours.endings().size(), FavourData.ORDER.size()], Favours.COLOR)
-		var list := Control.new()
-		list.custom_minimum_size = Vector2(604, ceilf(known.size() / 2.0) * 24.0)
-		list.draw.connect(_draw_favours.bind(list, known))
-		box.add_child(list)
 	_head(box, "PAGES AND TAPES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -167,16 +160,6 @@ func _scroll(box: Control, what: Control) -> ScrollContainer:
 	box.add_child(scroll)
 	scroll.add_child(what)
 	return scroll
-
-
-## Two to a row: who, and what is missing.
-func _draw_favours(c: Control, known: Array) -> void:
-	for i in known.size():
-		var f: FavourData = known[i]
-		var done := story.favours.step_of(f) == Favours.Step.DONE
-		var at := Vector2((i % 2) * 306.0, (i / 2) * 24.0 + 17.0)
-		HudDraw.text(c, at, f.title, 15, HudDraw.MUTED if done else Favours.COLOR)
-		HudDraw.text(c, at + Vector2(292, 0), "DONE" if done else "BRING IT" if story.favours.step_of(f) == Favours.Step.CARRYING else "LOOKING", 12, HudDraw.MUTED if done else HudDraw.BONE, 1)
 
 
 func _draw_chapters(c: Control, shown: int) -> void:

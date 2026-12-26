@@ -22,13 +22,18 @@ func tick(z: Zombie, delta: float) -> void:
 	z.model.animate(delta, z.flat_speed(), 0.0)
 
 
-## Shared by the calm states: start chasing if the player is visible. Horde zombies pick up the
+## Shared by the calm states: start chasing once it is certain, come and look as soon as it is suspicious. Horde zombies pick up the
 ## trail again by themselves once nothing distracts them.
 func notice_player(z: Zombie) -> bool:
-	if not z.can_see_player and not (z.hunting and not z.is_fooled() and not z.player().health.is_dead()):
+	if z.alarm < ZombieAwareness.CERTAIN and not (z.hunting and not z.is_fooled() and not z.player().health.is_dead()):
+		if z.can_see_player and z.alarm > ZombieAwareness.SUSPICIOUS and z.state_id in [&"idle", &"wander"]:
+			z.last_known = z.player().global_position
+			z.change_state(&"investigate")
+			return true
 		return false
+	z.searches = ZombieAwareness.LOOKS
 	z.play_voice(Zombie.ALERT_SOUND)
 	z.change_state(&"chase")
-	# The growl makes nearby zombies come and look.
-	Events.noise_emitted.emit(z.global_position, 9.0, z)
+	# The scream brings those around it, to where it saw somebody.
+	z.manager.tell_others(z)
 	return true

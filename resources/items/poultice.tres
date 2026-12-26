@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/use_bandage.wav" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"poultice"
+display_name = "Herb Poultice"
+description = "Yarrow, boiled and packed into clean cloth. Slows the fever down."
+category = 2
+weight = 0.1
+max_stack = 8
+icon = 5
+color = Color(0.5, 0.56, 0.36, 1)
+use_time = 2.6
+use_verb = "Pressing it on"
+heal = 14.0
+stops_bleeding = true
+cures = 12.0
+use_sound = ExtResource("4")

@@ -5,16 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"out"
-title = "Get it out"
-hint = "Survive 10 nights, then carry the case out"
-kind = 4
-place = ""
-label = ""
-prompt = ""
-hold_seconds = 0.0
-calls = Array[String](["The helicopter will only land once the big hordes are beaten. Ten nights. June trusted you with this. So do I."])
-done_calls = Array[String]([])
-summary = "The case is out. They are working on a cure, and it has June's name on it."
-answer_first = true
-xp = 600
-reward = {}
+title = "The 4:15"
+kind = 3
+place = "story_engine"
+label = "GET ON"
+prompt = "Get on"
+hint = "Everybody on board"
+xp = 500
+summary = "The train left on time."

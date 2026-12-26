@@ -15,23 +15,13 @@ func _ready() -> void:
 	var lights := StreetLights.new()
 	lights.name = "Lights"
 	add_child(lights)
-	for data in NpcData.all():
-		var spot := get_tree().get_first_node_in_group("npc_" + data.id) as Node3D
-		if spot:
-			var npc := Npc.spawn(self, data, spot.global_transform)
-			var wife := get_tree().get_first_node_in_group("turret_wife") as Node3D
-			if data.manner == NpcData.Manner.POINT and wife:
-				npc.point_target = wife.global_position + Vector3.UP * 0.75
 	add_child(MotorPool.new())
-	add_child(TurretStore.new())
-	add_child(BunnyCafe.new())
 	for m: Node3D in get_tree().get_nodes_in_group("jukebox"):
 		var box := Jukebox.create(m.get_meta("song"))
 		add_child(box)
 		box.global_transform = m.global_transform
-	var plates := get_tree().get_first_node_in_group("bbq_plate") as Node3D
-	if plates:
-		add_child(Serving.create(plates, preload("res://resources/shops/bbq_plate.tres"), "Eat a BBQ plate", "The next plate is on the grill", 45.0))
+	add_child(Sectors.new())
+	add_child(Breakables.new())
 	add_child(SecurityCameras.new())
 	add_child(StoreLights.new())
 	add_child(Haunts.new())

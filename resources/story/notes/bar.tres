@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"bar"
-title = "Tab"
-place = "The Last Round"
-text = "Brannock night shift, table 4:\n\n  11 beers\n  11 beers\n  11 waters\n  11 waters\n  11 waters\n  11 waters\n  11 waters\n\nThey never paid. They just sat there and drank and looked at the door. At half past eleven they all stood up at the same time."
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Tabs"
+place = "Behind the bar"
+text = "I've crossed out everybody's tab. All of them. Twenty-two years.
+
+Big Joe owed me four thousand and he's standing outside right now with his hand on the glass, right where he always knocked.
+
+We're closed, Joe."

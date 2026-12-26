@@ -11,6 +11,7 @@ const KILL_SOUND := preload("res://assets/audio/generated/kill_marker.wav")
 var _player: Player
 var _pain: ShaderMaterial
 var _team: Control
+var _stealth: Control
 var _flash := 0.0
 var _low := 0.0
 
@@ -20,6 +21,10 @@ func _ready() -> void:
 	_team.name = "Team"
 	_team.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_team)
+	_stealth = preload("res://scenes/ui/stealth_panel.gd").new()
+	_stealth.name = "Stealth"
+	_stealth.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_stealth)
 	_pain = ($Pain as ColorRect).material
 	Events.hit_confirmed.connect(_on_hit_confirmed)
 	Events.player_damaged.connect(func(info: DamageInfo) -> void: _flash = minf(_flash + 0.35 + info.amount / 60.0, 1.0))
@@ -41,7 +46,7 @@ func _process(delta: float) -> void:
 ## Only the full map, or nothing, while a screen covers the game.
 func _hide_behind_menus() -> void:
 	var covered: bool = $BigMap.visible or App.is_frozen(get_tree()) or IntroCard.showing or (_player != null and _player.menu_open) or not GameState.running
-	for panel: Control in [$Vitals, $WeaponCard, $Dash, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives, _team]:
+	for panel: Control in [$Vitals, $WeaponCard, $Dash, $Hotbar, $SkillBar, $Compass, $Minimap, $Help, $InteractPrompt, $Crosshair, $DamageIndicator, $Waypoints, $Objectives, _team, _stealth]:
 		panel.modulate.a = 0.0 if covered else 1.0
 	if _player and _player.vehicle:            # both hands on the wheel
 		$WeaponCard.modulate.a = 0.0
@@ -71,7 +76,7 @@ func _update_crosshair() -> void:
 		mat.set_shader_parameter("shake", _player.camera_rig.punch())
 	crosshair.dot_only = weapons.current == null or weapons.current.is_melee()
 	crosshair.reload_progress = maxf(weapons.reload_progress(), \
-			maxf(_player.item_use.progress(), _player.interactor.hold_progress()))
+			maxf(maxf(_player.item_use.progress(), _player.takedown.progress()), _player.interactor.hold_progress()))
 	var cam := _player.camera_rig.camera
 	var half_fov := deg_to_rad(cam.fov * 0.5)
 	var half_h := get_viewport().get_visible_rect().size.y * 0.5

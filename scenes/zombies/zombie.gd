@@ -80,6 +80,11 @@ var hit_someone := false
 var last_blow: DamageInfo                # what killed it
 var fell_freely := false                 # physical fall instead of the plain animation
 var can_see_player := false
+var alarm := 0.0                         # 0 = no idea, 1 = sure that somebody is there, see ZombieAwareness
+var searches := 0                        # places it still looks at before it gives up
+var still := false                       # sleeps standing up: never wanders off, and notices less
+var beat: Array[Vector3] = []            # walks round and round between these places
+var beat_at := 0
 var target_structure: Structure          # what the break state is tearing at
 var target_point := Vector3.ZERO         # where it touched it
 var hacked := 0.0                        # seconds left on Lapper's side
@@ -166,6 +171,11 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_last_pos = pos
 	_voice_timer = randf_range(1.0, 8.0)
 	can_see_player = false
+	alarm = 1.0 if hunting else 0.0
+	searches = 0
+	still = false
+	beat = []
+	beat_at = 0
 	lost_time = 0.0
 	nerve = 0.0
 	_slow_time = 0.0
@@ -231,6 +241,7 @@ func think(delta: float) -> void:
 		if _burning <= 0.0:
 			model.set_burning(false)
 	can_see_player = _check_sight()
+	ZombieAwareness.think(self, delta)
 	if can_see_player and data.tip and distance_to_player() < 26.0:
 		manager.introduce(data)
 	_detour_cooldown -= delta
@@ -448,6 +459,26 @@ func crash() -> void:
 	health.take_damage(DamageInfo.create(health.max_health * (0.4 if data.elite else 10.0), DamageInfo.Type.EXPLOSION, eye_position(), Vector3.UP, null))
 
 
+## Somebody has it by the throat: it can't do anything, and doesn't know who it is.
+func seize(seconds: float) -> void:
+	if _elsewhere(&"seize", [seconds]):
+		return
+	if is_alive() and not is_hacked():
+		stop()
+		velocity = Vector3.ZERO
+		_frozen = maxf(_frozen, seconds)
+
+
+## Slipped out of somebody's hands, or somebody out of its own.
+func let_go(aware: bool) -> void:
+	if _elsewhere(&"let_go", [aware]):
+		return
+	_frozen = 0.0
+	if is_alive() and aware:
+		alarm = 1.0
+		stagger()
+
+
 ## Whipped up by a wailer.
 func frenzy(seconds: float) -> void:
 	_frenzy = maxf(_frenzy, seconds)
@@ -490,9 +521,10 @@ func has_clear_line() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+## A car roof is no island: it reaches up there, and climbs what it can't reach over (see ZombieClimb).
 func in_attack_range(extra := 0.0) -> bool:
 	if player().on_vehicle:
-		return false
+		extra += 0.9
 	return player().gap_to(global_position) <= data.attack_range + extra and absf(player().global_position.y - global_position.y) < 1.9   # reaches up onto crates
 
 
@@ -505,6 +537,7 @@ func hear(pos: Vector3) -> void:
 	if state_id in [&"idle", &"wander", &"investigate"]:
 		var spread := global_position.distance_to(pos) * 0.12
 		last_known = pos + Vector3(randf_range(-spread, spread), 0, randf_range(-spread, spread))
+		alarm = minf(maxf(alarm, 0.2) + 0.12, 0.9)
 		change_state(&"investigate")
 
 
@@ -515,11 +548,15 @@ func _check_sight() -> bool:
 	if p == null or p.health.is_dead() or is_fooled():
 		return false
 	var dist := distance_to_player()
-	var reach := data.sight_range * (0.5 if p.crouching else 1.0) * manager.visibility(p)
+	var reach := data.sight_range * manager.visibility(p)
+	if is_unaware():
+		reach *= (0.42 if p.crouching else 1.0) * (0.5 if still else 1.0)
+	else:
+		reach *= 1.25                    # once it is after somebody it doesn't lose them that easily
 	if dist > reach:
 		return false
 	# Very close zombies notice you regardless of facing.
-	if dist > (1.5 if p.crouching else 3.5):
+	if dist > (0.9 if p.crouching else 2.2 if p.get_horizontal_speed() > 1.0 else 1.4) or not is_unaware():
 		var to := p.global_position - global_position
 		if rad_to_deg((-global_basis.z).angle_to(Vector3(to.x, 0, to.z))) > data.sight_fov * 0.5:
 			return false
@@ -536,7 +573,7 @@ func _move(delta: float) -> void:
 		move_and_slide()
 		return
 	var dir := Vector3.ZERO
-	var speed := _move_speed * (1.4 if _frenzy > 0.0 else 1.0)
+	var speed := _move_speed * (1.4 if _frenzy > 0.0 else 1.0) * (1.0 if is_unaware() else ZombieManager.haste)
 	if _slow_time > 0.0:
 		_slow_time -= delta
 		speed *= 0.4
@@ -685,6 +722,7 @@ func _on_damaged(info: DamageInfo) -> void:
 		nerve = 0.0
 		change_state(&"stagger")
 	elif info.source is Player and state_id in [&"idle", &"wander", &"investigate"]:
+		alarm = 1.0
 		change_state(&"chase")
 
 

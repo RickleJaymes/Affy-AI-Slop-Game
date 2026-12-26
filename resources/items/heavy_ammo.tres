@@ -9,6 +9,6 @@ display_name = "Heavy Rounds"
 description = "For the Ridgeline Sniper and the Old Judge."
 category = 1
 weight = 0.018
-max_stack = 250
+max_stack = 18
 icon = 4
 color = Color(0.35, 0.42, 0.55, 1)

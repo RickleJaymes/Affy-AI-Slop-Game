@@ -2,7 +2,7 @@
 extends Node
 
 const DEFAULTS := {"runs": 0, "escapes": 0, "deaths": 0, "best_night": 0, "best_character": "", "kills": 0, "headshots": 0,
-		"jobs": 0, "built": 0, "seconds": 0.0, "fastest_escape": 0.0}
+		"quiet": 0, "built": 0, "seconds": 0.0, "fastest_escape": 0.0}
 
 ## Off while a test tool drives the game.
 var enabled := true
@@ -18,7 +18,7 @@ func _ready() -> void:
 		add("kills")
 		if headshot:
 			add("headshots"))
-	Events.job_finished.connect(func(_job: Job) -> void: add("jobs"))
+	Events.quiet_kill.connect(func() -> void: add("quiet"))
 	Events.structure_built.connect(func(_s: Structure) -> void: add("built"))
 	Events.run_started.connect(add.bind("runs"))
 	Events.wave_cleared.connect(_on_night_survived)

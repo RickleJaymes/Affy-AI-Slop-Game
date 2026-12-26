@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_8"
+story = true
+title = "Eighth door"
+place = "On the table in the shelter"
+text = "NORA VANCE
+that is me
+night nurse
+that is a good thing to be
+
+if I am in here when you come in
+and I don't say hello
+
+please"

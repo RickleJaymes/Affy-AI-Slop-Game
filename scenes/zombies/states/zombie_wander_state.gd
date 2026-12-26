@@ -4,6 +4,11 @@ extends ZombieState
 
 
 func enter(z: Zombie) -> void:
+	if not z.beat.is_empty():
+		z.beat_at = (z.beat_at + 1) % z.beat.size()
+		z.move_to(z.beat[z.beat_at], z.data.wander_speed)
+		z.state_duration = 60.0
+		return
 	var offset := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(4.0, 12.0)
 	var goal := Ground.nearest(z.manager.nav_map, z.global_position + offset)
 	z.move_to(goal, z.data.wander_speed)

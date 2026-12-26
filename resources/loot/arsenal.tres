@@ -1,62 +1,35 @@
 [gd_resource type="Resource" script_class="LootTable" format=3]
 
-[ext_resource type="Resource" path="res://resources/loot/parts.tres" id="parts"]
 [ext_resource type="Script" path="res://scripts/resources/loot_table.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/loot_entry.gd" id="2"]
-[ext_resource type="Resource" path="res://resources/items/rifle.tres" id="i_rifle"]
-[ext_resource type="Resource" path="res://resources/items/shotgun.tres" id="i_shotgun"]
-[ext_resource type="Resource" path="res://resources/items/smg.tres" id="i_smg"]
-[ext_resource type="Resource" path="res://resources/items/dual_pistols.tres" id="i_dual_pistols"]
-[ext_resource type="Resource" path="res://resources/items/revolver.tres" id="i_revolver"]
-[ext_resource type="Resource" path="res://resources/items/crossbow.tres" id="i_crossbow"]
+[ext_resource type="Resource" path="res://resources/items/rifle_parts.tres" id="i0"]
+[ext_resource type="Resource" path="res://resources/items/pistol_parts.tres" id="i1"]
+[ext_resource type="Resource" path="res://resources/items/sniper_parts.tres" id="i2"]
 
-[sub_resource type="Resource" id="e_rifle"]
+[sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
-item = ExtResource("i_rifle")
+item = ExtResource("i0")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+item = ExtResource("i1")
+weight = 2.0
+min_count = 1
+max_count = 2
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+item = ExtResource("i2")
 weight = 1.0
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_shotgun"]
-script = ExtResource("2")
-item = ExtResource("i_shotgun")
-weight = 0.8
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_smg"]
-script = ExtResource("2")
-item = ExtResource("i_smg")
-weight = 0.9
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_dual_pistols"]
-script = ExtResource("2")
-item = ExtResource("i_dual_pistols")
-weight = 0.6
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_revolver"]
-script = ExtResource("2")
-item = ExtResource("i_revolver")
-weight = 0.5
-min_count = 1
-max_count = 1
-
-[sub_resource type="Resource" id="e_crossbow"]
-script = ExtResource("2")
-item = ExtResource("i_crossbow")
-weight = 0.4
 min_count = 1
 max_count = 1
 
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e_rifle"), SubResource("e_shotgun"), SubResource("e_smg"), SubResource("e_dual_pistols"), SubResource("e_revolver"), SubResource("e_crossbow")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2")])
 min_rolls = 1
 max_rolls = 1
 nothing_weight = 0.0
-parts = ExtResource("parts")
-parts_chance = 1.0

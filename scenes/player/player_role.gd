@@ -18,8 +18,9 @@ const STATS: Array[StringName] = [
 	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
 	&"structure_health", &"turret_damage", &"stacks", &"haul", &"trap_damage", &"trap_wear",
 	&"rage_gain", &"rage_time", &"smoker_blast",
+	&"bleed_chance", &"infection", &"grab_chance", &"grab_time", &"grab_strength", &"takedown_speed", &"wear", &"scrap_yield", &"scrap_speed",
 	# plain amounts
-	&"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
+	&"quiet_heal", &"quiet_stamina", &"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
 	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
 	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast", &"plate_count", &"crew_size",
 	# chances
@@ -87,11 +88,6 @@ func _ready() -> void:
 	Events.day_started.connect(func(_day: int) -> void:
 		_cheated = 0
 		add_xp(NIGHT_XP))
-	Events.job_finished.connect(func(job: Job) -> void: add_xp(job.xp))
-	Events.wait_skipped.connect(func(seconds: float) -> void:
-		var gain := clampi(int(seconds / 6.0), 0, 40)
-		add_xp(gain)
-		Events.notice.emit("No time to waste: +%d XP" % gain, Events.NOTICE_INFO))
 
 
 ## Starts the run as this character: gear, clothes and passives.
@@ -127,8 +123,8 @@ func choose(p_data: CharacterData) -> void:
 	_player.model.dress(data.looks)
 	_player.weapons.unequip()
 	_player.inventory.clear()
-	for id: StringName in data.kit:
-		_player.inventory.add(Items.stack(id, data.kit[id]))
+	for id: StringName in _player.starting_kit:           # the same nothing for everybody
+		_player.inventory.add(Items.stack(id, _player.starting_kit[id]))
 	_player.weapons.equip(0)
 
 
@@ -187,6 +183,7 @@ func _recompute() -> void:
 	for i in _active.size():
 		if _active[i] > 0.0:
 			_add_all(skills[i].modifiers)
+	_add_all(_player.wounds.modifiers())
 	if habit and habit.active():
 		_add_all(habit.modifiers)
 	if _player.weapons.current:

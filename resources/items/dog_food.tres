@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/item_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/use_eat.wav" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_food"
+display_name = "Dog Food"
+description = "Chunks in jelly. You have stopped reading labels."
+category = 3
+weight = 0.4
+max_stack = 8
+icon = 7
+color = Color(0.42, 0.3, 0.2, 1)
+use_time = 2.2
+use_verb = "Eating"
+food = 22.0
+use_sound = ExtResource("4")

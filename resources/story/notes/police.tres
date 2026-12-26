@@ -5,8 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"police"
-title = "Sheriff's log, last page"
-place = "Police station, reception"
-text = "THU  Eleven men didn't come home from Brannock Lumber. Wives at my desk all night.\n\nFRI  Drove up there. Foreman says they quit. Eleven. All at once. Blood on his collar, wouldn't shake my hand.\n\nSAT  Doc Hale was right. Ask at the PHARMACY who has been buying up all the fungus medicine. That's a man who knows what he's got.\n\nSUN  Told my deputies to go home to their families. Told them to lock the door behind them. I should have listened on Thursday."
 story = true
-paper = Color(0.78, 0.79, 0.76, 1)
+title = "Evidence 88"
+place = "The police station"
+text = "ITEM 88: one handle, steel, tape on grip. Taken from W. VANCE, train driver, 51.
+
+Subject says he has room for six hundred people. Subject says he only needs an hour to fetch his wife. Orders are that nobody leaves.
+
+Subject did not resist. Subject cried a little, and asked us to look after the handle because it's hers, she fixed it.
+
+Note: let him out at 1:30 when it got bad. Didn't think of the handle. Six hundred people. I think of the handle now."

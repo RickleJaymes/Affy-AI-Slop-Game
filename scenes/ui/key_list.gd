@@ -5,10 +5,10 @@ extends ScrollContainer
 const GROUPS := {
 	"MOVING": {"move_forward": "Forward", "move_back": "Back", "move_left": "Left", "move_right": "Right", "sprint": "Sprint",
 			"crouch": "Crouch", "jump": "Jump"},
-	"FIGHTING": {"fire": "Fire / swing", "aim": "Aim", "shove": "Shove", "reload": "Reload", "aim_shoulder": "Swap shoulder while aiming", "shoulder_swap": "Swap shoulder",
+	"FIGHTING": {"fire": "Fire / swing", "aim": "Aim", "shove": "Shove, hold: quiet kill", "reload": "Reload", "aim_shoulder": "Swap shoulder while aiming", "shoulder_swap": "Swap shoulder",
 			"weapon_next": "Next weapon", "weapon_prev": "Previous weapon", "skill_1": "First skill", "skill_2": "Second skill"},
 	"SURVIVING": {"interact": "Use / search", "inventory": "Backpack & crafting", "skills": "Skills & perks", "heal": "Patch yourself up", "point": "Mark a spot (friends see it)", "flashlight": "Flashlight",
-			"horn": "Horn / siren (driving)", "map": "Map", "journal": "Journal", "skip_wait": "Hold: skip the wait"},
+			"horn": "Horn / siren (driving)", "map": "Map", "journal": "Journal"},
 	"BUILDING": {"rotate_build": "Turn", "repair": "Repair", "dismantle": "Dismantle"},
 	"QUICK SLOTS": {"hotbar_1": "Slot 1", "hotbar_2": "Slot 2", "hotbar_3": "Slot 3", "hotbar_4": "Slot 4", "hotbar_5": "Slot 5",
 			"hotbar_6": "Slot 6", "hotbar_7": "Slot 7", "hotbar_8": "Slot 8"},

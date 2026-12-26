@@ -17,6 +17,7 @@ static func hear(z: Zombie, at: Vector3, facing: float, state: StringName, entry
 	z.echo_facing = facing
 	z.echo_age = 0.0
 	z.hunting = flags & 4
+	z.alarm = (flags >> 3) / 31.0
 	z.set_frozen(flags & 2)
 	if z.state_id == &"dead":
 		if z.confirmed or z.state_time < DOUBT:

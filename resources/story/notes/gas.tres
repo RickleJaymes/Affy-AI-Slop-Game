@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"gas"
-title = "Taped to the till"
-place = "Gas station"
-text = "PUMPS ARE DRY. Don't ask.\n\nThe hillbilly with the truck has been told. He has been told FOUR TIMES. He already knows what's wrong with it."
-story = false
-paper = Color(0.92, 0.88, 0.5, 1)
+title = "Pump 3"
+place = "The gas station"
+text = "Don't use the horn. Don't use the horn. Don't use the horn.
+
+My brother locked himself out of the truck and leaned on the horn so I'd wake up. I woke up.
+
+That's how I learned how fast they are."

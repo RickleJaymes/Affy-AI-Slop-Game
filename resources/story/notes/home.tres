@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"home"
+story = true
+title = "In case I forget"
+place = "The kitchen table, in Nora's handwriting"
+text = "Walt was at the table when I got home. He'd put the light on. He'd laid two cups.
+
+He had tied himself to the chair with my scarf, so that he couldn't get up when I came in.
+
+I sat with him until it was over, and then I did it, and then I buried him under the pear tree. It took all afternoon. I said the words.
+
+I'm writing this down because I'm already losing it. I can feel it going, like water out of a sink.
+
+He is not at the train. Nora, he is not at the train.
+
+Maybe it's better if you don't find this."

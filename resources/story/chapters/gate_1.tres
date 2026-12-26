@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_1"
+title = "The first wall"
+kind = 6
+place = "gate:0"
+label = "GATE TO SECTOR 2"
+opens = 2
+prompt = "Turn the gate handle"
+hint = "Turn the handle at the gate. It is loud"
+xp = 120
+calls = Array[String](["The first gate is on the ring road, east of the school. It screams when it opens. Have somewhere to go before you turn it."])
+done_calls = Array[String](["I heard that from here. So did they. Get behind the steel door, right inside. I left it unlocked for you."])
+summary = "One wall down. Eight sectors to go."

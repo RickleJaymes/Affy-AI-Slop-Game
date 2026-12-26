@@ -5,8 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"freight"
-title = "Delivery note"
-place = "Freight hall"
-text = "FROM: Brannock Lumber\nTO: every hardware store in the state\nGOODS: 220 pallets old growth, untreated\n\nHELD - by order of Dr. J. Hale. Do not ship. Do not open. Do not stack near people.\n\n(So at least that stopped here. Somebody buy that woman a drink.)"
-story = false
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Do not open"
+place = "The warehouse"
+text = "CONTAINER 7. RELIEF GOODS, MEDICAL. TO BE HANDED OUT ON DAY ONE.
+
+Held for a signature.
+Held for a signature.
+Held for a signature.
+
+Day 11: signature no longer needed. Contents: expired."

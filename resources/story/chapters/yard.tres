@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"yard"
+title = "From behind"
+kind = 5
+place = "story_yard"
+label = "THE BARN"
+count = 2
+sleepers = 3
+hint = "Kill two of them quietly, from behind"
+xp = 140
+reward = {&"cloth": 2}
+calls = Array[String](["There are some of them asleep by the barn, west of the lane. They sleep standing up. It's the worst thing about them.", "Crouch. Come from behind. One hand over the mouth. I was a nurse for nineteen years and now I'm telling you this."])
+done_calls = Array[String](["You did it. Did you look at the face? Don't. I always look at the face."])
+summary = "You learned how to do it without a sound."

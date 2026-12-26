@@ -37,6 +37,10 @@ static func spawn(parent: Node, p_data: StructureData, xform: Transform3D) -> St
 			s = PoweredStructure.new()
 		StructureData.Kind.CHEST:
 			s = ChestStructure.new()
+		StructureData.Kind.FIRE, StructureData.Kind.BENCH:
+			s = StationStructure.new()
+		StructureData.Kind.CANS:
+			s = NoiseTrap.new()
 		_:
 			s = Structure.new()
 	s.data = p_data

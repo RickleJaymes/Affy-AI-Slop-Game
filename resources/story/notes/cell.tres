@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"cell"
-title = "Scratched into a tin cup"
-place = "Police station, cell"
-text = "day 1  they locked me up for shouting that the trees were sick\nday 2  deputy brought water. didn't drink it. he did.\nday 3  deputy bit the other deputy\nday 4  sheriff opened my door, said sorry, gave me his sandwich\n\nbest cop I ever met"
-story = false
-paper = Color(0.6, 0.61, 0.62, 1)
+title = "Cell 2"
+place = "Scratched into the wall"
+text = "They forgot me in here. Best thing that ever happened to me. Nothing gets in.
+
+Day 9. Nothing gets in.
+
+Day 12. The deputy comes and looks at me through the bars. He's still got the keys on him. I can hear them when he moves. He doesn't know what they're for."

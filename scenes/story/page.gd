@@ -33,7 +33,7 @@ func verb() -> String:
 	return "Play" if data.tape else "Read"
 
 
-## A pocket recorder with one of June's tapes in it, and a small red light so that it is found.
+## A pocket recorder with one of Walt's tapes in it, and a small red light so that it is found.
 func _make_recorder() -> void:
 	var k := MeshKit.new()
 	k.block(Vector3(0.17, 0.045, 0.26), MeshKit.place(Vector3(0, 0.024, 0)), Color(0.075, 0.075, 0.085), 0.3, 0.45, 0.008)

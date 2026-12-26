@@ -5,8 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"taco"
-title = "Staff notice"
-place = "Big Moist's Tacos"
-text = "TO ALL STAFF (that's you, Kyle)\n\n1. The grill stays ON. I don't care what's outside.\n2. If a customer bites, that is ONE strike.\n3. Tap water is OFF the menu. Tastes like tree. Bottles only.\n4. The arcade machine is not broken, you are just bad at it.\n5. If I say I'm AFK I am AFK. Do not come and get me.\n\n- Management (Moist)"
-story = false
-paper = Color(0.92, 0.78, 0.5, 1)
+title = "Kitchen"
+place = "The taco shop"
+text = "If you came for food: it's gone. I cooked everything on the first night, and I fed whoever came. A hundred and nine people. I counted plates.
+
+I've been a cook for thirty years and nobody ever thanked me like that.
+
+Some of them came back. They remember the door."

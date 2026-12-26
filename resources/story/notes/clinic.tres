@@ -5,8 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"clinic"
-title = "To whoever comes after me"
-place = "Clinic, front desk"
-text = "Four men from the night shift tonight. Fever, black fingernails, thirsty all the time and scared of nothing.\n\nIt isn't a virus. I have looked at the blood until my eyes gave out. Something GROWS in there, thin as thread.\n\nThey all work at the mill. All of them. The sheriff won't close it, he says I need proof. So I am going to get him proof.\n\nIf my idiot sibling shows up: I told you not to come. There's soup in the back.\n\n- June Hale"
 story = true
-paper = Color(0.84, 0.8, 0.7, 1)
+title = "Bed 11"
+place = "A chart in the clinic, filled in by hand"
+text = "NAME: Vance, Nora. AGE: 47. OCCUPATION: me.
+
+Bite, left hand, between thumb and first finger. Patient was holding the hand of Bed 9 at the time. Patient had been told not to.
+
+Prognosis: patient has seen eleven of these. Longest was nine days.
+
+Plan: walk to the railway. Say goodbye to husband properly. After that, patient does not want to be resuscitated, and would be grateful if somebody made sure."

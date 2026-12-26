@@ -4,6 +4,14 @@ extends Node
 
 ## name -> [hour, player position, camera yaw (deg), pitch (deg), what to do]
 const SHOTS := {
+	"shelter": [14.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:rick"]],
+	"shelter_out": [17.5, Vector3(-172.5, 0.05, 90.5), 75.0, -2.0, ["as:moist"]],
+	"gate_1": [16.0, Vector3(-20.0, 0.05, 134), -80.0, 2.0, ["as:bunny", "give:club"]],
+	"wall": [8.0, Vector3(-60.0, 0.05, 55), 40.0, 0.0, ["as:tdog", "give:spear"]],
+	"bow": [15.0, Vector3(-60, 0, 66), 130.0, -2.0, ["as:bd", "give:bow", "aim", "still:2:9", "wait:30"]],
+	"spear": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:affy", "give:spear", "still:1:3", "wait:20"]],
+	"sneak": [18.5, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "crouch", "still:1:1.4", "wait:24"]],
+	"craft": [13.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:old_man", "inventory"]],
 	"start": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, []],
 	"aim": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["aim", "zombies:6:9"]],
 	"back": [10.0, Vector3(-5, 0, 3), 200.0, -4.0, ["face:20"]],
@@ -449,6 +457,18 @@ func _do(what: String) -> void:
 			_player.flashlight.set_on(true)
 		"zombies":
 			await _spawn(int(parts[1]), float(parts[2]))
+		"still":               # asleep, with their backs to the camera
+			var ahead := -_player.camera_rig.global_basis.z * Vector3(1, 0, 1)
+			for i in int(parts[1]):
+				var z: Zombie = _game.get_node("Zombies").spawn(load("res://resources/zombies/walker.tres"), _player.global_position + ahead.normalized() * (float(parts[2]) + i * 1.5) + ahead.cross(Vector3.UP).normalized() * i * 1.2)
+				z.still = true
+				z.rotation.y = atan2(ahead.x, ahead.z)
+				z.change_state(&"idle")
+			await _frames(6)
+		"crouch":
+			Input.action_press("crouch")
+			await _frames(4)
+			Input.action_release("crouch")
 		"lineup":
 			var types := ["walker", "walker", "walker", "runner", "tank"]
 			for i in types.size():

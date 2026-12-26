@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/clinic.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"clinic"
+title = "Nineteen years of nights"
+kind = 1
+place = "story_clinic"
+label = "THE CLINIC"
+prompt = "Take her medical bag"
+sleepers = 4
+hint = "Search the clinic where Nora worked"
+xp = 170
+reward = {&"antibiotics": 1, &"bandage": 1}
+answers = true
+calls = Array[String](["My clinic is south of the ring road. There's a bag behind the desk. I couldn't go back in for it.", "You'll see why. I knew everybody on that ward. I still do."])
+done_calls = Array[String](["You read the chart, didn't you. All right. It's my left hand. Four days now.", "I'm telling you, because you'd want to know. I have a system. I say the names of the streets every morning, in order. The day I miss one, I'll stop talking to you."])
+summary = "It was on her chart: Nora has been bitten."

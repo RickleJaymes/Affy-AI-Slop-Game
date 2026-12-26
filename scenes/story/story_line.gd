@@ -1,5 +1,6 @@
-## The story: one chapter after the other, told by pages in the town and a voice on the radio.
-## It runs beside the nights; nobody has to follow it, but it says why you are here.
+## The campaign: one step after the other, from the shelter to the train. Nora talks on the radio, pages and
+## tapes lie about, gates open, six parts of an engine come together. With friends, the host decides when a
+## step is done and everybody goes through the same motions (see NetPlot).
 class_name StoryLine
 extends Node3D
 
@@ -9,29 +10,27 @@ signal page_found(note: NoteData)
 
 const COLOR := Color(0.95, 0.52, 0.36)
 const RADIO := preload("res://resources/story/radio.tres")
+const FOREMAN := preload("res://resources/zombies/foreman.tres")
+const NORA := preload("res://resources/zombies/nora.tres")
 const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
 const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
 const TAPE_SOUND := preload("res://assets/audio/generated/tape.wav")
+const START_SOUND := preload("res://assets/audio/generated/engine_start.wav")
 const HOLD_REACH := 15.0
 const PAGE_XP := 40
-const MOST_ANSWERS := 3           ## friends who have something to say to one chapter
-const FOREMAN_DELAY := 14.0       ## time to hear the radio and reload
-const FORMER: Array[StringName] = [&"message", &"shift", &"grove", &"children", &"foreman", &"case", &"valve", &"out"]
-const WEAKER := 0.85              ## horde health once the valve is shut
+const MOST_ANSWERS := 3           ## friends who have something to say to one step
+const POST_AT := 85.0             ## those who stand about at a place are there once somebody comes this near
+const GATE_NOISE := 60.0
+const PARTS := 6
 
 var chapters := ChapterData.all()
-## Index of the chapter in progress; chapters.size() when all are done.
+## Index of the step in progress; chapters.size() when all are done.
 var step := 0
 var found := {}                   ## note id -> true
-var foreman_dead := false
+var told := false                 ## Nora knows about Walt
 var radio := Radio.new()
-var favours := Favours.new()
 ## Off in tests, which want the radio to be quiet.
-var automatic := true:
-	set(on):
-		automatic = on
-		if favours:
-			favours.active = on
+var automatic := true
 ## Nobody is there to close the pages.
 var unattended := false
 
@@ -39,51 +38,50 @@ var _player: Player
 var _spawner: WaveSpawner
 var _manager: ZombieManager
 var _way: Waypoint
-var _spot: Interactable
-var _run: Callable                # what it does
-var _case: Node3D
-var _foreman: Zombie
-var _foreman_in := 0.0           # seconds until he sets out
-var _held := -1.0                 # seconds the place has been held, below 0 = not started
-var _next_guests := 0.0
+var _spots: Array[Interactable] = []
+var _held := -1.0                 # seconds the place has been held or kills made, below 0 = not started
 var _hold_said := 0
-var _small_talk := 150.0          # seconds of silence before Wren thinks aloud
+var _posted := false              # the ones at the place are there
+var _nora: Zombie
+var _seen_nora := false
+var _figure: NoraFigure
+var _small_talk := 150.0          # seconds of silence before Nora thinks aloud
 var _started := false
 var _cried := false
-var _thought := randi() % 6
+var _was_bitten := false
+var _talks := {}                  # topic -> how many of its lines have been said
 
 
 func _ready() -> void:
 	add_to_group("story")
 	add_child(radio)
-	favours.story = self
-	favours.active = automatic
-	add_child(favours)
 	_player = get_tree().get_first_node_in_group("player") as Player
 	_spawner = get_tree().get_first_node_in_group("wave_spawner") as WaveSpawner
 	_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	for note in NoteData.all():
-		if note.id != &"mill" and note.needs == &"":        # June's letter turns up with the case
-			_lay_out(note)
-	Events.day_started.connect(_on_day)
-	Events.night_started.connect(func(day: int) -> void: _chat("nights", RADIO.nights, day - 1, 5.0))
-	Events.extracted.connect(_on_extracted)
-	(func() -> void:
-		var way_out := get_tree().get_first_node_in_group("extraction") as Extraction
-		if way_out:
-			way_out.landed.connect(func() -> void:
-				if is_done(&"wren"):
-					_chat("landed", RADIO.landed, 0, 1.0))).call_deferred()
-	Events.zombie_killed.connect(func(data: ZombieData, _head: bool, _at: Vector3) -> void:
-		if data.boss:
-			foreman_dead = true)
+		_lay_out(note)
+	RecipeData.learned = 0
+	Events.day_started.connect(func(_day: int) -> void:
+		_cried = false
+		_nurse_says(&"mornings", 6.0))
+	Events.night_started.connect(func(_day: int) -> void: _nurse_says(&"nights", 5.0))
+	Events.pack_called.connect(func() -> void: _nurse_says(&"noise", 1.0))
+	Events.item_crafted.connect(_on_crafted)
+	Events.quiet_kill.connect(func() -> void:
+		if current() and current().kind == ChapterData.Kind.QUIET:
+			_did())
+	Events.slept.connect(func() -> void:
+		if current() and current().kind == ChapterData.Kind.REST and not Net.guest:
+			finish())
 	Events.player_health_changed.connect(func(now: float, most: float) -> void:
 		if not _cried and now > 0.0 and now < most * 0.22:
 			_cried = true
-			var which := randi() % RADIO.wounded.size()
-			_chat("wounded", RADIO.wounded, which, 1.0)
-			if automatic:
-				Net.plot.chat(&"wounded", which))
+			_nurse_says(&"wounded", 1.0))
+	(func() -> void:
+		_player.wounds.changed.connect(func() -> void:
+			if _player.wounds.stage() >= Wounds.Stage.BITTEN and not _was_bitten:
+				_was_bitten = true
+				_nurse_says(&"bitten", 4.0))).call_deferred()
 
 
 func current() -> ChapterData:
@@ -92,7 +90,12 @@ func current() -> ChapterData:
 
 ## Share of the current task, below 0 if there is nothing to measure.
 func fraction() -> float:
-	return clampf(_held / current().hold_seconds, 0.0, 1.0) if current() and current().kind == ChapterData.Kind.HOLD and _held >= 0.0 else -1.0
+	var c := current()
+	if c == null:
+		return -1.0
+	if c.kind == ChapterData.Kind.QUIET:
+		return clampf(maxf(_held, 0.0) / c.count, 0.0, 1.0)
+	return clampf(_held / c.hold_seconds, 0.0, 1.0) if c.kind == ChapterData.Kind.HOLD and _held >= 0.0 else -1.0
 
 
 func hint() -> String:
@@ -101,7 +104,16 @@ func hint() -> String:
 		return ""
 	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
 		return c.hold_hint if _near() else c.left_hint
-	return c.hint
+	return c.told_hint if told and c.told_hint != "" else c.hint
+
+
+## What of the engine has been found so far.
+func parts() -> Array[String]:
+	var list: Array[String] = []
+	for i in mini(step, chapters.size()):
+		if chapters[i].part != "":
+			list.append(chapters[i].part)
+	return list
 
 
 func _physics_process(delta: float) -> void:
@@ -114,145 +126,157 @@ func _physics_process(delta: float) -> void:
 	var c := current()
 	if c == null:
 		return
+	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
+		_talk_while_holding(c)
 	if Net.guest:
-		_go_along(delta)
 		return
+	_post_dead(c)
 	match c.kind:
 		ChapterData.Kind.READ:
 			if found.has(c.note.id):
 				finish()
-		ChapterData.Kind.BOSS:
-			if foreman_dead:
+		ChapterData.Kind.MAKE:
+			if Party.standing(get_tree()).any(func(p: Player) -> bool: return not p is Teammate and c.items.any(func(i: StringName) -> bool: return p.inventory.count(i) > 0)):
 				finish()
-			else:
-				_call_foreman(delta)
 		ChapterData.Kind.HOLD:
-			_hold(delta)
+			if _held >= 0.0:
+				if _near():
+					_held += delta
+				if _held >= c.hold_seconds:
+					_spawner.end_siege()
+					finish()
+		ChapterData.Kind.FAREWELL:
+			if not told:
+				_watch_nora()
 
 
 func _begin(quiet: bool) -> void:
 	var c := current()
 	if c == null:
 		return
-	_foreman_in = FOREMAN_DELAY
+	_held = -1.0
+	_posted = false
 	chapter_started.emit(c)
 	if not quiet:
-		radio.say(c.id + "_start", c.calls, 9.0 if step == 0 else 1.0)
-		if c.answer_first:
-			_answer(c)
-	var place := get_tree().get_first_node_in_group(c.place) as Node3D if c.place != "" else null
+		var words := c.told_calls if told and not c.told_calls.is_empty() else c.calls
+		radio.say(String(c.id) + ("_told" if words == c.told_calls else "_start"), words, 9.0 if step == 0 else 1.0, c.caller)
+	var place := _place(c)
 	if place == null:
 		return
-	_way = Waypoint.create(self, c.label, COLOR, place.global_position + Vector3.UP * 0.7)
+	var at := place.global_position
+	_way = Waypoint.create(self, c.label, COLOR, at + Vector3.UP * (2.0 if c.kind == ChapterData.Kind.GATE else 0.7))
 	match c.kind:
 		ChapterData.Kind.TAKE:
-			_lay_out(c.note)
-			_case = _make_case(place.global_transform)
-			_offer(c, place.global_position + place.global_basis.x * 0.5 + Vector3.UP * 0.2, func() -> void:
-				if not found.has(c.note.id):
-					_open_note(c.note)
-				_visit(6)
-				finish())
+			_offer(c.prompt, at + Vector3.UP * 0.1, 1.5, 0)
 		ChapterData.Kind.HOLD:
-			_held = -1.0
-			_offer(c, place.global_position + Vector3.UP * 1.1, func() -> void:
-				_held = 0.0
-				_hold_said = 0
-				_next_guests = 1.0
-				_spot.queue_free()
-				Events.noise_emitted.emit(place.global_position, 70.0, self))
+			_offer(c.prompt, at + Vector3.UP * 1.1, 2.0, 0)
+		ChapterData.Kind.GATE:
+			_offer(c.prompt, place.global_transform * Vector3(SectorMap.GATE_WIDTH * 0.5 + 0.05, 1.2, -0.75), 3.5, 0)
+		ChapterData.Kind.LEAVE:
+			_offer(c.prompt, at + Vector3.UP * 1.1, 1.0, 0, Vector3(3.0, 2.4, 2.4))
+		ChapterData.Kind.CHOICE:
+			_offer(c.prompt, at + place.global_basis.x * -0.32, 2.5, 0, Vector3(0.6, 0.7, 0.9))
+			_offer(c.prompt_2, at + place.global_basis.x * 0.32, 2.5, 1, Vector3(0.6, 0.7, 0.9))
+		ChapterData.Kind.FAREWELL:
+			if told:
+				_figure = NoraFigure.new()
+				add_child(_figure)
+				_figure.global_transform = place.global_transform
+				_offer(c.prompt, at + Vector3.UP * 0.5, 3.0, 0, Vector3(1.4, 1.2, 1.4))
 
 
-func _offer(c: ChapterData, at: Vector3, run: Callable) -> void:
-	_spot = Interactable.create(Vector3(0.9, 0.9, 0.9), at, c.prompt)
-	_spot.hold_time = 1.5
-	_spot.around_solid = true
-	_run = run
-	_spot.interacted.connect(func(_p: Player) -> void:
-		if Net.guest:
-			if c.kind == ChapterData.Kind.TAKE:
-				_open_note(c.note)             # it is in these hands, the host's take it from there
-			Net.plot.act_chapter()
-		else:
-			run.call())
-	add_child(_spot)
+func _place(c: ChapterData) -> Node3D:
+	if c.place.begins_with("gate:"):
+		for m: Node3D in get_tree().get_nodes_in_group("sector_gate"):
+			if m.get_meta("index") == int(c.place.get_slice(":", 1)):
+				return m
+		return null
+	return get_tree().get_first_node_in_group(c.place) as Node3D if c.place != "" else null
 
 
-# ---------------------------------------------------------------- with friends, see NetPlot
+func _offer(prompt: String, at: Vector3, seconds: float, number: int, size := Vector3(0.9, 0.9, 0.9)) -> void:
+	var spot := Interactable.create(size, at, prompt)
+	spot.hold_time = seconds
+	spot.around_solid = true
+	spot.interacted.connect(func(_p: Player) -> void:
+		var c := current()
+		if c and c.kind == ChapterData.Kind.TAKE and c.note and not found.has(c.note.id):
+			_open_note(c.note)                # it is in these hands
+		_did(number))
+	add_child(spot)
+	_spots.append(spot)
 
-## Host: a guest did what the chapter asks for.
-func act() -> void:
-	if is_instance_valid(_spot) and not _spot.is_queued_for_deletion():
-		_run.call()
+
+## This player did what the step asks for.
+func _did(number := 0) -> void:
+	if Net.guest:
+		Net.plot.act_chapter(number)
+	else:
+		act(number)
+
+
+## Host: somebody did what the step asks for. `number` is the answer they gave, where there is a choice.
+func act(number := 0) -> void:
+	var c := current()
+	if c == null:
+		return
+	match c.kind:
+		ChapterData.Kind.QUIET:
+			_held = maxf(_held, 0.0) + 1.0
+			if _held >= c.count:
+				finish()
+		ChapterData.Kind.HOLD:
+			if _held >= 0.0:
+				return
+			_held = 0.0
+			_hold_said = 0
+			_drop_spots()
+			_noise(70.0)
+			_spawner.start_siege(8 if c.opens > 0 else 13)
+		ChapterData.Kind.CHOICE:
+			told = number == 0
+			finish()
+		ChapterData.Kind.GATE:
+			_noise(GATE_NOISE)
+			_spawner.prowl(2 + step / 6, 6.0)
+			finish()
+		ChapterData.Kind.READ, ChapterData.Kind.REST:
+			pass
+		_:
+			finish()
+
+
+func _noise(radius: float) -> void:
+	if _way:
+		Events.noise_emitted.emit(_way.global_position, radius, self)
+
+
+func _on_crafted(id: StringName) -> void:
+	var c := current()
+	if automatic and c and c.kind == ChapterData.Kind.MAKE and id in c.items:
+		_did()
 
 
 func held() -> float:
 	return _held
 
 
-## Guest: how long the host says the place has been held.
+## Guest: how far the host says they are.
 func follow(p_held: float, p_step: int) -> void:
 	if _started and p_step > step and GameState.running:      # missed something
 		finish()
-	if current() == null or current().kind != ChapterData.Kind.HOLD:
-		return
-	if p_held >= 0.0 and _held < 0.0:
-		_hold_said = 0
-		if is_instance_valid(_spot):
-			_spot.queue_free()
-	_held = p_held
-
-
-## Guest: the same calls and marks as at the host's, who decides when it is over.
-func _go_along(_delta: float) -> void:
 	var c := current()
-	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
-		_talk_while_holding(c)
-	elif c.kind == ChapterData.Kind.BOSS and not foreman_dead:
-		if not (is_instance_valid(_foreman) and _foreman.is_alive() and _foreman.data.boss):
-			_foreman = null
-			for z in _manager.alive_zombies():
-				if z.data.boss:
-					_foreman = z
-		if _foreman:
-			_mark_foreman()
-
-
-## Somebody else read this one.
-func hear_of(id: StringName, who := "Somebody") -> void:
-	if found.has(id):
+	if c == null or not c.kind in [ChapterData.Kind.HOLD, ChapterData.Kind.QUIET]:
 		return
-	found[id] = true
-	_player.role.add_xp(PAGE_XP)
-	for note in NoteData.all():
-		if note.id != id:
-			continue
-		if note.tape:
-			_play_tape(note)
-			Events.notice.emit("%s found June's tape \"%s\"" % [who, note.title], Events.NOTICE_ITEM)
-		else:
-			AudioManager.play_2d(PAGE_SOUND, -10.0)
-			Events.notice.emit("%s found \"%s\"  ·  %s to read it" % [who, note.title, Controls.key_name(&"journal")], Events.NOTICE_ITEM)
-
-
-## Water runs out while everything within earshot comes to see.
-func _hold(delta: float) -> void:
-	if _held < 0.0:
-		return
-	if _near():
-		_held += delta
-		_talk_while_holding(current())
-	_next_guests -= delta
-	if _next_guests <= 0.0:
-		_next_guests = 6.5
-		_visit(3 + GameState.wave / 3)
-	if _held >= current().hold_seconds:
-		finish()
+	if c.kind == ChapterData.Kind.HOLD and p_held >= 0.0 and _held < 0.0:
+		_hold_said = 0
+		_drop_spots()
+	_held = p_held
 
 
 func _talk_while_holding(c: ChapterData) -> void:
 	if _hold_said < c.hold_calls.size() and _held > (_hold_said + 0.3) * c.hold_seconds / c.hold_calls.size():
-		radio.say_one(c.id + "_hold", c.hold_calls, _hold_said)
+		radio.say_one(String(c.id) + "_hold", c.hold_calls, _hold_said, 0.0, c.caller)
 		_hold_said += 1
 
 
@@ -260,70 +284,105 @@ func _near() -> bool:
 	return _way != null and Party.anybody_near(get_tree(), _way.global_position, HOLD_REACH)
 
 
-func _visit(count: int) -> void:
-	if Net.guest:
+# ---------------------------------------------------------------- the dead at a place
+
+## They are put there while nobody looks, most of them asleep.
+func _post_dead(c: ChapterData) -> void:
+	if _posted or _way == null or (c.sleepers == 0 and not c.guard):
 		return
-	_spawner.send(count, maxi(GameState.wave, 2), _spawner.config.health_multiplier(maxi(GameState.wave, 1)) * _spawner.weakness)
-
-
-## He comes when the story gets to him, whatever night it is, and comes back if he ever gets lost.
-func _call_foreman(delta: float) -> void:
-	if is_instance_valid(_foreman) and _foreman.is_alive() and _foreman.data.boss:
-		_mark_foreman()
+	var at := _way.global_position
+	if not Party.anybody_near(get_tree(), at, POST_AT):
 		return
-	_foreman_in -= delta
-	if _foreman_in <= 0.0:
-		_foreman_in = 10.0
-		_foreman = _spawner.send_boss()
+	_posted = true
+	for i in roundi(c.sleepers * (1.0 + 0.3 * (Net.headcount() - 1))):
+		var spot := Vector3.INF
+		for attempt in 12:
+			var p := Ground.nearest(_manager.nav_map, at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(4.0, 13.0))
+			if absf(p.y - at.y) < 1.2 and Sectors.of(p) == Sectors.of(at) and SpawnScout.hidden(_player, p, 24.0):
+				spot = p
+				break
+		if not spot.is_finite():
+			continue
+		var z := _manager.spawn(_spawner.config.pick(1), spot, false, _spawner.config.health_multiplier(_spawner.strength()) * _spawner.toughness())
+		if z:
+			z.still = i % 3 != 2
+			if not z.still:
+				z.beat = [spot, Ground.nearest(_manager.nav_map, spot + Vector3(7, 0, 2)), Ground.nearest(_manager.nav_map, spot + Vector3(1, 0, 8))]
+	if c.guard and not _manager.alive_zombies().any(func(o: Zombie) -> bool: return o.data.boss):
+		var boss := _manager.spawn(FOREMAN, Ground.nearest(_manager.nav_map, at + Vector3(12, 0, 4)), false, _spawner.toughness())
+		if boss:
+			boss.pinned = true
+			for i in 4:
+				boss.beat.append(Ground.nearest(_manager.nav_map, at + Vector3(14, 0, 0).rotated(Vector3.UP, i * PI * 0.5)))
 
 
-func _mark_foreman() -> void:
-	if _way == null:
-		_way = Waypoint.create(self, "THE FOREMAN", COLOR, _foreman.global_position)
-	_way.position = _foreman.global_position + Vector3.UP * 2.6
+## She walks up and down by the coaches and looks for somebody.
+func _watch_nora() -> void:
+	if is_instance_valid(_nora) and _nora.is_alive() and _nora.data == NORA:
+		_way.position = _nora.global_position + Vector3.UP * 1.9
+		return
+	if _seen_nora and is_instance_valid(_nora) and _nora.data == NORA:
+		finish()
+		return
+	if not Party.anybody_near(get_tree(), _way.global_position, POST_AT):
+		return
+	var at := _way.global_position
+	_nora = _manager.spawn(NORA, Ground.nearest(_manager.nav_map, at))
+	if _nora:
+		_seen_nora = true
+		_nora.pinned = true
+		_nora.beat = [Ground.nearest(_manager.nav_map, at + Vector3(-9, 0, 0)), Ground.nearest(_manager.nav_map, at + Vector3(8, 0, 0))]
 
+
+# ---------------------------------------------------------------- done
 
 func finish() -> void:
 	var c := current()
-	Net.plot.chapter_done(step)
+	Net.plot.chapter_done(step, told)
 	if Net.guest and c.kind == ChapterData.Kind.TAKE and not found.has(c.note.id):
 		hear_of(c.note.id)
 	_clear_place()
 	hand_out(c.reward)
 	_player.role.add_xp(c.xp)
 	AudioManager.play_2d(DONE_SOUND, -5.0)
-	radio.say(c.id + "_done", c.done_calls, 1.2)
-	if not c.answer_first:
-		_answer(c)
+	var words := c.told_done if told and not c.told_done.is_empty() else c.done_calls
+	radio.say(String(c.id) + ("_told_done" if words == c.told_done else "_done"), words, 1.2)
+	if c.part != "":
+		Events.notice.emit("%s  ·  %d of %d parts for the engine" % [c.part, parts().size() + 1, PARTS], Events.NOTICE_ITEM)
 	step += 1
-	_apply_effects()
-	_lay_out_late(c.id)
+	_apply_effects(true)
+	if c.kind == ChapterData.Kind.FAREWELL:
+		_farewell(c)
+	elif c.kind == ChapterData.Kind.LEAVE:
+		_leave()
+	if c.answers:
+		_answer(c)
 	chapter_done.emit(c)
-	_begin(false)
+	if c.kind != ChapterData.Kind.LEAVE:
+		_begin(false)
 
 
 ## Into the backpack, or at the player's feet if it is full.
 func hand_out(reward: Dictionary) -> void:
 	for item: StringName in reward:
 		var stack := Items.stack(item, reward[item])
-		AmmoLuck.fit(stack, _player, 1.0)
 		_player.pick_up(stack)
 		if stack.count > 0:
 			Net.loot.drop(stack, _player.global_position)
 
 
-## Something made a noise: `count` of them come to see.
-func invite(count: int) -> void:
-	_visit(count)
+func _drop_spots() -> void:
+	for s in _spots:
+		if is_instance_valid(s):
+			s.queue_free()
+	_spots.clear()
 
 
 func _clear_place() -> void:
-	for n: Variant in [_way, _spot, _case]:
-		if is_instance_valid(n):
-			n.queue_free()
+	_drop_spots()
+	if is_instance_valid(_way):
+		_way.queue_free()
 	_way = null
-	_spot = null
-	_case = null
 	_held = -1.0
 
 
@@ -334,8 +393,56 @@ func is_done(id: StringName) -> bool:
 	return false
 
 
-func _apply_effects() -> void:
-	_spawner.weakness = WEAKER if is_done(&"valve") else 1.0
+## Gates, lamps, and what people have learned to make: all of it follows from how far they are.
+func _apply_effects(live: bool) -> void:
+	var before := RecipeData.learned
+	RecipeData.learned = step
+	if live:
+		var names: Array[String] = []
+		for r in Items.recipes:
+			if r.chapter > before and r.chapter <= step:
+				names.append(r.result.display_name)
+		if not names.is_empty():
+			Events.notice.emit("You know how to make: " + ", ".join(names), Events.NOTICE_ITEM)
+	var open := 1
+	for i in mini(step, chapters.size()):
+		open = maxi(open, chapters[i].opens)
+	var sectors := Sectors.current(get_tree())
+	if sectors:
+		sectors.open_up_to(open, live)
+	if is_done(&"power"):
+		for lights: StreetLights in get_tree().get_nodes_in_group("street_lights"):
+			lights.restore_power()
+
+
+## The screen goes dark for a while. She has the last word.
+func _farewell(c: ChapterData) -> void:
+	var dark := Blackout.new()
+	add_child(dark)
+	if told:
+		for i in c.hold_calls.size():
+			radio.say_one("nora_hold", c.hold_calls, i, 2.0, "Nora")
+		dark.run(12.0)
+		await get_tree().create_timer(3.0, false).timeout
+		if is_instance_valid(_figure):
+			_figure.lie_down()
+	else:
+		dark.run(5.0)
+
+
+## The train pulls out with everybody who stood close by, and with those who didn't.
+func _leave() -> void:
+	if _player.vehicle:
+		_player.vehicle.leave(true)
+	_player.health.damage_scale = 0.0
+	_player.menu_open = true
+	AudioManager.play_2d(START_SOUND, 0.0)
+	var dark := Blackout.new()
+	add_child(dark)
+	dark.run(60.0)
+	GameState.running = false
+	radio.hush()
+	Events.extracted.emit()
 
 
 # ---------------------------------------------------------------- pages
@@ -354,30 +461,41 @@ func _open_note(note: NoteData) -> void:
 		Net.plot.page(note.id)
 	if note.tape:
 		_play_tape(note)
-		Events.notice.emit("June's tape \"%s\", kept in the journal" % note.title, Events.NOTICE_ITEM)
+		Events.notice.emit("Walt's tape \"%s\", kept in the journal" % note.title, Events.NOTICE_ITEM)
 		return
 	AudioManager.play_2d(PAGE_SOUND, -6.0)
 	page_found.emit(note)
 
 
-## June's voice, while you walk on. The words are kept in the journal as well.
+## Somebody else read this one.
+func hear_of(id: StringName, who := "Somebody") -> void:
+	if found.has(id):
+		return
+	found[id] = true
+	_player.role.add_xp(PAGE_XP)
+	for note in NoteData.all():
+		if note.id != id:
+			continue
+		if note.tape:
+			_play_tape(note)
+			Events.notice.emit("%s found Walt's tape \"%s\"" % [who, note.title], Events.NOTICE_ITEM)
+		else:
+			AudioManager.play_2d(PAGE_SOUND, -10.0)
+			Events.notice.emit("%s found \"%s\"  ·  %s to read it" % [who, note.title, Controls.key_name(&"journal")], Events.NOTICE_ITEM)
+
+
+## Walt's voice, while you walk on. The words are kept in the journal as well.
 func _play_tape(note: NoteData) -> void:
 	AudioManager.play_2d(TAPE_SOUND, -8.0)
 	for line in note.spoken_lines():
-		radio.add("June  (tape)", line, VoiceSet.recording(&"june", line), 0.8)
+		radio.add("Walt  (tape)", line, VoiceSet.recording(&"walt", line), 0.8)
 
 
-## Pages that only turn up once a chapter is done.
-func _lay_out_late(chapter: StringName) -> void:
-	for note in NoteData.all():
-		if note.needs == chapter:
-			_lay_out(note)
-
-
-# ---------------------------------------------------------------- radio, ending
+# ---------------------------------------------------------------- what is said
 
 ## The player's own word on it, and the friends' as well: in the same order on every computer.
 func _answer(c: ChapterData) -> void:
+	var key := StringName(String(c.id) + "_told") if told and c.id == &"nora" else c.id
 	var people := {Net.my_id(): _player}
 	people.merge(Net.crew.mates)
 	var ids := people.keys()
@@ -387,115 +505,64 @@ func _answer(c: ChapterData) -> void:
 		if not is_instance_valid(people[id]) or people[id].role.data == null or said.has(people[id].role.data.id) or said.size() >= MOST_ANSWERS:
 			continue
 		said[people[id].role.data.id] = true
-		radio.add_player(people[id].role, people[id].role.data.looks.words.replies.get(c.id, ""))
+		radio.add_player(people[id].role, people[id].role.data.looks.words.replies.get(key, ""))
 
 
-## Wren is alone up there. On a quiet day she talks, until the story makes her stop.
+## Nora is alone out there. When it is quiet she talks, for as long as she can.
 func _think_aloud(delta: float) -> void:
 	_small_talk -= delta
 	if radio.is_talking():
-		_small_talk = maxf(_small_talk, 60.0)
+		_small_talk = maxf(_small_talk, 70.0)
 	if _small_talk <= 0.0 and not Net.guest:
-		_small_talk = randf_range(200.0, 320.0)
-		if current() == null or current().id != &"dispatch":
-			_chat("quiet", RADIO.quiet, _thought % RADIO.quiet.size(), 0.0)
-			if automatic:
-				Net.plot.chat(&"quiet", _thought % RADIO.quiet.size())
-			_thought += 1
+		_small_talk = randf_range(170.0, 280.0)
+		_nurse_says(&"quiet", 0.0)
 
 
-func _on_day(day: int) -> void:
-	_cried = false
-	_chat("mornings", RADIO.mornings, day - 1, 6.0)
+func can_talk() -> bool:
+	return not is_done(&"mill")
 
 
-func _chat(name: String, lines: Array[String], index: int, after: float) -> void:
-	if automatic:
-		radio.say_one(name, lines, index, after)
+## The next line on this, if there is one left: everybody hears the same one.
+func _nurse_says(topic: StringName, after: float) -> void:
+	if not automatic or Net.guest or not can_talk() or not is_done(&"wake"):
+		return
+	var lines: Array = RADIO.get(topic)
+	var at: int = _talks.get(topic, 0)
+	if at >= lines.size():
+		if not topic in [&"wounded", &"noise"]:
+			return
+		at = 0
+	_talks[topic] = at + 1
+	radio.say_one(topic, RADIO.get(topic), at, after)
+	Net.plot.chat(topic, at)
 
 
-func _on_extracted() -> void:
-	radio.hush()
-	if current() and current().kind == ChapterData.Kind.LEAVE:
-		_clear_place()
-		step += 1
-
-
-## [heading, text] for the end of a run that got out: the town, then everybody who came along.
+## [heading, text] for the end of a run that got out.
 func epilogue() -> Array[String]:
-	var ending := _town_ending()
-	var friends := favours.endings()
-	if not friends.is_empty():
-		ending[1] += "\n\n" + "\n".join(friends)
-	if friends.size() == FavourData.ORDER.size() and step >= chapters.size():
-		ending[0] = "EVERYBODY GOT OUT"
-	return ending
-
-
-func _town_ending() -> Array[String]:
-	if step >= chapters.size():
-		return ["THE CASE IS OUT", "Four months later the first shots are handed out in a school gym. The label says HALE-1.\nNineteen children are first in line. Number twenty is a dispatcher with black fingernails, and she cries the whole time."]
-	if is_done(&"wren"):
-		return ["YOU GOT HER OUT", "Wren sat by the window and named every street she could see. The case was on her knees."]
-	if is_done(&"valve"):
-		return ["YOU GOT IT OUT", "The case reaches the lab, and nobody drops a match on Brannock. The voice on the radio stayed behind.\nYou could hear her until the hills got in the way."]
-	if is_done(&"case"):
-		return ["YOU GOT IT OUT", "The case reaches the lab. The water in Brannock still runs, and it runs downhill.\nIt will do. It has to."]
-	if step > 0:
-		return ["YOU MADE IT OUT", "You know a little of what happened here, and nobody believes that little.\nJune's work is still lying in the mill."]
-	return ["YOU MADE IT OUT", "You never found out what happened to June.\nSome nights the radio clicks, as if somebody wants to say something."]
-
-
-## A steel case with a red cross and a lamp that is still green.
-func _make_case(at: Transform3D) -> Node3D:
-	var n := Node3D.new()
-	add_child(n)
-	n.global_transform = at.translated_local(Vector3(0.5, 0.0, 0.0))
-	for part: Array in [[Vector3(0.44, 0.2, 0.3), Vector3(0, 0.1, 0), Color(0.55, 0.58, 0.6), 0.0], [Vector3(0.45, 0.02, 0.31), Vector3(0, 0.12, 0), Color(0.2, 0.21, 0.22), 0.0],
-			[Vector3(0.14, 0.012, 0.045), Vector3(0, 0.2, 0), Color(0.7, 0.08, 0.05), 0.0], [Vector3(0.045, 0.012, 0.14), Vector3(0, 0.2, 0), Color(0.7, 0.08, 0.05), 0.0],
-			[Vector3(0.03, 0.02, 0.03), Vector3(0.17, 0.2, 0.1), Color(0.2, 1.0, 0.4), 1.5]]:
-		var mi := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = part[0]
-		var m := StandardMaterial3D.new()
-		m.albedo_color = part[2]
-		m.metallic = 0.5 if part[3] == 0.0 else 0.0
-		m.roughness = 0.45
-		if part[3] > 0.0:
-			m.emission_enabled = true
-			m.emission = part[2] * part[3]
-		box.material = m
-		mi.mesh = box
-		mi.position = part[1]
-		n.add_child(mi)
-	return n
+	if step < chapters.size():
+		return ["THE END OF THE LINE", ""]
+	if told:
+		return ["THE 4:15", "It pulled to the left on the hill, the way he said it would. Nobody fought it.\nThere was a blanket on the front seat, on the left, where the heater works. Nobody sat there.\n\nAt the other end somebody asked who had been driving. You said, Walt Vance. And who had held the train. You said, his wife.\nThey wrote it down."]
+	return ["THE 4:15", "It pulled to the left on the hill, and nobody knew why.\nThere was a blanket on the front seat, on the left. You gave it to somebody who was cold.\n\nShe died believing that he was waiting for her. You've told yourself every night since that it was the kind thing to do.\nSome nights the radio clicks, and you wait for a voice."]
 
 
 func save_state() -> Dictionary:
-	return {"chapter": current().id if current() else &"", "favours": favours.save_state(), "found": found.keys(), "foreman": foreman_dead}
+	return {"chapter": current().id if current() else &"", "found": found.keys(), "told": told, "talks": _talks}
 
 
 func load_state(s: Dictionary) -> void:
-	step = _step_of(s)
+	step = _step_of(s.get("chapter", &"wake"))
+	told = s.get("told", false)
+	_talks = s.get("talks", {})
 	for id: StringName in s.get("found", []):
 		found[id] = true
-	foreman_dead = s.get("foreman", false)
-	favours.load_state(s.get("favours", {}))
-	for i in step:
-		_lay_out_late(chapters[i].id)
 	_started = true
-	_apply_effects()
+	_apply_effects(false)
 	_begin(true)
 
 
-## Saves from before 1.6 counted eight chapters.
-func _step_of(s: Dictionary) -> int:
-	var id: StringName = s.get("chapter", &"")
-	if s.has("step"):
-		id = FORMER[s.step] if s.step < FORMER.size() else &""
-	elif not s.has("chapter"):
-		return 0
+func _step_of(id: StringName) -> int:
 	for i in chapters.size():
 		if chapters[i].id == id:
 			return i
-	return chapters.size()
+	return chapters.size() if id == &"" else 0

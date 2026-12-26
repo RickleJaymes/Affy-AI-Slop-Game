@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/dispatch.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"fuses"
+title = "The night desk"
+kind = 1
+place = "story_dispatch"
+label = "FIRE STATION"
+prompt = "Take the main fuse"
+sleepers = 3
+part = "Main fuse"
+hint = "Get the main fuse out of the fire station"
+xp = 170
+calls = Array[String](["Walt called me on the last night the phones worked. The engine's stripped. People took parts of it for their generators. It needs six things.", "He read them to me like a shopping list. The main fuse went to the fire station. That's one."])
+done_calls = Array[String](["That's one. Five to go. Keep it dry. Walt would say keep it dry twice."])
+summary = "The first of six parts that the engine needs."

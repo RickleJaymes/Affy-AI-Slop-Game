@@ -326,7 +326,7 @@ func _jam() -> void:
 		var h := 1.62 if q[1] != 90.2 else 2.25
 		for j in 3:
 			_bag(Vector3(q[0] + rng.randf_range(-0.3, 0.3), h, q[1] - 0.2 + j * 0.45), rng.randf_range(-0.2, 0.2), tints[j], 0.9)
-	k.prop("chair", Vector3(-4.6, 0.02, 71.0), 1.3, WHITE, Vector3.ZERO, "prop", 45.0)
+	k.breakable(&"chair", Vector3(-4.6, 0.02, 71.0), 1.3, l.markers, WHITE)
 	# Bed sheet between two street signs
 	for x: float in [-5.2, 5.2]:
 		_post(Vector3(x, 0, 58.0), 4.6)
@@ -348,7 +348,7 @@ func _missing_wall(c: Vector3) -> void:
 		_post(c + Vector3(0, 0, -4.2 + i * 2.8), 2.5)
 	k.box(Vector3(0.05, 2.0, 8.6), c + Vector3(0.06, 1.35, 0), "planks", Color(0.52, 0.45, 0.38), {"solid": true})
 	_text("HAVE YOU SEEN THEM", c + Vector3(0.1, 2.12, 0), PI * 0.5, 0.36, SPRAY_WHITE, 40.0)
-	var names := ["MASON, 9", "MOM", "D. ORTEGA", "JUNE HALE", "THE KEMPS", "BISCUIT (DOG)", "MY BROTHER", "ALL OF THEM"]
+	var names := ["MASON", "MOM", "D. ORTEGA", "MR. DELL", "THE KEMPS", "BISCUIT (DOG)", "MY BROTHER", "ALL OF THEM"]
 	for i in 26:
 		var z := -3.9 + (i % 13) * 0.65 + rng.randf_range(-0.05, 0.05)
 		var y := (1.52 if i < 13 else 0.92) + rng.randf_range(-0.06, 0.06)
@@ -398,9 +398,9 @@ func _dinner(c: Vector3) -> void:
 		var s := -1.0 if i < 4 else 1.0
 		var x := -2.1 + (i % 4) * 1.4
 		if i != 6:
-			k.prop("chair", c + Vector3(x, 0.01, s * 0.95), PI if s < 0 else 0.0, Color(0.8, 0.7, 0.6), Vector3.ZERO, "prop", 45.0)
+			k.breakable(&"chair", c + Vector3(x, 0.01, s * 0.95), PI if s < 0 else 0.0, l.markers, Color(0.8, 0.7, 0.6))
 		else:                       # this one left in a hurry
-			k.prop("chair", c + Vector3(x + 0.5, 0.01, s * 2.2), 0.8, Color(0.8, 0.7, 0.6), Vector3.ZERO, "prop", 45.0)
+			k.breakable(&"chair", c + Vector3(x + 0.5, 0.01, s * 2.2), 0.8, l.markers, Color(0.8, 0.7, 0.6))
 		k.pipe(c + Vector3(x, 0.785, s * 0.34), c + Vector3(x, 0.8, s * 0.34), 0.09, "plaster", Color(0.8, 0.79, 0.76), 14, 0.125)
 		k.pipe(c + Vector3(x, 0.79, s * 0.34), c + Vector3(x, 0.802, s * 0.34), 0.02, "plaster", Color(0.7, 0.69, 0.66), 14, 0.09)
 		k.pipe(c + Vector3(x + 0.22, 0.785, s * 0.26), c + Vector3(x + 0.22, 0.9, s * 0.26), 0.026, "glass", WHITE, 8, 0.036)
@@ -414,7 +414,7 @@ func _dinner(c: Vector3) -> void:
 	for z: float in [-3.7, 3.7]:
 		_post(c + Vector3(-3.6, 0, z), 3.6)
 	k.box(Vector3(0.02, 0.8, 7.4), c + Vector3(-3.6, 3.1, 0), "plaster", Color(0.72, 0.7, 0.64), {})
-	_text("HAPPY 10TH BIRTHDAY MASON", c + Vector3(-3.58, 3.1, 0), PI * 0.5, 0.46, Color(0.18, 0.34, 0.5), 45.0)
+	_text("HAPPY 40TH BIRTHDAY MASON", c + Vector3(-3.58, 3.1, 0), PI * 0.5, 0.46, Color(0.18, 0.34, 0.5), 45.0)
 	_text("COME HOME", c + Vector3(-3.62, 3.1, 0), -PI * 0.5, 0.6, Color(0.18, 0.34, 0.5), 45.0)
 	_light(c + Vector3(0, 1.5, 0), Color(1.0, 0.6, 0.28), 0.6, 5.0)
 

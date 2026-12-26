@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_5"
+title = "Going home"
+kind = 6
+place = "gate:4"
+label = "GATE TO SECTOR 6"
+opens = 6
+prompt = "Turn the gate handle"
+hint = "Open the gate to Elm Street"
+xp = 130
+calls = Array[String](["Elm Street's behind that wall. We live at the end of it, on the south side. The one with the blue door. I think it's blue.", "I went past it on my way. I don't remember what I did there. Would you look? I've got dirt under my nails, and I don't know why."])
+done_calls = Array[String](["Keep off the grass, will you. He's just seeded it."])
+summary = "She was home, and she doesn't remember it."

@@ -5,7 +5,7 @@
 [sub_resource type="Resource" id="t"]
 script = ExtResource("2")
 kind = 0
-damage = 260.0
+damage = 900.0
 radius = 7.0
 fuse = 3.4
 lure = 24.0
@@ -17,7 +17,7 @@ display_name = "Pipe Bomb"
 description = "Quick bar: throw it. Beeps, draws a crowd, then deals with it."
 category = 0
 weight = 0.7
-max_stack = 10
+max_stack = 3
 icon = 20
 color = Color(0.5, 0.5, 0.52, 1)
 thrown = SubResource("t")

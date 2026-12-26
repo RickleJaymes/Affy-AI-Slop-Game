@@ -9,5 +9,11 @@ func enter(z: Zombie) -> void:
 
 
 func think(z: Zombie, _delta: float) -> void:
-	if not notice_player(z) and z.state_time > z.state_duration:
+	if not notice_player(z) and z.state_time > z.state_duration and not z.still:
 		z.change_state(&"wander")
+
+
+func tick(z: Zombie, delta: float) -> void:
+	if z.can_see_player and z.alarm > 0.12:          # the head comes round first
+		z.face(z.player().global_position, delta * 0.35)
+	z.model.animate(delta, z.flat_speed(), 0.0)

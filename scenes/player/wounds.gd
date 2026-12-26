@@ -1,0 +1,156 @@
+## What a zombie leaves behind besides pain: a wound that bleeds until somebody ties it off, and the
+## infection. That one never heals by itself. It creeps up, faster once it is bad, and at the end of it
+## the player gets up again as one of them. Only medicine pushes it back.
+class_name Wounds
+extends Node
+
+signal changed
+
+enum Stage { CLEAN, BITTEN, FEVER, SICK, TURNING }
+
+const BLOOD := 0.7                    ## health per second while bleeding
+const SMELL := 11.0                   ## metres at which they smell it
+const SMELL_EVERY := 5.0
+const SCRATCH_BLEEDS := 0.32          ## chance that a blow opens a wound
+const SCRATCH := 3.0                  ## infection from a blow that breaks the skin
+const BITE := 17.0
+const CREEP := 0.03                   ## infection per second at the start: about an hour from a bite to the end
+const CREEP_LATE := 0.05
+const LEVELS: Array[float] = [0.0, 0.01, 25.0, 55.0, 80.0]
+const NAMES: Array[String] = ["", "INFECTED", "FEVER", "SICK", "TURNING"]
+const WORDS: Array[String] = ["", "It got into the wound. You are infected.", "You are burning up. Find medicine.",
+		"Your hands shake. You cough, and they can hear it.", "You keep forgetting words. There isn't much time."]
+const COUGH := preload("res://assets/audio/generated/cough.wav")
+
+var bleeding := false
+var infection := 0.0
+
+var _smell := 0.0
+var _cough := 20.0
+var _stage := Stage.CLEAN
+
+@onready var _player := get_parent() as Player
+
+
+func _ready() -> void:
+	if _player is Teammate:
+		set_physics_process(false)
+		return
+	(func() -> void: _player.health.damaged.connect(_on_damaged)).call_deferred()
+
+
+func stage() -> Stage:
+	var s := Stage.CLEAN
+	for i in range(1, LEVELS.size()):
+		if infection >= LEVELS[i]:
+			s = i as Stage
+	return s
+
+
+func stage_name() -> String:
+	return NAMES[stage()]
+
+
+func _on_damaged(info: DamageInfo) -> void:
+	if info.type != DamageInfo.Type.ZOMBIE or info.amount <= 0.0 or _player.vehicle:
+		return
+	if randf() < SCRATCH_BLEEDS * _player.role.mult(&"bleed_chance"):
+		bleed()
+		infect(SCRATCH)
+
+
+func bleed() -> void:
+	if bleeding:
+		return
+	bleeding = true
+	_smell = 1.0
+	Events.notice.emit("You are bleeding. They can smell it", Events.NOTICE_WARN)
+	changed.emit()
+
+
+func infect(amount: float) -> void:
+	infection = clampf(infection + amount * _player.role.mult(&"infection"), 0.0, 100.0)
+	_check()
+
+
+func bandage() -> void:
+	bleeding = false
+	changed.emit()
+
+
+func treat(amount: float) -> void:
+	infection = maxf(infection - amount, 0.0)
+	_check()
+
+
+## Things that happen to the body with it, see PlayerRole.
+func modifiers() -> Dictionary:
+	match stage():
+		Stage.FEVER:
+			return {&"stamina_regen": -0.15, &"hunger": 0.25}
+		Stage.SICK:
+			return {&"stamina_regen": -0.3, &"hunger": 0.4, &"spread": 0.3, &"max_health": -15.0}
+		Stage.TURNING:
+			return {&"stamina_regen": -0.45, &"hunger": 0.5, &"spread": 0.6, &"max_health": -35.0, &"move_speed": -0.08}
+	return {}
+
+
+func _check() -> void:
+	var now := stage()
+	if now != _stage:
+		if now > _stage:
+			Events.notice.emit(WORDS[now], Events.NOTICE_WARN)
+		_stage = now
+		_player.role.refresh()
+	changed.emit()
+	if infection >= 100.0 and not _player.health.is_dead():
+		_turn()
+
+
+## The end. Whoever is still around has to deal with what gets up.
+func _turn() -> void:
+	Events.notice.emit("You are one of them now", HudDraw.RED)
+	infection = LEVELS[Stage.SICK]              # for whoever is brought back by friends
+	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	if manager and not Net.guest:
+		manager.spawn(preload("res://resources/zombies/runner.tres"), _player.global_position + _player.model.global_basis.z, true)
+	_player.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+
+
+func _physics_process(delta: float) -> void:
+	if _player.health.is_dead() or _player.role.data == null or not GameState.running:
+		return
+	if bleeding:
+		_player.health.take_damage(DamageInfo.create(BLOOD * delta, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+		_smell -= delta
+		if _smell <= 0.0:
+			_smell = SMELL_EVERY
+			Events.noise_emitted.emit(_player.global_position, SMELL, _player)
+	if infection > 0.0:
+		infection = minf(infection + (CREEP_LATE if infection > LEVELS[Stage.FEVER] else CREEP) * _player.role.mult(&"infection") * delta, 100.0)
+		if Engine.get_physics_frames() % 20 == 0:
+			_check()
+	if stage() >= Stage.SICK:
+		_cough -= delta
+		if _cough <= 0.0:
+			_cough = randf_range(25.0, 50.0)
+			AudioManager.play_3d(COUGH, _player.global_position + Vector3.UP * 1.5, -3.0, 0.08, 6.0, 30.0)
+			Events.noise_emitted.emit(_player.global_position, 9.0, _player)
+
+
+## A night with it in the blood.
+func sleep() -> void:
+	if infection > 0.0:
+		infect(7.0)
+
+
+func save_state() -> Dictionary:
+	return {"bleeding": bleeding, "infection": infection}
+
+
+func load_state(s: Dictionary) -> void:
+	bleeding = s.get("bleeding", false)
+	infection = s.get("infection", 0.0)
+	_stage = stage()
+	_player.role.refresh()
+	changed.emit()

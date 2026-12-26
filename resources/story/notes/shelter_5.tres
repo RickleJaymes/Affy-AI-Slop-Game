@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_5"
+story = true
+title = "Fifth door"
+place = "On the table in the shelter"
+text = "I found my own handwriting in my pocket and I didn't know it.
+
+Streets: Elm, Main, Center. There's another one. It has saws.
+
+I talked to you all the way here. I think you were asleep, or I hadn't switched it on.
+
+WALT IF YOU GET HERE BEFORE ME DON'T WAIT
+
+Wait
+
+- N."

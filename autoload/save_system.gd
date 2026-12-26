@@ -4,7 +4,7 @@
 ## can't ruin the previous one.
 extends Node
 
-const VERSION := 1
+const VERSION := 2
 const MAGIC := "AFFY"
 const RUN := "run"
 const MORNING := "morning"

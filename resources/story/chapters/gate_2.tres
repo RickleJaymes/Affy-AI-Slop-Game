@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gate_2"
+title = "The second wall"
+kind = 6
+place = "gate:1"
+label = "GATE TO SECTOR 3"
+opens = 3
+prompt = "Turn the gate handle"
+hint = "Open the gate at the end of the runway"
+xp = 120
+calls = Array[String](["The next gate is at the end of the runway, past the hangar. There's no cover out there. Go at night if you can. Or go very, very slowly."])
+done_calls = Array[String](["The Guard flew people out from there. The first plane was full, so they said there'd be a second one."])
+summary = "Out onto the airfield."

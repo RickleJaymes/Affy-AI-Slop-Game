@@ -1,8 +1,8 @@
 ## Controls card on the left. Shows itself at the start of a run and with F1.
 extends Control
 
-const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"], [["shove"], "Shove them off"],
-		[["reload"], "Reload"], [["interact"], "Use / search"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Patch yourself up"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["skip_wait"], "Hold: skip the wait"], [["pause"], "Menu"]]
+const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"], [["shove"], "Shove · hold behind one: quiet kill"],
+		[["reload"], "Reload"], [["interact"], "Use · hold: take apart"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Bandage, stop the bleeding"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["pause"], "Menu"]]
 const FIRST_SHOW := 16.0
 
 var _time := 0.0

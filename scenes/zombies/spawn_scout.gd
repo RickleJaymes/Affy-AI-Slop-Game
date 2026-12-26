@@ -45,8 +45,10 @@ static func entries(player: Player, count: int) -> Array[Vector3]:
 		player = Party.random(player.get_tree())
 	var origin := player.global_position
 	var marks: Array[Vector3] = []
+	var sector := Sectors.of(origin)
 	for m: Node3D in player.get_tree().get_nodes_in_group("zombie_spawn"):
-		marks.append(m.global_position)
+		if _same_side(player.get_tree(), m.global_position, sector):
+			marks.append(m.global_position)
 	marks.sort_custom(func(a: Vector3, b: Vector3) -> bool:
 		return a.distance_squared_to(origin) < b.distance_squared_to(origin))
 	var out: Array[Vector3] = []
@@ -62,12 +64,17 @@ static func entries(player: Player, count: int) -> Array[Vector3]:
 			break
 		var spot := origin + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(NEAREST + 5.0, LOST)
 		var at := Ground.nearest(map, spot)
-		if at.y < 0.6 and at.distance_to(spot) < 6.0 and hidden(player, at):
+		if at.y < 0.6 and at.distance_to(spot) < 6.0 and _same_side(player.get_tree(), at, sector) and hidden(player, at):
 			out.append(at)
 	if out.is_empty():
 		out = marks.slice(-count)
 	out.shuffle()
 	return out.slice(0, count)
+
+
+## Walls are in the way otherwise: they come from the sector the player is in.
+static func _same_side(tree: SceneTree, at: Vector3, sector: int) -> bool:
+	return Sectors.current(tree) == null or Sectors.of(at) == sector
 
 
 ## A spot around `base` that is out of sight as well, or Vector3.INF.

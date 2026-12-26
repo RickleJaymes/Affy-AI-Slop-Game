@@ -92,6 +92,9 @@ func greet(id: int) -> void:
 		_register(s)
 		all.append([s.net_id, s.net_state()])
 	_everything.rpc_id(id, all)
+	for shelter: Shelter in get_tree().get_nodes_in_group(Shelter.GROUP):
+		if shelter.is_open:
+			_shelter_door.rpc_id(id, shelter.index, true)
 	_songs_in = 0
 	var pool := MotorPool.of(get_tree())
 	if pool == null:
@@ -194,6 +197,34 @@ func _asked(id: int, what: StringName, amount: float) -> void:
 	var s: Variant = _known.get(id)
 	if not Net.guest and is_instance_valid(s) and not s.is_queued_for_deletion():
 		s.do_for_friend(what, amount)
+
+
+## Furniture somebody took apart is gone for everybody.
+func taken(index: int) -> void:
+	if Net.active:
+		_taken.rpc(index)
+	_taken(index)
+
+
+@rpc("any_peer", "reliable")
+func _taken(index: int) -> void:
+	var things := Breakables.of(get_tree())
+	if things:
+		things.take(index, true)
+
+
+## The steel door of a shelter.
+func shelter_door(index: int, open: bool) -> void:
+	if Net.active:
+		_shelter_door.rpc(index, open)
+	_shelter_door(index, open)
+
+
+@rpc("any_peer", "reliable")
+func _shelter_door(index: int, open: bool) -> void:
+	for s: Shelter in get_tree().get_nodes_in_group(Shelter.GROUP):
+		if s.index == index:
+			s.swing(open)
 
 
 # ---------------------------------------------------------------- jukeboxes

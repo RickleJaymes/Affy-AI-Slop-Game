@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/weapon_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/models/club.tscn" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/generated/melee_swing.wav" id="3_snd"]
+
+[resource]
+script = ExtResource("1_script")
+model = ExtResource("2_model")
+fire_sound = ExtResource("3_snd")
+id = &"club"
+display_name = "Nailed Club"
+kind = 1
+hold = 3
+damage = 72.0
+headshot_multiplier = 1.9
+impact_force = 5.0
+noise_radius = 8.0
+ammo_type = &""
+mag_size = 42
+lasts = 42
+swing_time = 0.86
+hit_time = 0.36
+melee_reach = 2.1
+melee_arc = 80.0
+stamina_cost = 18.0
+equip_time = 0.4
+swings = Array[StringName]([&"swing", &"swing_back", &"smash"])
+max_targets = 2

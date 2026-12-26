@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_1"
-title = "Tape 1: The deer"
-place = "Hunting lodge"
-text = "House call at the lodge. Harlan shot a deer, and it would not fall down.\n\nHe shot it four times. He says it looked embarrassed for him.\n\nI opened it up. White thread, all through the lungs. I did not finish my lunch."
-story = false
-paper = Color(0.78, 0.77, 0.74, 1)
 tape = true
+title = "Instructions"
+place = "On the table in the hunting lodge"
+text = "If anybody finds this, and it isn't Nora. She pulls to the left when she's cold. Don't fight her. Fill the sand box, or you'll slide on the hill.
+
+It wants the fuse, the battery, my handle, the spring, the injector and oil. In that order. If she coughs, wait. If she coughs twice, talk to her.
+
+And leave on time. Whoever you are. Somebody might be waiting at the other end."
