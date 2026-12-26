@@ -57,6 +57,7 @@ signal wave_started(wave: int, count: int)
 signal wave_cleared(wave: int)
 ## The player jumped to the next wave instead of waiting `seconds`.
 signal wait_skipped(seconds: float)
+signal marked_day                  ## the blank one has told them
 signal pack_called                 ## too much noise: some of them are on their way
 signal quiet_kill
 signal weapon_broke

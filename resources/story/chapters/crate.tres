@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/day_one.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"crate"
+title = "No plane"
+kind = 1
+place = "story_crate"
+label = "THE CRATE"
+hint = "Reach the crate before the dead do. Crouch"
+prompt = "Take what's in it"
+sleepers = 3
+answers = true
+xp = 80
+reward = {&"water": 2, &"shiv": 1, &"bandage": 1}
+summary = "A crate fell into the gas station lot. No plane, no sound until it hit. Two bottles of water, a knife, a bandage. Not enough for anybody."

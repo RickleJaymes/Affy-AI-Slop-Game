@@ -9,6 +9,7 @@ const SIZE := Vector2(174, 150)
 
 var data: CharacterData
 var selected := false
+var locked := false               ## not met yet
 var _hover := 0.0
 
 
@@ -46,11 +47,11 @@ func _draw() -> void:
 	if tex:
 		var pic := Rect2(1, 1, size.x - 2, size.y - 2)
 		var src_w := tex.get_height() * pic.size.x / pic.size.y
-		draw_texture_rect_region(tex, pic, Rect2((tex.get_width() - src_w) * 0.5, 0, src_w, tex.get_height()), Color.WHITE.darkened(0.5 * (1.0 - _hover)))
+		draw_texture_rect_region(tex, pic, Rect2((tex.get_width() - src_w) * 0.5, 0, src_w, tex.get_height()), Color(0.02, 0.02, 0.025) if locked else Color.WHITE.darkened(0.5 * (1.0 - _hover)))
 	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(13, 0), Vector2(0, 13)]), Color(0.02, 0.02, 0.025))
 	for i in 12:
 		draw_rect(Rect2(1, size.y - 49 + i * 4, size.x - 2, 4), Color(0.03, 0.035, 0.04, i / 11.0 * 0.9))
-	HudDraw.text(self, Vector2(size.x * 0.5, size.y - 12), data.display_name.to_upper(), 18, HudDraw.BONE.lerp(data.color, _hover), 0)
+	HudDraw.text(self, Vector2(size.x * 0.5, size.y - 12), "???" if locked else data.display_name.to_upper(), 18, HudDraw.BONE.lerp(data.color, _hover), 0)
 	if _hover > 0.0:
 		var w := size.x * _hover
 		draw_rect(Rect2((size.x - w) * 0.5, size.y - 4, w, 4), data.color)

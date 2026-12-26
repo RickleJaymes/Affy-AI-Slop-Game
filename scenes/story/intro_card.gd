@@ -1,11 +1,10 @@
-## The first seconds of a new run: where this is and how you got here. Doesn't stop the game; any shot
-## or a press of Interact ends it early.
+## The first seconds of a new run: black, one sentence, and then the street. Doesn't stop the game; any
+## shot or a press of Interact ends it early.
 class_name IntroCard
 extends CanvasLayer
 
-const LINES: Array[String] = ["The town has been shut in for eleven days. Nobody is coming.", "Somewhere in the north a train is waiting, and it is leaving once.",
-		"You remember a ditch. You remember somebody dragging you."]
-const LENGTH := 13.0
+const LENGTH := 9.0
+const BLACK := 5.0
 
 ## The HUD stays out of the way meanwhile.
 static var showing := false
@@ -39,15 +38,9 @@ func _process(delta: float) -> void:
 func _draw_card() -> void:
 	var s := _view.size
 	var out := clampf(LENGTH - _time, 0.0, 1.0)
-	var bar := 92.0 * smoothstep(0.0, 1.0, out)
-	_view.draw_rect(Rect2(0, 0, s.x, bar), Color(0, 0, 0, 0.92))
-	_view.draw_rect(Rect2(0, s.y - bar, s.x, bar), Color(0, 0, 0, 0.92))
-	_view.draw_rect(Rect2(0, 0, s.x, s.y), Color(0, 0, 0, clampf(1.0 - _time / 2.0, 0.0, 1.0)))
-	var y := s.y * 0.3
-	HudDraw.text(_view, Vector2(s.x * 0.5, y), "BRANNOCK", 74, Color(HudDraw.BONE, _fade(0.6) * out), 0)
-	HudDraw.text(_view, Vector2(s.x * 0.5, y + 34), "population 2,140, once", 20, Color(HudDraw.AMBER, _fade(1.6) * out), 0, HudDraw.BODY)
-	for i in LINES.size():
-		HudDraw.text(_view, Vector2(s.x * 0.5, y + 92 + i * 32), LINES[i], 22, Color(HudDraw.BONE, _fade(3.0 + i * 2.2) * out), 0, HudDraw.BODY)
+	_view.draw_rect(Rect2(Vector2.ZERO, s), Color(0, 0, 0, 1.0 - smoothstep(BLACK, BLACK + 2.5, _time) if out >= 1.0 else 0.0))
+	HudDraw.text(_view, s * 0.5, "YOU DON'T REMEMBER GETTING HERE.", 38, Color(HudDraw.BONE, _fade(0.8) * clampf((BLACK - _time) / 0.7, 0.0, 1.0)), 0)
+	HudDraw.text(_view, Vector2(s.x * 0.5, s.y * 0.32), "4:00 PM", 74, Color(HudDraw.BONE, _fade(BLACK + 1.2) * out), 0)
 
 
 func _fade(from: float) -> float:

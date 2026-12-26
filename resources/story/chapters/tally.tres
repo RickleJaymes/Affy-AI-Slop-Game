@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tally"
+title = "Somebody lived here"
+kind = 1
+place = "story_tally"
+label = "THE BACK WALL"
+hint = "Somebody has been counting on the back wall"
+prompt = "Read the names"
+answers = true
+xp = 80
+reward = {&"tape": 1, &"scrap": 2}
+summary = "Tally marks, and every one of your names, each in your own handwriting. Nobody remembers writing it."

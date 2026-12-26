@@ -217,7 +217,7 @@ def clips():
 
 
 def life():
-    """The small things: a pen on cardboard, a tape recorder, a dog, flies, wind chimes."""
+    """The small things: a pen on cardboard, a dog, flies, wind chimes."""
     rng = np.random.default_rng(23)
     # Felt pen: a handful of squeaky strokes
     m = int(0.62 * R); x = np.zeros(m)
@@ -226,13 +226,6 @@ def life():
         f = rng.uniform(1500, 2300) * (1 + 0.25 * np.sin(np.pi * u))
         x[j:j + q] += (np.sin(2 * np.pi * np.cumsum(f) / R) * 0.25 + band(rng.normal(size=q), 1200, 7000) * 0.5) * np.sin(np.pi * u) ** 0.6
     write_clip("marker", x, 0.3)
-    # Tape recorder: the key goes down, the reels start
-    m = int(0.9 * R); x = np.zeros(m); t = np.arange(m) / R
-    for at, a in ((0.03, 1.0), (0.09, 0.6)):
-        q = int(0.03 * R); j = int(at * R)
-        x[j:j + q] += band(rng.normal(size=q), 300, 5000) * np.exp(-np.arange(q) / R * 160) * a
-    x += band(rng.normal(size=m), 700, 5200) * 0.06 * np.clip(t * 5 - 0.5, 0, 1) * np.clip((0.9 - t) * 5, 0, 1)
-    write_clip("tape", x, 0.45)
     # Dog: two barks, one whine, some panting
     def bark(f0, length):
         q = int(length * R); u = np.arange(q) / q

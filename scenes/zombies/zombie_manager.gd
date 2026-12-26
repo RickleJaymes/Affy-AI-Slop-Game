@@ -42,6 +42,7 @@ static var fury := 1.0           ## what everything they do to people and walls 
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
+var marked := false          ## a Marked Day: they all know where everybody is (see OddTown)
 var perches := {}                      ## player -> where they are out of reach, see ZombieClimb
 var alive_count := 0
 var _blows := {}                       # player -> tick from which the next one may strike
@@ -190,6 +191,8 @@ func despawn_all() -> void:
 func visibility(who: Player = null) -> float:
 	who = who if who else player
 	var seen := who.role.mult(&"visibility")
+	if marked:
+		return maxf(seen, 1.0) * 1.5
 	if _clock == null:
 		return seen
 	return seen * lerpf(1.0, 1.15 if who.flashlight.on or (who.vehicle and who.vehicle.lights_on) else 0.55, _clock.darkness)
@@ -375,6 +378,13 @@ func _separation_for(z: Zombie) -> Vector3:
 
 
 # ---------------------------------------------------------------- events
+
+## Something that didn't come from the players, but that all of them turn around for.
+func call_everybody(pos: Vector3, radius: float) -> void:
+	for z in alive_zombies():
+		if not z.pinned and z.global_position.distance_to(pos) <= radius:
+			z.hear(pos)
+
 
 func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 	if Net.ghost:

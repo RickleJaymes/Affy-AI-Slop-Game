@@ -14,8 +14,8 @@ lines = {
 &"empty": ["Kitchen's out. That's all she wrote.", "Empty. Give me something with an edge."],
 &"hurt": ["Get your teeth out of me!", "I'm not on the menu!"],
 &"low": ["I'm done on one side. Don't let me get done on the other.", "It's cold. Who let the fire go out?"],
-&"night": ["This is when I'd light the coals.", "Night shift. Say your prayers, and shut the door."],
-&"dawn": ["Good morning! We're alive! What's for breakfast? Nothing!", "Thank you, Lord. One more plate."],
+&"night": ["Late shift's coming on. Say your prayers and shut the door.", "Belly says it's midnight. Belly's never wrong."],
+&"dawn": ["Good morning! We're alive! What's for breakfast? Nothing!", "Same light. You couldn't cook by this light. You'd burn everything."],
 &"shelter": ["I slept. I smelled ribs in my sleep, and I cried a little.", "That's a bad bed and I loved every minute."],
 &"gun": ["Now that'll season somebody.", "Six people could eat for a month for what that costs. And here it lies."],
 &"special": ["Somebody left that one in the sun.", "I don't know what cut that is. Go around."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Hot! Coming through!"]
 }
 replies = {
-&"clinic": "Then you eat, Nora. You hear me? Whatever you find, you eat it. That's an order from the kitchen.",
-&"pharmacy": "You fed me first. I know what that is. I've done that my whole life, and nobody ever did it to me.",
-&"home": "He put the coffee on, Nora. He put out two cups. I, I've got to go outside for a minute.",
-&"nora": "Go on home, sister. Go on. The table's set.",
-&"nora_told": "I haven't got a thing to feed you. I'm sorry. I've got two arms, though."
+&"wake": "My rub's gone. Somebody took my granny's rub. Somebody's gonna die about that.",
+&"crate": "Two waters. For all this. I sweat more than two waters just looking at that box.",
+&"tally": "That's my T. Nobody does a T like that. What the hell did I write that for?",
+&"edge": "I been smoking briskets twenty years. I know what two hours looks like on the light. That's still four o'clock.",
+&"drop_0": "Moist would cut off his own arm before he lost that card.",
+&"drop_1": "I smell peaches in there. I smell peaches, and I'm walking away. Remember that about me.",
+&"taco": "Grill's on and nothing on it. That's a sin. That's an actual sin.",
+&"save": "A ladder, a rope, a pulley. That's how you hang a hog. I can hang a hog.",
+&"strip": "Falls out of nothing and don't make a sound. I've had in-laws like that.",
+&"clinic": "Cause of death, bite. Cause of death, bite. Cause of death, stubborn. That one's me.",
+&"school": "My name's on there nine, ten, eleven... man, I don't even like meetings.",
+&"police": "Where's the wall end and where's the police station start? It's eating the street.",
+&"tell_0": "That better be a good dinner. That better be a REAL good dinner.",
+&"tell_1": "Nah. You don't get that. You ain't even got a mouth, what you want with it.",
+&"home": "That's my granny's recipe. Nobody's got that recipe. Don't touch it. DON'T touch it.",
+&"fort": "A year of food and nobody left to cook for. That's hell. That right there is hell.",
+&"ladders": "This one's snapped in the middle. That's my size. That's a me-size snap."
 }

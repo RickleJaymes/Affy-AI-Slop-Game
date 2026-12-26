@@ -11,4 +11,4 @@ ingredients = {&"rifle_parts": 5, &"scrap": 20, &"tape": 2}
 craft_time = 18.0
 order = 42
 station = 3
-chapter = 20
+chapter = 26

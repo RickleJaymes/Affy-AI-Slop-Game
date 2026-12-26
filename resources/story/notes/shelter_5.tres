@@ -5,17 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_5"
+title = "On the back of a menu"
+place = "In a shelter by the motel"
 story = true
-title = "Fifth door"
-place = "On the table in the shelter"
-text = "I found my own handwriting in my pocket and I didn't know it.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "My good knife was in my boot when I shut my eyes and the door was locked. This morning it was in a dead man's back pocket, outside, on the road, walking away from me.
 
-Streets: Elm, Main, Center. There's another one. It has saws.
+I want to know how it got out there. No. I don't. I want my knife.
 
-I talked to you all the way here. I think you were asleep, or I hadn't switched it on.
-
-WALT IF YOU GET HERE BEFORE ME DON'T WAIT
-
-Wait
-
-- N."
+TDOG"

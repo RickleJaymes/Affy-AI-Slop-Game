@@ -1,5 +1,4 @@
-## What Nora says on the radio besides the campaign. They are said in this order: she gets worse.
-## Spoken versions are made by tools/art/radio.py. (No PackedStringArray in data files: the export empties them.)
+## What the blank one says besides the campaign, in this order. (No PackedStringArray in data files: the export empties them.)
 class_name RadioData
 extends Resource
 

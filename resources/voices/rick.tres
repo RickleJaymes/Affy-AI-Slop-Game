@@ -14,8 +14,8 @@ lines = {
 &"empty": ["Out. Of course I'm out. I had one job.", "That was the one I was saving."],
 &"hurt": ["Watch the hands, motherfucker!", "Not the arm! Not the ARM!"],
 &"low": ["I'm good. I'm good. Hold my jacket a second.", "If this is it, close the collar. Do that for me."],
-&"night": ["I used to own the night. Now I hide in it.", "It's dark. Stop talking so pretty and find a door."],
-&"dawn": ["Sun's up. I look like hell, and I'm grateful.", "Still here. Somebody write that down."],
+&"night": ["I used to own the night. Now I can't even find it.", "They're coming out. Stop talking so pretty and find a door."],
+&"dawn": ["New day, same light. At least it's flattering.", "Still gold out there. Still ugly."],
 &"shelter": ["I folded the jacket. A man's still got to fold the jacket.", "I slept with one shoe on. That's how you know it's bad."],
 &"gun": ["Come here, beautiful. How many you got left? Two? Two's fine.", "I haven't held one in a week. My hand remembers."],
 &"special": ["Absolutely the fuck not.", "Whatever that is, it's not my problem till it looks at me."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Catch."]
 }
 replies = {
-&"clinic": "Four days, and you're still the most put-together person in this town. Keep talking to me, Nora.",
-&"pharmacy": "I've had people buy me cars. Nobody ever did that. I don't know what to do with my face right now.",
-&"home": "Yeah. I'm in the house. It's, he had good taste, Nora. In everything.",
-&"nora": "I fixed my tie for you. Go see your man.",
-&"nora_told": "I've got nothing smooth to say. That's a first. Take my jacket. It's cold."
+&"wake": "That wall wasn't there yesterday. I drove through here yesterday.",
+&"crate": "Forty-seven? Whoever wrote this can't count, or we been here a lot longer than I think.",
+&"tally": "That's my autograph. I don't give that away. Who did I give that to?",
+&"edge": "My watch cost more than this street, and it says four. It said four when I was eating.",
+&"drop_0": "Who the fuck is that? Who's typing in my head?",
+&"drop_1": "It said don't, and we didn't. I don't like being told what to do. I don't like how good that felt.",
+&"taco": "Somebody tied Kyle up like a yard dog. Somebody wanted us to deal with Kyle.",
+&"save": "Don't trust the blank one. Baby, I don't trust people WITH a face.",
+&"strip": "Look at the sky. It's the same cloud. I've been looking at that same damn cloud.",
+&"clinic": "Weight, one eighty. One seventy. One fifty. I hate this place. I look terrible in here.",
+&"school": "Last line's got one name on it. I'm not reading it out. Let's go.",
+&"police": "That used to be a street. I parked on that street. I got a ticket on that street.",
+&"tell_0": "It's business. It's just business. Don't look at me.",
+&"tell_1": "I've sold a lot of things. I'm not selling that.",
+&"home": "Somebody pressed me a shirt. It's hanging on the door. It fits. We need to leave.",
+&"fort": "Two words, and the whole town turned around. I've had crowds like that. Never on my worst day.",
+&"ladders": "There's a silk rag tied on that one. Top rung. I almost had it. Look at that. I almost had it."
 }

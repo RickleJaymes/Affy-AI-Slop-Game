@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/story/notes/ladders.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+note = ExtResource("2")
+id = &"ladders"
+title = "Forty-six ladders"
+kind = 1
+place = "story_ladders"
+label = "THE LADDERS"
+hint = "Somebody has tried this before"
+prompt = "Look closer"
+sleepers = 5
+answers = true
+xp = 240
+summary = "Forty-six ladders at the foot of the wall. Every one of them too short, in a different way."

@@ -220,9 +220,8 @@ func hardware(pos: Vector3, yaw: float) -> void:
 	b.chest("toolbox", -7.3, 4.6, 90)
 	b.chest("toolbox", -7.3, -1.0, 90)
 	b.chest("toolbox", 0.4, -2.5)
-	b.chest("toolbox", -6.0, -6.4)
-	b.chest("crate", -1.6, -6.2)
-	b.chest("crate", 0.2, -6.2)
+	b.chest("toolbox", -7.3, -3.7, 90)
+	b.chest("crate", 7.3, -5.0, -90)
 	for i in 5:
 		b.k.box(Vector3(2.8, 0.09, 0.35), b.p(-4.0 + (i % 2) * 0.1, -4.4 + (i % 2) * 0.02, 0.08 + i * 0.1), "planks", Color(1.0, 0.92, 0.8))
 	b.k.collide(Vector3(2.8, 0.55, 0.5), b.p(-4.0, -4.4, 0.27), &"wood")
@@ -548,7 +547,18 @@ func taco_shop(pos: Vector3, yaw: float) -> void:
 	b.k.box(Vector3(2.0, 0.5, 0.8), b.p(-3.2, -4.4, 2.4), "metal", f.STEEL)
 	b.k.box(Vector3(0.5, 1.0, 0.5), b.p(-3.2, -4.5, 3.0), "metal", f.STEEL * 0.9)
 	b.chest("fridge", 1.0, -4.45)
-	b.chest("fridge", 1.95, -4.45)
+	# The walk-in: nobody chains a man to a fridge for no reason
+	b.k.box(Vector3(1.5, 2.2, 0.1), b.p(1.98, -4.72, 1.1), "metal", Color(0.3, 0.32, 0.34))
+	for x: float in [1.27, 2.69]:
+		b.k.box(Vector3(0.08, 2.2, 0.8), b.p(x, -4.3, 1.1), "metal", Color(0.62, 0.64, 0.66), {"solid": true})
+	b.k.box(Vector3(1.5, 0.08, 0.8), b.p(1.98, -4.3, 2.2), "metal", Color(0.62, 0.64, 0.66), {"solid": true})
+	b.k.box(Vector3(0.8, 0.45, 0.45), b.p(1.98, -4.42, 0.28), "planks", Color(0.5, 0.4, 0.3), {"solid": true})
+	b.k.box(Vector3(0.5, 0.36, 0.3), b.p(1.98, -4.46, 0.7), "plaster", Color(0.12, 0.12, 0.13))
+	b.k.box(Vector3(0.3, 0.2, 0.2), b.p(2.42, -4.1, 0.13), "metal", Color(0.12, 0.13, 0.16))
+	b.k.pipe(b.p(2.42, -4.1, 0.24), b.p(2.1, -4.3, 0.52), 0.012, "metal", Color(0.4, 0.05, 0.04), 5)
+	f.neon("DAY 47", 1.98, 0.72, -4.3, 0.09, f.GREEN)
+	b.k.marker("story_freezer", b.p(1.98, -4.1, 0.7), b.spots)
+	b.k.marker("kyle", b.p(2.0, -3.55, 0.03), b.spots).rotation.y = b.k.at.basis.get_euler().y
 	b.chest("cabinet", -4.95, -3.3, 90)
 	b.chest("crate", 2.85, -4.4)
 	f.lamp(0.0, 2.4, 2.9, Color(1.0, 0.62, 0.3), 0.8, 7.5)

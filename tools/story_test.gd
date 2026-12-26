@@ -1,6 +1,6 @@
 ## Goes through the whole campaign: is every place there, open and within reach when its turn comes, does
-## every step end the way it should, are both endings told, and is everything that is said recorded?
-## Run: godot --headless --path . -- --story-test[=told|kind|night|voices]
+## every step end the way it should, are both endings told, and do the odd things in town happen the way they should?
+## Run: godot --headless --path . -- --story-test[=open|leave|night|words|odd|seals]
 extends "res://tools/test_base.gd"
 
 const FACES: Array[String] = ["affy", "moist", "old_man", "bunny", "tdog", "rick", "bd", "lapper"]
@@ -18,24 +18,36 @@ func _run() -> void:
 	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	while not manager.is_ready_to_spawn():
 		await get_tree().physics_frame
-	if argument in ["", "voices"]:
-		_check_voices()
-	if argument in ["", "told", "kind"]:
-		await _walk(argument != "kind")
+	if argument in ["", "words"]:
+		_check_words()
+	if argument in ["", "open", "leave"]:
+		await _walk(argument != "leave")
 	if argument in ["", "night"]:
 		await _check_night()
+	if argument in ["", "odd"]:
+		await _check_odd()
+	if argument in ["", "seals"]:
+		await _check_seals()
 
 
 # ---------------------------------------------------------------- the whole road
 
-func _walk(told: bool) -> void:
+func _walk(opened: bool) -> void:
 	_player.role.choose(CharacterData.find(&"affy"))
 	_player.health.damage_scale = 0.0
+	_check(_player.weapons.current == null and _player.inventory.count(&"bandage") <= 1, "nobody starts with a weapon")
 	_story.automatic = true
-	await _wait(12.0)
-	_check(_said.any(func(s: String) -> bool: return s.begins_with(Radio.WHO)), "Nora is on the radio")
-	_check(_story.current().id == &"wake" and RecipeData.learned == 0, "it begins with a letter in the first shelter")
-	_check(NoteData.all().size() == NoteData.ORDER.size() and NoteData.all().all(func(n: NoteData) -> bool: return get_tree().get_first_node_in_group(n.place_group()) != null), "every page has its place: %s" % [NoteData.all().filter(func(n: NoteData) -> bool: return get_tree().get_first_node_in_group(n.place_group()) == null).map(func(n: NoteData) -> StringName: return n.id)])
+	await _wait(1.0)
+	_check(_story.current().id == &"wake" and RecipeData.learned == 0 and Sectors.of(_player.global_position) == 1, "it begins on Main Street")
+	_check(_game.clock.clock_text() == "4:00 PM" and _game.clock.darkness == 0.0, "at four o'clock")
+	_story._held = 60.0
+	await _wait(2.5)
+	_check(_story.current().id == &"crate", "then a crate falls")
+	await _wait(8.0)
+	_check(_said.any(func(s: String) -> bool: return s.begins_with("AFFY")), "somebody has a word to say about the wall")
+	var lying := NoteData.all().filter(func(n: NoteData) -> bool: return not n.id in [&"day_one", &"save_47", &"ladders"])
+	var lost := lying.filter(func(n: NoteData) -> bool: return get_tree().get_first_node_in_group(n.place_group()) == null).map(func(n: NoteData) -> StringName: return n.id)
+	_check(lost.is_empty(), "every page has its place: %s" % [lost])
 	var parts := 0
 	while _story.current():
 		var c := _story.current()
@@ -45,12 +57,10 @@ func _walk(told: bool) -> void:
 			var ok := place != null and Sectors.of(place.global_transform * Vector3(0, 0, -1.0 if c.kind == ChapterData.Kind.GATE else 0.0)) <= open
 			var way := _way_to(place.global_position) if place else 99.0
 			_check(ok and way < 3.2, "%s: sector %d of %d, path ends %.1f m away" % [c.id, Sectors.of(place.global_position) if place else 0, open, way])
-		if c.id == &"nora" and not told:
-			await _farewell_quiet()
-		elif c.kind == ChapterData.Kind.HOLD:
+		if c.kind == ChapterData.Kind.HOLD:
 			await _hold(c)
 		else:
-			await _do(c, told)
+			await _do(c, opened)
 		if _story.current() == c:
 			_check(false, "%s ends" % c.id)
 			return
@@ -58,17 +68,21 @@ func _walk(told: bool) -> void:
 			_check(Sectors.current(get_tree()).open == c.opens, "sector %d is open" % c.opens)
 		if c.part != "":
 			parts += 1
+		if c.id == &"drop":
+			_check((_player.inventory.count(&"bat") > 0) == opened, "their own gear is in the crate, for those who open it")
 		if c.id == &"home":
 			await _check_saving()
-	_check(parts == StoryLine.PARTS and _story.parts().size() == parts, "six parts for the engine")
-	_check(_story.told == told and _story.epilogue()[0] == "THE 4:15" and ("Walt Vance" in _story.epilogue()[1]) == told, "the end knows what was said to her")
-	_check(not GameState.running, "the run is over once the train has left")
+	_check(parts == StoryLine.PARTS and _story.parts().size() == parts, "six pieces of the way over")
+	_check(_story.choices == {&"drop": 0 if opened else 1, &"tell": 0 if opened else 1} and ("Took you long enough" in _story.epilogue()[1]) != opened, "the end knows what was done with the card")
+	_check(not GameState.running, "the run is over at the top of the wall")
 
 
-func _do(c: ChapterData, told: bool) -> void:
+func _do(c: ChapterData, first: bool) -> void:
 	match c.kind:
 		ChapterData.Kind.READ:
 			_story._open_note(c.note)
+		ChapterData.Kind.LOOK:
+			_story._held = c.hold_seconds
 		ChapterData.Kind.MAKE:
 			_player.inventory.add(Items.stack(&"spear", 1))
 		ChapterData.Kind.QUIET:
@@ -77,12 +91,12 @@ func _do(c: ChapterData, told: bool) -> void:
 		ChapterData.Kind.REST:
 			Events.slept.emit()
 		ChapterData.Kind.CHOICE:
-			_check(_story._spots.size() == 2, "there are two things to say")
-			_story._spots[0 if told else 1].interacted.emit(_player)
+			_check(_story._spots.size() == 2, "%s: there are two ways to do it" % c.id)
+			_story._spots[0 if first else 1].interacted.emit(_player)
 		_:
 			_check(_story._spots.size() == 1, "%s can be done" % c.id)
 			_story._spots[0].interacted.emit(_player)
-			if c.kind == ChapterData.Kind.TAKE:
+			if c.kind == ChapterData.Kind.TAKE and c.note:
 				_check(_story.found.has(c.note.id), "and the page beside it is read")
 	await _wait(0.1)
 
@@ -96,14 +110,6 @@ func _hold(c: ChapterData) -> void:
 	await _wait(0.2)
 
 
-func _farewell_quiet() -> void:
-	_player.global_position = _story._way.global_position + Vector3(0, 0, 14)
-	await _wait(0.4)
-	_check(is_instance_valid(_story._nora) and _story._nora.data == StoryLine.NORA, "she walks by the coaches")
-	_story._nora.health.take_damage(DamageInfo.create(99999.0, DamageInfo.Type.MELEE, _story._nora.global_position, Vector3.BACK, _player))
-	await _wait(0.4)
-
-
 ## Leaves in the middle and comes back.
 func _check_saving() -> void:
 	var state := _story.save_state()
@@ -111,9 +117,8 @@ func _check_saving() -> void:
 	other.automatic = false
 	_game.add_child(other)
 	other.load_state(state)
-	_check(other.current().id == &"tell" and other.found.size() == _story.found.size() and Sectors.current(get_tree()).open == 6, "a saved game goes on where it was")
+	_check(other.current().id == &"gate_6" and other.found.size() == _story.found.size() and other.choices == _story.choices and Sectors.current(get_tree()).open == 6, "a saved game goes on where it was")
 	other.queue_free()
-	_story.add_to_group("story")
 	await _wait(0.1)
 
 
@@ -160,25 +165,125 @@ func _check_night() -> void:
 	_check(_player.health.health > 60.0, "and helps (%d)" % _player.health.health)
 
 
-# ---------------------------------------------------------------- voices
+# ---------------------------------------------------------------- the odd things
 
-func _check_voices() -> void:
-	var missing := 0
-	for c in ChapterData.all():
-		for list: Array in [[String(c.id) + "_start", c.calls], [String(c.id) + "_done", c.done_calls], [String(c.id) + "_hold", c.hold_calls], [String(c.id) + "_told", c.told_calls], [String(c.id) + "_told_done", c.told_done]]:
-			for i: int in list[1].size():
-				if not ResourceLoader.exists(Radio.VOICES % ("%s_%d" % [list[0], i])):
-					missing += 1
-					print("       ", list[0], " ", i)
-	for topic: StringName in [&"mornings", &"nights", &"wounded", &"bitten", &"quiet", &"noise"]:
-		for i in (StoryLine.RADIO.get(topic) as Array).size():
-			if not ResourceLoader.exists(Radio.VOICES % ("%s_%d" % [topic, i])):
-				missing += 1
-				print("       ", topic, " ", i)
-	_check(missing == 0, "everything Nora says is recorded")
-	for note in NoteData.all():
-		if note.tape:
-			_check(note.spoken_lines().all(func(s: String) -> bool: return VoiceSet.recording(&"walt", s) != null), "Walt recorded \"%s\"" % note.title)
+func _begin_odd() -> OddTown:
+	_player.role.choose(CharacterData.find(&"bd"))
+	_player.health.invulnerable = true
+	_story.automatic = true
+	_game.clock.running = false
+	await _wait(0.2)
+	while _story.current().id != &"strip":
+		_story.finish()
+	_story.radio.hush()
+	_player.global_position = (get_tree().get_first_node_in_group("tally_wall") as Node3D).global_transform * Vector3(0, -1.3, 1.5)
+	await _wait(0.3)
+	return _story.odd
+
+
+func _check_odd() -> void:
+	var odd := await _begin_odd()
+	var manager := _game.spawner.manager
+	# Crates
+	var before := get_tree().get_nodes_in_group("loot_container").size()
+	odd._send_crate()
+	await _wait(2.5)
+	var boxes := get_tree().get_nodes_in_group("loot_container").filter(func(b: LootContainer) -> bool: return b.has_meta(&"crate"))
+	_check(boxes.size() == 1 and get_tree().get_nodes_in_group("loot_container").size() == before + 1, "a crate falls")
+	if not boxes.is_empty():
+		var box: LootContainer = boxes[0]
+		var d := box.global_position.distance_to(_player.global_position)
+		_check(d > 40.0 and box.global_position.y < 1.5 and Sectors.is_open(get_tree(), box.global_position), "somewhere else, on open ground (%.0f m away)" % d)
+		_check(manager.alive_zombies().any(func(z: Zombie) -> bool: return z.global_position.distance_to(box.global_position) < 14.0), "and it isn't alone")
+		box.fill(_player)
+		_check(not box.inventory.is_empty(), "there is something in it")
+	# The shelf
+	_player.inventory.clear()
+	odd.make(&"ask", [0])
+	var ask: Array = OddTown.ASKS[0]
+	_check(odd._shelf_text().begins_with("It wants"), "the shelf says what it wants: %s" % odd._shelf_text())
+	odd._pay(_player)
+	_check(not odd.demand.is_empty(), "nothing is not enough")
+	_player.inventory.add(Items.stack(ask[0], ask[1]))
+	odd._pay(_player)
+	_check(odd.demand.is_empty() and _player.inventory.count(ask[0]) == 0 and odd._gift, "paid, and the next crate is a kind one")
+	odd._send_crate()
+	await _wait(2.0)
+	boxes = get_tree().get_nodes_in_group("loot_container").filter(func(b: LootContainer) -> bool: return b.has_meta(&"crate"))
+	_check(boxes.any(func(b: LootContainer) -> bool: return b.global_position.distance_to(_player.global_position) < 36.0), "it lands close by")
+	# Gear that walks off
+	var chest := Structure.spawn(get_tree().get_first_node_in_group("structure_root"), Items.get_item(&"chest").structure, Transform3D(Basis.IDENTITY, _player.global_position + Vector3(0, 0, 1.2))) as ChestStructure
+	await _wait(0.2)
+	chest.box.inventory.add(Items.stack(&"machete", 1))
+	odd._take_something(true)
+	_check(chest.box.inventory.is_empty(), "something is gone from the chest")
+	await _wait(1.0)
+	var thief := odd._carrier
+	_check(is_instance_valid(thief) and thief.is_alive() and is_instance_valid(odd._pack), "and one of them wears it")
+	if thief:
+		thief.health.take_damage(DamageInfo.create(99999.0, DamageInfo.Type.MELEE, thief.global_position, Vector3.BACK, _player))
+		await _wait(0.5)
+		_check(get_tree().get_nodes_in_group("pickup").any(func(p: Pickup) -> bool: return p.stack.item.id == &"machete"), "until somebody takes it back")
+	# Marked Day
+	manager.despawn_all()
+	for i in 6:
+		manager.spawn(preload("res://resources/zombies/walker.tres"), Ground.nearest(manager.nav_map, Vector3(-46 + i * 9, 0, 0)))
+	odd.make(&"marked", [true])
+	await _wait(4.0)
+	var after := manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.state_id in [&"investigate", &"chase", &"attack", &"grab"])
+	_check(after.size() >= 5, "they know: %d are on their way" % after.size())
+	odd.make(&"marked", [false])
+	_check(not manager.marked, "until the next day")
+	# A tip, true or not
+	odd._tip()
+	_check(is_instance_valid(odd._way), "it points at something")
+	# Kyle
+	manager.despawn_all()
+	_story.step = ChapterData.ORDER.find("taco")
+	_player.global_position = Vector3(-13.0, 0.1, 22.0)
+	await _wait(1.0)
+	var kyle := odd._kyle
+	_check(is_instance_valid(kyle) and kyle.is_alive() and kyle.data.id == &"kyle", "Kyle is there")
+	if kyle:
+		kyle.hear(_player.global_position)
+		var farthest := 0.0
+		for i in 40:
+			await _wait(0.1)
+			farthest = maxf(farthest, kyle.global_position.distance_to(kyle.leash))
+		_check(farthest < OddTown.LEASH + 0.2, "on his chain (%.1f m)" % farthest)
+
+
+func _check_seals() -> void:
+	var odd := await _begin_odd()
+	var doors := get_tree().get_nodes_in_group("doorway").size()
+	_check(doors > 60, "%d doorways that could be gone tomorrow" % doors)
+	var map := _game.spawner.manager.nav_map
+	for i in 3:
+		odd._seal_one()
+	_check(odd.seals.size() == 3, "%d doors in three days" % odd.seals.size())
+	var end := Time.get_ticks_msec() + 12000          # the map is put together on another thread
+	var round := func(s: BrickedUp) -> bool:
+		var to := s.global_transform * Vector3(0, 0.1, -1.5)
+		var path := NavigationServer3D.map_get_path(map, s.global_transform * Vector3(0, 0.1, 1.5), to, true)
+		return path.size() > 2 and path[-1].distance_to(to) < 1.0 and Array(path).all(func(p: Vector3) -> bool: return s.global_position.distance_to(p) > 0.5)
+	while Time.get_ticks_msec() < end and not odd.seals.all(round):
+		await get_tree().physics_frame
+	for s in odd.seals:
+		_check(round.call(s), "bricked up at %v, and there is another way in" % s.global_position.round())
+	if odd.seals.is_empty():
+		return
+	var wall: BrickedUp = odd.seals[0]
+	wall.body = true
+	_player.global_position = wall.global_transform * Vector3(0, 0.1, 1.6)
+	await _wait(1.0)
+	_check(wall.broken, "somebody was in it")
+	var state := odd.save_state()
+	_check(state.seals.size() == 2, "the others are in the saved game")
+
+
+# ---------------------------------------------------------------- words
+
+func _check_words() -> void:
 	for who in FACES:
 		var words := CharacterData.find(StringName(who)).looks.words
 		var silent := 0
@@ -186,12 +291,11 @@ func _check_voices() -> void:
 			if (words.lines.get(occasion, []) as Array).is_empty():
 				silent += 1
 				print("       ", who, " has nothing to say to ", occasion)
-			for line: String in words.lines.get(occasion, []):
-				if who != "bd" and words.clip(line) == null:
+		for c in ChapterData.all():
+			var keys: Array = [] if not c.answers else [c.id] if c.kind != ChapterData.Kind.CHOICE else [StringName(String(c.id) + "_0"), StringName(String(c.id) + "_1")]
+			for key: StringName in keys:
+				if words.replies.get(key, "") == "":
 					silent += 1
-					print("       ", who, ": ", line)
-		for key: StringName in [&"clinic", &"pharmacy", &"home", &"nora", &"nora_told"]:
-			if not words.replies.has(key) or (who != "bd" and words.clip(words.replies[key]) == null):
-				silent += 1
-				print("       ", who, " reply ", key)
+					print("       ", who, " reply ", key)
 		_check(silent == 0, "%s has a word for everything" % who)
+	_check(ChapterData.all().all(func(c: ChapterData) -> bool: return c.summary != "" and c.title != ""), "the journal has something for every step")

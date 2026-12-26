@@ -5,13 +5,15 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_2"
+title = "Whose turn is it"
+place = "In a shelter at the airfield"
 story = true
-title = "Second door"
-place = "On the table in the shelter"
-text = "I sat here all night and listened to one of them walk round the hut. Round and round. It walked like a man waiting for a phone call.
-
-When it got light I saw that it was Mr. Dell from the bank. I wasn't sad. That worries me more than he did.
-
-If you've been bitten, clean it, and count the hours. It starts with a fever. Then you get hungry in a way that food doesn't help with.
-
-- N."
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Water: Juicy
+Watch: Zamlz
+Water: Juicy
+Watch: Zamlz
+Water: Juicy, AGAIN, how come it's always Juicy
+Watch: Zamlz went to look at something by the wall
+Water: Juicy
+Watch: Juicy"

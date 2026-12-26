@@ -90,6 +90,11 @@ func _wall(pos: Vector3, yaw: float, length: float, h: float, openings: Array, m
 			k.box(Vector3(size.x, 0.12, 0.03), Vector3(c.x, 0.08, -T * 0.5 - 0.012), "trim", trim * 0.85, {"skip": ["z+", "y-"], "uv": Vector2(0, 0.03)})
 	for o: Dictionary in ops:
 		_opening(o, trim)
+		if o.bottom == 0.0 and o.w <= 3.2:      # something can be done about this way in, see Sealer
+			var m: Marker3D = k.marker("doorway", Vector3(o.at, 0, 0), spots)
+			m.basis = k.at.basis
+			m.set_meta("building", String(footprints[-1].id) + str(footprints.size()))
+			m.set_meta("size", Vector2(o.w, o.top))
 	k.at = saved
 
 

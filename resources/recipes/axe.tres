@@ -11,4 +11,4 @@ ingredients = {&"scrap": 9, &"wood": 3, &"tape": 1}
 craft_time = 8.0
 order = 22
 station = 2
-chapter = 8
+chapter = 14

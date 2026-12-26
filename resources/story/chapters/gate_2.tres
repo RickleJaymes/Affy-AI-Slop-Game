@@ -5,14 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"gate_2"
-title = "The second wall"
+title = "South"
 kind = 6
 place = "gate:1"
-label = "GATE TO SECTOR 3"
+label = "THE SOUTH GATE"
+hint = "Get the south gate open"
+prompt = "Crank the gate open  ·  loud"
 opens = 3
-prompt = "Turn the gate handle"
-hint = "Open the gate at the end of the runway"
 xp = 120
-calls = Array[String](["The next gate is at the end of the runway, past the hangar. There's no cover out there. Go at night if you can. Or go very, very slowly."])
-done_calls = Array[String](["The Guard flew people out from there. The first plane was full, so they said there'd be a second one."])
-summary = "Out onto the airfield."
+calls = Array[String](["There's nothing in the south.", "Don't go south."])
+summary = "It said there was nothing in the south."

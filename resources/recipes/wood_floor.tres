@@ -11,4 +11,4 @@ ingredients = {&"wood": 5, &"nails": 5}
 craft_time = 3.0
 order = 17
 station = 2
-chapter = 7
+chapter = 13

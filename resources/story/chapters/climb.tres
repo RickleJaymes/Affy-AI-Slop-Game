@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"climb"
+title = "A way over"
+kind = 2
+place = "story_climb"
+label = "THE SCAFFOLD"
+hint = "Rig it up and start the winch"
+prompt = "Start the winch  ·  very loud"
+hold_seconds = 85.0
+hold_hint = "Stay close. Keep them off it"
+left_hint = "Go back, the winch is slipping"
+hold_calls = Array[String](["You're early.", "No. Nobody is early.", "I counted forty-six of you. I was kind to every one.", "You won't like it up there.", "Please."])
+done_calls = Array[String](["Good luck."])
+xp = 400
+summary = "A ladder, rope, block and tackle, cable, a winch, and something to stand on."

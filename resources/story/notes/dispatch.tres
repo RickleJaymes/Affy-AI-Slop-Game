@@ -5,13 +5,15 @@
 [resource]
 script = ExtResource("1")
 id = &"dispatch"
+title = "Call log"
+place = "At the fire station"
 story = true
-title = "Last calls"
-place = "The night desk at the fire station"
-text = "02:10 Woman on Elm, husband won't stop walking into the door.
-02:12 Same woman. Told her to talk to him.
-02:14 Same woman, line open, no voice.
-02:31 Man, asks if it hurts. Told him no.
-02:40 Walt Vance, railway. Wants to know if anybody has seen his wife. Told him she's on shift at the clinic. Told him the clinic's gone.
-02:41 He says then he's going in to get her.
-02:55 I'm going to stop picking up now. I'm sorry."
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "4:00 PM  Caller reports a wall at the end of her street.
+4:00 PM  Caller reports a wall.
+4:00 PM  Caller asks who ordered the concrete.
+4:00 PM  Caller asks what time it is.
+4:00 PM  Caller asks what time it is.
+4:00 PM  Caller says there's a man at the window with no face, and he's being very polite.
+4:00 PM  Caller asks for me by name. I don't know the voice. It says I'm doing a good job.
+4:00 PM  I'm going home now. I've been here for three weeks."

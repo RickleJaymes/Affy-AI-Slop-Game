@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"taco"
+title = "Find Big Moist"
+kind = 1
+place = "story_freezer"
+label = "BIG MOIST'S TACOS"
+hint = "Get past Kyle. Kill him from behind, or lure him to the end of his chain"
+prompt = "Open the freezer"
+answers = true
+xp = 160
+reward = {&"canned_food": 1}
+summary = "The grill was on with nothing on it. Kyle was chained to the freezer by the neck. Somebody wanted you to deal with Kyle."

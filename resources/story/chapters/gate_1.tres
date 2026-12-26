@@ -5,14 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"gate_1"
-title = "The first wall"
+title = "East"
 kind = 6
 place = "gate:0"
-label = "GATE TO SECTOR 2"
+label = "THE EAST GATE"
+hint = "Get the east gate open"
+prompt = "Crank the gate open  ·  loud"
 opens = 2
-prompt = "Turn the gate handle"
-hint = "Turn the handle at the gate. It is loud"
 xp = 120
-calls = Array[String](["The first gate is on the ring road, east of the school. It screams when it opens. Have somewhere to go before you turn it."])
-done_calls = Array[String](["I heard that from here. So did they. Get behind the steel door, right inside. I left it unlocked for you."])
-summary = "One wall down. Eight sectors to go."
+calls = Array[String](["He always did talk too much.", "Go to the airfield."])
+summary = "The town is cut up with sheet metal, like somebody wanted you to go through it in order."

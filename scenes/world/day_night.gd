@@ -1,8 +1,11 @@
-## The clock of the world: moves the sun, colours sky and fog, and announces dawn and nightfall.
-## Days are for scavenging; the horde comes at night (see WaveSpawner).
+## The clock of the world. Time passes, days end, people get tired, and more of the dead walk in the hours
+## that used to be night. But the sun doesn't move: it is four in the afternoon, always, and every clock
+## in town agrees.
 class_name DayNight
 extends Node3D
 
+const FOUR := 16.0                                # what it looks like, whatever the hour
+const SUN_AT_FOUR := Vector3(-0.8, 0.42, 0.43)
 const DAWN := 6.0
 const DUSK := 20.0
 const MOON_DIR := Vector3(-0.45, 0.62, -0.5)      # matches the moon in sky.gdshader
@@ -15,6 +18,7 @@ const KEYS := [
 	[6.4, 0.3, Color(0.95, 0.66, 0.48), Color(0.12, 0.15, 0.2), Color(0.42, 0.34, 0.3), Color(0.56, 0.46, 0.4), Color(0.19, 0.18, 0.21), 1.3, Color(0.28, 0.25, 0.24), 0.0165],
 	[8.5, 0.85, Color(0.95, 0.88, 0.76), Color(0.2, 0.25, 0.3), Color(0.46, 0.48, 0.46), Color(0.66, 0.66, 0.63), Color(0.28, 0.3, 0.32), 1.85, Color(0.37, 0.39, 0.375), 0.0095],
 	[13.0, 1.05, Color(0.95, 0.93, 0.86), Color(0.2, 0.26, 0.31), Color(0.45, 0.49, 0.49), Color(0.68, 0.69, 0.68), Color(0.28, 0.31, 0.33), 1.9, Color(0.38, 0.41, 0.405), 0.0075],
+	[16.0, 1.35, Color(1.0, 0.7, 0.4), Color(0.17, 0.2, 0.235), Color(0.52, 0.42, 0.3), Color(0.66, 0.53, 0.38), Color(0.24, 0.225, 0.22), 1.35, Color(0.37, 0.305, 0.22), 0.0085],
 	[17.2, 0.85, Color(0.98, 0.8, 0.6), Color(0.18, 0.22, 0.27), Color(0.48, 0.44, 0.38), Color(0.64, 0.58, 0.5), Color(0.25, 0.25, 0.27), 1.95, Color(0.36, 0.345, 0.31), 0.009],
 	[19.3, 0.4, Color(1.0, 0.52, 0.28), Color(0.1, 0.11, 0.16), Color(0.46, 0.27, 0.18), Color(0.56, 0.33, 0.23), Color(0.15, 0.13, 0.16), 2.0, Color(0.24, 0.175, 0.15), 0.0115],
 	[20.4, 0.0, Color(1.0, 0.42, 0.2), Color(0.045, 0.055, 0.09), Color(0.16, 0.12, 0.13), Color(0.18, 0.14, 0.16), Color(0.05, 0.05, 0.07), 1.5, Color(0.09, 0.08, 0.09), 0.0125],
@@ -29,6 +33,8 @@ const KEYS := [
 @export var environment: Environment
 @export var running := true
 
+## Off in tests that want a real night.
+var stuck := true
 var hour := 9.0
 var day := 1
 var is_night := false
@@ -117,7 +123,7 @@ func hurry() -> float:
 
 
 func clock_text() -> String:
-	return "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 6.0) * 10]
+	return "4:00 PM" if stuck else "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 6.0) * 10]
 
 
 func _advance(delta: float) -> void:
@@ -169,7 +175,7 @@ func cover() -> float:
 func _pick_weather() -> void:
 	if Net.guest:
 		return
-	var target: float = [0.58, 0.64, 0.7, 0.78, 0.82][randi() % 5]
+	var target: float = [0.5, 0.54, 0.6, 0.66, 0.8][randi() % 5]
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "_cover", target, 25.0)
 	tw.tween_property(self, "rain", smoothstep(0.7, 0.82, target), 40.0)
@@ -182,14 +188,17 @@ func _apply_quality() -> void:
 
 func refresh() -> void:
 	var i := 0
-	while i < KEYS.size() - 2 and hour >= KEYS[i + 1][0]:
+	var shown := FOUR if stuck else hour
+	while i < KEYS.size() - 2 and shown >= KEYS[i + 1][0]:
 		i += 1
 	var a: Array = KEYS[i]
 	var b: Array = KEYS[i + 1]
-	var t := smoothstep(0.0, 1.0, (hour - a[0]) / (b[0] - a[0]))
-	darkness = 1.0 - clampf(minf(hour - 5.0, 21.2 - hour) / 1.2, 0.0, 1.0)
-	var arc := (hour - DAWN) / (DUSK - DAWN) * PI
+	var t := smoothstep(0.0, 1.0, (shown - a[0]) / (b[0] - a[0]))
+	darkness = 1.0 - clampf(minf(shown - 5.0, 21.2 - shown) / 1.2, 0.0, 1.0)
+	var arc := (shown - DAWN) / (DUSK - DAWN) * PI
 	var sun_dir := Vector3(cos(arc), maxf(sin(arc) * 0.95, -0.2) + 0.05, 0.42).normalized()
+	if stuck:
+		sun_dir = SUN_AT_FOUR.normalized()
 	var energy: float = lerpf(a[1], b[1], t) * lerpf(1.0, 0.55, smoothstep(0.5, 0.75, _cover))
 	if energy > 0.005:
 		_sun.light_energy = energy

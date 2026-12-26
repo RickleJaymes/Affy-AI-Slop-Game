@@ -1,4 +1,4 @@
-## Walt's Whistle: it comes from over there. The dead go and look, and stay a while.
+## Moist's Whistle: it comes from over there. The dead go and look, and stay a while.
 extends SkillEffect
 
 const SOUND := preload("res://assets/audio/generated/decoy_beep.wav")

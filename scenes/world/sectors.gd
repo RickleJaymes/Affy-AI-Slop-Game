@@ -1,4 +1,4 @@
-## The nine sectors that the quarantine walls cut the town into. The way leads through them one after the
+## The nine parts that fences of sheet metal cut the walled town into. The way leads through them one after the
 ## other; the gate to the next opens when the story gets there. Nothing dead walks where nobody can go yet.
 class_name Sectors
 extends Node3D
@@ -48,5 +48,5 @@ func _ready() -> void:
 func open_up_to(number: int, live: bool) -> void:
 	open = maxi(open, number)
 	for i in gates.size():
-		if i + 2 <= open:
+		if SectorMap.gate_opens(i) <= open:
 			gates[i].open(live)

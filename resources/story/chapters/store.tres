@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"store"
+title = "Find a roof"
+kind = 1
+place = "story_barricade"
+label = "HARDWARE STORE"
+hint = "The door doesn't lock. Drag a shelf in front of it"
+prompt = "Drag the shelf in front of the door  ·  loud"
+loud = 34.0
+xp = 60
+summary = "The hardware store. The door doesn't lock, so you made it."

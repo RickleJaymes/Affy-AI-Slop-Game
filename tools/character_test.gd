@@ -222,7 +222,7 @@ func _test_legends() -> void:
 	_player.health.health = 20.0
 	_player.wounds.infect(50.0)
 	_player.wounds.bleed()
-	_check(_use("nurses_hands") and _player.health.health == 80.0 and _player.wounds.infection < 16.0 and not _player.wounds.bleeding, "Nurse's Hands heal, stop the bleeding and hold back the fever")
+	_check(_use("nurses_hands") and _player.health.health == 80.0 and _player.wounds.infection < 16.0 and not _player.wounds.bleeding, "what they learned heals, stop the bleeding and hold back the fever")
 	var state := _player.save_state()
 	story.step = 0
 	await _become("affy")
@@ -235,7 +235,7 @@ func _test_legends() -> void:
 	_player.camera_rig.pitch = -0.12
 	_player.camera_rig.yaw = PI
 	await _wait(0.2)
-	_check(_use("walts_whistle"), "Walt's Whistle")
+	_check(_use("walts_whistle"), "Moist's Whistle")
 	await _wait(1.5)
 	_check(list.all(func(z: Zombie) -> bool: return z.state_id == &"investigate" and z.last_known.z > _spot.z), "sends them where he points %s" % [_states(list)])
 	story.free()

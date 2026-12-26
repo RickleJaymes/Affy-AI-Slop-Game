@@ -5,11 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_4"
-tape = true
-title = "Not a praying man"
-place = "On a pew in the chapel"
-text = "It's Walt again. I'm in the chapel. Don't laugh.
+group = "note_tape_4"
+title = "Gob, on a hymn sheet"
+place = "In the chapel"
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Somebody is watching us. Not the dead, they only look when you make them.
 
-They let me out, and it's bad, Nora. It's people we know. The woman from the bakery held a door for me and I, well. I went through it, and I shut it.
+I tested it. I sat in here on my own and thought a number. I didn't say it. I didn't write it down.
 
-I asked for one thing. I didn't ask to get out. I asked that if it has to be one of us, it's not you that finds me."
+Now I've written it down, haven't I. Hello."

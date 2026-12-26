@@ -14,13 +14,13 @@ lines = {
 &"empty": ["That's the last one. That's the last one there is.", "Click. I hate that goddamn sound."],
 &"hurt": ["Get off me!", "That's my good arm!"],
 &"low": ["I'm leaking. I know what leaking means.", "Can't feel my fingers. That ain't good. That ain't good at all."],
-&"night": ["Getting dark. I worked nights for years. Never minded it till now.", "Dark's coming. Let's find us a door."],
-&"dawn": ["Sun's up. Didn't think I'd be so damn glad to see the interstate.", "Morning. Count your fingers."],
+&"night": ["They're getting up. Look at 'em. Like a shift change.", "Body says it's midnight. Sky says shut up. Let's find us a door."],
+&"dawn": ["That's another one. Put it on the wall.", "Still four. Still here. Count your fingers."],
 &"shelter": ["Slept like a dead man. I take that back.", "Two hours. I'll take two hours."],
 &"gun": ["Lord. A real one. How many's it got in it?", "Look at that. Somebody up there likes me."],
 &"special": ["What in the hell happened to you?", "Nope. That one, we go around."],
 &"foreman": ["That's Boone. He signed my checks for three summers. Don't let him see us."],
-&"idle": ["You ever notice there's no birds?", "I keep reaching for my keys.", "My truck's out there somewhere, with the radio on.", "I'd fix this whole street if somebody'd just stand still.", "Eleven days. Feels like I've been hungry my whole life."],
+&"idle": ["You ever notice there's no birds?", "I keep reaching for my keys.", "My truck's out there somewhere, with the radio on.", "I'd fix this whole street if somebody'd just stand still.", "Feels like I've been hungry my whole life."],
 &"heal": ["That'll hold. Tape holds everything.", "My mama'd slap me for that knot."],
 &"build": ["Ain't pretty. Pretty don't stop nothing.", "One more nail and I'll quit shaking."],
 &"level": ["Huh. I'm getting good at this. I don't like it."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Go get it!"]
 }
 replies = {
-&"clinic": "Four days. My brother had six. I'll walk faster, ma'am. You just keep saying them streets.",
-&"pharmacy": "You had it in your hand. God damn it, Nora. You had it right in your hand.",
-&"home": "It's blue, Nora. The door's blue. It's a real nice blue.",
-&"nora": "Sorry, Miss Nora. You got here. You got here right on time.",
-&"nora_told": "I'll check the oil. I'll check it twice. You rest now."
+&"wake": "That's a pour job. That's fresh. You don't pour that in one night, that's three weeks of trucks.",
+&"crate": "Day forty-seven? I ain't been here forty-seven days. I'd remember being this hungry.",
+&"tally": "That's my writing. I make my R backwards. I don't remember writing that.",
+&"edge": "Clock says four. Clock said four an hour ago. My back says it's been a whole damn shift.",
+&"drop_0": "That's my belt. That's my belt with my blood on it, and I'm wearing my belt.",
+&"drop_1": "Leaving food in a box. My mama'd whoop me. All right. All right, we leave it.",
+&"taco": "Kyle. Aw, buddy. He used to give me extra crema. Who puts a man on a chain?",
+&"save": "He says don't trust it. Well, hell, I wasn't fixing to marry it.",
+&"strip": "Somebody cut this ladder down, then built it back up. Twice. Them's my welds.",
+&"clinic": "Forty-six files. That's my blood type on every one of 'em. Nope. Put it back. Put it back.",
+&"school": "It's a sign-in sheet. It's just a sign-in sheet. Why's my name got tears on it?",
+&"police": "They bricked up the alley by the grocery. I drove a truck through that alley. Wide load.",
+&"tell_0": "Sorry, Moist. I'm hungry, bud. I'm so damn hungry.",
+&"tell_1": "It can have my hat. It ain't getting that.",
+&"home": "Don't nobody eat that. Smells like Sunday. Don't nobody eat that.",
+&"fort": "They had walls and guns, and it still just said two words to 'em.",
+&"ladders": "Forty-six. I can tell you which ones I built. The ugly ones that didn't break."
 }

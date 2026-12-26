@@ -5,11 +5,15 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_2"
-tape = true
-title = "Room four, one a.m."
-place = "Outside the motel"
-text = "My arm's hot. I've tied it up. It's your scarf, the yellow one. I'm sorry. I'll buy you another.
+group = "note_tape_2"
+title = "Zamlz, on a motel pad"
+place = "At the motel"
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Things I've seen bricked up so far:
+a door
+another door
+the alley by the grocery
+a bus
+a bathtub, just the bathtub
 
-I keep thinking about the lamp on Main Street. How you made me say it twice. You'd heard me the first time. You told me that on our tenth anniversary, and I pretended to be angry.
-
-I'm going home now. I'll put the light on."
+I used to lay brick. Two summers. I went and looked at the joints today. It's my work. I always leave the third course a little proud."

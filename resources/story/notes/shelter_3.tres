@@ -5,15 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_3"
+title = "What it asked for"
+place = "In a shelter on the south side"
 story = true
-title = "Third door"
-place = "On the table in the shelter"
-text = "Left hand, day four. Black to the wrist. No pain, which is how I know.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Three cans. A bandage. Two bottles of water. Something with a blade.
 
-I'm keeping a chart. I'd want somebody to keep one for me, and there's only me.
-
-Streets today: Elm, Main, Center, Mill Road, Ring Road, School Lane. All six.
-
-The coffee in the tin is for you. It's mostly dust. So am I.
-
-- N."
+We paid, and paid, and it was fine, it was really fine. Then it asked for Lapper's glasses, and he put them on the shelf before anybody could say a word, and he said, it's all right. I've read this one."

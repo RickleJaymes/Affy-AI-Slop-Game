@@ -123,7 +123,7 @@ func _bedroll(p: Vector3, yaw: float, tint: Color) -> void:
 # ---------------------------------------------------------------- the story
 
 func _story() -> void:
-	_spot("story_train", Vector3(-16.6, 1.39, -185.02), 0.3)              # on a seat of the first coach
+	_spot("story_barn", Vector3(-59.5, 0.1, 78.0), 0.0)                   # in front of the big door
 	var fort := Vector3(112, 0, -46)
 	_table(fort + Vector3(-13.2, 0, -10.6), 0.05, Vector2(1.5, 0.8))
 	k.pipe(fort + Vector3(-13.7, 0.77, -10.7), fort + Vector3(-13.7, 1.0, -10.7), 0.05, "metal", STEEL, 8, 0.07)

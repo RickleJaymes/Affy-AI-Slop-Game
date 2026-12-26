@@ -5,13 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_4"
+title = "An experiment"
+place = "In a shelter by the farms"
 story = true
-title = "Fourth door"
-place = "On the table in the shelter"
-text = "I could see the lamp from here that Walt proposed under. He'd rehearsed it, and then a truck went by and he had to say it again, louder. Half the street clapped.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "I put a stick in the ground and scratched a line where the shadow ends. Then I sat there. I've got patience, I've raised two dogs.
 
-There's one of them standing under it now. It doesn't mean anything. They stand under things.
+I slept. I ate. I slept again. My beard's grown half an inch.
 
-Don't go down Main Street. If you have to, go after dark, and don't touch the cars.
+The shadow's on the line.
 
-- N."
+T.O.M."

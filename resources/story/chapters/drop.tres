@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"drop"
+title = "The one on the roof"
+kind = 8
+place = "story_drop"
+label = "THE CRATE"
+hint = "It came through the roof. Open it, or leave it"
+prompt = "Pry it open  ·  loud"
+prompt_2 = "Leave it alone. Stay quiet"
+loud = 75.0
+calls = Array[String](["Don't open that one."])
+when = &"drop"
+alt_done = Array[String](["They didn't make it. You will."])
+done_calls = Array[String](["Good. You're learning."])
+alt_reward = {&"canned_food": 1, &"bandage": 2, &"water": 1, &"bat": 1, &"alcohol": 1}
+xp = 140
+answers = true
+summary = "A crate came through the roof, and something that calls itself nothing at all told you not to open it."

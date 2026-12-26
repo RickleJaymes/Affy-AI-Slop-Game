@@ -1,4 +1,4 @@
-## Under the minimap: what to do next, how much of the engine has been found, and what the player saves up for.
+## Under the minimap: what to do next, how much of the way over has been found, and what the player saves up for.
 extends Control
 
 var _spawner: WaveSpawner
@@ -19,13 +19,13 @@ func _draw() -> void:
 	_draw_goal(_draw_parts(_draw_story(0.0)))
 
 
-## Six boxes: what the engine still needs. Shown once people know about it.
+## Six boxes: what is still missing to get over the wall. Shown once people know about it.
 func _draw_parts(y: float) -> float:
-	if _story == null or not _story.is_done(&"clinic"):
+	if _story == null or not _story.is_done(&"save"):
 		return y
 	var have := _story.parts()
 	HudDraw.plate(self, Rect2(0, y, size.x, 46), Color(HudDraw.PLATE, 0.6), 8, HudDraw.GOLD)
-	HudDraw.text(self, Vector2(14, y + 19), "THE ENGINE", 14, HudDraw.GOLD)
+	HudDraw.text(self, Vector2(14, y + 19), "THE WAY OVER", 14, HudDraw.GOLD)
 	HudDraw.text(self, Vector2(size.x - 12, y + 19), "%d / %d" % [have.size(), StoryLine.PARTS], 14, HudDraw.BONE, 1)
 	var wide := (size.x - 28.0 - 5.0 * (StoryLine.PARTS - 1)) / StoryLine.PARTS
 	for i in StoryLine.PARTS:

@@ -5,15 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"gate_8"
-title = "The last wall"
+title = "The last gate"
 kind = 6
 place = "gate:7"
-label = "GATE TO SECTOR 9"
+label = "GATE TO THE RAILWAY"
+hint = "Get the last gate open"
+prompt = "Crank the gate open  ·  loud"
 opens = 9
-prompt = "Turn the gate handle"
-hint = "Open the last gate, at the end of Center Street"
 xp = 150
-calls = Array[String](["It's. The gate. It's the last one. I can hear the, Walt, I can hear it ticking. It ticks when it's warm."])
-told_calls = Array[String](["It's the last gate. Elm. Main. Center. I can't find the other one. It doesn't matter. I know where I am."])
-done_calls = Array[String](["Hello? Is that you? You sound like you're right here."])
-summary = "The railway. The end of the line."
+calls = Array[String](["There's nothing on the other side.", "Put it all down and come and sit with me."])
+summary = "It asked you to put it all down."

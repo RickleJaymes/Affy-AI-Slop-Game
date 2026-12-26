@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"rest"
-title = "Until morning"
+title = "I'll keep count"
 kind = 7
 place = "story_shelter_5"
 label = "SHELTER"
-hint = "Sleep behind a steel door"
+hint = "Sleep in the shelter by the west gate"
 xp = 120
-calls = Array[String](["Lie down somewhere with a door. I'll stay on. I'm good at nights.", "I used to sit with people who were afraid to sleep. You don't say anything clever. You say, I'm here. And then you are."])
-done_calls = Array[String](["Good morning. I'm here.", "You talk in your sleep. I won't tell you what you said."])
-summary = "She stayed on the radio all night, so that somebody would be there."
+calls = Array[String](["You're tired. Lie down.", "I'll keep count."])
+done_calls = Array[String](["One more."])
+summary = "You slept. It was four o'clock when you lay down, and four o'clock when you got up."

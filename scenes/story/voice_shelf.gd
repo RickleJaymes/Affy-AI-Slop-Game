@@ -8,11 +8,6 @@ var _coming := ""
 var _kept := {}                    # path -> recording
 
 
-func _ready() -> void:
-	for file in ResourceLoader.list_directory(Radio.VOICES.get_base_dir()):
-		want(Radio.VOICES.get_base_dir().path_join(file))
-
-
 ## Leaving while one is on its way: it has to arrive first.
 func _exit_tree() -> void:
 	if _coming != "":
@@ -22,7 +17,7 @@ func _exit_tree() -> void:
 
 ## Everything this person may say.
 func fetch(words: VoiceSet) -> void:
-	if words == null:
+	if words == null or not Settings.get_value("voices"):
 		return
 	for part: Dictionary in [words.lines, words.replies]:
 		for said: Variant in part.values():

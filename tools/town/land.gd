@@ -3,7 +3,7 @@ extends RefCounted
 
 const WORLD := 440.0         ## metres covered by the mask
 const MASK := 1540           ## pixels (3.5 per metre)
-const LAND := 640.0
+const LAND := 440.0
 const STEP := 5.0
 const TREE_CHUNK := 48.0
 
@@ -31,15 +31,9 @@ func build(kit: RefCounted, layout: RefCounted, p_half: float) -> void:
 	_map_picture(layout)
 
 
-func height_at(x: float, z: float) -> float:
-	var out := maxf(absf(x), absf(z)) - (half + 1.0)
-	if out <= 0.0:
-		return 0.0
-	# Roads run out through dips in the hills.
-	var road := minf(absf(x), absf(z))
-	var dip := smoothstep(6.0, 45.0, road)
-	var t := smoothstep(0.0, 75.0, out)
-	return t * (7.0 + 24.0 * (noise.get_noise_2d(x, z) * 0.5 + 0.5)) * lerpf(0.16, 1.0, dip) + noise.get_noise_2d(x * 4, z * 4) * 0.8 * smoothstep(0.0, 12.0, out)
+## Flat, up to the wall. Nobody can see what is behind it.
+func height_at(_x: float, _z: float) -> float:
+	return 0.0
 
 
 # ---------------------------------------------------------------- ground mask
@@ -183,7 +177,7 @@ func _forest(layout: RefCounted) -> void:
 		var edge := maxf(absf(x) / 88.0, absf(z) / 96.0)
 		var clump := noise.get_noise_2d(x * 1.6, z * 1.6)
 		var dense := clampf(0.5 + clump * 2.2, 0.05, 1.0) if edge > 1.25 else 1.0
-		if _blocked(x, z) or edge + clump * 0.35 < 1.0 or rng.randf() > 0.3 * dense:
+		if _blocked(x, z) or maxf(absf(x), absf(z)) > half - 3.5 or edge + clump * 0.35 < 1.0 or rng.randf() > 0.3 * dense:
 			continue
 		if x < -150 and z > -90 and z < -20:          # the swamp
 			place.call("dead_tree", x, z, rng.randf_range(0.7, 1.2), 0.28)
@@ -192,13 +186,6 @@ func _forest(layout: RefCounted) -> void:
 			place.call("oak_a", x, z, rng.randf_range(0.8, 1.15), 0.32)
 		else:
 			place.call(pines[rng.randi() % 4], x, z, rng.randf_range(0.75, 1.25), 0.27)
-	# Hills outside: scenery only.
-	for i in 5600:
-		var x := rng.randf_range(-half - 100, half + 100)
-		var z := rng.randf_range(-half - 100, half + 100)
-		if maxf(absf(x), absf(z)) < half + 3.0 or minf(absf(x), absf(z)) < 9.0 or rng.randf() > 0.75:
-			continue
-		place.call(pines[rng.randi() % 3], x, z, rng.randf_range(0.9, 1.5), 0.2)
 	# Street and garden trees
 	for q: Array in [["oak_a", -52, 8.6], ["oak_b", -73, 12], ["oak_a", 64, 7.6 + 1.6], ["oak_b", -8.6, 42], ["oak_a", -20, 50], ["oak_b", -4.6 - 6, 66], ["dead_tree", 11, 44], ["oak_a", -52, -56.8 - 3], ["oak_b", -30, -71],
 			["oak_a", -72, -70], ["oak_b", 9.5, -62], ["dead_tree", 31, -60], ["oak_a", 54.6, -69], ["oak_b", 74, -70], ["oak_a", -52.6, -33], ["oak_b", -30, -34.5], ["oak_a", 30.8, -33], ["dead_tree", 53, -32.5], ["oak_b", 10, -36],
@@ -262,13 +249,13 @@ func _plant(id: String) -> ArrayMesh:
 	return mesh
 
 
-## Invisible walls just inside the first hill slopes.
+## What stops people at the big wall (see quarantine.gd), and a little above it.
 func _edge() -> void:
 	k.begin("Edge", Transform3D.IDENTITY)
 	var d := half - 1.0
 	for s in [-1.0, 1.0]:
-		k.collide(Vector3(1, 12, d * 2 + 2), Vector3(s * (d + 0.5), 6, 0), &"none")
-		k.collide(Vector3(d * 2 + 2, 12, 1), Vector3(0, 6, s * (d + 0.5)), &"none")
+		k.collide(Vector3(1, 12, d * 2 + 2), Vector3(s * (d + 0.5), 6, 0), &"concrete")
+		k.collide(Vector3(d * 2 + 2, 12, 1), Vector3(0, 6, s * (d + 0.5)), &"concrete")
 
 
 # ---------------------------------------------------------------- HUD map

@@ -4,8 +4,9 @@ class_name CreditsText
 const GAME := """AFFY AI SLOP is an original game. The town, the people, the infected, the weapons, the pictures, the sounds and the background music were made for it; nothing was taken from other games.
 
 STARRING
-Affy   ·   BD   ·   This Old Man   ·   BIG MOIST   ·   Big Bunny Bar   ·   TDOG   ·   Rick
-June and Wren on the radio
+Affy   ·   BD   ·   This Old Man   ·   Big Moist   ·   Big Bunny Bar   ·   TDOG   ·   Rick   ·   Lapper
+Kyle, on the chain
+??? as themselves
 14 bunny rabbits and 38 flock cameras
 
 ON THE JUKEBOXES

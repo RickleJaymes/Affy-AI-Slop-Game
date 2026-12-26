@@ -9,8 +9,8 @@
 [sub_resource type="Resource" id="her_bandage"]
 script = ExtResource("perk")
 id = &"her_bandage"
-display_name = "Her Bandage"
-description = "She wrapped it like she meant it. Medicine and food do 30% more."
+display_name = "They Were Friendly"
+description = "You do it with your eyes shut now. Medicine and food do 30% more."
 icon = &"plus"
 modifiers = {&"nourish": 0.3}
 deed = &"chapter:yard"
@@ -18,8 +18,8 @@ deed = &"chapter:yard"
 [sub_resource type="Resource" id="evening_class"]
 script = ExtResource("perk")
 id = &"evening_class"
-display_name = "Evening Class"
-description = "Twenty-six people sat still and listened. 20% quieter, and noticed 10% later."
+display_name = "Signed In"
+description = "You know how to sit in the back. 20% quieter, and noticed 10% later."
 icon = &"book"
 modifiers = {&"noise": -0.2, &"visibility": -0.1}
 deed = &"chapter:school"
@@ -27,8 +27,8 @@ deed = &"chapter:school"
 [sub_resource type="Resource" id="in_line"]
 script = ExtResource("perk")
 id = &"in_line"
-display_name = "Stay in Line"
-description = "They get a hold of you 25% less often."
+display_name = "Eyes on the Sky"
+description = "You learned to look up, and around. They get a hold of you 25% less often."
 icon = &"hand"
 modifiers = {&"grab_chance": -0.25}
 deed = &"chapter:strip"
@@ -36,8 +36,8 @@ deed = &"chapter:strip"
 [sub_resource type="Resource" id="under_the_pear_tree"]
 script = ExtResource("perk")
 id = &"under_the_pear_tree"
-display_name = "Under the Pear Tree"
-description = "You know now what hands can do. 20 more health, and quiet kills are 25% faster."
+display_name = "You Didn't Eat It"
+description = "The food was warm, and you walked away. 20 more health, and quiet kills are 25% faster."
 icon = &"leaf"
 modifiers = {&"max_health": 20.0, &"takedown_speed": 0.25}
 deed = &"chapter:home"
@@ -54,8 +54,8 @@ deed = &"chapter:mill"
 [sub_resource type="Resource" id="nurses_hands"]
 script = ExtResource("skill")
 id = &"nurses_hands"
-display_name = "Nurse's Hands"
-description = "What she did for you, as well as you remember it. 60 health, the bleeding stops, and it holds back 35 infection."
+display_name = "Take One When Bitten"
+description = "You've signed for it forty-six times. 60 health, the bleeding stops, and it holds back 35 infection."
 icon = &"plus"
 effect = ExtResource("e_tend")
 cooldown = 280.0
@@ -67,8 +67,8 @@ cure = 35.0
 [sub_resource type="Resource" id="walts_whistle"]
 script = ExtResource("skill")
 id = &"walts_whistle"
-display_name = "Walt's Whistle"
-description = "Everybody at the crossing knew it. The dead within 30 metres go where you point, and stay for 9 seconds."
+display_name = "Moist's Whistle"
+description = "He did it for his cats. The dead within 30 metres go where you point, and stay for 9 seconds."
 icon = &"speaker"
 effect = ExtResource("e_whistle")
 cooldown = 160.0

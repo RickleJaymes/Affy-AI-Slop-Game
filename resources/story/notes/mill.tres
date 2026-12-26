@@ -5,13 +5,17 @@
 [resource]
 script = ExtResource("1")
 id = &"mill"
+title = "Work order"
+place = "At the sawmill"
 story = true
-title = "Shift report"
-place = "The sawmill office"
-text = "Nobody goes home. If you go home you take it with you. I locked the gates myself and I threw away the key in front of them, so they'd see that I meant me as well.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Forms for a pour. Eight hundred metres long, ten high, one thick. Start: 4:00 PM. Done by: 4:00 PM.
 
-Day 3. They hate me. Good. It keeps them busy.
-Day 5. Eleven left. We play cards.
-Day 6. I have it. I told them. Nobody would do it. I've been a hard bastard to these men for thirty years, and not one of them would do it.
+I asked who's paying. He said, you are.
+I asked which side the scaffold goes. He said, the inside, Boone. You'll be needing it.
 
-- R. Boone, foreman"
+Took every man I've got, all night, and I don't remember a minute of it. My hands do. They were bleeding when I came to, and the lunch bell was going.
+
+It's good work. God help me, it's the best work I ever did.
+
+Boone"

@@ -5,15 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"yard"
-title = "From behind"
+title = "They're friendly"
 kind = 5
-place = "story_yard"
+place = "story_barn"
 label = "THE BARN"
+hint = "Kill two of them from behind, by the barn"
 count = 2
-sleepers = 3
-hint = "Kill two of them quietly, from behind"
-xp = 140
-reward = {&"cloth": 2}
-calls = Array[String](["There are some of them asleep by the barn, west of the lane. They sleep standing up. It's the worst thing about them.", "Crouch. Come from behind. One hand over the mouth. I was a nurse for nineteen years and now I'm telling you this."])
-done_calls = Array[String](["You did it. Did you look at the face? Don't. I always look at the face."])
-summary = "You learned how to do it without a sound."
+sleepers = 4
+part = "Block and tackle"
+xp = 180
+calls = Array[String](["There are people in the barn.", "They're friendly."])
+done_calls = Array[String](["Were."])
+reward = {&"rope": 1}
+summary = "It said there were people in the barn, and that they were friendly. There was a block and tackle under the roof."

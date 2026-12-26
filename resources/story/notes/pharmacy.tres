@@ -5,13 +5,12 @@
 [resource]
 script = ExtResource("1")
 id = &"pharmacy"
+title = "Prescription"
+place = "At the pharmacy"
 story = true
-title = "Third drawer"
-place = "The pharmacy"
-text = "For the one behind me.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "For: you.
+Take one when bitten.
 
-Two boxes. Don't take them all at once because you're scared. One when the fever starts. One when your hands shake.
-
-I stood here for a good while with these. I want you to know that I did stand here. I'm not a saint, I just can't count high enough to make it come out my way.
-
-- N."
+Picked up. Picked up. Picked up. Picked up. Picked up. Picked up.
+(It goes on over the back. Forty-six times, and every signature is yours, and every one is a little shakier.)"

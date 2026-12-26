@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"save_47"
+title = "Save file: DAY 47"
+place = "On Big Moist's console, in the freezer"
+story = true
+paper = Color(0.55, 0.68, 0.6, 1)
+text = "If you're reading this, don't trust the blank one.
+
+It's not always lying. That's the bad part. It's right just often enough.
+
+The wall is ten metres. You can do ten metres. A ladder alone doesn't, we tried, a lot. You need:
+
+a ladder
+rope, sixty metres
+a block and tackle
+steel cable
+a winch
+something to stand on
+
+It's all still out there where the old crates came down. It lets you have one at a time.
+
+I always die around here. If I'm not around: I went up."

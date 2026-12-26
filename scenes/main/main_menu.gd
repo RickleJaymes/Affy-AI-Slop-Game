@@ -334,7 +334,7 @@ func _add_page(id: String, title: String) -> VBoxContainer:
 		var name_label := _label("AFFY AI SLOP", 104, HudDraw.BONE)
 		name_label.theme_type_variation = &"Title"
 		center.add_child(name_label)
-		center.add_child(_label("Be quiet. Stay together. Get to the train.", 20, HudDraw.MUTED))
+		center.add_child(_label("Be quiet. Stay together. Get over the wall.", 20, HudDraw.MUTED))
 		_gap(center, 34)
 	elif title != "":
 		var head := _label(title, 44, HudDraw.AMBER)

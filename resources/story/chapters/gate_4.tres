@@ -5,14 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = &"gate_4"
-title = "The west gate"
+title = "North by the road"
 kind = 6
 place = "gate:3"
-label = "GATE TO SECTOR 5"
+label = "GATE TO THE MOTEL"
+hint = "Get the gate to the motel open"
+prompt = "Crank the gate open  ·  loud"
 opens = 5
-prompt = "Turn the gate handle"
-hint = "Open the gate at the west end of Main Street"
 xp = 130
-calls = Array[String](["The gate's where Main Street ends in the west. Elm, Main, Center. And the other one. With the, with the mill."])
-done_calls = Array[String](["Mill Road. It's Mill Road. I had it. I was only tired."])
-summary = "She forgot the name of a street."
+calls = Array[String](["Somebody checked in at the motel.", "Room four. They're expecting you."])
+summary = "Somebody was expecting you at the motel."

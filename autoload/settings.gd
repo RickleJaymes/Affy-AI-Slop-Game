@@ -25,7 +25,8 @@ const DEFAULTS := {
 	"toggle_aim": false,         # press once to aim, again to stop, instead of holding the key
 	"toggle_sprint": false,
 	"walk_over_ammo": true,      # ammunition for a carried gun is picked up without a key
-	"comments": true,            # the character talks while you play
+	"voices": false,             # what is said is also heard; off = only read
+	"comments": true,            # the character has something to say while you play
 	"last_character": "",            # preselected on the choice screen
 	"relay_address": "",             # where playit.gg lets friends in, see RELAY HOST
 	"player_name": "",               # how friends see the player

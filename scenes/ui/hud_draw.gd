@@ -161,3 +161,12 @@ static func ability(ci: CanvasItem, pos: Vector2, width: float, icon: StringName
 	if key != "":
 		key_cap(ci, pos + Vector2(66 + w, 0), key, 20, color)
 	return maxf(20.0 + paragraph(ci, pos + Vector2(56, 21), what, width - 56, 14, MUTED.lerp(BONE, 0.35)), 44.0)
+
+
+## Seven, forty-seven: the way it is written on the wall.
+static func number_word(n: int) -> String:
+	const SMALL: Array[String] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+	const TENS: Array[String] = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+	if n < 20:
+		return SMALL[maxi(n, 0)]
+	return str(n) if n > 99 else TENS[n / 10] + ("-" + SMALL[n % 10] if n % 10 else "")

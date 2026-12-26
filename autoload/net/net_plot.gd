@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 
 func greet(id: int) -> void:
 	if _game().story:
-		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.told)
+		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.choices)
 
 
 # ---------------------------------------------------------------- clock and horde
@@ -97,16 +97,16 @@ func _skip() -> void:
 
 # ---------------------------------------------------------------- story
 
-func chapter_done(step: int, told: bool) -> void:
+func chapter_done(step: int, choices: Dictionary) -> void:
 	if _in_charge():
-		_chapter.rpc(step, told)
+		_chapter.rpc(step, choices)
 
 
 @rpc("authority", "reliable")
-func _chapter(step: int, told: bool) -> void:
+func _chapter(step: int, choices: Dictionary) -> void:
 	var game := _game()
 	if game and game.story and game.story.step == step:
-		game.story.told = told
+		game.story.choices = choices
 		game.story.finish()
 
 
@@ -123,16 +123,16 @@ func _act(number: int, step: int) -> void:
 
 ## What happened while the newcomer was still loading.
 @rpc("authority", "reliable")
-func _so_far(pages: Array, told: bool) -> void:
+func _so_far(pages: Array, choices: Dictionary) -> void:
 	var game := _game()
 	if game == null or game.story == null:
 		return
-	game.story.told = told
+	game.story.choices = choices
 	for id: StringName in pages:
 		game.story.found[id] = true
 
 
-## Nora says something that isn't part of a chapter: everybody hears the same.
+## It says something that isn't part of a chapter: everybody hears the same.
 func chat(topic: StringName, index: int) -> void:
 	if Net.active:
 		_chat.rpc(topic, index)
@@ -141,7 +141,32 @@ func chat(topic: StringName, index: int) -> void:
 @rpc("any_peer", "reliable")
 func _chat(topic: StringName, index: int) -> void:
 	if _game() and _game().story and StoryLine.RADIO.get(topic) is Array:
-		_game().story.radio.say_one(topic, StoryLine.RADIO.get(topic), index, 0.5)
+		var lines: Array = StoryLine.RADIO.get(topic)
+		if index >= 0 and index < lines.size():
+			_game().story.radio.add(Radio.WHO, lines[index], null, 0.5)
+
+
+## Something odd happens in town (see OddTown): the host says what, and it happens everywhere.
+func odd(what: StringName, args: Array) -> void:
+	if _in_charge():
+		_odd.rpc(what, args)
+
+
+@rpc("authority", "reliable")
+func _odd(what: StringName, args: Array) -> void:
+	if _game() and _game().story:
+		_game().story.odd.happen(what, args)
+
+
+## Guest: left something on the shelf. It is out of their backpack already.
+func pay_shelf() -> void:
+	_paid.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _paid() -> void:
+	if _in_charge() and _game() and _game().story:
+		_game().story.odd.paid()
 
 
 ## Whatever one of them reads, all of them know.

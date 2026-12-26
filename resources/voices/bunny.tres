@@ -14,8 +14,8 @@ lines = {
 &"empty": ["That's last call. For real.", "Empty. Fine. I've got elbows."],
 &"hurt": ["Hands off!", "Try that again, I dare you!"],
 &"low": ["I'm not going down in a parking lot. I'm not.", "Somebody get the lights. It's getting dark in here."],
-&"night": ["This is when I'd flip the sign to open.", "Dark. Count heads. Lock the back door."],
-&"dawn": ["We made close. Somebody mop up.", "Morning, babies. Everybody still got ten fingers?"],
+&"night": ["More of them now. Close the curtains, sugar, it helps to pretend.", "Count heads. Lock the back door."],
+&"dawn": ["Morning, babies. Everybody still got ten fingers?", "We made it to the same time as yesterday."],
 &"shelter": ["Slept sitting up, one eye open. Just like a Friday.", "I dreamed it was full. Every table. All of them laughing."],
 &"gun": ["I kept one under the till for twenty years. Never needed it once.", "Well, hello. You stay with me."],
 &"special": ["Honey, what happened to your face?", "That one's cut off. Go around."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Heads up!"]
 }
 replies = {
-&"clinic": "Oh, honey. No. All right. You keep talking to me, you hear? I'm good at listening. I got paid for it.",
-&"pharmacy": "Nora. Baby. That was yours. I'm going to be so mad at you when I'm done crying.",
-&"home": "I'm here. I'm in your kitchen. Just let me sit down for a second, sweetheart.",
-&"nora": "Shh. It's all right. You're off the clock now.",
-&"nora_told": "Come here. Put your head down. I've held up bigger girls than you."
+&"wake": "Sugar, stay close to me. I don't like a wall I didn't see coming.",
+&"crate": "Step on one more stick, sugar, and I'm feeding you to them myself.",
+&"tally": "That's my name, with the little heart. I only do the heart for people I'm scared for.",
+&"edge": "Babies, it's four o'clock. It's been four o'clock since I started being hungry.",
+&"drop_0": "That's my apron. Somebody bled all over my apron. Honey, I think it was me.",
+&"drop_1": "We don't take candy from strangers. Sit down. Hold my hand. Hush.",
+&"taco": "Oh, Kyle. Oh, sweetheart. Look what they did to your neck.",
+&"save": "That boy's been in a freezer writing us letters. I'm going to hug him till he pops.",
+&"strip": "Juicy said it comes from the top of the wall. I'd listen to Juicy. He's dumb, but he's never wrong.",
+&"clinic": "They wrote down my last words. Forty-six times. They're all somebody else's name.",
+&"school": "Look at the page, sugar. We all kept coming. Even at the end, we still came.",
+&"police": "It redecorated. I don't let my own mother redecorate.",
+&"tell_0": "Forgive me, Moist, honey. These people need to eat.",
+&"tell_1": "No, sir. You can bill me.",
+&"home": "I've fed a lot of people. You never leave food out for somebody unless you want them to stay.",
+&"fort": "He gave me his share and walked out. I wrote that. I don't know his name. I don't know his NAME.",
+&"ladders": "Look at them all. We just don't quit, do we. That's the sweetest, saddest thing I ever saw."
 }

@@ -55,6 +55,7 @@ var _reach := 0.0         # arms raised toward prey
 var _fall_dir := Vector3.BACK
 var _fall_side := 1.0
 var _flames: GPUParticles3D
+var _extras: Node3D                # what it wears besides its clothes
 var _ragdoll := ZombieRagdoll.new()
 
 static var _flame_count := 0
@@ -110,6 +111,7 @@ func setup(data: ZombieData) -> void:
 	_far_mesh.scale = Vector3.ONE * _scale
 	_dress()
 	set_burning(false)
+	_wear(data.id)
 
 	var s := _scale
 	var w := data.width_scale
@@ -122,6 +124,51 @@ func setup(data: ZombieData) -> void:
 	legs.height = maxf(0.9 * s, legs.radius * 2.0)
 	_apply_pose()
 	set_lod(Lod.FULL, true)
+
+
+## Kyle still has his hat on, and a chain around his neck.
+func _wear(id: StringName) -> void:
+	if _extras:
+		_extras.queue_free()
+		_extras = null
+	if id != &"kyle":
+		return
+	_extras = _hang_on("head")
+	var k := MeshKit.new()
+	var paper := Color(0.82, 0.78, 0.66)
+	for s: float in [-1.0, 1.0]:
+		k.block(Vector3(0.012, 0.085, 0.27), MeshKit.place(Vector3(s * 0.062, 0.265, -0.01), Vector3(0, 0, s * 0.42)), paper, 0.0, 0.95, 0.002)
+		k.block(Vector3(0.014, 0.03, 0.272), MeshKit.place(Vector3(s * 0.082, 0.235, -0.01), Vector3(0, 0, s * 0.42)), Color(0.5, 0.09, 0.05), 0.0, 0.95, 0.002)
+	for i in 10:                         # around the neck
+		var a := TAU * i / 10.0
+		k.block(Vector3(0.05, 0.02, 0.03), MeshKit.place(Vector3(cos(a) * 0.085, 0.0, sin(a) * 0.085), Vector3(0.6 * (i % 2), -a, 0)), Color(0.32, 0.3, 0.28), 0.8, 0.45, 0.004)
+	for i in 14:                         # and down the back
+		k.block(Vector3(0.022, 0.045, 0.034), MeshKit.place(Vector3(0.02, -0.03 - i * 0.042, 0.1 + sin(i * 0.4) * 0.02 + i * 0.012), Vector3(0.2, 1.57 * (i % 2), 0)), Color(0.32, 0.3, 0.28), 0.8, 0.45, 0.004)
+	k.instance(_extras, Vector3.ZERO, 40.0)
+
+
+## What it has on its back. Whoever wears it can be told from afar.
+func carry(item: ItemData) -> Node3D:
+	var back := _hang_on("spine")
+	if item.is_weapon():
+		var model := item.weapon.model.instantiate() as Node3D
+		model.position = Vector3(0.0, 0.28, 0.2)
+		model.rotation = Vector3(PI * 0.5, 0.0, 0.7)
+		back.add_child(model)
+	var k := MeshKit.new()
+	k.block(Vector3(0.34, 0.42, 0.17), MeshKit.place(Vector3(0, 0.24, 0.17)), Color(0.45, 0.16, 0.04), 0.0, 0.9, 0.04)
+	k.block(Vector3(0.24, 0.17, 0.06), MeshKit.place(Vector3(0, 0.15, 0.27)), Color(0.36, 0.12, 0.03), 0.0, 0.9, 0.02)
+	for s: float in [-0.11, 0.11]:
+		k.block(Vector3(0.04, 0.4, 0.02), MeshKit.place(Vector3(s, 0.28, -0.13)), Color(0.2, 0.1, 0.05), 0.0, 0.9, 0.005)
+	k.instance(back, Vector3.ZERO, 160.0)
+	return back
+
+
+func _hang_on(bone: String) -> BoneAttachment3D:
+	var at := BoneAttachment3D.new()
+	at.bone_name = bone
+	_skeleton.add_child(at)
+	return at
 
 
 ## Bloodier the more hurt it is.
@@ -284,21 +331,6 @@ func _stance(drop: float) -> void:
 
 
 ## u: 0..1. Recoils along `local_dir` (direction the hit pushed, in zombie space).
-## Sitting on the ground with the legs out and the head low (see NoraFigure).
-func pose_sitting() -> void:
-	_hips.position.y = 0.16
-	_hips.rotation = Vector3(-0.12, 0, 0)
-	_spine.rotation = Vector3(0.08, 0, 0.05)
-	_head.rotation = Vector3(0.42, 0.25, 0.1)
-	_thigh_l.rotation = Vector3(-1.45, 0, -0.12)
-	_thigh_r.rotation = Vector3(-1.75, 0, 0.1)
-	_shin_l.rotation = Vector3(0.12, 0, 0)
-	_shin_r.rotation = Vector3(0.75, 0, 0)
-	_arm("l", 0.5, 0.1, 0.4)
-	_arm("r", 0.55, 0.12, 0.6)
-	_apply_pose()
-
-
 func pose_stagger(u: float, local_dir: Vector3) -> void:
 	var k := sin(PI * minf(u * 1.15, 1.0))
 	rotation = Vector3(local_dir.z * 0.18, 0, -local_dir.x * 0.18) * k

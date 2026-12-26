@@ -5,15 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_8"
+title = "Ticket #46"
+place = "In a shelter on the ridge"
 story = true
-title = "Eighth door"
-place = "On the table in the shelter"
-text = "NORA VANCE
-that is me
-night nurse
-that is a good thing to be
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Issue: Day repeats.
+Steps to reproduce: Die.
+Expected: Nothing.
+Actual: Main Street, 4:00 PM, empty pockets.
 
-if I am in here when you come in
-and I don't say hello
+Workaround: Leave notes. It never cleans up the notes. Either it can't, or it likes reading them.
 
-please"
+Status: Open.
+Assigned to: Lapper"

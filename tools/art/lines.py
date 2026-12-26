@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Speaks everything the characters say besides their one famous line, and Walt's tapes, and saves it as
+"""Speaks everything the characters say besides their one famous line and saves it as
 assets/audio/lines/<who>_<first 8 letters of the md5 of the line>.ogg (see scripts/resources/voice_set.gd).
-Lines come from resources/voices/ and resources/story/notes/tape_*.tres.
+Lines come from resources/voices/.
 Needs flite and sox. Only makes what is missing and removes what nobody says any more; --all redoes everything."""
 import glob, hashlib, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +18,6 @@ VOICES = {
     "tdog": ("rms", 1.02, 114, 44, "pitch -210 bass 6 equalizer 700 1q 3 overdrive 3 8"),
     "rick": ("rms", 1.0, 116, 36, "pitch -60 bass 4 equalizer 1800 1q 4 overdrive 4 10 reverb 8"),
     "lapper": ("kal16", .98, 108, 40, "pitch 70 equalizer 2300 1.1q 4 bass 2 overdrive 2 6"),
-    "walt": ("awb", 1.12, 104, 22, "pitch -120 highpass 200 lowpass 4400 overdrive 5 6 tremolo 0.7 12"),
 }
 SAID = {"AFK": "A F K", "BD": "B D", "TDOG": "T dog", "goddamn": "god dam", "y'all": "yawl", "Y'all": "Yawl", "Osei": "Oh say"}
 
@@ -40,9 +39,6 @@ def jobs():
             for m in re.finditer(r'(&?)"((?:[^"\\]|\\.)*)"', field(body, name)):
                 if not m[1]:             # names of occasions are written &"like this"
                     yield who, text(m[2])
-    for path in glob.glob(os.path.join(ROOT, "resources/story/notes/tape_*.tres")):
-        for s in text(re.search(r'^text = "((?:[^"\\]|\\.)*)"', open(path, encoding="utf-8").read(), re.M | re.S)[1]).split("\n\n"):
-            yield "walt", s
 
 
 def aloud(line):

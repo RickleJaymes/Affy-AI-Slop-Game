@@ -5,11 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"edge"
-title = "Something with a point"
+title = "Four o'clock"
 kind = 4
-items = Array[StringName]([&"shiv", &"spear", &"club"])
-hint = "Break up wood and scrap, make a shiv, a spear or a club"
-xp = 80
-calls = Array[String](["You have nothing in your hands. I noticed. Take something apart. A chair, a pallet, a dead branch.", "Hold on to it and work slowly, and nobody hears you. Smash it, and they all do."])
-done_calls = Array[String](["Good. It'll break on you sooner than you think. Everything does. Make two."])
-summary = "You made something sharp. It won't last."
+items = Array[StringName]([&"spear", &"club"])
+hint = "Make a weapon (Tab). Break up furniture for wood"
+answers = true
+xp = 100
+summary = "A broom handle, a busted saw blade and some tape. The phone still says 4:00 PM. The shadows haven't moved."

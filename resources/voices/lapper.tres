@@ -14,8 +14,8 @@ lines = {
 &"empty": ["Zero. We're at zero.", "No rounds. Falling back to manual."],
 &"hurt": ["Off! Get off!", "I'm hit! I'm fine! I'm hit!"],
 &"low": ["I'm about to go down. If I do, you've got the lead.", "Everything's lagging. That's blood loss."],
-&"night": ["Night shift. Two of us awake at all times. That's the rule.", "It's dark. Phones off, voices down, stay close."],
-&"dawn": ["Morning. Roll call. Say your name, so I can hear it.", "We're still up. All of us that are left."],
+&"night": ["This is when they come out. Two of us awake at all times. That's the rule.", "It's late. I know how it looks. It's late."],
+&"dawn": ["Roll call. Say your name, so I can hear it.", "That's one more. I'll write it down. I always write it down."],
 &"shelter": ["Six percent battery to forty. I'll take it.", "I dreamed about a ticket queue. It was beautiful."],
 &"gun": ["That's a weapon. Check it. Count it. Then we decide who carries it.", "One gun changes the plan. Not that much."],
 &"special": ["Unknown type. We don't touch unknown.", "Mark that one. Go around."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Out!"]
 }
 replies = {
-&"clinic": "Copy, Nora. Then we check in every morning. You say the streets, I'll say the names on my team. Deal?",
-&"pharmacy": "You made the call I'd have made, and I hate it. I'll make it count. That's all I've got.",
-&"home": "I found the house. I need a minute before I report. Just a minute.",
-&"nora": "Shift's over, Nora. You're relieved.",
-&"nora_told": "I'm here. I'm staying on the line. As long as it takes."
+&"wake": "Don't touch the wall yet. Just. Trust me on that one.",
+&"crate": "Forty-seven. Okay. That's higher than last time.",
+&"tally": "I write small, so there's room for the next one.",
+&"edge": "It was four o'clock yesterday too.",
+&"drop_0": "It's all right. It's our stuff. It's always our stuff.",
+&"drop_1": "Huh. We've never done that before. I don't know what happens now.",
+&"taco": "Hi, Kyle. I'm sorry about the chain. I mean. Whoever did that must be sorry.",
+&"save": "He finished it. Good. He was only at three items when I... never mind.",
+&"strip": "Gob's note. Read the date on it. There isn't one. She was the smart one.",
+&"clinic": "I wouldn't read yours. I read mine. I've been sleeping badly since.",
+&"school": "I could tell you who was on the last line. Do you want to know? No. You always say no.",
+&"police": "It moves the walls to where we feel safe. I've been tracking it. It's not random.",
+&"tell_0": "It keeps them. The things. I don't know where. I've looked.",
+&"tell_1": "Good. That's new. Write that down somewhere, would you.",
+&"home": "Don't sit in the chair by the window. That's all I'm going to say about it.",
+&"fort": "They called me for help. It's in the log. I told them to turn it off and on again.",
+&"ladders": "Forty-six tickets, all closed. This one's going to be different. I say that every time. This time I mean it."
 }

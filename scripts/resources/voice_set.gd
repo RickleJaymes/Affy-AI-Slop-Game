@@ -9,7 +9,7 @@ const CLIPS := "res://assets/audio/lines/%s_%s.ogg"
 @export var id: StringName
 ## Occasion -> lines. See Banter for the ones said while playing.
 @export var lines := {}
-@export var replies := {}                 ## chapter -> what the player answers on the radio
+@export var replies := {}                 ## chapter -> what they make of it
 
 
 func pick(occasion: StringName) -> String:
@@ -17,9 +17,9 @@ func pick(occasion: StringName) -> String:
 	return list.pick_random() if not list.is_empty() else ""
 
 
-## The recording of a line, or null if there is none (BD never has one).
+## The recording of a line, or null if there is none (BD never has one) or nobody wants to hear any.
 func clip(line: String) -> AudioStream:
-	return recording(id, line)
+	return recording(id, line) if Settings.get_value("voices") else null
 
 
 static func path_of(who: StringName, line: String) -> String:

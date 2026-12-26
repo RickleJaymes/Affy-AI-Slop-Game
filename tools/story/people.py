@@ -219,15 +219,15 @@ BASICS = [
     ("still_here", "Still Here", "Wounds close by themselves, very slowly.", "plus", dict(regen=.2), 6),
 ]
 LEGENDS = [
-    ("her_bandage", "Her Bandage", "She wrapped it like she meant it. Medicine and food do 30% more.", "plus", dict(nourish=.3), "yard"),
-    ("evening_class", "Evening Class", "Twenty-six people sat still and listened. 20% quieter, and noticed 10% later.", "book", dict(noise=-.2, visibility=-.1), "school"),
-    ("in_line", "Stay in Line", "They get a hold of you 25% less often.", "hand", dict(grab_chance=-.25), "strip"),
-    ("under_the_pear_tree", "Under the Pear Tree", "You know now what hands can do. 20 more health, and quiet kills are 25% faster.", "leaf", dict(max_health=20, takedown_speed=.25), "home"),
+    ("her_bandage", "They Were Friendly", "You do it with your eyes shut now. Medicine and food do 30% more.", "plus", dict(nourish=.3), "yard"),
+    ("evening_class", "Signed In", "You know how to sit in the back. 20% quieter, and noticed 10% later.", "book", dict(noise=-.2, visibility=-.1), "school"),
+    ("in_line", "Eyes on the Sky", "You learned to look up, and around. They get a hold of you 25% less often.", "hand", dict(grab_chance=-.25), "strip"),
+    ("under_the_pear_tree", "You Didn't Eat It", "The food was warm, and you walked away. 20 more health, and quiet kills are 25% faster.", "leaf", dict(max_health=20, takedown_speed=.25), "home"),
     ("foremans_grip", "The Foreman's Grip", "25% more damage with anything you swing.", "fist", dict(melee_damage=.25), "mill"),
 ]
 LEGEND_SKILLS = [
-    ("nurses_hands", "Nurse's Hands", "What she did for you, as well as you remember it. 60 health, the bleeding stops, and it holds back 35 infection.", "plus", "tend", "pharmacy", 280, dict(power=60, cure=35)),
-    ("walts_whistle", "Walt's Whistle", "Everybody at the crossing knew it. The dead within 30 metres go where you point, and stay for 9 seconds.", "speaker", "whistle", "motel", 160, dict(power=9, reach=30)),
+    ("nurses_hands", "Take One When Bitten", "You've signed for it forty-six times. 60 health, the bleeding stops, and it holds back 35 infection.", "plus", "tend", "pharmacy", 280, dict(power=60, cure=35)),
+    ("walts_whistle", "Moist's Whistle", "He did it for his cats. The dead within 30 metres go where you point, and stay for 9 seconds.", "speaker", "whistle", "motel", 160, dict(power=9, reach=30)),
 ]
 # What people take from it: id, name, text, icon, numbers, rarity, how often, things
 LESSONS = [

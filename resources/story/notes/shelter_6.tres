@@ -5,13 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_6"
+title = "Cardboard"
+place = "In a shelter on Elm Street"
 story = true
-title = "Sixth door"
-place = "On the table in the shelter"
-text = "I live here. On this street. I can see the roof.
+paper = Color(0.6, 0.47, 0.33, 1)
+text = "IT ASKED ME WHY I DON'T TALK
 
-I went in for something and when I came out it was getting dark and my hands were dirty.
+I WROTE: WHY DON'T YOU HAVE A FACE
 
-I feel like when you leave the house, and you know you left something on.
+IT LAUGHED
 
-- Nora"
+IT WAS A NICE LAUGH
+
+THAT WAS THE WORST PART"

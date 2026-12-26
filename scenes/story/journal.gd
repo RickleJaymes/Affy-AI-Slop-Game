@@ -125,7 +125,7 @@ func _make_index() -> Control:
 	var story_scroll := _scroll(box, chapters)
 	story_scroll.custom_minimum_size.y = minf(shown * ROW, ROW * 6.0)
 	(func() -> void: story_scroll.scroll_vertical = int(shown * ROW)).call_deferred()       # now is at the bottom
-	_head(box, "PAGES AND TAPES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
+	_head(box, "PAGES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -134,7 +134,7 @@ func _make_index() -> Control:
 	_scroll(box, grid).size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for note in _pages():
 		var b := Button.new()
-		b.text = note.title if not note.tape else "TAPE  " + note.title
+		b.text = note.title
 		b.clip_text = true
 		b.custom_minimum_size = Vector2(300, 36)
 		b.add_theme_font_size_override("font_size", 16)

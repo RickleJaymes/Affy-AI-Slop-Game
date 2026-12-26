@@ -11,4 +11,4 @@ ingredients = {&"bandage": 2, &"alcohol": 2, &"poultice": 1}
 craft_time = 6.0
 order = 23
 station = 2
-chapter = 10
+chapter = 18

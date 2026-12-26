@@ -12,11 +12,16 @@ const SHOTS := {
 	"spear": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:affy", "give:spear", "still:1:3", "wait:20"]],
 	"sneak": [18.5, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "crouch", "still:1:1.4", "wait:24"]],
 	"craft": [13.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:old_man", "inventory"]],
+	"wake": [16.0, Vector3(3.6, 0.1, 12.5), 20.0, -4.0, ["as:rick", "wait:8"]],
+	"wall_n": [16.0, Vector3(1.5, 0.05, -160), 0.0, 6.0, ["as:affy", "wait:8"]],
+	"wall_near": [16.0, Vector3(60, 0.05, 186), 160.0, 14.0, ["as:old_man", "wait:8"]],
+	"wall_s": [16.0, Vector3(-1.5, 0.05, 150), 180.0, 6.0, ["as:bunny", "wait:8"]],
+	"store_back": [16.0, Vector3(-45.6, 0.05, -18.0), 25.0, -4.0, ["as:bd", "wait:8"]],
+	"way_over": [16.0, Vector3(24, 0.05, -183), -28.0, 14.0, ["as:tdog", "wait:8"]],
+	"freezer": [16.0, Vector3(-14.4, 0.05, 16.6), 180.0, -8.0, ["as:lapper", "wait:8"]],
 	"story_1": [14.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:affy", "story:0", "wait:10"]],
 	"gate_open": [16.0, Vector3(-16.5, 0.05, 133.6), -80.0, 0.0, ["as:bunny", "give:club", "story:gate_1", "gate", "wait:26"]],
 	"parts": [17.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "give:spear", "story:home", "wait:10"]],
-	"nora": [18.4, Vector3(0, 0, 0), 0.0, -6.0, ["as:rick", "told", "story:nora", "wait:16"]],
-	"nora_dead": [18.4, Vector3(0, 0, 0), 0.0, -6.0, ["as:rick", "give:bow", "story:nora", "wait:30"]],
 	"train_start": [18.6, Vector3(0, 0, 0), 0.0, -4.0, ["as:tdog", "story:train", "wait:10"]],
 	"lamp": [22.5, Vector3(-179.0, 0.05, 88.6), 40.0, -8.0, ["as:moist", "wait:10"]],
 	"gate_night": [22.5, Vector3(-20.0, 0.05, 134), -80.0, 2.0, ["as:bd", "story:gate_1", "wait:10"]],
@@ -238,7 +243,7 @@ func _do(what: String) -> void:
 				tale.favours._arrive(f)
 		"tape":
 			(get_parent().get_node("Journal") as Journal).close()
-			(get_parent().get_node("Journal") as Journal).open(NoteData.all().filter(func(n: NoteData) -> bool: return n.tape)[0], true)
+			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[5], true)
 		"page":
 			(get_parent().get_node("Journal") as Journal).close()
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[4], true)
@@ -257,7 +262,7 @@ func _do(what: String) -> void:
 		"ending":
 			var tale := get_parent().story as StoryLine
 			tale.step = tale.chapters.size()
-			tale.told = parts.size() > 1
+			tale.choices = {&"drop": 0, &"tell": 1 if parts.size() > 1 else 0}
 			GameState.wave = 10
 			var over := get_parent().find_child("GameOver", true, false)
 			if over:
@@ -376,8 +381,6 @@ func _do(what: String) -> void:
 				await _frames(1)
 		"dark":
 			await _frames(12)
-		"told":
-			(_game.story as StoryLine).told = true
 		"story":              # the campaign up to a step, and in front of its place
 			var tale := _game.story as StoryLine
 			while tale.step < (int(parts[1]) if parts[1].is_valid_int() else ChapterData.ORDER.find(StringName(parts[1]))):

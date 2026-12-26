@@ -5,17 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"home"
+title = "Under the plate"
+place = "In the last house on Elm Street"
 story = true
-title = "In case I forget"
-place = "The kitchen table, in Nora's handwriting"
-text = "Walt was at the table when I got home. He'd put the light on. He'd laid two cups.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Welcome home.
 
-He had tied himself to the chair with my scarf, so that he couldn't get up when I came in.
+I wasn't sure what you like, so I made what you made the last time.
 
-I sat with him until it was over, and then I did it, and then I buried him under the pear tree. It took all afternoon. I said the words.
+You don't have to go up there. You always go up there. There's a bed here, and the door locks, and I'd make sure that nothing ever knocks. All you have to do is stop counting.
 
-I'm writing this down because I'm already losing it. I can feel it going, like water out of a sink.
+Eat something. You look awful.
 
-He is not at the train. Nora, he is not at the train.
-
-Maybe it's better if you don't find this."
+(It isn't signed. Where the name should be, the paper is perfectly smooth.)"

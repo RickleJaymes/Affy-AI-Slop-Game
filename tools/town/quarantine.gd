@@ -1,5 +1,6 @@
-## The quarantine: walls that cut the town into nine sectors with one gate from each to the next, a
-## shelter right behind every gate, and what lies about to be picked up or broken up.
+## The wall: three stories of concrete around the whole town, with the scaffolding on the inside. Then the
+## fences that cut the town into nine parts with one gate from each to the next, a shelter in each, and what
+## lies about to be picked up or broken up.
 ## The rectangles themselves are in scenes/world/sector_map.gd.
 extends RefCounted
 
@@ -13,8 +14,16 @@ const RUST: Array[Color] = [Color(0.52, 0.47, 0.42), Color(0.44, 0.43, 0.41), Co
 const WALLS := [[-10, 48, -10, 200], [-200, 48, 200, 48], [146, -124, 146, 48], [-92, -76, -92, 48], [-200, -76, 146, -76], [-92, -27, 88, -27],
 		[88, -76, 88, -20], [88, -20, 146, -20], [-200, -170, 146, -170], [146, -124, 200, -124], [146, -170, 146, -124]]
 ## Who had a spray can and something to say. By the wall that it is on, in turn.
-const WORDS := ["DON'T RUN. THEY HEAR IT.", "NO MORE FOOD HERE\nWE LOOKED", "THEY CLOSED IT\nWITH US INSIDE", "QUIET = ALIVE", "IF BITTEN\nSAY SO", "MY WIFE IS NOT\nONE OF THEM", "STILL HERE  DAY 41",
-		"SHE WAS STILL\nTALKING", "GOD CAN'T HEAR YOU\nTHEY CAN", "I ATE THE DOG\nI'M SORRY, PAL", "COUNT YOUR BULLETS\nKEEP ONE", "WHO DO WE TELL?", "DON'T OPEN FOR\nCRYING", "SECTOR SEALED\nSTATE GUARD"]
+const WORDS := ["DON'T RUN. THEY HEAR IT.", "NO MORE FOOD HERE\nWE LOOKED", "IT'S FOUR O'CLOCK\nASK ME AGAIN", "QUIET = ALIVE", "IF BITTEN\nSAY SO", "WHO BRICKED UP\nMY KITCHEN", "DAY 41\nDAY 41\nDAY 41",
+		"IT KNOWS\nMY NAME", "DON'T LOOK AT\nTHE FACE", "THAT'S MY HANDWRITING\nI DIDN'T WRITE THAT", "COUNT YOUR BULLETS\nKEEP ONE", "WHO DO WE TELL?", "PAY THE SHELF", "THE BOXES ARE\nNOT FOR US"]
+## On the big wall itself, all the way around.
+const ON_THE_WALL := ["THIS WASN'T HERE\nYESTERDAY", "HELLO?\nHELLO?", "THE SCAFFOLD IS\nON OUR SIDE", "I HEARD A CAR", "I HEARD A DOG", "WHO POURED THIS", "MY OWN BOOT PRINT\nIN THE CONCRETE", "46 LADDERS"]
+## Where scaffolding still stands: place along the wall, and which side of town (0 north, 1 south, 2 west, 3 east).
+const SCAFFOLDS := [[-120, 0], [-44, 0], [96, 0], [160, 0], [-150, 1], [-70, 1], [64, 1], [130, 1], [-150, 2], [-30, 2], [40, 2], [110, 2], [-100, 3], [-30, 3], [30, 3], [120, 3]]
+## By the crew, on the back wall of the hardware store: name, x, height, size, tilt.
+const NAMES := [["RICK", -3.4, 1.95, 0.2, 0.02], ["TDOG", -1.5, 2.2, 0.27, -0.05], ["AFFY", 0.2, 1.6, 0.19, 0.08], ["Big Bunny Bar", -5.2, 2.35, 0.17, 0.03], ["This Old Man", -4.9, 1.05, 0.12, 0.0], ["BD", 1.5, 0.95, 0.3, 0.0],
+		["lapper", -1.9, 0.72, 0.1, 0.0], ["ZAMLZ", 1.2, 2.3, 0.2, 0.12], ["JUICY", -6.4, 1.6, 0.24, -0.1], ["Gob", -0.2, 0.75, 0.16, 0.04], ["BIG MOIST", -3.2, 1.35, 0.2, -0.03]]
+const STORE := Vector3(-46, 0, -14.3)
 
 var l: RefCounted
 var k: RefCounted
@@ -31,6 +40,8 @@ func build(layout: RefCounted) -> void:
 	parts.k = layout.k
 	rng.seed = 77
 	_clear_markers()
+	k.begin("Bigwall", Transform3D.IDENTITY)
+	_big_wall()
 	k.begin("Quarantine", Transform3D.IDENTITY)
 	for w: Array in WALLS:
 		_wall(Vector3(w[0], 0, w[1]), Vector3(w[2], 0, w[3]))
@@ -45,14 +56,14 @@ func build(layout: RefCounted) -> void:
 
 ## Where the campaign goes, besides the pages that lie in the buildings.
 func _places() -> void:
-	k.marker("story_yard", Vector3(-162, 0.1, 71), l.markers)
-	var pad := _marked("extraction_radio")
-	k.marker("story_strip", pad, l.markers)
+	k.marker("story_strip", _marked("extraction_radio"), l.markers)
 	k.marker("story_power", _marked("job_power"), l.markers)
-	k.marker("story_platform", Vector3(-12.5, 0.05, -181.8), l.markers)
-	k.marker("story_engine", Vector3(14.6, 0.1, -182.6), l.markers)
+	k.marker("story_crate", Vector3(-31.0, 0.1, 9.0), l.markers)              # the lot in front of the gas station
+	k.marker("story_street", Vector3(2.0, 0.1, -2.0), l.markers)
+	_hardware_store()
+	_way_over(30.0)
 	k.marker("story_motel", _marked("note_motel"), l.markers)
-	# The kitchen table of the last house on Elm Street: two cups, and a scarf on the back of the chair
+	# The kitchen table of the last house on Elm Street, laid for two
 	var table: Marker3D = null
 	for m: Node in l.markers.get_children():
 		if m.is_in_group("breakable") and m.get_meta("kind") == &"table" and m.position.distance_to(Vector3(-63, 0, -36.5)) < 7.0 and m.has_meta("size") and m.get_meta("size").z == m.get_meta("size").x:
@@ -61,12 +72,6 @@ func _places() -> void:
 	k.marker("story_home", table.position + Vector3(0, table.get_meta("size").y + 0.02, 0), l.markers)
 	for s: float in [-1.0, 1.0]:
 		k.pipe(table.position + Vector3(s * 0.28, 0.77, 0.2), table.position + Vector3(s * 0.28, 0.87, 0.2), 0.04, "plaster", Color(0.75, 0.72, 0.66), 9)
-	# Under the pear tree
-	var grave := Vector3(-68.5, 0, -29.6)
-	k.box(Vector3(0.9, 0.22, 2.0), grave + Vector3.UP * 0.08, "plaster", Color(0.15, 0.1, 0.065))
-	k.box(Vector3(0.08, 1.0, 0.08), grave + Vector3(0, 0.5, -1.15), "planks", Color(0.6, 0.5, 0.4))
-	k.box(Vector3(0.6, 0.08, 0.06), grave + Vector3(0, 0.75, -1.15), "planks", Color(0.6, 0.5, 0.4))
-	parts._text("WALT", grave + Vector3(0, 0.75, -1.11), 0.0, 0.1, Color(0.1, 0.08, 0.07), 14.0)
 	for m: Node in l.markers.get_children():          # pages on a table: it can't be broken from under them
 		if m.is_in_group("breakable") and m.get_meta("kind") == &"table" and l.markers.get_children().any(func(o: Node) -> bool: return o.get_groups().any(func(g: StringName) -> bool: return g.begins_with("story_") or g.begins_with("note_")) and Vector2(o.position.x - m.position.x, o.position.z - m.position.z).length() < 1.2):
 			m.set_meta("fixed", true)
@@ -93,14 +98,121 @@ func _clear_markers() -> void:
 			bad = bad or at.distance_to(Vector2(s[0], s[1])) < 6.0
 		if bad:
 			m.free()
-	for m: Node in k.root.get_children():
-		if m.is_in_group("player_spawn"):
-			var first: Array = Areas.SHELTERS[0]
-			m.position = Vector3(first[0], 0.1, first[1])
-			m.rotation.y = deg_to_rad(first[2]) + PI
 
 
-# ---------------------------------------------------------------- walls
+# ---------------------------------------------------------------- the wall
+
+## Forty panels a side in three lifts, a rib every fourth panel, and steel sticking out of the top.
+func _big_wall() -> void:
+	const PANEL := 5.0
+	var h := Areas.WALL_HEIGHT
+	var n := int(ceilf(Areas.WALL * 2.0 / PANEL))
+	for side in 4:
+		var r := Basis(Vector3.UP, [0.0, PI, PI * 0.5, -PI * 0.5][side])             # +Z looks into town
+		var foot := r * Vector3(0, 0, -(Areas.WALL + 0.45))
+		for i in n:
+			var x := (i - (n - 1) * 0.5) * PANEL
+			for lift in 3:
+				var shade := rng.randf_range(0.8, 0.98) - lift * 0.02
+				k.box(Vector3(PANEL - 0.02, h / 3.0 - 0.02, 0.9), foot + r * Vector3(x, (lift + 0.5) * h / 3.0, rng.randf_range(-0.02, 0.02)), "concrete", Color(0.66, 0.655, 0.64) * shade,
+						{"rot": r, "skip": ["z-", "y-"], "foot": 0.7 if lift == 0 else 0.0} if lift < 2 else {"rot": r, "skip": ["z-", "y-"]})
+			if i % 4 == 0:
+				k.box(Vector3(0.7, h - 0.4, 0.5), foot + r * Vector3(x - PANEL * 0.5, (h - 0.4) * 0.5, 0.6), "concrete", Color(0.6, 0.595, 0.58), {"rot": r, "skip": ["z-", "y-"]})
+			for j in 5:
+				var from := foot + r * Vector3(x + (j - 2) * 1.0 + rng.randf_range(-0.2, 0.2), h - 0.05, rng.randf_range(-0.25, 0.25))
+				k.pipe(from, from + r * Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(0.45, 1.25), rng.randf_range(-0.1, 0.25)), 0.02, "metal", Color(0.36, 0.2, 0.12), 3)
+			if i % 5 == 2:
+				var c := foot + r * Vector3(x, h * 0.5, 0)
+				k.occlude(Vector3(PANEL * 5.0, h, 0.4) if side < 2 else Vector3(0.4, h, PANEL * 5.0), c)
+		for i in 9:
+			var x := -160.0 + i * 40.0 + rng.randf_range(-9, 9)
+			parts._text(ON_THE_WALL[(i * 3 + side * 5) % ON_THE_WALL.size()], foot + r * Vector3(x, rng.randf_range(1.8, 2.3), 0.49), r.get_euler().y, rng.randf_range(0.45, 0.7), [Places.SPRAY_WHITE, Places.SPRAY_RED, Color(0.09, 0.08, 0.08)][rng.randi() % 3], 55.0, rng.randf_range(-0.05, 0.05))
+	for s: Array in SCAFFOLDS:
+		var r := Basis(Vector3.UP, [0.0, PI, PI * 0.5, -PI * 0.5][s[1]])
+		_scaffold(Transform3D(r, r * Vector3(s[0], 0, -(Areas.WALL - 0.9))), 3, rng.randi_range(1, 3), true)
+
+
+## Steel poles and planks against the wall: `bays` wide, `floors` that still have planks. The lowest ladder is gone.
+func _scaffold(at: Transform3D, bays: int, floors: int, broken: bool) -> void:
+	var saved: Transform3D = k.at
+	k.at = at
+	var w := 2.4
+	var tall := Areas.WALL_HEIGHT - 0.7
+	for i in bays + 1:
+		var x := (i - bays * 0.5) * w
+		for z: float in [-0.35, 0.75]:
+			var up := tall if not broken else rng.randf_range(tall * 0.45, tall)
+			k.pipe(Vector3(x, 0, z), Vector3(x, up, z), 0.035, "metal", STEEL * 1.1, 6)
+			k.collide(Vector3(0.12, 2.4, 0.12), Vector3(x, 1.2, z), &"metal")
+	for f in 3:
+		var y := 2.9 + f * 2.9
+		for z: float in [-0.35, 0.75]:
+			if not broken or rng.randf() < 0.75:
+				k.pipe(Vector3(-bays * 0.5 * w, y, z), Vector3(bays * 0.5 * w, y, z), 0.028, "metal", STEEL, 5)
+		if f < floors:
+			for i in bays:
+				if broken and rng.randf() < 0.3:
+					continue
+				k.box(Vector3(w - 0.06, 0.05, 1.0), Vector3((i + 0.5 - bays * 0.5) * w, y + 0.05, 0.2), "planks", Color(0.72, 0.62, 0.5) * rng.randf_range(0.75, 1.0), {"rot": Basis(Vector3.BACK, rng.randf_range(-0.03, 0.03) if broken else 0.0)})
+	for i in bays:
+		if (i + floors) % 2 == 0:
+			k.pipe(Vector3((i - bays * 0.5) * w, 0.2, 0.75), Vector3((i + 1 - bays * 0.5) * w, 2.8, 0.75), 0.022, "metal", STEEL * 0.8, 5)
+	k.collide(Vector3(bays * w, 7.0, 1.4), Vector3(0, 6.0, 0.2), &"metal", Basis.IDENTITY, true)
+	k.at = saved
+
+
+## By the tracks: the place where somebody has nearly made it, over and over.
+func _way_over(x: float) -> void:
+	var at := Transform3D(Basis.IDENTITY, Vector3(x, 0, -(Areas.WALL - 0.9)))
+	_scaffold(at, 2, 3, false)
+	k.marker("story_climb", at * Vector3(0, 0.1, 2.0), l.markers)
+	k.marker("story_top", at * Vector3(0, Areas.WALL_HEIGHT + 0.1, -0.6), l.markers)
+	# Forty-six ladders
+	var heap := Vector3(x + 9.5, 0, -(Areas.WALL - 2.6))
+	for i in 15:
+		var r := Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) * Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12))
+		var c := heap + Vector3(rng.randf_range(-1.6, 1.6), 0.1 + i * 0.07, rng.randf_range(-0.7, 0.7))
+		var long := rng.randf_range(1.6, 4.4)
+		for s: float in [-0.2, 0.2]:
+			k.box(Vector3(long, 0.05, 0.07), c + r * Vector3(0, 0, s), "planks", Color(0.66, 0.56, 0.44) * rng.randf_range(0.7, 1.1), {"rot": r})
+		for q in int(long / 0.4):
+			k.box(Vector3(0.05, 0.035, 0.4), c + r * Vector3(-long * 0.5 + 0.2 + q * 0.4, 0, 0), "planks", Color(0.6, 0.5, 0.4), {"rot": r})
+	k.collide(Vector3(4.6, 1.1, 2.2), heap + Vector3.UP * 0.55, &"wood")
+	k.marker("story_ladders", heap + Vector3(-3.4, 0.9, 0.5), l.markers)
+	k.box(Vector3(0.7, 0.04, 0.5), heap + Vector3(-3.4, 0.86, 0.5), "planks", Color(0.7, 0.6, 0.5))
+	k.box(Vector3(0.5, 0.84, 0.4), heap + Vector3(-3.4, 0.42, 0.5), "concrete", Color(0.7, 0.69, 0.66), {"solid": true})
+	# "Then where's the arm?"
+	var arm := Vector3(x + 5.2, Areas.WALL_HEIGHT - 0.35, -(Areas.WALL - 0.1))
+	k.pipe(arm + Vector3(0, 0.95, -0.1), arm, 0.06, "cloth" if false else "plaster", Color(0.1, 0.34, 0.32), 8, 0.075)
+	k.box(Vector3(0.11, 0.16, 0.07), arm + Vector3(0, 1.02, -0.1), "plaster", Color(0.5, 0.42, 0.36))
+	k.stain(arm + Vector3(0, -1.3, 0.09), Vector2(0.9, 2.6), 0.0, 1, Color(0.2, 0.02, 0.02), Basis(Vector3.RIGHT, PI * 0.5))
+
+
+## Rusk & Sons: somebody has been living in the back room, and counting.
+func _hardware_store() -> void:
+	var back := STORE.z - 6.74
+	for n: Array in NAMES:
+		parts._text(n[0], Vector3(STORE.x + n[1], n[2], back + 0.02), 0.0, n[3], Color(0.88, 0.85, 0.78) if n[0] != "BD" else Color(0.6, 0.1, 0.07), 22.0, n[4])
+	k.marker("tally_wall", Vector3(STORE.x - 2.4, 1.45, back + 0.015), l.markers)
+	k.marker("story_tally", Vector3(STORE.x - 2.4, 1.4, back + 0.05), l.markers)
+	k.marker("story_barricade", Vector3(STORE.x, 0.1, STORE.z + 6.0), l.markers)
+	k.marker("story_drop", Vector3(STORE.x + 0.9, 0.05, STORE.z - 5.2), l.markers)
+	k.box(Vector3(1.1, 0.05, 0.34), Vector3(STORE.x + 2.3, 1.05, back + 0.18), "planks", Color(0.62, 0.5, 0.38), {"solid": true})
+	for s: float in [-0.42, 0.42]:
+		k.box(Vector3(0.05, 0.24, 0.26), Vector3(STORE.x + 2.3 + s, 0.92, back + 0.14), "metal", STEEL)
+	k.marker("blank_shelf", Vector3(STORE.x + 2.3, 1.08, back + 0.18), l.markers)
+	parts._light(Vector3(STORE.x - 1.8, 2.6, STORE.z - 4.9), Color(1.0, 0.72, 0.42), 0.9, 6.5, true)
+	# Sleeping bags, cans, and a bucket that nobody wants to look into
+	for q: Array in [[-6.9, -5.6, 0.1, Color(0.2, 0.26, 0.18)], [-5.7, -5.7, -0.12, Color(0.3, 0.14, 0.1)], [6.9, -4.4, 0.05, Color(0.16, 0.2, 0.3)]]:
+		k.box(Vector3(0.75, 0.13, 1.9), STORE + Vector3(q[0], 0.08, q[1]), "plaster", q[3], {"rot": Basis(Vector3.UP, q[2])})
+		k.box(Vector3(0.5, 0.12, 0.3), STORE + Vector3(q[0], 0.17, q[1] - 0.75), "plaster", q[3] * 1.3, {"rot": Basis(Vector3.UP, q[2])})
+	for i in 11:
+		var c := STORE + Vector3(-6.3 + rng.randf_range(-1.0, 1.0), 0.03, -4.2 + rng.randf_range(-0.4, 0.4))
+		k.pipe(c, c + Vector3.UP * 0.11, 0.037, "metal", RUST[i % 5], 7)
+	k.pipe(STORE + Vector3(7.4, 0.02, -6.3), STORE + Vector3(7.4, 0.34, -6.3), 0.13, "metal", STEEL, 10, 0.16)
+
+
+# ---------------------------------------------------------------- fences between the parts
 
 func _wall(a: Vector3, z: Vector3) -> void:
 	var dir := (z - a).normalized()
@@ -196,8 +308,9 @@ func _gate(i: int, g: Array) -> void:
 	k.box(Vector3(half * 2.0 + 1.4, 0.7, 0.5), Vector3(0, 4.75, 0), "painted", Color(0.24, 0.27, 0.22))
 	k.collide(Vector3(half * 2.0 + 1.4, 8.0, 0.5), Vector3(0, 8.4, 0), &"metal", Basis.IDENTITY, true)
 	var turn := deg_to_rad(g[2])
-	parts._text("SECTOR %d   %s" % [i + 2, Areas.NAMES[i + 1].to_upper()], at + r * Vector3(0, 4.75, -0.27), turn + PI, 0.42, Color(0.85, 0.8, 0.6), 70.0)
-	parts._text("SECTOR %d   %s" % [i + 1, Areas.NAMES[i].to_upper()], at + r * Vector3(0, 4.75, 0.27), turn, 0.42, Color(0.85, 0.8, 0.6), 70.0)
+	var sides: Array[int] = Areas.gate_sides(i)
+	parts._text(Areas.NAMES[sides[1] - 1].to_upper(), at + r * Vector3(0, 4.75, -0.27), turn + PI, 0.42, Color(0.85, 0.8, 0.6), 70.0)
+	parts._text(Areas.NAMES[sides[0] - 1].to_upper(), at + r * Vector3(0, 4.75, 0.27), turn, 0.42, Color(0.85, 0.8, 0.6), 70.0)
 	k.box(Vector3(0.5, 0.9, 0.3), Vector3(half + 0.05, 1.2, -0.6), "painted", Color(0.4, 0.12, 0.08), {"solid": true})
 	k.pipe(Vector3(half + 0.05, 1.65, -0.6), Vector3(half + 0.05, 4.4, -0.4), 0.03, "metal", DARK, 6)
 	var m: Marker3D = k.marker("sector_gate", Vector3(0, 0, 0), l.markers)

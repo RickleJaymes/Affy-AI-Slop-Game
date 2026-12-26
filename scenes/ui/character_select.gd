@@ -31,11 +31,11 @@ func open(player: Player) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var last: String = Settings.get_value("last_character")
 	var at := _cards.find_custom(func(c: CharacterCard) -> bool: return c.data.id == last)
-	_cards[maxi(at, 0)].grab_focus()
+	_cards[0 if at < 0 or _cards[at].locked else at].grab_focus()
 
 
 func start() -> void:
-	if _chosen == null or not visible:
+	if _chosen == null or not visible or _chosen.locked:
 		return
 	visible = false
 	Settings.set_value("last_character", String(_chosen.data.id))
@@ -79,6 +79,7 @@ func _build() -> void:
 	var faces := _row(box, 10)
 	for data in CharacterData.all():
 		var card := CharacterCard.new(data)
+		card.locked = data.id == &"moist" and not Records.values.met_moist
 		card.picked.connect(_select.bind(card))
 		card.confirmed.connect(start)
 		faces.add_child(card)
@@ -113,8 +114,11 @@ func _select(card: CharacterCard) -> void:
 	_chosen = card
 	for c in _cards:
 		c.selected = c == card
-	_start.text = "PLAY AS %s" % card.data.display_name.to_upper()
-	_stage.show_character(card.data)
+	_start.disabled = card.locked
+	_start.text = "NOT HERE YET" if card.locked else "PLAY AS %s" % card.data.display_name.to_upper()
+	_stage.visible = not card.locked
+	if not card.locked:
+		_stage.show_character(card.data)
 	_sheet.queue_redraw()
 
 
@@ -122,6 +126,10 @@ func _select(card: CharacterCard) -> void:
 
 func _draw_sheet() -> void:
 	if _chosen == null:
+		return
+	if _chosen.locked:
+		HudDraw.text(_sheet, Vector2(0, 62), "???", 68, HudDraw.MUTED)
+		HudDraw.text(_sheet, Vector2(2, 100), "Get over the wall once. Then he can come along.", 21, HudDraw.BONE, -1, HudDraw.BODY)
 		return
 	var data := _chosen.data
 	var w := SHEET.x

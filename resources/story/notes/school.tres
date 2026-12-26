@@ -5,17 +5,18 @@
 [resource]
 script = ExtResource("1")
 id = &"school"
+title = "Sign-in sheet"
+place = "In the school hall"
 story = true
-title = "Attendance"
-place = "The blackboard, copied by hand"
-text = "ENGLISH FOR GROWN-UPS, Tuesdays 7 to 9.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "TOWN MEETING. EVERYBODY PLEASE SIGN.
 
-Present: 26.
-7:40 Mr. Osei went to see what the noise was.
-7:55 Mrs. Osei went to see where Mr. Osei was.
-8:10 We have pushed the desks against the door.
-8:30 Everybody has written a letter home. Everybody used the past tense correctly.
+Rick, TDOG, Affy, Big Bunny Bar, This Old Man, BD, Lapper, Zamlz, Juicy, Gob, Big Moist
 
-Present: 23.
-Present: 19.
-Present."
+Rick, TDOG, Affy, Big Bunny Bar, This Old Man, BD, Lapper, Zamlz, Juicy, Gob
+
+Rick, TDOG, Affy, Big Bunny Bar, This Old Man, BD, Lapper, Zamlz, Juicy
+
+(It goes on like that down the page. The last line is only one name, and it's yours. Below it, in no handwriting at all:)
+
+Thank you for coming."

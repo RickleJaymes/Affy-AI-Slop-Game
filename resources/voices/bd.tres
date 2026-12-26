@@ -14,8 +14,8 @@ lines = {
 &"empty": ["(listens to it. Nobody home.)", "(sign: NO MORE)"],
 &"hurt": ["(does not make a sound)", "(sign: STOP)"],
 &"low": ["(sign: IT IS GETTING FAR AWAY)", "(sits down very carefully)"],
-&"night": ["(sign: THEY REMEMBER MORE AT NIGHT)", "(turns his back to the wall)"],
-&"dawn": ["(counts everybody. Counts again.)", "(sign: LIGHT)"],
+&"night": ["(sign: THEY REMEMBER MORE NOW)", "(sign: IT IS LATE.  DON'T BELIEVE THE SUN.)"],
+&"dawn": ["(sign: ONE MORE)", "(sign: SAME DAY AGAIN)"],
 &"shelter": ["(did not sleep. Watched the door for you.)", "(sign: YOU TALKED)"],
 &"gun": ["(holds it like a bird)", "(sign: LOUD THING)"],
 &"special": ["(sign: THAT ONE WAS THREE PEOPLE)", "(shakes his head slowly)"],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["(waves goodbye to it)"]
 }
 replies = {
-&"clinic": "(holds the radio with both hands. Presses the button. Lets it go again.)",
-&"pharmacy": "(puts the box in his inside pocket, next to the button. Stands there.)",
-&"home": "(presses the button. She can hear the clock in her own kitchen.)",
-&"nora": "(takes the ring out of his button box, and puts it back on her hand)",
-&"nora_told": "(sits down next to her. Takes off his mask, where only she can see it.)"
+&"wake": "WE ARE INSIDE A BOX",
+&"crate": "I DON'T LIKE PRESENTS",
+&"tally": "I WAS HERE.  WE WERE ALL HERE.",
+&"edge": "THE SUN IS PAINTED ON",
+&"drop_0": "THAT IS MY MASK.  I AM WEARING MY MASK.",
+&"drop_1": "IT SAID GOOD.  I DON'T WANT IT TO SAY GOOD.",
+&"taco": "KYLE WAS NICE TO ME",
+&"save": "HE WAS COLD WHEN HE WROTE THAT",
+&"strip": "IT DOES NOT FALL.  SOMEBODY LETS GO.",
+&"clinic": "THEY DREW MY REAL FACE",
+&"school": "I SAT IN THE BACK",
+&"police": "THE WALLS ARE GETTING CLOSER.  DON'T TELL THEM.",
+&"tell_0": "IT SMILED.  I DON'T KNOW HOW I KNOW.",
+&"tell_1": "MOIST GAVE ME CHIPS ONCE",
+&"home": "THERE IS A PLATE FOR ME.  NOBODY SETS A PLATE FOR ME.",
+&"fort": "THEY HAD GUNS.  I HAVE QUIET.",
+&"ladders": "THE LITTLE ONE IS MINE"
 }

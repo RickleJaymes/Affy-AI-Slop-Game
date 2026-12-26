@@ -6,17 +6,16 @@
 script = ExtResource("1")
 id = &"motel"
 group = "story_motel"
+title = "On the wall of room four"
+place = "At the motel"
 story = true
-title = "Room four"
-place = "The motel, under the pillow"
-text = "Nora,
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Day 12. It took the back door. Just bricks, like there never was one.
+Day 13. It took the bathroom.
+Day 14. I slept in front of the last door with my hand on it. I didn't close my eyes. I'm sure I didn't close my eyes.
 
-they took the handle and they've shut the walls, but I know the culvert by the mill, so I'm coming in to fetch you. I tried the clinic first. I looked at every face. I've never been so glad not to find you.
+Day 15. There was somebody in the wall. I heard him scratch. I took a hammer to it and he fell out and thanked me, and then he got hungry.
 
-You'll go home. You always go home first, to put the light on. So I'll be there.
+I've had an idea. If I do the bricks myself, there's nothing left for it to take.
 
-One of them got me on the arm, it's nothing. I've tied it with your scarf.
-
-I'll have the coffee on.
-
-Walt"
+Zamlz"

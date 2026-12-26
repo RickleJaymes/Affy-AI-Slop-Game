@@ -1326,10 +1326,10 @@ func _test_story() -> void:
 	var me := _me()
 	await _wait(0.5)
 	_check(story.step == await _ask("g.story.step") and story.current() != null, "same chapter: %s" % story.current().id)
-	var tape: NoteData = NoteData.all().filter(func(n: NoteData) -> bool: return n.tape != null)[0]
+	var tape: NoteData = NoteData.all().filter(func(n: NoteData) -> bool: return n.id == &"tape_1")[0]
 	story._open_note(tape)
 	close_journal()
-	await _ask_until("g.story.found.has(&'%s')" % tape.id, "a tape found here is in the host's journal")
+	await _ask_until("g.story.found.has(&'%s')" % tape.id, "a page found here is in the host's journal")
 	var xp := me.role.level * 100000 + me.role.xp
 	for i in story.chapters.size():
 		var c := story.current()
@@ -1339,6 +1339,8 @@ func _test_story() -> void:
 			ChapterData.Kind.READ:
 				story._open_note(c.note)
 				close_journal()
+			ChapterData.Kind.LOOK:
+				await _ask("t.hold_on()")
 			ChapterData.Kind.MAKE:
 				Events.item_crafted.emit(c.items[0])
 			ChapterData.Kind.QUIET:
@@ -1364,14 +1366,14 @@ func _test_story() -> void:
 			await _wait(0.2)
 			_check(Sectors.current(get_tree()).open == c.opens and await _ask("t.open_sectors()") == c.opens, "%s: sector %d is open for both" % [c.id, c.opens])
 	_check(story.current().kind == ChapterData.Kind.LEAVE and await _ask("g.story.step") == story.step, "the whole campaign together, %d steps" % story.step)
-	_check(story.told and await _ask("g.story.told"), "what the guest said to Nora counts for both")
+	_check(story.choices.size() == 2 and await _ask("g.story.choices.size()") == 2, "what the guest chose counts for both")
 	await _wait(1.6)
 	_check(me.role.legends.size() >= 6 and await _ask("p.role.legends.size()") == me.role.legends.size(), "%d legends for each" % me.role.legends.size())
 	_check(me.role.level * 100000 + me.role.xp > xp, "with experience for everybody")
 	await _ask("z.despawn_all()")
 	story._spots[0].interacted.emit(me)
-	await _until(func() -> bool: return not GameState.running, "the train to leave")
-	_check(not GameState.running and not await _ask("state.running"), "one gets it going, everybody is on it")
+	await _until(func() -> bool: return not GameState.running, "the end")
+	_check(not GameState.running and not await _ask("state.running"), "one is at the top, everybody is over")
 	await _until(func() -> bool: return game.get_node("GameOver").root_control.visible, "the ending")
 	_check(game.get_node("GameOver").root_control.visible, "the ending shows here, too")
 

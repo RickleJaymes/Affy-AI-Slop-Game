@@ -5,13 +5,15 @@
 [resource]
 script = ExtResource("1")
 id = &"police"
+title = "Statement"
+place = "At the police station"
 story = true
-title = "Evidence 88"
-place = "The police station"
-text = "ITEM 88: one handle, steel, tape on grip. Taken from W. VANCE, train driver, 51.
-
-Subject says he has room for six hundred people. Subject says he only needs an hour to fetch his wife. Orders are that nobody leaves.
-
-Subject did not resist. Subject cried a little, and asked us to look after the handle because it's hers, she fixed it.
-
-Note: let him out at 1:30 when it got bad. Didn't think of the handle. Six hundred people. I think of the handle now."
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Q: Who are you working for?
+A: Nobody.
+Q: Who told you to put the walls up?
+A: Nobody.
+Q: You're telling me you laid four hundred bricks in one night and nobody told you to.
+A: Yes. Nobody told me. He was standing right behind me.
+Q: Describe him.
+A: I just did."

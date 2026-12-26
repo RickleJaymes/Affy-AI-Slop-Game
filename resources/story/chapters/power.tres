@@ -5,19 +5,18 @@
 [resource]
 script = ExtResource("1")
 id = &"power"
-title = "The lights"
+title = "Turn the lights on"
 kind = 2
 place = "story_power"
 label = "SUBSTATION"
-prompt = "Close the breakers"
+hint = "It wants the lights on. The gate winches need them too"
+prompt = "Throw the breakers  ·  loud"
 hold_seconds = 60.0
-opens = 4
-hint = "Switch the substation on and stay with it"
 hold_hint = "Stay close until it holds"
-left_hint = "Go back, or it trips"
+left_hint = "Go back, it's dropping out"
+calls = Array[String](["Turn the lights on. You'll want to see this."])
+hold_calls = Array[String](["They can hear it hum from the church.", "You're doing very well.", "Rick was better at this part. Last time."])
+done_calls = Array[String](["There.", "Now they can see you too."])
 xp = 240
 reward = {&"nails": 8}
-calls = Array[String](["The gate to Main Street has a motor. No handle fits it. It needs power from the substation, up north past the fence.", "It'll hum. You'll feel it in your teeth. So will they. Stay by it until the light goes green."])
-hold_calls = Array[String](["Elm, Main, Center, Mill Road. I'm fine. I'm only saying them.", "There. The lamps are coming on. Oh, that's pretty. I forgot what it looked like."])
-done_calls = Array[String](["The gate to Main Street is open. I can see the street lamps from here. Walt proposed under the third one."])
-summary = "Every street lamp came on, and the gate to Main Street opened."
+summary = "You turned the lights on because a voice with no face asked you to. It is still four in the afternoon. Nobody needed lights."

@@ -5,13 +5,15 @@
 [resource]
 script = ExtResource("1")
 id = &"clinic"
+title = "Patient file, one of forty-six"
+place = "At the clinic"
 story = true
-title = "Bed 11"
-place = "A chart in the clinic, filled in by hand"
-text = "NAME: Vance, Nora. AGE: 47. OCCUPATION: me.
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Patient: see other files.
+Time of admission: 4:00 PM.
+Complaint: bite, left hand.
+Patient states this has not happened before.
 
-Bite, left hand, between thumb and first finger. Patient was holding the hand of Bed 9 at the time. Patient had been told not to.
+Time of death: 4:00 PM.
 
-Prognosis: patient has seen eleven of these. Longest was nine days.
-
-Plan: walk to the railway. Say goodbye to husband properly. After that, patient does not want to be resuscitated, and would be grateful if somebody made sure."
+Note for whoever has the next shift: don't tell them. We told them the first time and it didn't help. They like it better if you act surprised."

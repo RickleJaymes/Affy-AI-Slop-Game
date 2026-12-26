@@ -20,44 +20,10 @@ static func place(parent: Node, p_data: NoteData, at: Transform3D) -> Page:
 
 func _ready() -> void:
 	add_to_group("page")
-	if data.tape:
-		_make_recorder()
-	else:
-		_make_sheets()
-	var it := Interactable.create(Vector3(0.5, 0.45, 0.5), Vector3.UP * 0.12, "%s: %s" % [verb(), data.title])
+	_make_sheets()
+	var it := Interactable.create(Vector3(0.5, 0.45, 0.5), Vector3.UP * 0.12, "Read: " + data.title)
 	it.interacted.connect(func(_p: Player) -> void: read.emit())
 	add_child(it)
-
-
-func verb() -> String:
-	return "Play" if data.tape else "Read"
-
-
-## A pocket recorder with one of Walt's tapes in it, and a small red light so that it is found.
-func _make_recorder() -> void:
-	var k := MeshKit.new()
-	k.block(Vector3(0.17, 0.045, 0.26), MeshKit.place(Vector3(0, 0.024, 0)), Color(0.075, 0.075, 0.085), 0.3, 0.45, 0.008)
-	k.block(Vector3(0.12, 0.006, 0.09), MeshKit.place(Vector3(0, 0.047, 0.03)), Color(0.72, 0.68, 0.58), 0.0, 0.6, 0.002)
-	k.block(Vector3(0.1, 0.004, 0.022), MeshKit.place(Vector3(0, 0.051, 0.05)), Color(0.55, 0.1, 0.08), 0.0, 0.6, 0.001)
-	for i in 5:
-		k.block(Vector3(0.022, 0.014, 0.024), MeshKit.place(Vector3(-0.056 + i * 0.028, 0.05, 0.112)), Color(0.4, 0.05, 0.04) if i == 4 else Color(0.45, 0.45, 0.45), 0.4, 0.4, 0.002)
-	for i in 5:
-		k.block(Vector3(0.12, 0.004, 0.006), MeshKit.place(Vector3(0, 0.048, -0.05 - i * 0.013)), Color(0.02, 0.02, 0.02), 0.0, 0.8, 0.001)
-	k.instance(self, Vector3.ZERO, 40.0).rotation.y = hash(data.id) % 100 * 0.008 - 0.4
-	var lamp := MeshInstance3D.new()
-	var dot := SphereMesh.new()
-	dot.radius = 0.009
-	dot.height = 0.018
-	dot.radial_segments = 8
-	dot.rings = 4
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.9, 0.08, 0.04)
-	dot.material = glow
-	lamp.mesh = dot
-	lamp.position = Vector3(0.03, 0.055, -0.03)
-	lamp.visibility_range_end = 30.0
-	add_child(lamp)
 
 
 func _make_sheets() -> void:

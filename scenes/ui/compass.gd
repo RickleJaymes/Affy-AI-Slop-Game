@@ -105,17 +105,21 @@ func _draw_status() -> void:
 		HudDraw.bar(self, Rect2(mid - 104, y + 13, 204, 8), float(left) / total, HudDraw.RED, 0.0, 1, 4.0)
 		HudDraw.text(self, Vector2(mid, y + 46), "HORDE  %d LEFT   ·   DAWN IN %s" % [left, HudDraw.clock(_clock.seconds_until_dawn())], 14, Color(1, 0.72, 0.62, 0.95), 0)
 	elif _clock.is_night:
-		HudDraw.text(self, Vector2(mid, y + 22), "THEY WANDER AT NIGHT" if not _clock.hurrying else "DAWN IS COMING", 14, HudDraw.MUTED, 0)
+		HudDraw.text(self, Vector2(mid, y + 22), "THEY KNOW" if _known() else "NIGHT. IT DOES NOT GET DARK" if not _clock.hurrying else "YOU SLEEP", 14, HudDraw.MUTED, 0)
 	else:
 		var left := _clock.seconds_until_dusk()
-		var urgent := left < 60.0
+		var urgent := left < 60.0 or _known()
 		var tone := HudDraw.RED.lerp(HudDraw.AMBER, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if urgent else HudDraw.BONE
-		HudDraw.text(self, Vector2(mid, y + 22), "NIGHTFALL IN %s" % HudDraw.clock(left), 17 if urgent else 15, tone, 0)
+		HudDraw.text(self, Vector2(mid, y + 22), "THEY KNOW" if _known() else "NIGHT IN %s" % HudDraw.clock(left), 17 if urgent else 15, tone, 0)
+
+
+func _known() -> bool:
+	return _spawner != null and _spawner.manager.marked
 
 
 ## A little sun or moon between day and clock.
 func _draw_orb(c: Vector2) -> void:
-	if _clock.is_night:
+	if _clock.is_night and not _clock.stuck:
 		draw_circle(c, 7.0, Color(0.72, 0.8, 0.95))
 		draw_circle(c + Vector2(3.4, -2.0), 6.0, Color(0.09, 0.11, 0.16))
 		return

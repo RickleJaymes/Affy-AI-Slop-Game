@@ -14,8 +14,8 @@ lines = {
 &"empty": ["That was the last one.", "All right. Back to the hammer."],
 &"hurt": ["Let go of me!", "Mind the hip, damn you!"],
 &"low": ["Not yet, my dear. Not just yet.", "I can see her in the doorway. She's shaking her head at me."],
-&"night": ["She always lit a candle about now.", "Lock up. Check it twice. That was my job."],
-&"dawn": ["Another one. I didn't ask for it, but I'll take it.", "Good morning, my dear. Still here."],
+&"night": ["Bedtime. Broad daylight and bedtime, like in a hospital.", "They're restless. I'd like a door with a lock on it, please."],
+&"dawn": ["Another one. Somebody go scratch it on the wall.", "Good morning, I suppose. I've got nothing to go by."],
 &"shelter": ["I talked to her a while. She's well.", "My back's worse than theirs, and they're dead."],
 &"gun": ["I carried one of these when I was twenty. I was glad to give it back.", "Heavy. They're always heavier than you remember."],
 &"special": ["What did they do to you, son?", "Leave that one be."],
@@ -38,9 +38,21 @@ lines = {
 &"throw": ["Mind your heads."]
 }
 replies = {
-&"clinic": "My wife named the flowers, toward the end. Every morning, by the window. I know exactly what you're doing, Nora.",
-&"pharmacy": "I'd have done that for mine. She'd have been furious with me. So am I with you.",
-&"home": "I found it. He laid two cups, Nora. That's all I'll say for now. He laid two cups.",
-&"nora": "There now. There now. He kept it waiting for you.",
-&"nora_told": "I sat with mine, too. It's the last thing you can build for somebody. Lean on me."
+&"wake": "Shit work. Rebar sticking out like bad hair. And the scaffold's on the wrong side. They built it from in here.",
+&"crate": "Forty-seven. In my day a man could count. I'm starting to worry that he did.",
+&"tally": "I don't scratch my name in walls. I've got a pension. That's my signature, though. God damn.",
+&"edge": "My knees tell time better than that phone. My knees say it's Thursday.",
+&"drop_0": "That's my good level. There's hair on it.",
+&"drop_1": "Good. Never open anything that wants to be opened.",
+&"taco": "A chain and a padlock, neat as you like. Whoever did that has done it to a dog before.",
+&"save": "Smart boy. Couldn't hang a door to save his life, but a smart boy.",
+&"strip": "Three days on their backs, looking at the sky. My wife and I did that once. Better reasons.",
+&"clinic": "I've had enough doctors be surprised at me. At least these were polite about it.",
+&"school": "Every day one less. I've been to that kind of meeting. It's called getting old.",
+&"police": "That's good brickwork. Straight, tight joints. I hate that I like it.",
+&"tell_0": "Never pay a man who won't show his face. There. Now I've done it.",
+&"tell_1": "You don't sell a friend for groceries. Put it back in your pocket.",
+&"home": "She'd have used the good plates. Those aren't the good plates. Everybody out.",
+&"fort": "All that money on the walls, and nobody thought of a back door. Amateurs.",
+&"ladders": "Third from the left, that's mine. Pegged, not nailed. Two feet short. God damn it."
 }

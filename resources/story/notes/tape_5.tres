@@ -5,11 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = &"tape_5"
-tape = true
-title = "For the drive"
-place = "Under the highway, a pocket recorder"
-text = "Hello, my love. It's Walt. You never answer at work, so I'm talking to this instead.
+group = "note_tape_5"
+title = "A page out of a game manual"
+place = "Up on the highway"
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "OK so it's a run. That's all it is. You get a map, you get garbage loot, you die, you start over, and the only thing you keep is what you know.
 
-I've got her fuelled, and I've swept out both coaches. I put your blanket in the front one, on the left, where the heater works.
+I've got four thousand hours in games like this. You don't win by being good. You win by being bored of dying.
 
-It's quarter past four. I've never left late in my life, and I'm not leaving."
+I know where the edge of the map is. I'm going to go and stand on it.
+
+Moist"

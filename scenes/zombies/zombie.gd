@@ -42,6 +42,8 @@ var nav := ZombieNavigator.new()
 var active := false
 ## Wave zombies always know where the player is; ambient ones must see or hear them.
 var hunting := false
+var leash_length := 0.0              ## above 0 = chained to `leash`, and can get so far from it
+var leash := Vector3.ZERO
 ## Part of a side job: never cleared away to make room.
 var pinned := false
 ## 0 near (full physics), 1 mid, 2 far (path-following without physics).
@@ -148,6 +150,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	hit_until = 0
 	_hitter = 0
 	pinned = false
+	leash_length = 0.0
 	speed_factor = 1.0 + randf_range(-data.speed_variation, data.speed_variation)
 	var capsule := collision.shape as CapsuleShape3D
 	capsule.radius = 0.3 * lerpf(1.0, data.width_scale, 0.6)
@@ -564,6 +567,15 @@ func _check_sight() -> bool:
 
 
 func _move(delta: float) -> void:
+	_walk(delta)
+	if leash_length > 0.0:
+		var from := (global_position - leash) * Vector3(1, 0, 1)
+		if from.length() > leash_length:
+			global_position = leash + from.limit_length(leash_length) + Vector3.UP * (global_position.y - leash.y)
+			velocity = Vector3.ZERO
+
+
+func _walk(delta: float) -> void:
 	if scaling != 0.0:
 		ZombieClimb.scale_wall(self, delta)
 		return

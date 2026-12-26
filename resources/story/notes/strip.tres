@@ -5,15 +5,16 @@
 [resource]
 script = ExtResource("1")
 id = &"strip"
+title = "On a crate lid"
+place = "At the airfield"
 story = true
-title = "Manifest 2"
-place = "The radio table at the landing zone"
-text = "FLIGHT 2. Seats: 180. Waiting: 412.
+paper = Color(0.6, 0.47, 0.33, 1)
+text = "We sat out here for three days and watched the sky with binoculars.
 
-06:00 delayed.
-09:00 delayed.
-12:00 They're asking me. I'm telling them it's in the air.
-15:00 A man offered me his seat. There are no seats. I thanked him.
-18:00 Command says there was never a second plane. Command says to keep the line orderly.
+There is no plane. There is nothing. There's sky, and then there's a crate in it, already falling, and it doesn't make a sound until it does.
 
-I kept it orderly. God forgive me, they were still in line when it got dark."
+Juicy says it comes from the wall. From the top of it. I say don't be stupid.
+
+Juicy says, then how come they only ever land on the inside?
+
+Gob"

@@ -1,13 +1,12 @@
-## Everything that is said while the game goes on, one line after the other: Nora on the hand radio,
-## Walt's tapes, and what the player has to say to it. Waits its turn when more is said at once.
+## Everything that is said while the game goes on, one text box after the other: the blank one, Big Moist,
+## and what the players have to say to it. Waits its turn when more is said at once.
 class_name Radio
 extends Node
 
-const WHO := "Nora  (radio)"
-const VOICES := "res://assets/audio/radio/%s.ogg"
-const CLICK := preload("res://assets/audio/generated/radio.wav")
+const WHO := "???"                    ## the blank one
+const BLIP := preload("res://assets/audio/generated/radio.wav")
 const PEN := preload("res://assets/audio/generated/marker.wav")
-const GAP := 0.5
+const GAP := 0.45
 
 var said := 0
 
@@ -23,26 +22,21 @@ func _ready() -> void:
 	Events.player_died.connect(hush)
 
 
-## `name` + "_<number>" are the recordings that go with these lines.
-func say(name: String, lines: Array[String], after := 0.0, who := "") -> void:
-	for i in lines.size():
-		say_one(name, lines, i, after, who)
+func say(lines: Array[String], after := 0.0, who := "") -> void:
+	for line in lines:
+		add(who if who != "" else WHO, line, null, after)
 
 
-func say_one(name: String, lines: Array[String], index: int, after := 0.0, who := "") -> void:
-	if index >= 0 and index < lines.size() and lines[index] != "":
-		var path := VOICES % ("%s_%d" % [name, index])
-		add(who if who != "" else WHO, lines[index], load(path) if ResourceLoader.exists(path) else null, after)
-
-
-## Any line by anybody.
-func add(who: String, line: String, recording: AudioStream, after := 0.0) -> void:
+## Any line by anybody. `recording` is only heard by those who want voices (see Settings).
+func add(who: String, line: String, recording: AudioStream = null, after := 0.0) -> void:
+	if line == "":
+		return
 	if _queue.is_empty():
 		_busy = maxf(_busy, after)
 	_queue.append([who, line, recording])
 
 
-## The player says something, in the voice of whoever they play. BD writes it down.
+## The player says something, or somebody they are with. BD writes it down.
 func add_player(role: PlayerRole, line: String, after := 0.0) -> void:
 	if role.data and line != "":
 		add(role.data.display_name, line, role.data.looks.words.clip(line), after)
@@ -62,12 +56,12 @@ func _process(delta: float) -> void:
 	if _busy > 0.0 or _queue.is_empty() or not GameState.running:
 		return
 	var next: Array = _queue.pop_front()
-	var length: float = 1.4 + next[1].length() * 0.055
+	var length: float = 1.7 + next[1].length() * 0.058
 	if next[0] == WHO:
-		AudioManager.play_2d(CLICK, -16.0)
-	elif next[2] == null:
-		AudioManager.play_2d(PEN, -12.0, 0.1)
-	if next[2]:
+		AudioManager.play_2d(BLIP, -18.0, 0.02)
+	else:
+		AudioManager.play_2d(PEN, -15.0, 0.1)
+	if next[2] and Settings.get_value("voices"):
 		_voice.stream = next[2]
 		_voice.play()
 		length = maxf(_voice.stream.get_length(), 1.0)

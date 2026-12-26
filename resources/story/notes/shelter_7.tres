@@ -5,13 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_7"
+title = "Inventory"
+place = "In a shelter by the fort"
 story = true
-title = "Seventh door"
-place = "On the table in the shelter"
-text = "dont go in the tents there is a soldier on the table with a form
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Four of us. Nine cans. One pistol, two in it.
 
-I signed it. I told him it was approved. he was so glad
+Three of us. Eleven cans.
 
-I am hungry
+I know how that looks, sugar. That isn't what happened. He gave me his share and walked out so the rest would last. He even shut the door behind him, nice and quiet, so it wouldn't draw them.
 
-not for the can"
+Bunny"

@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1")
 id = &"shelter_9"
+title = "The last one before the wall"
+place = "In a shelter by the railway"
 story = true
-title = "Ninth door"
-place = "On the table in the shelter"
-paper = Color(0.7, 0.62, 0.55, 1)
-text = "walt
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "Heard a dog last night. Not one of ours. Other side.
 
-walt
+It barked for an hour, the way a dog does when somebody finally comes home.
 
-im here
+I'm going up tomorrow. If you find my hat, I want you to have it.
 
-im on time"
+Rick"

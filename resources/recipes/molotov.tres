@@ -11,4 +11,4 @@ ingredients = {&"bottle": 1, &"alcohol": 1, &"cloth": 1}
 craft_time = 2.0
 order = 13
 station = 2
-chapter = 6
+chapter = 12

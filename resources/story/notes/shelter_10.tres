@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="NoteData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/note_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter_10"
+title = "Before you start"
+place = "In the other shelter on Main Street"
+story = true
+paper = Color(0.74, 0.69, 0.58, 1)
+text = "You're going to find your name on a wall in the hardware store. Don't let it get to you. Everybody cries the first time, and it's always the first time.
+
+There's a can behind the stove. I left it for whoever's next. I guess that's me.
+
+(There is no can.)"
