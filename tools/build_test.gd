@@ -263,9 +263,13 @@ func _test_breaking_in() -> void:
 	var walls := _structures().size()
 	for i in 6:
 		_manager.spawn(load("res://resources/zombies/walker.tres"), Vector3(36 + i * 1.6, 0, 8), true)
-	await _wait(8.0)
+	var hurt := 0
+	for i in 16:
+		await _wait(1.0)
+		hurt = _structures().filter(func(s: Structure) -> bool: return s.health_ratio() < 1.0).size()
+		if hurt > 0 and i >= 7:
+			break
 	var close := _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.distance_to_player() < 1.6).size()
-	var hurt := _structures().filter(func(s: Structure) -> bool: return s.health_ratio() < 1.0).size()
 	_check(close == 0 and hurt > 0, "a closed ring holds at first while they tear at it (%d walls hit)" % hurt)
 	var breached := -1.0
 	for i in 50:

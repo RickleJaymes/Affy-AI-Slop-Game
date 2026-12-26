@@ -43,7 +43,7 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp "$LINUX" "$TMP/game" && chmod +x "$TMP/game"
-TESTS="smoke-test zombie-test loot-test build-test stairs-test=build stairs-test=zombies character-test=guns character-test=build character-test=sneak character-test=extra character-test=new character-test=lapper character-test=legends town-test=map town-test=walk town-test=routes town-test=night town-test=haunts town-test=life town-test=spawns menu-test story-test=people story-test=jobs story-test=escape story-test=tale story-test=favours story-test=voices story-test=cafe story-test=bbq weapon-test camera-test car-test motor-test"
+TESTS="smoke-test zombie-test loot-test build-test stealth-test stairs-test=build stairs-test=zombies zombie-test=special character-test=data character-test=one character-test=two character-test=three character-test=four town-test=map town-test=walk town-test=routes town-test=night town-test=haunts town-test=life town-test=spawns menu-test story-test=open story-test=leave story-test=words story-test=night story-test=odd story-test=seals weapon-test camera-test car-test motor-test"
 ln -s "$PWD/$EXE" "$TMP/game.pck"
 n=0
 for t in $TESTS; do
@@ -51,7 +51,7 @@ for t in $TESTS; do
   n=$((n + 1)); [ $((n % 4)) = 0 ] && wait
 done
 wait
-for pair in "people horde" "world plot" "three homes" "finds shut-shared" cost; do
+for pair in "people horde" "world plot" "three homes" "finds shut-shared" "story odd" cost; do
   for t in $pair; do
     ( bash "$PWD/tools/net_test.sh" "$t" "$TMP/game" >"$TMP/net=$t.log" 2>&1 && echo 0 >"$TMP/net=$t.code" || echo "$?" >"$TMP/net=$t.code" ) &
     TESTS="$TESTS net=$t"
@@ -62,6 +62,7 @@ failed=0
 for t in $TESTS; do
   code="$(cat "$TMP/$t.code")"
   echo "packed $t: exit $code, $(grep -c '^  ok' "$TMP/$t.log") checks ok"
+  grep -q '^  ok' "$TMP/$t.log" || { failed=1; echo "  FAIL nothing was tested: is that still its name?"; }
   if [ "$code" != 0 ] || grep -qE "SCRIPT ERROR|^  FAIL" "$TMP/$t.log"; then
     failed=1; grep -E "SCRIPT ERROR|^ERROR|^  FAIL" "$TMP/$t.log" | head -10
   fi

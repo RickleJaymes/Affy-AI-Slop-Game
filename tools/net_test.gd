@@ -1140,7 +1140,11 @@ func _test_finds() -> void:
 	await _ask("t._tap(%d)" % KEY_1)
 	await _ask_until("not t._finds_screen().is_open() and p.boons.owned.size() == 1", "and takes the first one")
 	await _ask_until("mate.boons.owned.get('%s', 0) == 1" % first[1].id, "who sees what the friend learned")
-	# Down when it is done
+	# Down when it is done. One of the lessons is worth a life, and gone afterwards.
+	var spare := int(first[1].id == &"not_today")
+	if spare:
+		hurt(me, 9999.0)
+		_check(not me.health.is_dead() and not me.boons.owned.has(&"not_today"), "that lesson is worth one life")
 	hurt(me, 9999.0)
 	await _until(func() -> bool: return Net.crew.lifeline.is_down(), "going down")
 	await _ask("t.dawn(3)")
@@ -1176,7 +1180,7 @@ func _test_finds() -> void:
 	var count := 0
 	for id: StringName in me.boons.owned:
 		count += me.boons.owned[id]
-	_check(count == 4 and me.boons.pending.is_empty(), "four lessons, four picks (%d)" % count)
+	_check(count == 4 - spare and me.boons.pending.is_empty(), "four lessons, four picks (%d)" % count)
 
 
 func _finds_screen() -> BoonScreen:

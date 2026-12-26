@@ -716,3 +716,5 @@ The owner on 3.0: the dead too fast and too many, the stealth no good, the wall 
 - **Music**: one song, all the time and in the menu. Dusk Walk and Black Basement are gone. Jukeboxes still take over.
 - Saves from 4.0 go on.
 - Known: each game with friends leaves two render instances behind that are only reported when the program ends (4.0 does it, too). The cause is not found.
+- Known: with a software renderer (the build container) the engine sometimes doesn't end after closing, waiting for its worker threads after everything is saved. Not seen without a window; not known whether it happens with a real graphics card.
+- `tools/export_windows.sh` still asked for tests by their names from before 3.0, 15 of them checked nothing. It uses today's names now and fails when a test checks nothing.
