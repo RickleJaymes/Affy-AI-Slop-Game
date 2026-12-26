@@ -12,6 +12,18 @@ const SHOTS := {
 	"spear": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:affy", "give:spear", "still:1:3", "wait:20"]],
 	"sneak": [18.5, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "crouch", "still:1:1.4", "wait:24"]],
 	"craft": [13.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:old_man", "inventory"]],
+	"story_1": [14.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:affy", "story:0", "wait:10"]],
+	"gate_open": [16.0, Vector3(-16.5, 0.05, 133.6), -80.0, 0.0, ["as:bunny", "give:club", "story:gate_1", "gate", "wait:26"]],
+	"parts": [17.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "give:spear", "story:home", "wait:10"]],
+	"nora": [18.4, Vector3(0, 0, 0), 0.0, -6.0, ["as:rick", "told", "story:nora", "wait:16"]],
+	"nora_dead": [18.4, Vector3(0, 0, 0), 0.0, -6.0, ["as:rick", "give:bow", "story:nora", "wait:30"]],
+	"train_start": [18.6, Vector3(0, 0, 0), 0.0, -4.0, ["as:tdog", "story:train", "wait:10"]],
+	"lamp": [22.5, Vector3(-179.0, 0.05, 88.6), 40.0, -8.0, ["as:moist", "wait:10"]],
+	"gate_night": [22.5, Vector3(-20.0, 0.05, 134), -80.0, 2.0, ["as:bd", "story:gate_1", "wait:10"]],
+	"grabbed": [17.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:lapper", "zombies:3:2", "grab", "wait:12"]],
+	"breakables": [13.0, Vector3(-61.2, 0.05, -33.0), 200.0, -18.0, ["as:old_man", "wait:6"]],
+	"ping": [21.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:lapper", "learn:ping", "zombies:9:14", "skill:0", "wait:14"]],
+	"bitten": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:tdog", "sick", "wait:10"]],
 	"start": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, []],
 	"aim": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["aim", "zombies:6:9"]],
 	"back": [10.0, Vector3(-5, 0, 3), 200.0, -4.0, ["face:20"]],
@@ -45,8 +57,6 @@ const SHOTS := {
 	"choose_rick": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:rick"]],
 	"choose_moist": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:moist"]],
 	"perks": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:old_man", "perks"]],
-	"air_mail": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:14", "learn:air_mail", "skill:0", "wait:36"]],
-	"dead_air": [21.5, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:16:9", "learn:dead_air", "skill:0", "wait:3"]],
 	"armoury": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory", "legends:Weapons"]],
 	"chest": [14.0, Vector3(-8.6, 0, 47), 180.0, -14.0, ["loot", "chest"]],
 	"stash": [14.0, Vector3(-8.6, 0, 47), 180.0, -14.0, ["loot", "chest:open"]],
@@ -66,19 +76,13 @@ const SHOTS := {
 	"boons": [23.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:bd", "finds"]],
 	"tree": [12.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:old_man", "tree"]],
 	"specials": [16.0, Vector3(4, 0, -6), 0.0, -3.0, ["as:bd", "special:retcher:-2.4:-7", "special:pouncer:2.8:-6", "special:wailer:0.6:-10", "special:gasbag:-4.6:-9", "special:hardcase:4.8:-9", "wait:14"]],
-	"bbq": [13.0, Vector3(14.2, 0.05, 32.8), -90.0, -4.0, ["talk:tdog"]],
-	"bbq_face": [13.0, Vector3(14.8, 0.05, 32.6), -90.0, -4.0, ["talk:tdog:0.4"]],
-	"cafe": [13.0, Vector3(-14.3, 0.05, 37.2), 90.0, -4.0, ["talk:bunny"]],
 	"jukebox": [13.0, Vector3(-16.2, 0.05, 37.2), 0.0, -8.0, ["jukebox:bbb", "wait:30"]],
 	"affa": [13.0, Vector3(-42.4, 0.05, 6.2), 168.0, -8.0, ["jukebox:affa", "wait:30"]],
 	"affa_night": [21.5, Vector3(-39.2, 0.05, 4.4), 140.0, -4.0, ["jukebox:affa", "wait:30"]],
 	"jukeboxes": [21.5, Vector3(-14.2, 0.05, 39.4), 20.0, -6.0, ["jukebox:wher", "wait:30"]],
 	"juke_bbb": [13.0, Vector3(-15.5, 0.05, 33.7), 0.0, -14.0, ["jukebox:bbb", "wait:30"]],
 	"juke_wher": [21.5, Vector3(-13.2, 0.05, 33.7), 0.0, -14.0, ["wait:30"]],
-	"cafe_face": [13.0, Vector3(-15.0, 0.05, 37.4), 90.0, -4.0, ["talk:bunny:0.3"]],
 	"cafe_floor": [13.0, Vector3(-15.8, 0.05, 40.2), 50.0, 2.0, ["wait:1"]],
-	"moist": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist"]],
-	"moist_face": [13.0, Vector3(-11.7, 0.05, 13.4), 180.0, -4.0, ["talk:moist:0.3"]],
 	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "journal"]],
 	"allies": [15.0, Vector3(174, 0, 46), 0.0, -5.0, ["as:moist", "allies", "wait:20"]],
 	"tape": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "tape"]],
@@ -90,10 +94,7 @@ const SHOTS := {
 	"acid": [16.0, Vector3(-12, 0, 2.6), 75.0, -9.0, ["as:old_man", "special:retcher:0:-9", "wait:34"]],
 	"fire": [21.5, Vector3(4, 0, -6), 0.0, -7.0, ["as:moist", "zombies:9:7", "burn", "wait:14"]],
 	"lamps": [23.0, Vector3(-30, 0, 4), 80.0, -3.0, ["as:rick", "power", "zombies:14:16", "wait:20"]],
-	"smoker": [21.5, Vector3(-30, 0, 4), 80.0, -6.0, ["as:tdog", "learn:smoker", "zombies:12:12", "skill:0", "wait:30"]],
-	"grease": [21.5, Vector3(-30, 0, 4), 80.0, -8.0, ["as:tdog", "learn:grease_fire", "zombies:10:9", "skill:0", "wait:14"]],
 	"potato": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:tdog", "zombies:12:11", "skill:1", "wait:39"]],
-	"last_call": [17.0, Vector3(-30, 0, 4), 80.0, -6.0, ["as:bunny", "learn:war_cry", "zombies:12:7", "skill:0", "wait:4"]],
 	"wall_right": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:rick", "walls:right", "zombies:8:9", "wait:20"]],
 	"wall_corner": [12.0, Vector3(4, 0, -6), 0.0, -2.0, ["as:moist", "walls:right+back", "zombies:8:9", "wait:20"]],
 	"wall_closet": [12.0, Vector3(4, 0, -6), 0.0, -8.0, ["as:tdog", "walls:right+back+left+roof", "zombies:8:9", "wait:20", "aim", "wait:10"]],
@@ -103,14 +104,7 @@ const SHOTS := {
 	"hip": [12.0, Vector3(-12, 0, 2.6), 75.0, -3.0, ["as:bunny", "give:spas", "zombies:8:9", "wait:8"]],
 	"walk": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:walk"]],
 	"sprint": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["reel:sprint"]],
-	"affy": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy"]],
-	"bd": [13.0, Vector3(19.0, 0.05, -11.2), 0.0, -6.0, ["talk:bd"]],
-	"old_man": [13.0, Vector3(-51.6, 0.05, 12.8), 165.0, -5.0, ["talk:old_man"]],
-	"affy_face": [10.0, Vector3(-40.0, 0, 4.6), 172.0, -4.0, ["talk:affy:0.7"]],
-	"bd_face": [13.0, Vector3(19.0, 0.05, -11.2), 0.0, -6.0, ["talk:bd:0.3"]],
-	"old_face": [13.0, Vector3(-51.6, 0.05, 12.8), 165.0, -5.0, ["talk:old_man:-1.6"]],
 	"store": [12.0, Vector3(-50.0, 0, 1.0), 165.0, 0.0, []],
-	"airstrip": [18.6, Vector3(166, 0, 48), 25.0, 2.0, ["heli"]],
 	"mast": [8.0, Vector3(-150, 0, -146), 45.0, 10.0, []],
 	"swamp": [6.6, Vector3(-154, 0, -40), 70.0, -5.0, []],
 	"school": [14.0, Vector3(-30, 0, 124), 160.0, 0.0, []],
@@ -119,8 +113,6 @@ const SHOTS := {
 	"rain": [15.0, Vector3(3.6, 0.1, 12.5), 20.0, 0.0, ["rain", "zombies:14:12"]],
 	"dark": [23.0, Vector3(6, 0, 3), -88.0, 0.0, ["dark"]],
 	"bright": [23.0, Vector3(6, 0, 3), -88.0, 0.0, ["light", "zombies:12:9"]],
-	"jobs": [14.0, Vector3(3.6, 0.1, 12.5), 20.0, -3.0, ["job:headshots", "job:supply", "wait:14"]],
-	"won": [18.0, Vector3(166, 0, 40), 25.0, 2.0, ["won"]],
 	"walk_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "wait:4"]],
 	"aim_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "aim", "wait:10"]],
 	"side_moist": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:moist", "side:loose", "wait:4"]],
@@ -143,13 +135,10 @@ const SHOTS := {
 	"aim_lapper": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:lapper", "aim", "wait:10"]],
 	"side_lapper": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:lapper", "side", "wait:4"]],
 	"help_desk": [10.5, Vector3(43.2, 0.1, -2.6), 0.0, -3.0, []],
-	"help_desk_face": [10.5, Vector3(43.3, 0.1, -6.6), 0.0, -3.0, ["talk:lapper:1.0"]],
 	"help_desk_night": [22.5, Vector3(42.2, 0.1, -3.2), -8.0, -3.0, []],
 	"lapper_drive": [10.5, Vector3(-87.0, 0.1, 109.6), 0.0, -14.0, []],
 	"hijack": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "zombies:8:8", "skill:0", "wait:14"]],
 	"drone": [17.0, Vector3(-30, 0, 4), 80.0, -3.0, ["as:lapper", "zombies:6:10", "skill:1", "wait:18"]],
-	"firewall": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "learn:firewall", "zombies:8:7", "skill:0", "wait:16"]],
-	"undo": [17.0, Vector3(-30, 0, 4), 80.0, -5.0, ["as:lapper", "learn:undo", "wait:30", "zombies:6:3", "skill:0", "wait:3"]],
 	"perks_lapper": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "perks"]],
 	"legends_page": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "perks", "tab:2"]],
 	"choose_lapper": [9.0, Vector3(3, 0, 12), 0.0, -8.0, ["choose:lapper"]],
@@ -229,10 +218,10 @@ func _do(what: String) -> void:
 			await _reel(parts[1])
 		"finds":
 			var boons := _player.boons
-			for id: StringName in [&"sharp_rounds", &"matchbook", &"matchbook"]:
-				boons.add(BoonData.find(id))
-			boons.reward_night(4)
-			boons.hand.assign([BoonData.find(&"sharp_rounds"), BoonData.find(&"storm_cloud"), BoonData.find(&"matchbook")])
+			for b in BoonData.all().slice(4, 7):
+				boons.add(b)
+			boons.learn(4)
+			boons.hand.assign(BoonData.all().slice(0, 3))
 			(_game.get_node("BoonScreen") as BoonScreen).open()
 			await _frames(26)
 		"journal":
@@ -262,19 +251,17 @@ func _do(what: String) -> void:
 			tale.step = 2
 			tale._started = true
 			tale._begin(true)
-			for f in tale.favours.all.slice(0, 2):
-				tale.favours.steps[f.id] = tale.favours.all.find(f) + 1
-				tale.favours._resume(f)
+			for n in NoteData.all().slice(0, 6):
+				tale.found[n.id] = true
 			Events.spoken.emit(Radio.WHO, tale.chapters[1].done_calls[1], 30.0)
 		"ending":
 			var tale := get_parent().story as StoryLine
 			tale.step = tale.chapters.size()
-			for f in tale.favours.all:
-				tale.favours.steps[f.id] = Favours.Step.DONE
+			tale.told = parts.size() > 1
 			GameState.wave = 10
 			var over := get_parent().find_child("GameOver", true, false)
 			if over:
-				Engine.time_scale = 20.0             # the wait for the helicopter
+				Engine.time_scale = 20.0             # the way out
 				await over._show(true)
 				Engine.time_scale = 1.0
 		"tree":
@@ -372,14 +359,6 @@ func _do(what: String) -> void:
 			for j: Jukebox in get_tree().get_nodes_in_group("jukebox_player"):
 				if j.title == Jukebox.SONGS[parts[1]][0]:
 					j.play()
-		"talk":
-			for n: Npc in get_tree().get_nodes_in_group("npc"):
-				if n.data.id == parts[1]:
-					n._on_talk(_player)
-					if parts.size() > 2:
-						await _frames(24)
-						_close_up(n, float(parts[2]))
-			await _frames(26)
 		"side":                                        # how the gun is held, seen from the front
 			_player.weapons.combat_timer = 0.0 if parts.size() > 1 else 9.0
 			await _frames(12)
@@ -390,11 +369,6 @@ func _do(what: String) -> void:
 			cam.look_at_from_position(_player.global_position + turn * Vector3(-2.6, 1.5, -3.2), _player.global_position + Vector3.UP)
 			cam.make_current()
 			_extra = [cam]
-		"heli":
-			var h := Helicopter.new()
-			_game.add_child(h)
-			h.arrive(Vector3(174, 0, 28), 0.5)
-			await _frames(20)
 		"rain":
 			for i in 24:
 				_game.clock._cover = 0.8
@@ -402,21 +376,40 @@ func _do(what: String) -> void:
 				await _frames(1)
 		"dark":
 			await _frames(12)
-		"job":
-			(_game.get_node("Jobs") as JobBoard).start(parts[1])
-		"won":
-			var out := _game.get_node("Extraction") as Extraction
-			out.open()
-			out.call_helicopter()
-			_game.get_node("WaveSpawner").end_siege()
-			out.time_left = 1.0
-			await _frames(12)
-			out._on_landed()
-			out.board()
-			await _frames(30)
+		"told":
+			(_game.story as StoryLine).told = true
+		"story":              # the campaign up to a step, and in front of its place
+			var tale := _game.story as StoryLine
+			while tale.step < (int(parts[1]) if parts[1].is_valid_int() else ChapterData.ORDER.find(StringName(parts[1]))):
+				tale.step += 1
+			tale._apply_effects(false)
+			tale._drop_spots()
+			if tale._way:
+				tale._way.queue_free()
+			tale.radio.hush()
+			tale._started = true
+			tale._begin(false)
+			if _player.global_position.length() < 1.0:
+				var at := tale._way.global_position
+				var facing := tale._place(tale.current()).global_basis.z if tale._place(tale.current()) else Vector3.BACK
+				_place(NavigationServer3D.map_get_closest_point((_game.get_node("Zombies") as ZombieManager).nav_map, at + facing * 4.5), 0.0, -6.0)
+				var to := at - _player.global_position
+				_player.camera_rig.yaw = atan2(-to.x, -to.z)
+			await _frames(6)
+		"gate":
+			(_game.story as StoryLine)._did()
+		"grab":
+			for z in (_game.get_node("Zombies") as ZombieManager).alive_zombies().slice(0, 1):
+				_player.health.invulnerable = false
+				_player.struggle.grab(z)
+		"sick":
+			_player.health.health = 34.0
+			_player.wounds.bleed()
+			_player.wounds.infect(60.0)
+			_player.health.health_changed.emit(34.0, _player.health.max_health)
 		"learn":              # puts a skill on the first key
 			_player.role.level = 15
-			_player.role.legends.assign([&"air_mail", &"dead_air", &"junes_dose"])
+			_player.role.legends.assign([&"nurses_hands", &"walts_whistle"])
 			_player.role.equip(_player.role.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
 		"skill":
 			_player.role.use(int(parts[1]))
@@ -760,19 +753,6 @@ func _crop(share: float, top := 0.0, bottom := 1.0) -> Image:
 	var img := get_viewport().get_texture().get_image()
 	var s := img.get_size()
 	return img.get_region(Rect2i(int(s.x * (0.5 - share * 0.62)), int(s.y * top), int(s.x * share), int(s.y * (bottom - top))))
-
-
-## Puts a camera in front of the character, with the HUD off.
-func _close_up(n: Npc, side: float) -> void:
-	_game.get_node("HUD").visible = false
-	_player.model_hidden = true
-	var cam := Camera3D.new()
-	cam.fov = 30.0
-	_game.add_child(cam)
-	var face := n._model.global_basis
-	cam.look_at_from_position(n.global_position + face * Vector3(side, 1.6, -2.4), n.global_position + Vector3.UP * 1.35)
-	cam.make_current()
-	_extra = [cam]
 
 
 func _spawn(count: int, closest: float) -> void:

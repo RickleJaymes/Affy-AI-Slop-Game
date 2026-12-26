@@ -225,7 +225,7 @@ func _test_upkeep() -> void:
 	await _keys(["dismantle"], 1.8)
 	_check(_car.gun != null and inv.count(&"turret") == 0, "and then a turret")
 	_manager.spawn(WALKER, _car.global_position + Vector3(9, 0, 0), true)
-	await _wait(2.5)
+	await _wait(6.0)
 	_check(_car.gun.rounds < 100 and _manager.alive_count == 0, "which shoots (%d rounds left)" % _car.gun.rounds)
 	_check(_car.trunk._interactable.body == _car and _car.trunk.collision_layer == 0, "the trunk is no obstacle")
 	_car.trunk.open_for(_player)

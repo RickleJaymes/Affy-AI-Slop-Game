@@ -146,7 +146,6 @@ func _serve(file: String) -> void:
 ## Nothing happens unless the test makes it happen.
 func quiet() -> void:
 	var g := _game()
-	g.jobs.automatic = false
 	g.clock.running = false
 	g.spawner.stop()
 	g.spawner.set_physics_process(false)
@@ -236,10 +235,6 @@ func place(p: Player, at: Vector3) -> void:
 	p.reset_physics_interpolation()
 
 
-func errand(id: StringName) -> int:
-	return _game().story.favours.steps.get(id, 0)
-
-
 # ---------------------------------------------------------------- the visitor
 
 func _visit(file: String, part: String) -> void:
@@ -302,10 +297,9 @@ func _visit(file: String, part: String) -> void:
 			await _take_pictures()
 		"plot":
 			await _test_clock()
-			await _test_story()
-			await _test_jobs()
-			await _test_way_out()
+			await _test_shelter()
 			await _test_the_end()
+			await _test_story()
 	if Net.active:
 		_question.rpc_id(1, -1, "quit")
 		await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu", "the title screen after the host left")
@@ -356,7 +350,7 @@ func _get_in(text: String) -> void:
 	await _ask_until("mate != null and mate.role.data.id == &'affy' and net.name_of(mate.peer) == 'Visitor'", "the host sees the newcomer as Affy")
 
 
-## A third one, who is already there when the visitor comes, after the helicopter was called.
+## A third one, who is already there when the visitor comes, some way into the campaign.
 func _tag_along(file: String) -> void:
 	Settings.set_value("guest_token", "")
 	await _until(func() -> bool: return FileAccess.file_exists(file), "the host")
@@ -365,8 +359,7 @@ func _tag_along(file: String) -> void:
 	await _pick(&"tdog")
 	_game().player.input_override = true
 	_me().health.invulnerable = true
-	await _ask("g.extraction.open()")
-	await _ask("g.extraction.call_helicopter()")
+	await _ask("t.skip_to('gate_2')")
 	await _ask("t.host_builds(40.0, 18.0, 'chest')")
 	await _ask("t.chest().inventory.add(t.stack('scrap', 17))")
 	FileAccess.open(file + ".buddy", FileAccess.WRITE).store_string("in")
@@ -392,7 +385,9 @@ func _test_three() -> void:
 	var me := _me()
 	_check(Net.headcount() == 3 and Net.crew.mates.size() == 2 and await _ask("net.crew.mates.size()") == 2, "three are playing")
 	await _wait(1.0)
-	_check(_game().extraction.state == Extraction.State.CALLED and _game().extraction.time_left > 5.0, "the newcomer knows of the helicopter (%d s)" % _game().extraction.time_left)
+	var story := _game().story
+	_check(story.current().id == &"gate_2" and story.step == await _ask("g.story.step"), "the newcomer is told how far they are: %s" % story.current().title)
+	_check(Sectors.current(get_tree()).open == await _ask("t.open_sectors()") and Sectors.current(get_tree()).open > 1, "and finds the same gates open (%d)" % Sectors.current(get_tree()).open)
 	_check(chest() != null and chest().inventory.count(&"scrap") == 17, "and what is in the chest")
 	var third := buddy()
 	var there: Vector3 = await _ask("t.buddy().global_position")
@@ -421,7 +416,8 @@ func others_down() -> int:
 
 func _test_people() -> void:
 	var me := _me()
-	var start := me.global_position
+	var start := Vector3(-60, 0.1, 66)          # the open field
+	await _ask("t.place(p, Vector3(-61, 0.1, 64))")
 	place(me, start + Vector3(2, 0, 1.5))
 	await _wait(0.5)
 	var at: Vector3 = await _ask("mate.global_position")
@@ -489,49 +485,59 @@ func _test_skills() -> void:
 		_check(await _ask("mate.role.data.id == &'%s'" % who.id), "%s: %d of %d skills shown to the friend" % [who.display_name, used, who.skills.size()])
 		me.health.reset()
 		await _ask("z.despawn_all()")
-	await _test_admin_rights()
+	await _test_help()
 	me.role.choose(CharacterData.find(&"affy"))
 	await _wait(5.0)
 
 
-## Lapper's tricks change things on the host's computer, too.
-func _test_admin_rights() -> void:
+## Some skills change things on the host's computer, and for the host.
+func _test_help() -> void:
 	var me := _me()
 	await _ask("z.despawn_all()")
-	await _until(func() -> bool: return get_tree().get_nodes_in_group("firewall").is_empty() and get_tree().get_nodes_in_group("drone").is_empty(), "his last firewall and drone")
+	await _until(func() -> bool: return get_tree().get_nodes_in_group("drone").is_empty(), "his last drone")
 	me.role.choose(CharacterData.find(&"lapper"))
 	await _ask_until("mate.role.data.id == &'lapper'", "Lapper shows up")
 	place(me, (_mate() as Player).global_position + Vector3(1.5, 0.1, 0))
 	await _wait(1.2)
-	_check(is_equal_approx(await _ask("p.role.mult(&'gun_damage')"), 1.1), "a team leader nearby makes the friend shoot harder")
+	_check(await _ask("p.role.mult(&'noise')") <= 0.86, "a team leader nearby makes the friend quieter")
 	var index: int = await _ask("put_zombie('walker', p.global_position + Vector3(0, 0, -9), false)")
 	await _ask("put_zombie('walker', p.global_position + Vector3(1.5, 0, -11), false)")
 	await _wait(0.6)
 	var it := Net.horde.zombie(index)
 	_aim_flat(it.global_position)
 	await _wait(0.1)
-	_check(me.role.use(0), "a guest hacks the host's zombies")
+	_check(_use_skill(&"root_access"), "a guest hacks the host's zombies")
 	await _wait(0.6)
 	_check(await _ask("net.horde.zombie(%d).is_hacked() and net.horde.zombie(%d).hacker == mate.peer" % [index, index]), "the host knows whose side it is on")
 	_check(it.is_hacked() and it.find_children("*", "HackMark", true, false).size() == 1, "and it is marked on the guest's screen")
-	me.role.use(1)
+	_use_skill(&"drone")
 	await _wait(0.4)
 	_check(await _ask("g.get_tree().get_nodes_in_group('drone').size()") == 1, "the friend sees the drone")
-	me.role.equipped[0] = 2
-	me.role._cooldown.fill(0.0)
-	_check(me.role.use(0), "a firewall goes up")
-	await _wait(0.3)
-	_check(await _ask("g.get_tree().get_nodes_in_group('firewall').size()") == 1, "on both computers")
-	await _ask("p.health.set('health', 20.0)")
-	me.role.equipped[0] = 3
-	me.role._cooldown.fill(0.0)
-	_check(me.role.use(0), "Ctrl+Z")
-	await _wait(0.4)
-	_check(await _ask("p.health.health") >= 59.0, "gives the friend next to him some health back")
-	var seen: Vector3 = await _ask("mate.global_position")
-	_check(seen.distance_to(me.global_position) < 1.0, "and the friend sees where he went")
 	await _ask("z.despawn_all()")
+	# Tending a friend
+	me.role.choose(CharacterData.find(&"bunny"))
+	await _ask_until("mate.role.data.id == &'bunny'", "Big Bunny Bar shows up")
+	await _ask("t.make_bleed()")
+	var tend := me.role.data.skills.filter(func(s: SkillData) -> bool: return s.effect and s.effect.resource_path.contains("tend_effect"))[0] as SkillData
+	_check(_use_skill(tend.id), tend.display_name)
+	await _wait(0.4)
+	_check(await _ask("p.wounds.infection") < 36.0 and not await _ask("p.wounds.bleeding"), "looks after the friend next to him: %d%% infected, not bleeding" % await _ask("p.wounds.infection"))
+	await _ask("p.wounds.set('infection', 0.0)")
 	await _ask("p.health.reset()")
+
+
+func make_bleed() -> void:
+	var p := _game().player
+	p.wounds.bleed()
+	p.wounds.infection = 40.0
+
+
+func _use_skill(id: StringName) -> bool:
+	var role := _me().role
+	var at := role.data.skills.find_custom(func(s: SkillData) -> bool: return s.id == id)
+	role.equipped[0] = at
+	role._cooldown.fill(0.0)
+	return role.use(0)
 
 
 func _test_down() -> void:
@@ -585,8 +591,10 @@ func _test_return(code: String) -> void:
 func _test_zombies() -> void:
 	var me := _me()
 	me.health.invulnerable = true
-	var here := me.global_position
-	await _ask("t.place(p, p.global_position + Vector3(0, 0, 40))")
+	var here := Vector3(-60, 0.1, 66)          # the open field
+	place(me, here)
+	await _ask("t.place(p, Vector3(-60, 0.1, 106))")
+	await _wait(0.4)
 	var index: int = await _ask("put_zombie('walker', Vector3(%f, 0, %f))" % [here.x + 7, here.z])
 	await _wait(0.6)
 	var z := Net.horde.zombie(index)
@@ -601,12 +609,19 @@ func _test_zombies() -> void:
 	var health := me.health.health
 	await _until(func() -> bool: return me.health.health < health, "a bite")
 	_check(me.health.health < health and me.health.health > 0.0, "it bites (%d health left)" % me.health.health)
+	var catch := Net.horde.zombie(index)
+	if not me.struggle.active():
+		me.struggle.grab(catch)
+	await _ask_until("net.horde.zombie(%d).is_frozen()" % index, "it holds on to the guest, at the host's as well")
+	await _ask("strike(%d, 60.0)" % index)
+	await _until(func() -> bool: return not me.struggle.active(), "to be free")
+	_check(not me.struggle.active() and me.wounds.infection < 17.0, "a friend's blow makes it let go before it bites")
 	me.health.invulnerable = true
 	var kills := GameState.kills
 	var xp := me.role.level * 100000 + me.role.xp
 	strike(index, 30.0)
 	_check(z.health.health <= z.health.max_health - 29.0, "a hit shows at once")
-	await _ask_until("net.horde.zombie(%d).health.health < 75.0" % index, "and counts at the host's")
+	await _ask_until("net.horde.zombie(%d).health.health < 191.0" % index, "and counts at the host's")
 	strike(index, 500.0)
 	_check(z.state_id == &"dead", "a kill shows at once")
 	await _ask_until("not net.horde.zombie(%d).is_alive()" % index, "and is one at the host's")
@@ -721,6 +736,7 @@ func _test_buildings() -> void:
 	await _ask("t.structures()[0].health.take_damage(t.blow(99999.0))")
 	await _until(func() -> bool: return structures().is_empty(), "the ruins")
 	_check(structures().is_empty(), "broken there, gone here")
+	me.inventory.clear()
 	Net.town.build(&"door", Transform3D(Basis(), spot))
 	await _until(func() -> bool: return structures().size() == 1, "the door")
 	var door: DoorStructure = structures()[0]
@@ -1069,15 +1085,18 @@ func _test_voices() -> void:
 	Events.spoken.disconnect(hear)
 
 
-## After every night everybody picks one of three, each for themselves.
+## After some steps of the campaign everybody picks one of three, each for themselves.
 func _test_finds() -> void:
 	var me := _me()
 	var screen := _finds_screen()
 	screen.automatic = false
 	await _ask("t._finds_screen().set('automatic', false)")
-	await _ask("t.end_night(1)")
-	await _until(func() -> bool: return screen.is_open(), "the finds after night 1")
-	_check(screen.is_open() and me.boons.hand.size() == 3, "night 1 is over: three finds here")
+	await _ask("t.skip_to('yard')")
+	await _until(func() -> bool: return _game().story.current().id == &"yard", "the yard")
+	_check(me.boons.hand.is_empty(), "nothing to take from the first steps")
+	await _ask("g.story.finish()")
+	await _until(func() -> bool: return screen.is_open(), "the lessons after the yard")
+	_check(screen.is_open() and me.boons.hand.size() == 3, "the yard is done: three lessons here")
 	await _ask_until("t._finds_screen().is_open() and p.boons.hand.size() == 3", "and three at the host's")
 	_check(not get_tree().paused, "the town goes on meanwhile")
 	var first := me.boons.hand.duplicate()
@@ -1094,13 +1113,15 @@ func _test_finds() -> void:
 	_check(await _ask("t._finds_screen().is_open()"), "the host still has all the time in the world")
 	await _ask("t._tap(%d)" % KEY_1)
 	await _ask_until("not t._finds_screen().is_open() and p.boons.owned.size() == 1", "and takes the first one")
-	await _ask_until("mate.boons.owned.get('%s', 0) == 1" % first[1].id, "who sees what the friend found")
-	# Down when the sun comes up
+	await _ask_until("mate.boons.owned.get('%s', 0) == 1" % first[1].id, "who sees what the friend learned")
+	# Down when it is done
 	hurt(me, 9999.0)
 	await _until(func() -> bool: return Net.crew.lifeline.is_down(), "going down")
 	await _ask("t.dawn(3)")
-	await _until(func() -> bool: return screen.is_open(), "the finds after a night that ended on the ground")
-	_check(screen.is_open(), "down at dawn: back up, and three finds as well")
+	await _until(func() -> bool: return not Net.crew.lifeline.is_down(), "getting up")
+	teach(2)
+	await _until(func() -> bool: return screen.is_open(), "the second lesson")
+	_check(screen.is_open(), "down at dawn: back up, and three lessons as well")
 	# Hurt while choosing
 	me.health.invulnerable = false
 	Net.crew.lifeline._safe = 0.0
@@ -1113,11 +1134,11 @@ func _test_finds() -> void:
 	_tap(KEY_2)
 	await _wait(0.2)
 	_check(not screen.is_open(), "2 takes the second one")
-	# Two nights slept through with the backpack open
+	# Two with the backpack open
 	_game().get_node("InventoryScreen").open()
 	await _ask("t._finds_screen().close_and_take()")
-	await _ask("t.end_night(3)")
-	await _ask("t.end_night(4)")
+	teach(3)
+	teach(4)
 	await _wait(4.0)
 	_check(not screen.is_open(), "it waits until the backpack is shut")
 	_game().get_node("InventoryScreen").close()
@@ -1129,18 +1150,16 @@ func _test_finds() -> void:
 	var count := 0
 	for id: StringName in me.boons.owned:
 		count += me.boons.owned[id]
-	_check(count == 4 and me.boons.pending.is_empty(), "four nights, four finds (%d)" % count)
+	_check(count == 4 and me.boons.pending.is_empty(), "four lessons, four picks (%d)" % count)
 
 
 func _finds_screen() -> BoonScreen:
 	return _game().get_node("BoonScreen") as BoonScreen
 
 
-## The host's night comes to its end, the way the horde ends it.
-func end_night(number: int) -> void:
-	_game().spawner.wave = number
-	_game().spawner._finish_wave()
-	_game().spawner.stop()
+## A lesson that comes with a step of the campaign.
+func teach(number: int) -> void:
+	_game().player.boons.learn(number)
 
 
 func dawn(day: int) -> void:
@@ -1220,7 +1239,7 @@ func drop_item(id: StringName) -> void:
 func _test_cars() -> void:
 	var me := _me()
 	var pool := MotorPool.of(get_tree())
-	var index := pool.cars.find_custom(func(c: Vehicle) -> bool: return c.locked == "" and c.data.id != &"police")
+	var index := pool.cars.find_custom(func(c: Vehicle) -> bool: return c.data.id != &"police")
 	var car := pool.cars[index]
 	place(me, car.global_position + car.global_basis.x * 2.5)
 	await _wait(0.4)
@@ -1272,7 +1291,6 @@ func _test_clock() -> void:
 	var heard := []
 	Events.night_started.connect(func(day: int) -> void: heard.append("night %d" % day))
 	Events.day_started.connect(func(day: int) -> void: heard.append("day %d" % day))
-	Events.wave_started.connect(func(wave: int, count: int) -> void: heard.append("wave %d: %d" % [wave, count]))
 	await _ask("t.set_clock(1, 14.0)")
 	await _wait(1.2)
 	_check(absf(clock.hour - 14.0) < 0.2 and not clock.is_night, "the host's clock (%s)" % clock.clock_text())
@@ -1280,18 +1298,13 @@ func _test_clock() -> void:
 	await _ask("t.let_run(true)")
 	await _until(func() -> bool: return clock.is_night, "night")
 	await _wait(1.0)
-	_check("night 1" in heard and heard.any(func(h: String) -> bool: return h.begins_with("wave 1")), "night falls for everybody: %s" % ", ".join(heard))
-	var spawner := _game().spawner
-	_check(spawner.wave == 1 and GameState.wave == 1 and spawner.remaining() > 0 and spawner.phase == WaveSpawner.Phase.SPAWNING, "with the host's horde (%d left)" % spawner.remaining())
-	_check(await _ask("g.spawner.size_of(1) == 6 * g.spawner.config.count_for(1)"), "six times the numbers in the plan for two")
-	_check(ZombieManager.fury == 1.5 and (_game().get_node("Zombies") as ZombieManager).alive_zombies().all(func(z: Zombie) -> bool: return z.health.max_health >= z.data.max_health * 1.9), "twice as tough here, too")
+	_check("night 1" in heard and clock.is_night, "night falls for everybody")
+	_check(await _ask("g.spawner.wanted() > g.spawner.config.day_wanderers"), "more of them walk about, with two to hunt")
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")
-	await _until(spawner.can_skip, "the lull after the night")
-	_check(spawner.can_skip(), "waiting can be skipped from here")
-	spawner.skip_wait()
-	await _ask_until("g.clock.hurrying", "and the host's sky races on")
+	await _wait(0.8)
+	_check(GameState.wave == 1 and await _ask("state.wave") == 1, "one night survived, for both")
 	await _ask("t.let_run(false)")
 	await _ask("t.quiet()")
 
@@ -1303,65 +1316,75 @@ func set_clock(day: int, hour: float) -> void:
 func let_run(on: bool) -> void:
 	_game().clock.running = on
 	_game().spawner.set_physics_process(on)
-	if on and not Events.night_started.is_connected(_game().spawner._on_night):
-		push_error("the host's spawner never started")
+	_game().spawner.phase = WaveSpawner.Phase.RESTING if on else WaveSpawner.Phase.STOPPED
 
 
+## The whole campaign, with the guest doing every step that a guest can do.
 func _test_story() -> void:
-	var story := _game().story
+	var game := _game()
+	var story := game.story
+	var me := _me()
 	await _wait(0.5)
 	_check(story.step == await _ask("g.story.step") and story.current() != null, "same chapter: %s" % story.current().id)
-	var note: NoteData = NoteData.all().filter(func(n: NoteData) -> bool: return n.tape and n.needs == &"")[0]
-	story._open_note(note)
-	await _ask_until("g.story.found.has(&'%s')" % note.id, "a tape found here is in the host's journal")
-	var xp := _me().role.level * 100000 + _me().role.xp
-	for i in story.chapters.size() - 1:
+	var tape: NoteData = NoteData.all().filter(func(n: NoteData) -> bool: return n.tape != null)[0]
+	story._open_note(tape)
+	close_journal()
+	await _ask_until("g.story.found.has(&'%s')" % tape.id, "a tape found here is in the host's journal")
+	var xp := me.role.level * 100000 + me.role.xp
+	for i in story.chapters.size():
 		var c := story.current()
+		if c.kind == ChapterData.Kind.LEAVE:
+			break
 		match c.kind:
 			ChapterData.Kind.READ:
 				story._open_note(c.note)
-				if _game().get_node("Journal").is_open():
-					_game().get_node("Journal").close()
-			ChapterData.Kind.TAKE:
-				story._spot.interacted.emit(_me())
-				await _wait(0.4)
-				await _ask("t.close_journal()")
+				close_journal()
+			ChapterData.Kind.MAKE:
+				Events.item_crafted.emit(c.items[0])
+			ChapterData.Kind.QUIET:
+				for n in c.count:
+					await _stab()
+			ChapterData.Kind.REST:
+				await _ask("t.sleep_well()")
 			ChapterData.Kind.HOLD:
-				story._spot.interacted.emit(_me())
-				await _until(func() -> bool: return story._held >= 0.0, "the host to start " + c.id)
-				_check(await _ask("g.story._held >= 0.0"), "%s: started from here" % c.id)
+				place(me, story._way.global_position)
+				story._spots[0].interacted.emit(me)
+				await _until(func() -> bool: return story.held() >= 0.0, "the host to start " + c.id)
+				await _ask_until("g.story.held() > 0.0", "%s: started from here, and it counts" % c.id)
 				await _ask("t.hold_on()")
-			ChapterData.Kind.BOSS:
-				await _ask("g.story.set('foreman_dead', true)")
+			ChapterData.Kind.CHOICE:
+				story._spots[0].interacted.emit(me)
 			_:
-				await _ask("g.story.finish()")
+				story._spots[0].interacted.emit(me)
 		await _until(func() -> bool: return story.step == i + 1, "the end of " + c.id)
 		if story.step != i + 1:
 			break
-	_check(story.step == story.chapters.size() - 1 and await _ask("g.story.step") == story.step, "the whole story together, %d chapters" % story.step)
+		close_journal()
+		if c.opens > 0:
+			await _wait(0.2)
+			_check(Sectors.current(get_tree()).open == c.opens and await _ask("t.open_sectors()") == c.opens, "%s: sector %d is open for both" % [c.id, c.opens])
+	_check(story.current().kind == ChapterData.Kind.LEAVE and await _ask("g.story.step") == story.step, "the whole campaign together, %d steps" % story.step)
+	_check(story.told and await _ask("g.story.told"), "what the guest said to Nora counts for both")
 	await _wait(1.6)
-	var mine := Party.me(get_tree()).role.legends
-	_check(mine.size() >= 11 and mine.has(&"air_mail"), "%d legends for the guest" % mine.size())
-	_check(await _ask("p.role.legends.size()") >= 11 and await _ask("mate.role.owned.has(&'one_more_seat')"), "and for the host, who knows about the guest's")
-	_check(_me().role.level * 100000 + _me().role.xp > xp, "with experience for everybody")
+	_check(me.role.legends.size() >= 6 and await _ask("p.role.legends.size()") == me.role.legends.size(), "%d legends for each" % me.role.legends.size())
+	_check(me.role.level * 100000 + me.role.xp > xp, "with experience for everybody")
 	await _ask("z.despawn_all()")
-	var favours := story.favours
-	var f := favours.all[0]
-	favours.steps[f.id] = Favours.Step.LOOKING
-	Net.plot.favour(f.id, Favours.Step.LOOKING)
-	await _ask_until("errand(&'%s') == 1" % f.id, "a favour asked here")
-	favours._resume(f)
-	favours._take(f)
-	await _ask_until("errand(&'%s') == 2" % f.id, "found here")
-	await _ask("t.thank(0)")
-	await _until(func() -> bool: return errand(f.id) == Favours.Step.DONE, "the favour to be done")
-	_check(errand(f.id) == Favours.Step.DONE, "and brought back by the friend")
+	story._spots[0].interacted.emit(me)
+	await _until(func() -> bool: return not GameState.running, "the train to leave")
+	_check(not GameState.running and not await _ask("state.running"), "one gets it going, everybody is on it")
+	await _until(func() -> bool: return game.get_node("GameOver").root_control.visible, "the ending")
+	_check(game.get_node("GameOver").root_control.visible, "the ending shows here, too")
 
 
-func thank(index: int) -> void:
-	var favours := _game().story.favours
-	Net.plot.favour(favours.all[index].id, Favours.Step.DONE)
-	favours._finish(favours.all[index])
+## A quiet kill, made here.
+func _stab() -> void:
+	var before: float = await _ask("g.story.held()")
+	Events.quiet_kill.emit()
+	await _until(func() -> bool: return _game().story.held() != before, "a quiet kill to count")
+
+
+func sleep_well() -> void:
+	Events.slept.emit()
 
 
 func hold_on() -> void:
@@ -1370,68 +1393,58 @@ func hold_on() -> void:
 	story._physics_process(0.01)
 
 
+func open_sectors() -> int:
+	return Sectors.current(get_tree()).open
+
+
+func skip_to(id: StringName) -> void:
+	var story := _game().story
+	while story.current() and story.current().id != id:
+		story.finish()
+
+
 func close_journal() -> void:
-	_game().get_node("Journal").close()
+	if _game().get_node("Journal").is_open():
+		_game().get_node("Journal").close()
 
 
-func _test_jobs() -> void:
-	var jobs := _game().jobs
-	for kind: StringName in JobBoard.KINDS:
-		var up := await _ask("g.jobs.start(&'%s') != null or true" % kind) != null
-		await _until(func() -> bool: return jobs.find(kind) != null, "the job " + kind)
-		var job := jobs.find(kind)
-		if job == null:
-			_check(not up, "%s arrives" % kind)
-			continue
-		await _wait(0.6)
-		var hint := job.hint
-		match kind:
-			&"supply":
-				_check(job._crate != null, "the crate comes down here as well")
-				job._crate.searched = true
-				Events.container_opened.emit(job._crate)
-			&"fuel":
-				Net.plot.affy_talked()
-				await _until(func() -> bool: return job._cans.size() == 3, "three cans")
-				for number: int in job._cans.keys():
-					job._cans[number].interacted.emit(_me())
-					await _wait(0.6)
-				_check(job.step == job.Step.POUR, "three cans, found from here")
-				await _wait(0.3)
-				Net.plot.ask_job(job, &"pour")
-			&"radio":
-				job._switch.interacted.emit(_me())
-				await _ask_until("g.jobs.find(&'radio')._on", "the transmitter is on")
-				await _ask("g.jobs.find(&'radio').set('_time', 60.0)")
-			&"power":
-				_me().inventory.add(Items.stack(&"scrap", 20))
-				job._repair(_me())
-			_:
-				await _ask("g.jobs.find(&'%s').finish()" % kind)
-		await _until(func() -> bool: return jobs.find(kind) == null, "the end of " + kind)
-		_check(jobs.find(kind) == null and await _ask("g.jobs.find(&'%s') == null" % kind), "%s, done together (%s)" % [kind, hint])
-		await _ask("z.despawn_all()")
-	_check(MotorPool.affys(get_tree()).locked == "", "Affy lends his truck to everybody")
-
-
-func _test_way_out() -> void:
-	var game := _game()
-	await _ask("g.extraction.open()")
-	game.extraction.open()
-	game.extraction._radio.interacted.emit(_me())
-	await _until(func() -> bool: return game.extraction.state == Extraction.State.CALLED, "the call")
-	_check(await _ask("g.extraction.state") == Extraction.State.CALLED and game.extraction.state == Extraction.State.CALLED, "the helicopter, called from here, is on its way for both")
-	await _ask("g.extraction.set('time_left', 0.5)")
-	await _wait(Extraction.FLIGHT + 1.5)
-	_check(game.extraction.state == Extraction.State.LANDED and await _ask("g.extraction.state") == Extraction.State.LANDED, "it lands for both")
-	game.extraction._door.interacted.emit(_me())
-	await _until(func() -> bool: return game.extraction.state == Extraction.State.GONE, "takeoff")
-	_check(not GameState.running and await _ask("g.extraction.state") == Extraction.State.GONE, "one gets on board, everybody is out")
-	await _wait(6.6)
-	_check(game.get_node("GameOver").root_control.visible and not game.get_node("GameOver")._stay.visible, "the ending shows, and the host decides what comes next")
-	await _ask("g.get_node('GameOver')._keep_playing()")
+## The door of a shelter, sleeping, and a chair that is broken up.
+func _test_shelter() -> void:
+	var me := _me()
+	var home: Shelter = get_tree().get_first_node_in_group(Shelter.GROUP)
+	var was := home.is_open
+	home._use.interacted.emit(me)
+	await _until(func() -> bool: return home.is_open != was, "the door")
+	await _wait(0.3)
+	_check(await _ask("t.shelter_open(%d)" % home.index) == home.is_open, "a shelter's door moves for both")
+	if home.is_open:
+		Net.town.shelter_door(home.index, false)
+		await _until(func() -> bool: return not home.is_open, "the door to shut")
+	place(me, home.global_position + Vector3.UP * 0.1)
+	await _ask("t.place(p, Vector3(%f, 0.1, %f))" % [home.global_position.x + 0.6, home.global_position.z])
+	await _ask("t.set_clock(2, 19.97)")
+	await _ask("t.let_run(true)")
+	await _until(func() -> bool: return _game().clock.is_night, "night")
+	await _ask("z.despawn_all()")
 	await _wait(0.8)
-	_check(GameState.running and not game.get_node("GameOver").root_control.visible, "they stay")
+	_check(Shelter.trouble(get_tree()) == "", "both inside, the door is shut: they can sleep (%s)" % Shelter.trouble(get_tree()))
+	home.lie_down()
+	await _ask_until("g.clock.hurrying", "the guest lies down, and time races for the host")
+	await _until(func() -> bool: return not _game().clock.is_night, "the morning")
+	_check(not _game().clock.is_night, "they wake up in the morning")
+	await _ask("t.let_run(false)")
+	await _ask("t.quiet()")
+	var chair := Breakables.of(get_tree()).all[0]
+	Net.town.taken(chair.index)
+	await _ask_until("t.is_taken(%d)" % chair.index, "furniture broken up here is gone there")
+
+
+func shelter_open(index: int) -> bool:
+	return get_tree().get_nodes_in_group(Shelter.GROUP).filter(func(s: Shelter) -> bool: return s.index == index)[0].is_open
+
+
+func is_taken(index: int) -> bool:
+	return Breakables.of(get_tree()).all[index].gone
 
 
 ## Everybody down: over for both. Then the host starts again and takes the visitor along.

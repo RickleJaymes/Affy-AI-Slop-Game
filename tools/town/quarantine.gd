@@ -34,6 +34,7 @@ func build(layout: RefCounted) -> void:
 	k.begin("Quarantine", Transform3D.IDENTITY)
 	for w: Array in WALLS:
 		_wall(Vector3(w[0], 0, w[1]), Vector3(w[2], 0, w[3]))
+	_across_highway()
 	for i in Areas.GATES.size():
 		_gate(i, Areas.GATES[i])
 	for i in Areas.SHELTERS.size():
@@ -114,6 +115,16 @@ func _wall(a: Vector3, z: Vector3) -> void:
 	for g: float in gaps + [a.distance_to(z) + Areas.GATE_WIDTH * 0.5]:
 		_run(a + dir * from, a + dir * (g - Areas.GATE_WIDTH * 0.5))
 		from = g + Areas.GATE_WIDTH * 0.5
+
+
+## The wall along x = -10 goes on up on the highway.
+func _across_highway() -> void:
+	const DECK := 5.8
+	for i in 4:
+		var c := Vector3(-10, DECK, 178.0 + (i - 1.5) * 2.45)
+		k.box(Vector3(0.6, 0.85, 2.4), c + Vector3.UP * 0.42, "concrete", Color(0.7, 0.69, 0.66) * rng.randf_range(0.85, 1.0))
+		k.box(Vector3(0.07, HIGH - 0.85, 2.43), c + Vector3.UP * (HIGH + 0.85) * 0.5, "corrugated", RUST[i], {"skip": ["y-"]})
+	k.collide(Vector3(0.6, HIGH, 9.8), Vector3(-10, DECK + HIGH * 0.5, 178.0), &"metal")
 
 
 func _run(a: Vector3, z: Vector3) -> void:
@@ -252,7 +263,7 @@ func _check_hut(at: Vector3) -> void:
 
 # ---------------------------------------------------------------- to be broken up or picked up
 
-## After the forest is planted. Bushes, branches and stones in the open, pallets and junk along the walls of houses.
+## After the forest is planted. Bushes, branches and stones in the open, pallets and junk along the walls of houses, but not in front.
 func scatter(land: RefCounted) -> void:
 	k.begin("Scatter", Transform3D.IDENTITY)
 	var solid: Array[AABB] = []
@@ -275,7 +286,7 @@ func scatter(land: RefCounted) -> void:
 			var f: Dictionary = l.b.footprints[rng.randi() % l.b.footprints.size()]
 			var side := rng.randi() % 4
 			var h: Vector2 = f.size * 0.5
-			var p := Vector3(rng.randf_range(-h.x, h.x), 0, (h.y + 1.3) * (1 if side == 0 else -1)) if side < 2 else Vector3((h.x + 1.3) * (1 if side == 2 else -1), 0, rng.randf_range(-h.y, h.y))
+			var p := Vector3(rng.randf_range(-h.x, h.x), 0, (h.y + 1.3) * -1) if side < 2 else Vector3((h.x + 1.3) * (1 if side == 2 else -1), 0, rng.randf_range(-h.y, h.y))
 			return f.pos + Basis(Vector3.UP, f.yaw) * p)
 	print("scattered %d things" % placed.size())
 

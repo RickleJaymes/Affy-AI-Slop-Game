@@ -739,7 +739,7 @@ func go_up(real: bool) -> void:
 	for p in inside():
 		let_out(p, global_position + Vector3.UP * 0.2, Vector3.ZERO)
 	wreck()
-	Net.as_ghost(not real, global_position, func() -> void: Blast.explode(self, global_position + Vector3.UP * 0.6, 6.5, 320.0))
+	Net.as_ghost(not real, global_position, func() -> void: Blast.explode(self, global_position + Vector3.UP * 0.6, 6.5, 640.0))
 	var player := _manager.player
 	var away := player.global_position - global_position
 	if trapped or away.length() < 5.0:

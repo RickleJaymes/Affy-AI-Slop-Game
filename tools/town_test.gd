@@ -24,6 +24,8 @@ func _run() -> void:
 		await get_tree().physics_frame
 	await _wait(0.5)
 	_start_pos = _player.global_position
+	Sectors.current(get_tree()).open_up_to(9, false)
+	await _wait(0.5)
 	_test_probes()
 	_test_ground()
 	if argument in ["", "map"]:
@@ -161,6 +163,7 @@ func _walk_to(goal: Vector3, seconds: float) -> float:
 	var path := NavigationServer3D.map_get_path(_manager.nav_map, _player.global_position, goal, true)
 	var next := 1
 	var time := 0.0
+	var stuck := 0.0
 	while next < path.size() and time < seconds:
 		var to := path[next] - _player.global_position
 		to.y = 0.0
@@ -171,6 +174,17 @@ func _walk_to(goal: Vector3, seconds: float) -> float:
 		Input.action_press("move_forward")
 		await get_tree().physics_frame
 		time += 1.0 / 60.0
+		stuck = stuck + 1.0 / 60.0 if _player.get_horizontal_speed() < 0.5 else 0.0
+		if stuck > 0.5:                      # a parked car: people walk around it
+			for way: String in ["move_back", "move_left" if int(time) % 2 else "move_right"]:
+				Input.action_release("move_forward")
+				Input.action_press(way)
+				await _wait(0.6)
+				Input.action_release(way)
+			time += 1.2
+			stuck = 0.0
+			path = NavigationServer3D.map_get_path(_manager.nav_map, _player.global_position, goal, true)
+			next = 1
 	Input.action_release("move_forward")
 	var off := _player.global_position - goal
 	return Vector2(off.x, off.z).length()
@@ -228,7 +242,7 @@ func _test_edges() -> void:
 func _test_surfaces() -> void:
 	var steps := _player.get_node("Footsteps") as Footsteps
 	var wrong: Array[String] = []
-	for spot: Array in [[Vector3(0, 0.1, 25), [&"concrete"]], [Vector3(-9, 0.1, 47), [&"grass"]], [Vector3(-41.0, 0.1, -61.6), [&"wood"]], [Vector3(-22.4, 0.1, -9.6), [&"concrete"]]]:
+	for spot: Array in [[Vector3(0, 0.1, 25), [&"concrete"]], [Vector3(-9, 0.1, 47), [&"grass", &"dirt"]], [Vector3(-41.0, 0.1, -61.6), [&"wood"]], [Vector3(-22.4, 0.1, -9.6), [&"concrete"]]]:
 		await _put(spot[0])
 		var before := steps.steps
 		_player.camera_rig.yaw = 0.0
@@ -243,13 +257,14 @@ func _test_surfaces() -> void:
 ## Hunters from far corners find their way to someone hiding in a house.
 func _test_zombie_routes() -> void:
 	await _put(Vector3(-41.0, 0.1, -61.6))
-	var entries := get_tree().get_nodes_in_group("zombie_spawn")
+	var home := Sectors.of(_player.global_position)           # walls and gates keep the others out
+	var entries := get_tree().get_nodes_in_group("zombie_spawn").filter(func(e: Node3D) -> bool: return Sectors.of(e.global_position) == home)
 	entries.sort_custom(func(a: Node3D, b: Node3D) -> bool:
 		return a.global_position.distance_to(_player.global_position) > b.global_position.distance_to(_player.global_position))
 	var walker: ZombieData = load("res://resources/zombies/runner.tres")
 	var pack: Array[Zombie] = []
 	for i in 6:
-		pack.append(_manager.spawn(walker, (entries[i * 2] as Node3D).global_position, true))
+		pack.append(_manager.spawn(walker, (entries[i % entries.size()] as Node3D).global_position, true))
 	var waited := 0.0
 	while waited < 110.0 and pack.any(func(z: Zombie) -> bool: return z.distance_to_player() > 4.0):
 		await _wait(1.0)
@@ -258,7 +273,7 @@ func _test_zombie_routes() -> void:
 	for z in pack:
 		if z.distance_to_player() > 4.0:
 			late.append("%s %s" % [z.global_position.snapped(Vector3.ONE * 0.1), z.state_id])
-	_check(late.is_empty(), "runners from the far edge reach a house in %d s %s" % [waited, late])
+	_check(late.is_empty(), "runners from the far end of the sector reach a house in %d s %s" % [waited, late])
 	_manager.despawn_all()
 
 

@@ -97,7 +97,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-## Every page, tape and lost thing from close by, to see that each lies on something: pages=<from>=<how many>
+## Every page and tape from close by, to see that each lies on something: pages=<from>=<how many>
 func _look_at_pages(cam: Camera3D, dir: String, from: int, count: int) -> void:
 	var at := {}
 	for note in NoteData.all():
@@ -108,13 +108,6 @@ func _look_at_pages(cam: Camera3D, dir: String, from: int, count: int) -> void:
 			add_child(p)
 			p.global_transform = m.global_transform
 			at[note.id] = m.global_position
-	for f in FavourData.all():
-		var m := get_tree().get_first_node_in_group("favour_" + f.id) as Node3D
-		if m:
-			var thing := Keepsake.make(f.id)
-			add_child(thing)
-			thing.global_transform = m.global_transform
-			at["favour_" + f.id] = m.global_position
 	var lamp := OmniLight3D.new()
 	lamp.omni_range = 6.0
 	cam.add_child(lamp)
