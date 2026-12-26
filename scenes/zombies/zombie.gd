@@ -352,7 +352,7 @@ func _choose_target() -> void:
 	for p in manager.people:
 		if not is_instance_valid(p) or p.health.is_dead():
 			continue
-		var d := global_position.distance_to(p.global_position) * (0.7 if p == target else 1.0) + (40.0 if p.is_hidden() else 0.0)
+		var d := (ZombieAwareness.distance_for(self, p) if is_unaware() else global_position.distance_to(p.global_position)) * (0.7 if p == target else 1.0) + (40.0 if p.is_hidden() else 0.0)
 		if d < nearest:
 			nearest = d
 			best = p

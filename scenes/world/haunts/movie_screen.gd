@@ -44,6 +44,7 @@ func _ready() -> void:
 	_glow.distance_fade_begin = 55.0
 	_glow.distance_fade_length = 20.0
 	_glow.position = Vector3(7.0, -1.5, 0)
+	_glow.add_to_group(Exposure.LAMPS)
 	add_child(_glow)
 	_show()
 

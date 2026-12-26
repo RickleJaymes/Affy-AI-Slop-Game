@@ -7,7 +7,17 @@ const HALF := 200.0        ## playable half size
 const GROUND := 440.0      ## metres covered by the ground mask and the map picture
 
 
+static var _shards := {}     # 2 m square -> [[where, how far it lies around]], broken glass on the ground
+
+
 func _ready() -> void:
+	_shards = {}
+	for m: Node3D in get_tree().get_nodes_in_group("shards"):
+		var at := m.global_position
+		var r: float = m.get_meta(&"radius")
+		for x in range(floori((at.x - r) * 0.5), floori((at.x + r) * 0.5) + 1):
+			for z in range(floori((at.z - r) * 0.5), floori((at.z + r) * 0.5) + 1):
+				_shards.get_or_add(Vector2i(x, z), []).append([at, r])
 	if DisplayServer.get_name() != "headless":
 		var grass := GrassField.new()
 		grass.name = "Grass"
@@ -75,8 +85,18 @@ func _apply_quality() -> void:
 static var _mask: Image
 
 
-## What a body is standing on: concrete, grass, dirt, wood or metal.
+## Whether broken glass lies here.
+static func on_shards(at: Vector3) -> bool:
+	for e: Array in _shards.get(Vector2i(floori(at.x * 0.5), floori(at.z * 0.5)), []):
+		if absf(e[0].y - at.y) < 0.7 and Vector2(e[0].x - at.x, e[0].z - at.z).length() < e[1]:
+			return true
+	return false
+
+
+## What a body is standing on: concrete, grass, dirt, wood, metal or glass.
 static func surface_below(body: CollisionObject3D) -> StringName:
+	if on_shards(body.global_position):
+		return &"glass"
 	var from := body.global_position + Vector3.UP * 0.3
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.2, Layers.WORLD | Layers.STRUCTURE, [body.get_rid()])
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)

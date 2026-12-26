@@ -3,7 +3,7 @@ class_name Footsteps
 extends Node
 
 const VARIANTS := 4
-const KINDS: Array[StringName] = [&"concrete", &"grass", &"dirt", &"wood", &"metal"]
+const KINDS: Array[StringName] = [&"concrete", &"grass", &"dirt", &"wood", &"metal", &"glass"]
 
 ## Last surface stepped on; read by tests.
 var surface: StringName = &"concrete"

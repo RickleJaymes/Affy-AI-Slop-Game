@@ -37,6 +37,7 @@ func _ready() -> void:
 		_lamp.distance_fade_begin = 70.0
 		_lamp.distance_fade_length = 20.0
 		_lamp.visible = false
+		_lamp.add_to_group(Exposure.LAMPS)
 		add_child(_lamp)
 
 

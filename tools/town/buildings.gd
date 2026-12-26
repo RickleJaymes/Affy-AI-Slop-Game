@@ -158,6 +158,9 @@ func _glass(x: float, y: float, w: float, h: float, state: String) -> void:
 		k.pane(Vector3(w, h, 0.1), Vector3(x, y, 0))
 		pane.call([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 		return
+	if h > 0.8:                       # what fell out of it lies below, on both sides
+		k.shards(Vector3(x, 0.0, T * 0.5 + 0.55), w * 0.4 + 0.25, true)
+		k.shards(Vector3(x, 0.0, -T * 0.5 - 0.5), w * 0.35 + 0.2)
 	pane.call([Vector2(0, 0), Vector2(0.42, 0), Vector2(0.17, 0.22), Vector2(0, 0.55)])
 	pane.call([Vector2(0.55, 0), Vector2(1, 0), Vector2(1, 0.34), Vector2(0.8, 0.14)])
 	pane.call([Vector2(1, 0.62), Vector2(1, 1), Vector2(0.6, 1), Vector2(0.86, 0.83)])

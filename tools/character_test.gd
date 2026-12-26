@@ -50,8 +50,8 @@ func _become(id: String) -> void:
 	_role.points = 0
 	_role.legends.clear()
 	_player.boons.load_state({})
-	_player.health.max_health = 100.0
 	_player.wounds.load_state({})
+	_player.health.max_health = 100.0      # after the wounds, which count the last one's bonus once more
 	_player.stats.max_stamina = 300.0
 	for fire in _player.get_parent().get_children().filter(func(n: Node) -> bool: return n is FirePool):
 		fire.queue_free()

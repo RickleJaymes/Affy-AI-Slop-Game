@@ -1,6 +1,7 @@
-## Quiet kills. One press from behind on somebody dead who has no idea: an arm around the neck, a hand over the
-## mouth and the blade goes in. With a knife it is over in a moment and makes no sound. With bare hands it takes
-## long, and whoever is close hears it. There is no way back once it has begun.
+## Quiet kills. From close behind, on somebody dead who has no idea: one press puts an arm around the neck and a hand
+## over the mouth. The second one has to come at the right moment, when the head is back far enough. Too early or too late
+## and it twists out, turns around and knows. With bare hands there are two such moments, and whoever is close hears it.
+## Straight behind it, crouched, with nothing on its mind: that leaves the most time.
 ## Or drag it off first: around a corner, where none of the others see it happen.
 class_name Takedown
 extends Node
@@ -8,13 +9,20 @@ extends Node
 signal began(victim: Zombie, seconds: float)
 signal finished(killed: bool)
 signal hauled(victim: Zombie, seconds: float)
+signal beaten(good: bool)              ## a press while it was held, or none in time
 
 const LENGTH := 1.3                   ## seconds with a small knife; every other weapon has its own time
 const BARE := 2.9
 const DIES := 0.6                     ## share of it after which it is dead
-const REACH := 2.0
+const REACH := 1.7
 const ARMS := 0.7                     ## metres between the two
-const BEHIND := 0.2                   ## cosine: anywhere but in front of it
+const BEHIND := -0.4                  ## cosine: this far round its back one has to be
+const UNEASY := 0.4                   ## alarm from which on it would turn around at the first touch
+const WINDOW := 0.3                   ## seconds in which the second press counts, with everything right
+const SLOPPY := 0.55                  ## share of it that is left with nothing right
+const SOONEST := 0.5                  ## seconds before that moment can come
+const FUMBLE_NOISE := 9.0
+const FUMBLED := 0.35                 ## seconds the player needs to get steady again
 const BARE_NOISE := 7.0
 const HEAVY_SHARE := 0.55             ## what it does to the big ones instead of killing them
 const XP := 12
@@ -30,6 +38,10 @@ var target: Zombie                    ## who could be next
 var victim: Zombie                    ## who is being killed right now
 var time := 0.0
 var length := 1.0
+
+## When to press, in seconds after it began: [from, to]. `beat`: the one that is next.
+var beats: Array[Vector2] = []
+var beat := 0
 
 var dragging := false                 ## has it by the neck and walks off with it
 
@@ -167,12 +179,56 @@ func start(z: Zombie) -> void:
 	time = 0.0
 	_done = false
 	_blade = blade_of(_player)
-	length = seconds()
+	_set_beats(z)
 	z.seize(length + 0.3)
 	_player.item_use.cancel()
 	_player.model.take_hold(SurvivorModel.Hold.KILL, z, length, _blade.item.weapon if _blade else null)
 	AudioManager.play_3d(GRAB_SOUND, z.global_position + Vector3.UP * 1.4, -12.0, 0.1, 3.0, 10.0)
 	began.emit(z, length)
+
+
+## 0..1: how well the player stands for it.
+func footing(z: Zombie) -> float:
+	var to := (_player.global_position - z.global_position) * Vector3(1, 0, 1)
+	var behind := clampf(inverse_lerp(BEHIND, -0.95, to.normalized().dot(-z.global_basis.z)), 0.0, 1.0)
+	return behind * 0.5 + _player.crouch_amount * 0.3 + (1.0 - clampf(z.alarm / UNEASY, 0.0, 1.0)) * 0.2
+
+
+func _set_beats(z: Zombie) -> void:
+	beat = 0
+	beats.clear()
+	var wide := WINDOW * lerpf(SLOPPY, 1.0, footing(z)) * _player.role.mult(&"takedown_speed")
+	var middle := maxf(seconds() * DIES * randf_range(0.88, 1.15), SOONEST)
+	if _blade == null:
+		var first := middle * randf_range(0.42, 0.55)
+		beats.append(Vector2(first - wide * 0.5, first + wide * 0.5))
+	beats.append(Vector2(middle - wide * 0.5, middle + wide * 0.5))
+	length = beats[-1].y + 0.45
+
+
+## The press that counts, or doesn't.
+func press() -> void:
+	if not active() or dragging or _done:
+		return
+	var good := time >= beats[beat].x and time <= beats[beat].y
+	beaten.emit(good)
+	if not good:
+		_fumble()
+		return
+	beat += 1
+	if beat >= beats.size():
+		_done = true
+		kill()
+	else:
+		AudioManager.play_3d(GRAB_SOUND, victim.global_position + Vector3.UP * 1.4, -14.0, 0.1, 3.0, 10.0)
+
+
+func _fumble() -> void:
+	var z := victim
+	Events.noise_emitted.emit(_player.global_position, FUMBLE_NOISE * _player.role.mult(&"noise"), z)
+	z.let_go(true)
+	_end(false)
+	_player.stagger(FUMBLED)
 
 
 func _look() -> Zombie:
@@ -189,7 +245,7 @@ func _look() -> Zombie:
 
 
 func fits(z: Zombie) -> bool:
-	if not z.is_unaware() or z.data.boss or z.is_frozen():
+	if not z.is_unaware() or z.alarm > UNEASY or z.data.boss or z.is_frozen():
 		return false
 	var to := _player.global_position - z.global_position
 	if absf(to.y) > 1.2:
@@ -213,9 +269,12 @@ func _go_on(delta: float) -> void:
 		_player.velocity = (way * 12.0).limit_length(4.5) + Vector3.UP * _player.velocity.y
 		_player.model.rotation.y = lerp_angle(_player.model.rotation.y, victim.rotation.y, 1.0 - exp(-14.0 * delta))
 		_player.weapons.combat_timer = 0.0
-		if time >= length * DIES:
-			_done = true
-			kill()
+		if time > beats[beat].y:
+			beaten.emit(false)
+			_fumble()
+			return
+		if time > 0.12 and _player.can_look() and Input.is_action_just_pressed("shove"):
+			press()
 	if time >= length:
 		_end(_done)
 

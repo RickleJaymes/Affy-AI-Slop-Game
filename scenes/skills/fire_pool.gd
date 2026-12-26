@@ -39,6 +39,7 @@ func _ready() -> void:
 	_light.light_color = Color(1.0, 0.55, 0.2)
 	_light.omni_range = _data.radius * 3.0
 	_light.position.y = 1.0
+	_light.add_to_group(Exposure.LAMPS)
 	add_child(_light)
 	_parts = [SkillFx.flames(_data.radius * 0.85, 110, 1.45), SkillFx.fire_smoke(_data.radius * 0.7, 14)]
 	for p in _parts:

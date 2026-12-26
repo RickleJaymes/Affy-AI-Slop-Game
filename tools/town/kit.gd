@@ -2,6 +2,7 @@
 ## chunk and material (few draw calls), plus colliders, sculpted props and markers.
 extends RefCounted
 
+const Litter := preload("res://tools/town/litter.gd")
 const CHUNK := 40.0
 ## Texture tile size in metres.
 const TILE := {"stain": 1.0, "painted": 2.0, "brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
@@ -235,6 +236,26 @@ func marker(group: String, pos: Vector3, parent: Node3D) -> Marker3D:
 	add(parent, m)
 	m.add_to_group(group, true)
 	return m
+
+
+## Broken glass, `reach` metres to either side along X. It crunches under every foot (see Town.on_shards).
+## Has its own dice, so the rest of the town stays as it is.
+func shards(pos: Vector3, reach: float, outside := false) -> void:
+	var spot := at * pos
+	var up := (Litter.ground(spot) if outside else 0.033) - pos.y
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(spot.snappedf(0.01))
+	for i in 14 + int(reach * 34.0):
+		var c := pos + Vector3(dice.randf_range(-reach, reach), up + dice.randf() * 0.006, clampf(dice.randfn(0.0, 0.24), -0.5, 0.55))
+		var turn := dice.randf() * TAU
+		var size := dice.randf_range(0.02, 0.05) if i % 5 else dice.randf_range(0.06, 0.13)
+		var q: Array[Vector3] = []
+		for j in 3:
+			q.append(c + Vector3(cos(turn - j * 2.1), 0.0, sin(turn - j * 2.1)) * size * dice.randf_range(0.5, 1.0) + Vector3.UP * dice.randf() * 0.012)
+		polygon(q, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO] as Array[Vector2], "litter", Color(0.42, 0.56, 0.55) * dice.randf_range(0.5, 1.5), [1.0, 1.0, 1.0], Vector3.UP, Vector3.RIGHT)
+	var parts := maxi(1, ceili(reach / 0.6))
+	for i in parts:
+		marker("shards", pos + Vector3(reach * ((2.0 * i + 1.0) / parts - 1.0), up, 0), geo).set_meta(&"radius", 0.7)
 
 
 ## A steel ladder up a wall to a flat roof, see Ladders. `foot`: on the ground 0.62 m in front of the wall, `yaw`: looking

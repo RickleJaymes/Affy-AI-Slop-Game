@@ -59,6 +59,7 @@ func _station(look: StringName, level: int, at: Vector3, yaw: float) -> void:
 		light.light_energy = 0.7
 		light.omni_range = 3.0
 		light.position.y = 0.5
+		light.add_to_group(Exposure.LAMPS)
 		n.add_child(light)
 	else:
 		_block(data.size, at, &"wood", yaw)
@@ -95,6 +96,7 @@ func _hang_lamp(at: Vector3) -> void:
 	light.distance_fade_begin = 22.0
 	light.distance_fade_length = 6.0
 	light.position = at - Vector3.UP * 0.05
+	light.add_to_group(Exposure.LAMPS)
 	add_child(light)
 
 

@@ -12,7 +12,7 @@ without a tick, read its findings, go on.
 - [x] **0** Audit and plan
 - [x] **1** Remove cars and fix broken items
 - [x] **2** Make zombies a real threat
-- [ ] **3** Skill-based stealth
+- [x] **3** Skill-based stealth
 - [ ] **4** Slow the pace and bring the map to life
 - [ ] **5** Rework Rick
 - [ ] **6** Camera settings
@@ -186,11 +186,22 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - The quiet kill: a single press anywhere outside its front (cosine 0.2), then it plays by itself. Nothing to get wrong.
 
 **To do**
-- [ ] A light value from sun, shade, rooms and lamps; the same for every player, decided where the player is
-- [ ] Noise by surface, speed and posture; walls dampen it; glass, metal and gravel are loud even crouched
-- [ ] Two small gauges: how visible, how loud
-- [ ] Quiet kill: only an unaware one, from close behind, a moment to hit; too early or too late and it turns around
-- [ ] Friends count for themselves; tests for every factor
+- [x] A light value from sun, shade, rooms and lamps; the same for every player, decided where the player is
+- [x] Noise by surface, speed and posture; walls dampen it; glass and metal are loud even crouched
+- [x] Two small gauges: how visible, how loud
+- [x] Quiet kill: only an unaware one, from close behind, a moment to hit; too early or too late and it turns around
+- [x] Friends count for themselves; tests for every factor
+
+**Done**
+- `scenes/player/exposure.gd`: light where one stands (sun 1, open shade 0.45, deep in a room 0.1, lamps with a clear line take the dark away), posture,
+  speed, pressed against cover. `ZombieManager.conspicuous()` puts it together; the dead and the gauge use the same number. In the dark they see 42% as far.
+- Any light that should give somebody away belongs in the group `lamp` (`Exposure.LAMPS`).
+- `Player.UNDERFOOT`: what a step on grass, dirt, concrete, wood, metal and glass is worth, standing and crouched. Landing from a jump counts, too.
+- Broken glass under broken windows (`Kit.shards`, group `shards`, `Town.on_shards`), with its own step sounds. There is no gravel in town.
+- A wall between a noise and a zombie leaves 55% of a small one and 90% of a very big one.
+- `takedown.gd`: `beats` are the moments for the second press. 0.3 s wide with everything right, about half of that from the side, standing, with one uneasy.
+- One that has no idea goes for the friend who stands out most, not for the nearest.
+- Milestone 4 can lay loud ground anywhere with `Kit.shards`.
 
 ## Milestone 4: Slow the pace and bring the map to life
 

@@ -119,6 +119,7 @@ func _add_lamp(at: Node3D, flickers: bool) -> void:
 	l.distance_fade_begin = 70.0
 	l.distance_fade_length = 20.0
 	l.visible = false
+	l.add_to_group(Exposure.LAMPS)
 	add_child(l)
 	var glow := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -163,6 +164,7 @@ func _add_fire(at: Node3D) -> void:
 	l.light_color = Color(1.0, 0.55, 0.22)
 	l.omni_range = 9.0
 	l.distance_fade_enabled = true
+	l.add_to_group(Exposure.LAMPS)
 	add_child(l)
 	_fires.append(l)
 	var p := GPUParticles3D.new()

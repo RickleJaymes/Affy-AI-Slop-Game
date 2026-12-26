@@ -615,6 +615,15 @@ func _test_zombies() -> void:
 	_check(await _ask("net.horde.zombie(%d).player() == mate" % index), "it is after whoever is closer")
 	await _wait(1.0)
 	_check(z.state_id in [&"chase", &"attack"], "and wants something (%s)" % z.state_id)
+	var zombies: ZombieManager = _game().get_node("Zombies")
+	var there: float = await _ask("z.conspicuous(mate)")
+	_check(absf(there - zombies.conspicuous(me)) < 0.12, "both computers agree on how well a friend can be seen (%.2f, %.2f)" % [there, zombies.conspicuous(me)])
+	me.crouching = true
+	await _wait(1.2)
+	var low: float = await _ask("z.conspicuous(mate)")
+	_check(low < there * 0.75 and absf(low - zombies.conspicuous(me)) < 0.12, "and that crouching helps (%.2f)" % low)
+	me.crouching = false
+	await _wait(0.6)
 	me.health.invulnerable = false
 	me.health.reset()
 	var health := me.health.health
@@ -660,6 +669,11 @@ func _test_zombies() -> void:
 	_check(me.takedown.dragging and me.global_position.distance_to(here) > 2.0 and at.distance_to(me.global_position) < 1.6, "it comes along (%.1f m, %.1f m from the hands)" % [me.global_position.distance_to(here), at.distance_to(me.global_position)])
 	me.takedown.dragging = false
 	me.takedown.start(Net.horde.zombie(index))
+	while me.takedown.active():
+		var next := me.takedown.beats[mini(me.takedown.beat, me.takedown.beats.size() - 1)]
+		if me.takedown.time >= (next.x + next.y) * 0.5:
+			me.takedown.press()
+		await get_tree().physics_frame
 	await _ask_until("not net.horde.zombie(%d).is_alive()" % index, "and dies there")
 	index = await _ask("put_zombie('walker', Vector3(%f, 0, %f), false)" % [here.x + 9, here.z])
 	await _wait(0.5)

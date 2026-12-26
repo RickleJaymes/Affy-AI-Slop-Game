@@ -202,6 +202,13 @@ def footsteps():
         write_clip(f"step_dirt_{i}", noise(300, 2600) * crackle * heel(0, 22) * 1.5 + np.sin(2 * np.pi * 80 * j * t) * heel(0, 45) * 0.8, 0.42)
         write_clip(f"step_wood_{i}", (np.sin(2 * np.pi * 142 * j * t) + 0.6 * np.sin(2 * np.pi * 331 * j * t) + 0.25 * np.sin(2 * np.pi * 610 * j * t)) * heel(0, 34) + noise(400, 2500) * heel(0, 120) + np.sin(2 * np.pi * 190 * j * t) * heel(toe, 50) * 0.4, 0.5)
         write_clip(f"step_metal_{i}", sum(np.sin(2 * np.pi * f * j * t) * a for f, a in ((260, 1), (713, .6), (1190, .45), (2140, .25))) * heel(0, 24) + noise(1500, 6000) * heel(0, 140), 0.42)
+        # Broken glass: a crunch with splinters ringing out of it
+        own = np.random.default_rng(40 + i)
+        ring = np.zeros(n)
+        for _ in range(9):
+            at, f = own.uniform(0.0, 0.11), own.uniform(2600, 7800)
+            ring += np.where(t > at, np.sin(2 * np.pi * f * (t - at)) * np.exp(-np.clip(t - at, 0, 1) * own.uniform(45, 110)), 0) * own.uniform(0.2, 0.6)
+        write_clip(f"step_glass_{i}", band(own.normal(size=n), 1800, 9000) * crackle * heel(0, 16) * 1.6 + ring * 0.7 + band(own.normal(size=n), 500, 2500) * heel(0, 80) * 0.5, 0.5)
 
 
 VOWELS = {"uh": (560, 1050, 2350), "oh": (430, 820, 2300), "ah": (720, 1180, 2500), "eh": (510, 1650, 2450), "er": (420, 1250, 1650)}

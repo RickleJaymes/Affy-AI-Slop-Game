@@ -28,6 +28,9 @@ func _draw() -> void:
 	if _player.struggle.active():
 		_draw_struggle(c)
 		return
+	if _player.takedown.active() and not _player.takedown.dragging:
+		_draw_kill(c)
+		return
 	_draw_arcs(c)
 
 
@@ -37,7 +40,7 @@ func _draw_arcs(c: Vector2) -> void:
 		if z.alarm < 0.06 or z.is_hacked():
 			continue
 		var to := z.global_position - _player.global_position
-		if to.length() > FAR or (Net.active and Party.nearest(get_tree(), z.global_position) != _player):
+		if to.length() > FAR or (Net.active and _whom(z) != _player):
 			continue
 		var hunts := not z.is_unaware()
 		var turn := atan2(to.x, -to.z) + yaw - PI * 0.5
@@ -45,6 +48,37 @@ func _draw_arcs(c: Vector2) -> void:
 		var wide := lerpf(0.05, 0.2, z.alarm)
 		draw_arc(c, RADIUS, turn - 0.2, turn + 0.2, 14, Color(0, 0, 0, 0.35), 5.0, true)
 		draw_arc(c, RADIUS, turn - wide, turn + wide, 14, Color(tone, 0.9), 4.0 if hunts else 3.0, true)
+
+
+## Which of the friends it is about: the host knows, the others work it out the same way.
+func _whom(z: Zombie) -> Player:
+	if not Net.guest:
+		return z.player()
+	if not z.is_unaware():
+		return Party.nearest(get_tree(), z.global_position)
+	var best := _player
+	for p in _manager.people:
+		if is_instance_valid(p) and ZombieAwareness.distance_for(z, p) < ZombieAwareness.distance_for(z, best):
+			best = p
+	return best
+
+
+## A hand goes once around. The second press has to come while it is on the marked part.
+func _draw_kill(c: Vector2) -> void:
+	var t := _player.takedown
+	var whole := t.beats[-1].y + 0.12
+	draw_arc(c, 58.0, 0, TAU, 60, Color(0, 0, 0, 0.55), 11.0, true)
+	draw_arc(c, 58.0, 0, TAU, 60, Color(HudDraw.BONE, 0.18), 3.0, true)
+	for i in t.beats.size():
+		var b := t.beats[i]
+		var on := i == t.beat and t.time >= b.x
+		var tone := Color(HudDraw.GREEN, 0.5) if i < t.beat else HudDraw.GREEN if on else HudDraw.AMBER
+		draw_arc(c, 58.0, TAU * b.x / whole - PI * 0.5, TAU * b.y / whole - PI * 0.5, 20, tone, 9.0 if on else 6.0, true)
+	if t.beat < t.beats.size():
+		var hand := Vector2.from_angle(TAU * minf(t.time / whole, 1.0) - PI * 0.5)
+		draw_line(c + hand * 48.0, c + hand * 69.0, HudDraw.BONE, 3.0, true)
+		var now := t.time >= t.beats[t.beat].x
+		HudDraw.key_cap(self, c - Vector2.ONE * (19.0 if now else 16.0), Controls.key_name(&"shove"), 38.0 if now else 32.0, HudDraw.BONE)
 
 
 func _draw_struggle(c: Vector2) -> void:

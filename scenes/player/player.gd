@@ -30,7 +30,7 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 
 @export_group("Noise")
 @export var sprint_noise := 16.0     ## radius zombies hear running footsteps in
-@export var walk_noise := 5.5        ## crouch-walking is silent
+@export var walk_noise := 5.5        ## on concrete, see UNDERFOOT for the rest
 
 @export_group("Crouch")
 @export var stand_height := 1.8
@@ -101,6 +101,10 @@ const FALL_SAFE := 12.5        ## metres per second
 const FALL_HURT := 9.0
 const CLIMB_SPEED := 1.7       ## metres per second on a ladder
 const RUNG_HEARD := 6.0        ## metres
+## What the ground makes of a step: standing up, times this; crouched, that many metres. Grass, earth and stone keep quiet
+## under somebody who creeps. Boards creak, metal rings, glass always tells.
+const UNDERFOOT := {&"grass": [0.7, 0.0], &"dirt": [0.85, 0.0], &"concrete": [1.0, 0.0], &"wood": [1.25, 1.8], &"metal": [1.6, 3.5], &"glass": [2.3, 6.5]}
+const LANDS_HEARD := 1.3       ## metres per metre a second of falling
 const REELING_PACE := 0.3      ## of the walking speed while reeling
 const STANDS_FIRM := 1.1       ## seconds after it in which another blow only hurts
 var _latched := {}             # action -> switched on, see _holds()
@@ -241,6 +245,7 @@ func pull_down(to: Vector3) -> void:
 	item_use.cancel()
 	dash(way * 3.6, 0.45)
 	velocity.y = 1.2
+	_steady = 0.0                  # nobody stands firm through this
 	stagger(0.9)
 
 
@@ -417,6 +422,7 @@ func _check_landing() -> void:
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor and _last_vertical_speed < -2.0:
 		Events.player_landed.emit(-_last_vertical_speed)
+		Events.noise_emitted.emit(global_position, -_last_vertical_speed * LANDS_HEARD * UNDERFOOT[Town.surface_below(self)][0] * role.mult(&"noise"), self)
 		var hard := -_last_vertical_speed - FALL_SAFE
 		if hard > 0.0:                             # six metres hurt, fifteen kill
 			health.take_damage(DamageInfo.create(hard * FALL_HURT, DamageInfo.Type.MELEE, global_position, Vector3.UP, null))
@@ -455,12 +461,23 @@ func _update_facing(delta: float) -> void:
 
 func _emit_footstep_noise(delta: float) -> void:
 	_noise_timer -= delta
-	if _noise_timer > 0.0 or not is_on_floor() or crouching or takedown.dragging or get_horizontal_speed() < 1.0:
+	if _noise_timer > 0.0 or not is_on_floor() or takedown.dragging or get_horizontal_speed() < 0.6:
 		return
 	_noise_timer = 0.4
-	var radius := (sprint_noise if is_sprinting else walk_noise) * role.mult(&"noise")
-	if radius > 0.0:
+	var radius := step_noise(Town.surface_below(self), get_horizontal_speed()) * role.mult(&"noise")
+	if radius > 0.8:
 		Events.noise_emitted.emit(global_position, radius, self)
+
+
+## How far a step carries: by what is underfoot, by speed, and by whether one creeps.
+func step_noise(surface: StringName, speed: float) -> float:
+	var ground: Array = UNDERFOOT[surface]
+	if crouch_amount > 0.5:
+		return ground[1] * clampf(speed / crouch_speed, 0.4, 1.0)
+	var steps := walk_noise * speed / walk_speed
+	if speed > walk_speed:
+		steps = lerpf(walk_noise, sprint_noise, clampf(inverse_lerp(walk_speed, sprint_speed, speed), 0.0, 1.0))
+	return steps * ground[0]
 
 
 # ---------------------------------------------------------------- saving

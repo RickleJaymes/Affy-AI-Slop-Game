@@ -38,7 +38,7 @@ func build(l: RefCounted) -> void:
 		_blood(spot)
 
 
-func _ground(at: Vector3) -> float:
+static func ground(at: Vector3) -> float:
 	var side := absf(at.z) > 4.05 and absf(at.z) < 7.2 and absf(at.x) > 5.0 and absf(at.x) < 73.0
 	var cross := absf(at.x) > 4.05 and absf(at.x) < 7.2 and absf(at.z) > 7.2 and at.z > -46.0 and at.z < 41.0
 	return 0.135 if side or cross else 0.032
@@ -59,7 +59,7 @@ func _scrap(at: Vector3, i: int) -> void:
 			_flat(at, Vector2(0.21, 0.29), PAPER[rng.randi() % PAPER.size()], 0.12)
 		2:
 			var a := rng.randf() * TAU
-			var c := at + Vector3.UP * (_ground(at) + 0.03)
+			var c := at + Vector3.UP * (ground(at) + 0.03)
 			k.pipe(c, c + Vector3(cos(a), 0, sin(a)) * 0.115, 0.032, "litter", [Color(0.3, 0.05, 0.04), Color(0.32, 0.33, 0.34), Color(0.05, 0.14, 0.1)][rng.randi() % 3], 7)
 		3:                  # something somebody was wearing
 			var tint := CLOTH[rng.randi() % CLOTH.size()]
@@ -72,7 +72,7 @@ func _scrap(at: Vector3, i: int) -> void:
 ## One bent sheet: two triangles folded along the diagonal.
 func _flat(at: Vector3, size: Vector2, tint: Color, curl: float) -> void:
 	var b := Basis(Vector3.UP, rng.randf() * TAU)
-	var c := Vector3(at.x, _ground(at) + rng.randf_range(0.0, 0.012), at.z)
+	var c := Vector3(at.x, ground(at) + rng.randf_range(0.0, 0.012), at.z)
 	var lift := size.x * curl * rng.randf()
 	var q: Array[Vector3] = [c + b * Vector3(-size.x, 0, size.y) * 0.5, c + b * Vector3(size.x, lift * 2.0, size.y) * 0.5, c + b * Vector3(size.x, 0, -size.y) * 0.5, c + b * Vector3(-size.x, lift * 2.0, -size.y) * 0.5]
 	k.polygon(q, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO] as Array[Vector2], "litter", tint, [1.0, 1.0, 1.0, 1.0], Vector3.UP, Vector3.RIGHT)
@@ -80,7 +80,7 @@ func _flat(at: Vector3, size: Vector2, tint: Color, curl: float) -> void:
 
 ## A dried pool with a few drops around it, worn like the road paint.
 func _blood(at: Vector3) -> void:
-	var c := Vector3(at.x, _ground(at) - 0.006, at.z)
+	var c := Vector3(at.x, ground(at) - 0.006, at.z)
 	var red := Color(0.05, 0.007, 0.005, 0.92)
 	var yaw := rng.randf() * TAU
 	k.stain(c, Vector2.ONE * rng.randf_range(1.3, 2.7), yaw, rng.randi() % 4, red)
@@ -89,8 +89,8 @@ func _blood(at: Vector3) -> void:
 			var way := Vector3(cos(yaw), 0, -sin(yaw))
 			for i in rng.randi_range(3, 7):
 				var p := c + way * (0.7 + i * 0.75)
-				k.stain(Vector3(p.x, _ground(p) - 0.006, p.z), Vector2(1.5, rng.randf_range(0.35, 0.6)), yaw + rng.randf_range(-0.15, 0.15), rng.randi() % 4, Color(red, 0.85 - i * 0.09))
+				k.stain(Vector3(p.x, ground(p) - 0.006, p.z), Vector2(1.5, rng.randf_range(0.35, 0.6)), yaw + rng.randf_range(-0.15, 0.15), rng.randi() % 4, Color(red, 0.85 - i * 0.09))
 		1:
 			for i in 3:
 				var p := c + Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
-				k.stain(Vector3(p.x, _ground(p) - 0.006, p.z), Vector2.ONE * rng.randf_range(0.4, 0.9), rng.randf() * TAU, rng.randi() % 4, red)
+				k.stain(Vector3(p.x, ground(p) - 0.006, p.z), Vector2.ONE * rng.randf_range(0.4, 0.9), rng.randf() * TAU, rng.randi() % 4, red)

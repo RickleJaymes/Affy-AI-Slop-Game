@@ -13,7 +13,6 @@ const FORGETS := 0.16                 ## per second after that
 const TELLS := 13.0                    ## metres within which others look up when it moans
 const LOOKS := 3                      ## places it searches after losing somebody
 const LOOKS_NOISE := 1                ## and after a noise
-const CROUCHED := 0.55                ## share of its range at which it can make out somebody low
 const DOZING := 0.7                   ## ...and one that stands with its face to the wall
 const EDGE_OF_EYE := 0.55             ## share of its field of view that it really looks at
 ## Head, chest and hips over the feet, standing and crouched. Cover hides one after the other.
@@ -39,13 +38,19 @@ static func think(z: Zombie, delta: float) -> void:
 
 ## How far it can make out `p` right now.
 static func range_for(z: Zombie, p: Player) -> float:
-	var reach := z.data.sight_range * z.manager.visibility(p)
+	var reach := z.data.sight_range
 	if z.is_unaware():
-		reach *= lerpf(1.0, CROUCHED, p.crouch_amount)
+		reach *= z.manager.conspicuous(p)
 		reach *= DOZING if z.still and z.state_id != &"investigate" else 1.0
 	else:
-		reach *= 1.3                      # once it is after somebody it doesn't lose them that easily
+		reach *= 1.3 * z.manager.visibility(p)                      # once it is after somebody it doesn't lose them that easily
 	return reach
+
+
+## How much `p` draws the eye of one that is after nobody yet: a friend who sneaks past doesn't cover for one who runs
+## about behind. Smaller is more.
+static func distance_for(z: Zombie, p: Player) -> float:
+	return z.global_position.distance_to(p.global_position) / clampf(z.manager.conspicuous(p), 0.15, 1.3)
 
 
 ## How much of `p` it sees, 0 to 1: nothing behind its back, nothing through cover.
@@ -84,11 +89,9 @@ static func seconds(z: Zombie) -> float:
 	var share := clampf(z.distance_to_player() / maxf(range_for(z, p), 1.0), 0.0, 1.0)
 	var t := lerpf(0.4, 4.2, pow(share, 1.3)) / maxf(z.seen_share, 0.15)
 	if p.crouching:
-		t *= 1.35
+		t *= 1.25
 	elif p.is_sprinting:
-		t *= 0.6
-	if p.get_horizontal_speed() < 0.5:
-		t *= 1.2
+		t *= 0.65
 	if z.state_id == &"investigate":
 		t *= 0.6
 	return t / maxf(p.role.mult(&"visibility"), 0.1)

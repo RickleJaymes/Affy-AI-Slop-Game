@@ -68,3 +68,18 @@ func _until(done: Callable, seconds: float) -> bool:
 		await get_tree().physics_frame
 		left -= 1.0 / 60.0
 	return done.call()
+
+
+## The presses of a quiet kill, each `off` seconds after the middle of its moment. True if it was done to the end.
+func _on_the_beat(off := 0.0) -> bool:
+	var t := _player.takedown
+	while t.active() and t.beat < t.beats.size():
+		var b := t.beats[t.beat]
+		if t.time >= (b.x + b.y) * 0.5 + off:
+			t.press()
+			if not t.active():
+				return false
+		await get_tree().physics_frame
+	while t.active():
+		await get_tree().physics_frame
+	return t._done

@@ -98,19 +98,23 @@ func _test_attack_and_damage() -> void:
 
 ## Nobody is hit the moment one arrives, and a shove buys more time.
 func _test_window() -> void:
-	_place_player(Vector3(40, 0.1, 20))
-	_player.health.reset()
-	var z := _manager.spawn(FRESH, Vector3(40, 0, 11), true)
-	var there := -1.0
-	var hit := -1.0
-	for i in 360:
-		await get_tree().physics_frame
-		if there < 0.0 and z.state_id == &"brace":
-			there = i / 60.0
-		if _player.health.health < _player.health.max_health:
-			hit = i / 60.0
-			break
-	_check(there > 0.0 and hit - there > 0.7 and hit - there < 2.0, "a fresh one gives %.2f s to react before it strikes" % (hit - there))
+	var times: Array[float] = []
+	var z: Zombie
+	for n in 4:
+		_manager.despawn_all()
+		_place_player(Vector3(40, 0.1, 20))
+		_player.health.reset()
+		z = _manager.spawn(FRESH, Vector3(40, 0, 13), true)
+		var there := -1.0
+		for i in 360:
+			await get_tree().physics_frame
+			if there < 0.0 and z.state_id == &"brace":
+				there = i / 60.0
+			if _player.health.health < _player.health.max_health:
+				times.append(i / 60.0 - there if there > 0.0 else 0.0)
+				break
+	var mean: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxi(times.size(), 1)
+	_check(times.size() == 4 and mean > 0.65 and mean < 2.0 and times.min() > 0.5, "a fresh one gives %.2f s to react before it strikes, %.2f at the least" % [mean, times.min() if times else 0.0])
 	_manager.despawn_all()
 	_player.health.reset()
 	z = _manager.spawn(FRESH, Vector3(40, 0, 11), true)

@@ -27,6 +27,7 @@ const MENDED := {
 	"wreck": [Vector3(-9.0, 2.2, -8.5), Vector3(4, 0.8, -3), 60.0],
 	"ladder": [Vector3(35.5, 1.7, -25.5), Vector3(31, 2.6, -19.3), 60.0],                # Milestone 2
 	"ladder_south": [Vector3(45.0, 1.7, 162.0), Vector3(40.5, 2.6, 155.5), 60.0],
+	"shards": [Vector3(0, 1.6, 0), Vector3(0, 0, 0), 60.0],                              # Milestone 3, stands before the first broken window
 	"tower_foot": [Vector3(158, 2.6, 4.0), Vector3(199, 6, 3), 40.0],
 }
 
@@ -73,6 +74,10 @@ func _run() -> void:
 		var v: Array = VIEWS[id] if VIEWS.has(id) else MENDED[id]
 		camera.fov = v[2]
 		camera.look_at_from_position(v[0], v[1])
+		if id == "shards":
+			var near := get_tree().get_nodes_in_group("shards").filter(func(m: Node3D) -> bool: return m.global_position.length() < 45.0)
+			var m: Node3D = near[0]
+			camera.look_at_from_position(m.global_position + m.global_basis * Vector3(1.0, 1.5, 2.4), m.global_position)
 		player.visible = id == "1_main_street"
 		await _frames(SETTLE)
 		get_viewport().get_texture().get_image().save_png(dir.path_join(id + ".png"))

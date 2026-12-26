@@ -19,6 +19,7 @@ const SHOTS := {
 	"behind": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:rick", "story:crate", "still:1:1.3", "wait:10"]],
 	"health": [16.0, Vector3(5, 0.1, 0.4), -90.0, 0.0, ["as:affy", "hud", "health"]],
 	"cutscene": [16.0, Vector3(5, 0.1, 0.4), -90.0, 0.0, ["as:affy", "cutscene"]],
+	"beat": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "crouch", "still:1:1.2", "beat"]],
 	"kill_1": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "hud", "still:1:1.2", "kill", "wait:9", "cam:70:3.2:1.5", "wait:1"]],
 	"kill_2": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:rick", "hud", "still:1:1.2", "kill", "wait:26", "cam:-60:3.2:1.5", "wait:1"]],
 	"fend": [16.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:bd", "hud", "zombies:1:1.6", "grab", "wait:16", "cam:80:3.4:1.5", "wait:1"]],
@@ -495,6 +496,14 @@ func _do(what: String) -> void:
 			await _frames(4)
 		"kill":
 			_player.takedown.start((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
+		"beat":                # held at the moment for the second press
+			var t := _player.takedown
+			t.start((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
+			t.victim.state_duration = 60.0
+			t.beat = 1
+			t.time = lerpf(t.beats[1].x, t.beats[1].y, 0.4)
+			t.set_physics_process(false)
+			await _frames(8)
 		"hud":                 # off
 			(_game.get_node("HUD") as CanvasLayer).visible = false
 		"hide":                # into the nearest dumpster or bed

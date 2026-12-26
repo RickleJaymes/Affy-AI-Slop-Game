@@ -30,7 +30,8 @@ const CLOSE := 5.0              # metres; full collision checks every tick
 const FRONT_ROW := 30
 const SECOND_ROW := 115
 const THIRD_ROW := 185
-const SHADE := 0.68          ## how much less they see of somebody who stands in it
+const MUFFLED := 0.55        ## what a wall in between leaves of a small sound
+const CARRIES := 0.9         ## and of a big one, which goes over the roofs
 const RANK_EVERY := 12          # ticks between two looks at who stands where
 const SHADOWS := 40             # so many of the closest have one
 const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
@@ -45,7 +46,8 @@ static var fury := 1.0           ## what everything they do to people and walls 
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
-var shade := {}              ## player -> 1 while they are out of the sun
+var light := {}              ## player -> how much light falls on them, 0..1 (see Exposure)
+var tucked := {}             ## player -> whether they press up against something
 var marked := false          ## a Marked Day: they all know where everybody is (see OddTown)
 var perches := {}                      ## player -> where they are out of reach, see ZombiePerch
 var alive_count := 0
@@ -196,21 +198,14 @@ func visibility(who: Player = null) -> float:
 	var seen := who.role.mult(&"visibility")
 	if marked:
 		return maxf(seen, 1.0) * 1.5
-	if _clock == null:
-		return seen
 	if who.flashlight.on:
 		return seen * 1.15
-	return seen * lerpf(lerpf(1.0, SHADE, float(shade.get(who, 0.0))), 0.55, _clock.darkness)
+	return seen * Exposure.seen_in(light.get(who, 1.0))
 
 
-## 1 = out of the sun, or under a roof. The sun never moves, so neither do the places to hide.
-func _look_for_shade(who: Player) -> float:
-	var from := who.global_position + Vector3.UP * 1.1
-	var space := get_world_3d().direct_space_state
-	for way: Vector3 in [DayNight.SUN_AT_FOUR.normalized() * 170.0, Vector3.UP * 9.0]:
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, Layers.WORLD | Layers.STRUCTURE)).is_empty():
-			return 1.0
-	return 0.0
+## All of it together, posture and speed as well: the share of its range at which one that suspects nothing sees `who`.
+func conspicuous(who: Player) -> float:
+	return 0.0 if who.is_hidden() else visibility(who) * Exposure.outline(who, tucked.get(who, false) and not marked)
 
 
 ## Looks up a zombie's way unless enough of that was done this tick. A long path takes over a
@@ -253,7 +248,8 @@ func _physics_process(delta: float) -> void:
 	if _frame % RANK_EVERY == 0:
 		_rank_all()
 		for p in people:
-			shade[p] = move_toward(shade.get(p, 0.0), _look_for_shade(p) if _clock else 0.0, 0.5)
+			light[p] = move_toward(light.get(p, 1.0), Exposure.light_at(p, _clock), 0.4)
+			tucked[p] = Exposure.tucked(p)
 		if not Net.guest:
 			for p in people:
 				perches[p] = ZombiePerch.look_up_to(p, nav_map)
@@ -414,9 +410,17 @@ func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 	if Net.guest:
 		Net.horde.noise(pos, radius)
 		return
+	var through := radius * lerpf(MUFFLED, CARRIES, clampf((radius - 14.0) / 50.0, 0.0, 1.0))
 	for z in _all:
-		if z != source and z.is_alive() and z.global_position.distance_to(pos) <= radius * z.data.hearing:
+		if z == source or not z.is_alive():
+			continue
+		var far := z.global_position.distance_to(pos)
+		if far <= radius * z.data.hearing and (far <= through * z.data.hearing or not _wall_between(z, pos)):
 			z.hear(pos)
+
+
+func _wall_between(z: Zombie, at: Vector3) -> bool:
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.5, z.eye_position(), Layers.WORLD | Layers.STRUCTURE)).is_empty()
 
 
 func _on_zombie_died(z: Zombie) -> void:

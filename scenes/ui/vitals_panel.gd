@@ -1,7 +1,8 @@
-## All there is on the screen most of the time, bottom-left: health, hunger, thirst and how much noise the
-## player is making. Four thin rings. Stamina is a line that only shows while it is being used up.
+## All there is on the screen most of the time, bottom-left: health, hunger, thirst, and how well the player can be
+## seen and heard. Five thin rings. Stamina is a line that only shows while it is being used up.
 extends Control
 
+const SENSE := 23.0                   ## radius of the two rings that tell about eyes and ears
 const EAR := 45.0                     ## metres that fill the noise ring
 
 var _health := 1.0
@@ -12,6 +13,9 @@ var _food := 1.0
 var _water := 1.0
 var _shake := 0.0
 var _noise := 0.0
+var _noise_wait := 0.0                ## so that it stays put between two steps
+var _seen := 0.0
+var _manager: ZombieManager
 var _tired := 0.0
 var _player: Player
 
@@ -28,16 +32,22 @@ func _ready() -> void:
 		_water = water / 100.0)
 	Events.noise_emitted.connect(func(_at: Vector3, radius: float, source: Node) -> void:
 		if source == _player and not Net.ghost:
-			_noise = maxf(_noise, clampf(sqrt(radius / EAR), 0.12, 1.0)))
+			_noise = maxf(_noise, clampf(sqrt(radius / EAR), 0.12, 1.0))
+			_noise_wait = 0.45)
 
 
 func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
+		_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	_trail_wait -= delta
 	_trail = maxf(_trail, _health) if _trail_wait > 0.0 else move_toward(_trail, _health, delta * 0.6)
 	_shake = move_toward(_shake, 0.0, delta * 4.0)
-	_noise = move_toward(_noise, 0.0, delta * 0.55)
+	_noise_wait -= delta
+	if _noise_wait < 0.0:
+		_noise = move_toward(_noise, 0.0, delta * 1.1)
+	if _player and _manager:
+		_seen = lerpf(_seen, clampf(_manager.conspicuous(_player) / Exposure.FULL, 0.0, 1.0), 1.0 - exp(-7.0 * delta))
 	_tired = move_toward(_tired, 1.0 if _stamina < 0.98 else 0.0, delta * 3.0)
 	queue_redraw()
 
@@ -49,7 +59,8 @@ func _draw() -> void:
 	_draw_heart(Vector2(26, y), beat)
 	_need(Vector2(80, y), _food, true, beat)
 	_need(Vector2(122, y), _water, false, beat)
-	_draw_noise(Vector2(164, y))
+	_draw_eye(Vector2(178, y - 4))
+	_draw_noise(Vector2(236, y - 4))
 	if _tired > 0.0:
 		var line := Rect2(4, y - 38, 176, 2.5)
 		draw_rect(line.grow(1.0), Color(0, 0, 0, 0.4 * _tired))
@@ -96,11 +107,35 @@ func _need(c: Vector2, value: float, food: bool, beat: float) -> void:
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7.6), c + Vector2(4.4, 0.5), c + Vector2(4.0, 3.8), c + Vector2(0, 6.4), c + Vector2(-4.0, 3.8), c + Vector2(-4.4, 0.5)]), tone)
 
 
+## An eye that opens the better one can be seen. Shut: nobody sees them, unless they walk into them.
+func _draw_eye(c: Vector2) -> void:
+	_backing(c, SENSE)
+	var tone := _alarm(_seen)
+	HudDraw.ring(self, c, SENSE, _seen, tone, 3.5)
+	var open := lerpf(0.6, 9.0, smoothstep(0.12, 0.85, _seen))
+	var lid := PackedVector2Array()
+	for i in 13:
+		var x := -1.0 + i / 6.0
+		lid.append(c + Vector2(x * 13.0, -open * (1.0 - x * x)))
+	draw_polyline(lid, tone, 2.0, true)
+	for i in lid.size():
+		lid[i].y = 2.0 * c.y - lid[i].y
+	draw_polyline(lid, tone, 2.0, true)
+	if open > 2.0:
+		draw_circle(c, minf(open * 0.55, 4.6), tone, true, -1.0, true)
+
+
+## Quiet is pale, risky is amber, and red is an invitation.
+func _alarm(value: float) -> Color:
+	return HudDraw.BONE.lerp(HudDraw.AMBER, smoothstep(0.35, 0.55, value)).lerp(HudDraw.RED, smoothstep(0.65, 0.85, value))
+
+
 ## A dot with waves going out from it: the more of them, the further it carries.
 func _draw_noise(c: Vector2) -> void:
-	_backing(c, 14.0)
-	var tone := HudDraw.BONE.lerp(HudDraw.RED, smoothstep(0.55, 1.0, _noise))
-	draw_circle(c + Vector2(-6, 0), 2.4, Color(tone, 0.95 if _noise > 0.0 else 0.45), true, -1.0, true)
+	_backing(c, SENSE)
+	var tone := _alarm(_noise * 1.1)
+	HudDraw.ring(self, c, SENSE, _noise, tone, 3.5)
+	draw_circle(c + Vector2(-9, 0), 3.0, Color(tone, 0.95 if _noise > 0.0 else 0.45), true, -1.0, true)
 	for i in 4:
 		var on := clampf(_noise * 4.0 - i, 0.0, 1.0)
-		draw_arc(c + Vector2(-6, 0), 5.5 + i * 4.0, -0.75, 0.75, 10, Color(tone, 0.14 + 0.82 * on), 2.0, true)
+		draw_arc(c + Vector2(-9, 0), 7.0 + i * 5.0, -0.75, 0.75, 10, Color(tone, 0.22 + 0.76 * on), 2.4, true)

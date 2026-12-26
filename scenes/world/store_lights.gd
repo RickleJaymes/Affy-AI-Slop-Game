@@ -23,6 +23,7 @@ func _ready() -> void:
 		l.distance_fade_begin = FAR
 		l.distance_fade_length = 10.0
 		l.position = m.global_position
+		l.add_to_group(Exposure.LAMPS)
 		add_child(l)
 		if info[3]:
 			_flicker.append(l)

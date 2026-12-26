@@ -312,6 +312,14 @@ func _test_surfaces() -> void:
 		if steps.steps == before or not steps.surface in spot[1]:
 			wrong.append("%s sounds like %s" % [spot[0], steps.surface])
 	_check(wrong.is_empty(), "footsteps match the ground %s" % [wrong])
+	var shards := get_tree().get_nodes_in_group("shards")
+	var lost := []
+	for m: Node3D in shards:
+		await _put(m.global_position + Vector3.UP * 0.1) if lost.size() + shards.find(m) < 12 else null
+		if not Town.on_shards(m.global_position + Vector3.UP * 0.02):
+			lost.append(m.global_position)
+	_check(shards.size() > 20 and lost.is_empty(), "broken glass in %d places" % shards.size())
+	_check(Town.surface_below(_player) == &"glass", "crunches underfoot")
 
 
 ## Hunters from far corners find their way to someone hiding in a house.
@@ -351,6 +359,22 @@ func _test_flashlight() -> void:
 	_put((get_tree().get_first_node_in_group("tally_wall") as Node3D).global_transform * Vector3(0, -1.3, 1.5))
 	await _wait(1.0)
 	_check(_manager.visibility() < sunny * 0.7, "they see less of somebody in the shade (%.2f, %.2f)" % [sunny, _manager.visibility()])
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 1.5
+	lamp.omni_range = 6.0
+	lamp.add_to_group(Exposure.LAMPS)
+	get_parent().add_child(lamp)
+	lamp.global_position = _player.global_position + Vector3.UP * 2.2
+	var dim := _manager.visibility()
+	await _wait(1.0)
+	_check(_manager.visibility() > dim * 1.15 and _manager.visibility() < 0.97, "and more of them below a lamp (%.2f, %.2f)" % [dim, _manager.visibility()])
+	lamp.queue_free()
+	var houses := []
+	for m: Node3D in get_tree().get_nodes_in_group("hide_spot").slice(0, 12):
+		_put(m.global_position + Vector3.UP * 0.1)
+		await _wait(0.7)
+		houses.append(snappedf(float(_manager.light[_player]), 0.01))
+	print("  info light at twelve hiding places: %s" % [houses])
 	_put(Vector3(3.6, 0.1, 12.5))
 	await _wait(1.0)
 	_clock.set_time(1, 12.0)

@@ -24,6 +24,7 @@ func _ready() -> void:
 	_light.omni_range = 8.0
 	_light.position.y = 0.7
 	_light.light_specular = 0.1
+	_light.add_to_group(Exposure.LAMPS)
 	add_child(_light)
 	var flame := SkillFx.flames(0.28, 16, 0.6)
 	flame.position.y = 0.08
