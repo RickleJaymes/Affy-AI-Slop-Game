@@ -124,7 +124,7 @@ func _test_state() -> void:
 	await _wait(0.1)
 	Pickup.spawn(game, Items.stack(&"scrap", 9), Vector3(0, 0.2, 24))
 	game.story.step = 6
-	game.story.told = true
+	game.story.choices = {&"drop": 1}
 	await _wait(0.1)
 	var built := get_tree().get_nodes_in_group("structure").size()
 	var before := RunState.capture(game)
@@ -153,7 +153,7 @@ func _test_state() -> void:
 			_check(c.searched and c.inventory.count(&"scrap") == 5, "the searched container kept what was in it")
 	var loose := get_tree().get_nodes_in_group("pickup")
 	_check(loose.size() == 1 and loose[0].stack.count == 9, "what lay on the ground still does, nothing else appeared (%d)" % loose.size())
-	_check(game.story.step == 6 and game.story.told, "the campaign goes on where it was")
+	_check(game.story.step == 6 and game.story.choices.get(&"drop") == 1, "the campaign goes on where it was")
 	await _to_menu()
 	# Damaged files are ignored, not loaded or crashed on.
 	var file := SaveSystem.folder.path_join("run.save")

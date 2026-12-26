@@ -14,6 +14,7 @@ var _faces := {}                 # name -> CharacterData or null
 
 
 func _ready() -> void:
+	CharacterData.all()             # their faces, now and not in the middle of a fight
 	mouse_filter = MOUSE_FILTER_IGNORE
 	Events.spoken.connect(func(who: String, line: String, seconds: float) -> void:
 		_who = who

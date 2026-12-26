@@ -1,6 +1,7 @@
 ## CPU benchmark: a hunting horde around the player, timed in real microseconds per frame.
 ## Run: godot --headless --fixed-fps 60 --path . -- --zombie-bench=60
 ## `--zombie-bench=60:base` puts the player inside a ring of walls the horde has to break.
+## `--zombie-bench=60:fight` fires an automatic rifle into it all the time.
 ## With --fixed-fps nothing waits for vsync, so frame wall time = total CPU cost of a frame
 ## (scripts + physics + navigation, without rendering).
 extends Node
@@ -26,6 +27,12 @@ func _ready() -> void:
 		manager.spawn(kind, p, true)
 	if argument.ends_with(":base"):
 		_build_base(player)
+	if argument.ends_with(":fight"):
+		player.inventory.add(Items.stack(&"rifle", 1))
+		player.inventory.add(Items.stack(&"rifle_ammo", 900))
+		player.weapons.equip(player.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == &"rifle"))
+		Input.action_press("move_forward")
+		Input.action_press("fire")
 	for i in WARMUP_FRAMES:
 		await get_tree().physics_frame
 	var samples: Array[float] = []

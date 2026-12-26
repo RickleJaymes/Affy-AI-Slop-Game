@@ -26,7 +26,7 @@ are spread over the town, one behind each gate. The journal (J) keeps track. The
 
 ## How it plays
 - **They are the hunters.** One is a fight, three are a mistake. They break doors, climb after you onto cars and roofs, and hold on when they get you. Bites bleed and infect.
-- **Sneaking.** Crouch, stay behind them, and hold F for a quiet kill; much faster with a knife. The HUD shows how loud you are and who is getting suspicious. Hammering, breaking furniture, cars and guns carry far.
+- **Sneaking.** Crouch, keep to the shade, stay behind them, and hold F for a quiet kill; much faster with a knife. The HUD shows how loud you are and who is getting suspicious. Hammering, breaking furniture, cars and guns carry far.
 - **Nothing is lying around.** Food, bullets and guns are rare. Take furniture apart for wood, make spears, clubs and bows. They wear out. Water has to be boiled.
 - **Things happen.** Crates fall out of nothing. Every morning a doorway is bricked shut. A shelf asks for something at night. Every fifth day they all know where you are. Your gear may walk off on one of them.
 

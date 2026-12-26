@@ -282,10 +282,17 @@ func _test_zombie_routes() -> void:
 func _test_flashlight() -> void:
 	await _tap("flashlight")
 	_check(_player.flashlight.on and _player.flashlight.visible, "T switches the flashlight on")
-	_clock.set_time(1, 23.0)
 	var lit := _manager.visibility()
 	await _tap("flashlight")
-	_check(not _player.flashlight.on and _manager.visibility() < lit, "in the dark, a flashlight makes the player easier to see (%.2f, %.2f)" % [lit, _manager.visibility()])
+	_check(not _player.flashlight.on and _manager.visibility() < lit, "a flashlight makes the player easier to see (%.2f, %.2f)" % [lit, _manager.visibility()])
+	_put(Vector3(3.6, 0.1, 12.5))
+	await _wait(1.0)
+	var sunny := _manager.visibility()
+	_put((get_tree().get_first_node_in_group("tally_wall") as Node3D).global_transform * Vector3(0, -1.3, 1.5))
+	await _wait(1.0)
+	_check(_manager.visibility() < sunny * 0.7, "they see less of somebody in the shade (%.2f, %.2f)" % [sunny, _manager.visibility()])
+	_put(Vector3(3.6, 0.1, 12.5))
+	await _wait(1.0)
 	_clock.set_time(1, 12.0)
 	_check(_manager.visibility() >= 1.0, "zombies see normally by day")
 
@@ -349,7 +356,6 @@ func _test_day_and_night() -> void:
 	Events.wave_cleared.connect(func(w: int) -> void: heard.cleared = w)
 	await _put(_start_pos)
 	_clock.set_time(1, 13.0)
-	var bright: float = _clock._sun.light_energy
 	_clock.set_time(1, 19.0)
 	_spawner._begin()
 	await _wait(0.2)
@@ -367,7 +373,7 @@ func _test_day_and_night() -> void:
 	_check(heard.night == 1 and _clock.is_night, "night falls")
 	_check(_spawner.wanted() > calm, "and there are more of them (%d, by day %d)" % [_spawner.wanted(), calm])
 	await _wait(60.0)
-	_check(_clock.darkness > 0.8 and _clock._sun.light_energy < bright, "it gets properly dark")
+	_check(_clock.darkness == 0.0 and _clock.clock_text() == "4:00 PM", "and it does not get dark")
 	_check(not sound.fighting, "Dusk Walk while nobody knows of you")
 	_player.health.invulnerable = true
 	var pack := _spawner.send(5, 3)
@@ -381,6 +387,13 @@ func _test_day_and_night() -> void:
 	_manager.despawn_all()
 	Events.noise_emitted.emit(_player.global_position, 90.0, _player)
 	_check(_spawner.heat > 20.0, "something loud is remembered (%.0f)" % _spawner.heat)
+	var packs := [0]
+	var count := func() -> void: packs[0] += 1
+	Events.pack_called.connect(count)
+	for i in 60:
+		Events.noise_emitted.emit(_player.global_position, 70.0, _player)
+	Events.pack_called.disconnect(count)
+	_check(packs[0] == 1 and _manager.alive_count <= _spawner.config.most_at_once, "two magazines bring one pack, not an army (%d, %d about)" % [packs[0], _manager.alive_count])
 	_clock.set_time(1, 29.98 - 24.0) if _clock.hour < 12.0 else _clock.set_time(2, 5.98)
 	await _wait(3.0)
 	_check(heard.day >= 2 and not _clock.is_night and heard.cleared == 1, "the sun comes up (day %d), and a night is behind them" % heard.day)

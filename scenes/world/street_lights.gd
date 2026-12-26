@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 	for l: SpotLight3D in _out.keys():
 		if _out[l] < _time:
 			_out.erase(l)
-	var on := _clock != null and (powered or _clock.darkness > 0.35)
+	var on := _clock != null and (powered or _clock.is_night or _clock.darkness > 0.35)
 	for l in _lamps:
 		if l.visible != (on and not _out.has(l)):
 			l.visible = on and not _out.has(l)

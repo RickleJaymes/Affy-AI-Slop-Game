@@ -76,7 +76,7 @@ func _draw_eye(c: Vector2, alpha: float) -> void:
 	draw_polyline(lid, tone, 2.0, true)
 	if _danger > 0.1:
 		draw_circle(c, open * 0.55, tone)
-	var word := "HUNTED" if hunted else ("SUSPICIOUS" if _danger > ZombieAwareness.SUSPICIOUS else ("HIDDEN" if _player.crouching else ""))
+	var word := "HUNTED" if hunted else ("SUSPICIOUS" if _danger > ZombieAwareness.SUSPICIOUS else (("IN THE SHADE" if _manager.shade.get(_player, 0.0) > 0.5 and not _player.flashlight.on else "IN THE SUN") if _player.crouching else ""))
 	if word != "":
 		HudDraw.text(self, c + Vector2(0, 30), word, 14, tone, 0)
 	if _noise > 0.0:

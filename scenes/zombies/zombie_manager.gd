@@ -27,9 +27,10 @@ const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
 const CLOSE := 5.0              # metres; full collision checks every tick
 ## The closest ones move on every tick, those behind them on every second, then on every third, the rest of a big crowd on every fourth.
-const FRONT_ROW := 45
+const FRONT_ROW := 30
 const SECOND_ROW := 115
 const THIRD_ROW := 185
+const SHADE := 0.62          ## how much less they see of somebody who stands in it
 const RANK_EVERY := 12          # ticks between two looks at who stands where
 const SHADOWS := 40             # so many of the closest have one
 const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
@@ -42,6 +43,7 @@ static var fury := 1.0           ## what everything they do to people and walls 
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
+var shade := {}              ## player -> 1 while they are out of the sun
 var marked := false          ## a Marked Day: they all know where everybody is (see OddTown)
 var perches := {}                      ## player -> where they are out of reach, see ZombieClimb
 var alive_count := 0
@@ -195,7 +197,19 @@ func visibility(who: Player = null) -> float:
 		return maxf(seen, 1.0) * 1.5
 	if _clock == null:
 		return seen
-	return seen * lerpf(1.0, 1.15 if who.flashlight.on or (who.vehicle and who.vehicle.lights_on) else 0.55, _clock.darkness)
+	if who.flashlight.on or (who.vehicle and who.vehicle.lights_on):
+		return seen * 1.15
+	return seen * lerpf(lerpf(1.0, SHADE, float(shade.get(who, 0.0))), 0.55, _clock.darkness)
+
+
+## 1 = out of the sun, or under a roof. The sun never moves, so neither do the places to hide.
+func _look_for_shade(who: Player) -> float:
+	var from := who.global_position + Vector3.UP * 1.1
+	var space := get_world_3d().direct_space_state
+	for way: Vector3 in [DayNight.SUN_AT_FOUR.normalized() * 45.0, Vector3.UP * 9.0]:
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, Layers.WORLD | Layers.STRUCTURE)).is_empty():
+			return 1.0
+	return 0.0
 
 
 ## Looks up a zombie's way unless enough of that was done this tick. A long path takes over a
@@ -236,6 +250,8 @@ func _physics_process(delta: float) -> void:
 	people = Party.standing(get_tree())
 	if _frame % RANK_EVERY == 0:
 		_rank_all()
+		for p in people:
+			shade[p] = move_toward(shade.get(p, 0.0), _look_for_shade(p) if _clock else 0.0, 0.5)
 		if not Net.guest:
 			for p in people:
 				perches[p] = ZombieClimb.look_up_to(p, nav_map)

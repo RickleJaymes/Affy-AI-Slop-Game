@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 	if lamp:
 		_be_seen()
 		return
-	if _clock == null or _clock.darkness < 0.6 or not GameState.running:
+	if _clock == null or not _clock.is_night or not GameState.running:
 		return
 	_wait -= 0.2
 	_dark_wait -= 0.2

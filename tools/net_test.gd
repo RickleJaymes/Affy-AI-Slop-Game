@@ -301,6 +301,8 @@ func _visit(file: String, part: String) -> void:
 			await _test_the_end()
 		"story":
 			await _test_story()
+		"odd":
+			await _test_odd()
 	if Net.active:
 		_question.rpc_id(1, -1, "quit")
 		await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu", "the title screen after the host left")
@@ -1092,8 +1094,8 @@ func _test_finds() -> void:
 	var screen := _finds_screen()
 	screen.automatic = false
 	await _ask("t._finds_screen().set('automatic', false)")
-	await _ask("t.skip_to('yard')")
-	await _until(func() -> bool: return _game().story.current().id == &"yard", "the yard")
+	await _ask("t.skip_to('strip')")
+	await _until(func() -> bool: return _game().story.current().id == &"strip", "the strip")
 	_check(me.boons.hand.is_empty(), "nothing to take from the first steps")
 	await _ask("g.story.finish()")
 	await _until(func() -> bool: return screen.is_open(), "the lessons after the yard")
@@ -1379,6 +1381,32 @@ func _test_story() -> void:
 	_check(game.get_node("GameOver").root_control.visible, "the ending shows here, too")
 
 
+## What the town does by itself has to look the same for everybody.
+func _test_odd() -> void:
+	var odd := _game().story.odd
+	var me := _me()
+	await _ask("t.skip_to(&'strip')")
+	await _until(func() -> bool: return _game().story.current().id == &"strip", "the strip")
+	await _ask("g.story.odd._seal_one()")
+	await _until(func() -> bool: return odd.seals.size() == 1, "a door to be gone")
+	_check(odd.seals.size() == 1 and await _ask("g.story.odd.seals[0].global_position.distance_to(Vector3%s) < 0.1" % odd.seals[0].global_position), "the same door is bricked up for both")
+	await _ask("g.story.odd._send_crate()")
+	var crates := func() -> Array: return get_tree().get_nodes_in_group("loot_container").filter(func(b: LootContainer) -> bool: return b.has_meta(&"crate"))
+	await _until(func() -> bool: return crates.call().size() == 1, "a crate")
+	_check(crates.call().size() == 1, "a crate falls for both")
+	await _ask("g.story.odd.make(&'ask', [1])")
+	await _until(func() -> bool: return not odd.demand.is_empty(), "the shelf")
+	me.inventory.add(Items.stack(&"water", 2))
+	var water := me.inventory.count(&"water")
+	odd._pay(me)
+	await _until(func() -> bool: return odd.demand.is_empty(), "thanks")
+	_check(odd.demand.is_empty() and me.inventory.count(&"water") == water - 2 and await _ask("g.story.odd._gift"), "the guest pays, and the host knows")
+	await _ask("g.story.odd.make(&'marked', [true])")
+	await _until(func() -> bool: return odd.marked, "the day to be marked")
+	_check(_game().spawner.manager.marked, "they know, here as well")
+	await _ask("g.story.odd.make(&'marked', [false])")
+
+
 ## A quiet kill, made here.
 func _stab() -> void:
 	var before: float = await _ask("g.story.held()")
@@ -1498,8 +1526,8 @@ func _test_cost() -> void:
 	await _ask("p.health.set('invulnerable', true)")
 	var most := 22.0                          # milliseconds a frame may take, and
 	var least := 54.0                         # how many a second there have to be
-	for horde in [0, 150, 151]:               # 151: the same crowd, but both fight
-		if horde == 151:
+	for horde in [0, 45, 46]:               # 46: the same crowd, but both fight
+		if horde == 46:
 			await _ask("t.fight()")
 			fight()
 		elif horde > 0:
@@ -1509,7 +1537,7 @@ func _test_cost() -> void:
 		var here := await measure()
 		await _ask_until("not t.measured.is_empty()", "the host's numbers", 25.0)
 		var there: Dictionary = await _ask("t.measured")
-		var what: String = {0: "standing around", 150: "150 zombies", 151: "150 zombies, both shooting"}[horde]
+		var what: String = {0: "standing around", 45: "45 zombies", 46: "45 zombies, both shooting"}[horde]
 		if horde == 0 and there.cpu_ms > IDLE_COST:
 			most = 150.0
 			least = 7.0

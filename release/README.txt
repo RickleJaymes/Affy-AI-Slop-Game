@@ -94,7 +94,7 @@ HANDY
 HOW TO STAY ALIVE
 - You start with a bandage. Do what it says under the minimap, that teaches the rest.
 - One of them is a fight. Three are a mistake. A group means: go around, or throw something and let them go look.
-- Crouch. They see you late from behind, hardly at all in the dark corners, and hear you late if you don't run.
+- Crouch. The sun never moves: in the shade and under a roof they see you much later. They hear you late if you don't run.
 - Quiet kill: behind one that hasn't noticed you, hold F. With a knife or a shiv it takes a moment, without one it takes long.
 - When one has you, hammer the key it shows. A friend can knock it off you.
 - Standing on a car doesn't help. They climb.

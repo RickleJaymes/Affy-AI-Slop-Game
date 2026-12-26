@@ -11,6 +11,7 @@ const LONER_DISTANCE := 40.0
 const LURKER_DISTANCE := 28.0    ## behind walls and closed doors
 const LURKER_REACH := 85.0       ## houses are filled when the player gets this close, once a day
 const NEIGHBOURHOOD := 105.0     ## most loners walk about within this distance of the player
+const PACK_PAUSE := 11.0         ## seconds after a pack before noise brings the next one: a magazine isn't an army
 const FORGOTTEN := 150.0         ## loners further away are moved closer
 const LOUDNESS := 0.55            ## heat for each metre that a noise carries...
 const QUIET := 9.0                ## ...beyond these
@@ -35,6 +36,7 @@ var timer := 0.0
 
 ## How much noise there has been lately. At 100 a pack comes to see.
 var heat := 0.0
+var _pause := 0.0
 
 var _to_spawn := 0
 var _day_timer := 0.0
@@ -283,6 +285,7 @@ func _is_taken(spot: Vector3) -> bool:
 ## where anybody is; they go and look.
 func _roam(delta: float) -> void:
 	heat = maxf(heat - COOLING * delta, 0.0)
+	_pause = maxf(_pause - delta, 0.0)
 	_day_timer -= delta
 	if _day_timer <= 0.0:
 		_day_timer = 2.0
@@ -312,8 +315,10 @@ func _on_noise(_at: Vector3, radius: float, source: Node) -> void:
 	if phase != Phase.RESTING or radius <= QUIET or source is Zombie:
 		return
 	heat += (radius - QUIET) * LOUDNESS * (0.35 if radius < 20.0 else 1.0)
-	if heat >= 100.0:
+	heat = minf(heat, 100.0)
+	if heat >= 100.0 and _pause <= 0.0:
 		heat = 15.0
+		_pause = PACK_PAUSE
 		prowl(config.pack_size + 3 + strength() / 3, 5.0)
 		Events.pack_called.emit()
 
@@ -375,7 +380,7 @@ func send(count: int, strength: int, health := 1.0, hunting := true) -> Array[Zo
 func _crowd(from: Vector3, count: int, strength: int, health: float, hunting := true) -> Array[Zombie]:
 	var out: Array[Zombie] = []
 	for i in count:
-		if manager.alive_count > manager.pool_size - RESERVE:
+		if manager.alive_count > manager.pool_size - RESERVE or clock and manager.alive_count >= config.most_at_once:
 			break
 		var at := SpawnScout.around(manager.player, from, 3.0)
 		var z := manager.spawn(config.pick(strength, manager.count_of), at if at.is_finite() else from, hunting, health)
