@@ -239,8 +239,8 @@ func add_xp(amount: int) -> void:
 		level += 1
 		var gained := points_by(level) - points_by(level - 1)
 		points += gained
-		AudioManager.play_2d(LEVEL_SOUND, -4.0)
-		Events.notice.emit("Level %d: press %s to pick %s" % [level, Controls.key_name(&"skills"), "a perk" if gained == 1 else "two perks"], data.color)
+		AudioManager.play_2d(LEVEL_SOUND, -16.0)
+		Events.notice.emit("You are getting better at this  ·  %s" % Controls.key_name(&"skills"), HudDraw.BONE)
 		for skill in skills:
 			if skill.level == level and skill.deed == &"":
 				Events.notice.emit("New skill: %s" % skill.display_name, data.color)
@@ -276,7 +276,7 @@ func _collect_legends() -> void:
 	for legend: Resource in (LEGENDS.perks as Array) + (LEGENDS.skills as Array):
 		if not legends.has(legend.id) and Deed.done(legend.deed, get_tree()):
 			legends.append(legend.id)
-			Events.notice.emit("%s: %s" % ["LEGENDARY SKILL" if legend is SkillData else "LEGEND", legend.display_name], HudDraw.GOLD)
+			Events.notice.emit(legend.display_name, HudDraw.GOLD)
 	if legends.size() > before:
 		AudioManager.play_2d(LEVEL_SOUND, -2.0, 0.0)
 		_recompute()

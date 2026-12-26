@@ -186,11 +186,16 @@ func _test_roof() -> void:
 	if not roof.is_finite():
 		return
 	_place(roof + Vector3.UP * 0.1)
-	var z := _manager.spawn(load("res://resources/zombies/walker.tres"), NavigationServer3D.map_get_closest_point(_manager.nav_map, Vector3(roof.x, 0, roof.z + 12)), true)
+	var crowd: Array[Zombie] = []
+	for i in 3:         # one alone can't
+		crowd.append(_manager.spawn(load("res://resources/zombies/walker.tres"), NavigationServer3D.map_get_closest_point(_manager.nav_map, Vector3(roof.x - 1.5 + i * 1.5, 0, roof.z + 12)), true))
+	var z := crowd[0]
 	var took := -1.0
-	for i in 100:
+	for i in 140:
 		await _wait(0.25)
-		if z.in_attack_range(0.4):
+		var up := crowd.filter(func(c: Zombie) -> bool: return c.in_attack_range(0.4))
+		if not up.is_empty():
+			z = up[0]
 			took = i * 0.25
 			break
 	_check(took > 0.0, "up on a roof they come over the wall (%.1f s, at %s)" % [took, z.global_position])

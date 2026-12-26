@@ -77,6 +77,7 @@ var attack_landed := false
 var braced := false                      # arms are up already
 var hit_dir_local := Vector3.BACK
 var climbing := false                    # on its way up to somebody
+var called_at := 0                       # when it last called others to the foot of a wall
 var scaling := 0.0                       # climbs a wall up to this height, 0 = no
 var special_wait := 0.0                  # until its trick is ready again
 var leap := Vector3.ZERO                 # flies or charges at this speed instead of walking
@@ -193,6 +194,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	lost_time = 0.0
 	_slow_time = 0.0
 	climbing = false
+	called_at = 0
 	scaling = 0.0
 	_burning = 0.0
 	_frenzy = 0.0

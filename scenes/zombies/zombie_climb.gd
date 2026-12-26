@@ -7,6 +7,8 @@ const TOO_HIGH := 1.2                 ## metres above the ground a zombie walks 
 const CARE := 24.0                    ## metres from which it thinks about the way up
 const WRECKERS := 4                   ## one in this many goes for the supports
 const PILE := 3                       ## so many at the foot of a wall climb over each other
+const CALLS := 32.0                   ## metres its moaning carries while it is alone down there
+const CALLS_EVERY := 5000             ## milliseconds
 const UP_SPEED := 0.8
 const OVER_SPEED := 1.4
 
@@ -107,15 +109,32 @@ static func _to_the_roof(z: Zombie, p: Player, speed: float) -> bool:
 			z.move_directly_to(p.global_position, speed)
 			return true
 		return false
-	var spot := _way_in(z, p)
+	var now := Time.get_ticks_msec()
+	var spot := Vector3.INF
+	var room := 0.9
+	var crowd := 1
+	for o in z.manager.alive_zombies():            # where one stands and calls, the others gather
+		if o == z:
+			continue
+		if o.called_at > 0 and now - o.called_at < CALLS_EVERY + 2500 and o.called_at < (z.called_at if z.called_at > 0 else now + 1) \
+				and o.global_position.distance_to(p.global_position) < CARE:
+			spot = Ground.nearest(z.manager.nav_map, o.global_position)
+			room = 1.9
+		crowd += int(o.global_position.distance_to(z.global_position) < 2.6)
+	if not spot.is_finite():
+		spot = _way_in(z, p)
 	if not spot.is_finite():
 		return false
-	if Vector2(spot.x - z.global_position.x, spot.z - z.global_position.z).length() < 0.9:
-		z.stop()
-		if z.manager.alive_zombies().reduce(func(n: int, o: Zombie) -> int: return n + int(o.global_position.distance_to(z.global_position) < 2.6), 0) >= PILE:
-			z.scaling = p.global_position.y + 0.25
-	else:
+	if Vector2(spot.x - z.global_position.x, spot.z - z.global_position.z).length() > room:
 		z.move_to(spot, speed)
+		return true
+	z.stop()
+	if crowd >= PILE:
+		z.scaling = p.global_position.y + 0.25
+	elif room < 1.0 and (z.called_at == 0 or now - z.called_at > CALLS_EVERY):       # waiting them out is no good: more come
+		z.called_at = now
+		z.play_voice(Zombie.ATTACK_SOUND, 0.0)
+		Events.noise_emitted.emit(z.global_position, CALLS, z)
 	return true
 
 

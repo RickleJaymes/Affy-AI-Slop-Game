@@ -231,10 +231,10 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 	_hips.rotation = Vector3(0, sin(_phase) * 0.12, sin(_phase) * 0.1 * limp)
 	_spine.rotation = Vector3(-0.18 - 0.22 * _reach - 0.15 * stride, -sin(_phase) * 0.14 * stride, sin(t * 1.1) * 0.06 + 0.08 * limp)
 	_head.rotation = Vector3(0.15 + 0.15 * _reach, sin(t * 0.7) * 0.25 * (1.0 - _reach), 0.25 * limp * sin(t * 0.5))
-	_thigh_l.rotation.x = swing * (1.0 - 0.45 * limp)
-	_thigh_r.rotation.x = -swing
-	_shin_l.rotation.x = -maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0)
-	_shin_r.rotation.x = -maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0)
+	_thigh_l.rotation = Vector3(swing * (1.0 - 0.45 * limp), 0, 0)
+	_thigh_r.rotation = Vector3(-swing, 0, 0)
+	_shin_l.rotation = Vector3(-maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0), 0, 0)
+	_shin_r.rotation = Vector3(-maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0), 0, 0)
 	_stare = lerpf(_stare, stare * (1.0 - minf(speed * 2.0, 1.0)), 1.0 - exp(-3.0 * delta))
 	stare = 0.0
 	if _stare > 0.01:

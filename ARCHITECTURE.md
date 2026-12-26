@@ -31,9 +31,9 @@ affy-ai-slop-game/
 │  ├─ player/                # player.tscn, player.gd, camera_rig.gd, player_stats.gd; survivor_model (body), gait (legs), arm_rig (hands), weapon_rig + weapon_clips (guns, reloads)
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
-│  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
+│  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3); zombie_awareness (what one sees and hears), residents (who lives where)
 │  ├─ vehicles/              # vehicle (driving, damage, fuel), vehicle_look (springs, wheels, lights, smoke), motor_pool (which cars stand where, gas pumps)
-│  ├─ world/                 # town.scn, day_night, weather, street_lights, sectors + sector_gate (the parts of town), shelter, breakables, test range
+│  ├─ world/                 # town.scn, day_night, weather, street_lights, sectors + sector_gate (the parts of town), tower (the way over, drawn in sixteen halves that appear one by one), hide_spot, shelter, breakables, test range
 │  │  └─ haunts/             # what moves by itself: wheel, movie screen, crows, phones, swing, bus stop, stranger
 │  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
 │  ├─ npcs/                  # npc_model: how the eight look; data in resources/npcs/

@@ -691,7 +691,7 @@ func _hit(z: Zombie, closing: float, out: Vector3) -> void:
 func shield(info: DamageInfo) -> float:
 	if info.type != DamageInfo.Type.ZOMBIE:
 		return 1.0
-	hurt(info.amount * 0.35)
+	hurt(info.amount * 0.9)
 	AudioManager.play_3d(Structure.HIT_SOUNDS[&"metal"], info.position, -5.0, 0.12, 6.0, 50.0)
 	_look.dip(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 0.02)
 	return 0.08 if hull > data.hull * 0.35 else 0.25       # windows gone

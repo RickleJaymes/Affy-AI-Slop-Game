@@ -1,7 +1,7 @@
 AFFY AI SLOP
 It is four o'clock. There is a wall.
 
-A third-person zombie survival game: sneak through a sealed town, live off what you find, get over the wall.
+A third-person zombie survival game: a town inside a wall ninety-six metres high. Sneak, scavenge, and build your way over it.
 
 
 START
@@ -61,7 +61,9 @@ Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack and crafting
 G and V ............ your two skills      K ................. level and perks
-F .................. shove; hold F behind one that hasn't noticed you: quiet kill
+F .................. shove; press F behind one that hasn't noticed you: quiet kill
+Q (hold, let go) ... throw something, and they go and look there
+Hold C or Ctrl ..... at a bed: hide under it. Bins have E
 Z .................. patch yourself up    B ................. mark a spot (friends see it)
 T .................. flashlight           M ................. map
 J .................. journal              X while aiming .... swap shoulder
@@ -92,10 +94,17 @@ HANDY
 
 
 HOW TO STAY ALIVE
-- You start with a bandage. Do what it says under the minimap, that teaches the rest.
-- One of them is a fight. Three are a mistake. A group means: go around, or throw something and let them go look.
-- Crouch. The sun never moves: in the shade and under a roof they see you much later. They hear you late if you don't run.
-- Quiet kill: behind one that hasn't noticed you, hold F. With a knife or a shiv it takes a moment, without one it takes long.
+- You start with a bandage. Do what it says at the right edge, that teaches the rest.
+- The way out is the tower at the end of Main Street. Every time you bring it wood and scrap it grows, and the hammering brings company.
+- Don't fall off it. A fall from the first landing hurts. From higher up it kills.
+- They are few and slow. You can walk away from any of them. But they take a lot, and the one that gets hold of you kills you.
+- They see with their eyes: from the front, in the light, standing up. Crouch behind a car or a counter and they don't. In the shade
+  and under a roof it takes them much longer.
+- They hear: running, shots, hammering, breaking glass and wood. The mark at the bottom left shows how loud you are.
+- One that turns its head has noticed something. Get out of its sight now, and it comes to look and gives up.
+- Seen? Break the line of sight, go round a corner or two, or climb into a bin or under a bed while nobody is watching.
+- Throw something (Q) to send them somewhere else.
+- Quiet kill: get behind one that hasn't noticed you and press F. A knife or shiv is quick, bare hands take long and make noise.
 - When one has you, hammer the key it shows. A friend can knock it off you.
 - Standing on a car doesn't help. They climb.
 - A bite bleeds and may infect. A bandage stops the bleeding, pills and herbs hold the fever back. Don't wait.
@@ -105,7 +114,9 @@ HOW TO STAY ALIVE
 - Doors can be shut. Board them up. A shelter with a cot lets you sleep, if nobody hears you.
 - New recipes come with the story, better ones with every part of town.
 - The gates are loud. Clear the street first, and know where you will run.
-- It is always four o'clock. "Night" is when more of them walk. The clock at the top says when.
+- It is always four o'clock. "Night" is when more of them walk.
+- The screen shows health, hunger, thirst and noise, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
+  the corner, the compass and everything else.
 
 
 THINGS THAT HAPPEN
@@ -124,7 +135,7 @@ HANDY FOR LATER
 - Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
 - The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.
 - People speak in text boxes. If you want to hear voices as well: Settings > Sound > Spoken voices.
-- Saves from before 3.0 don't work any more, it is a different town.
+- Saves from before 4.0 don't work any more, it is a different story.
 
 
 IF IT DOESN'T RUN WELL

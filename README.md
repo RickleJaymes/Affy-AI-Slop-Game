@@ -1,8 +1,8 @@
 # AFFY AI SLOP
 
 A third-person zombie survival game made with Godot 4.8 (GDScript).
-You wake up on Main Street with a bandage. There is a wall around the town that wasn't there yesterday, it is four o'clock, and it stays four o'clock.
-The dead are stronger than you. Sneak, scavenge every can, make a spear out of a broken table, and work your way through nine walled parts of town to get over the wall.
+You wake up on Main Street with a bandage. There is a wall around the town that wasn't there yesterday, ninety-six metres high, it is four o'clock, and it stays four o'clock.
+The dead are stronger than you. Sneak, scavenge every can, make a spear out of a broken table, work your way through nine walled parts of town, and build a tower up the wall, stage by stage, until you can look over it.
 
 ## Play
 Unzip `AFFY-AI-SLOP-<version>.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
@@ -21,12 +21,13 @@ address under PLAY WITH FRIENDS > RELAY HOST, and host. INVITE FRIENDS then show
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
 ## Story
-Thirty-three steps, from the first can to the top of the wall, told in text boxes, by pages lying around, and by somebody without a face who has done this with you before. Six pieces of a way over
-are spread over the town, one behind each gate. The journal (J) keeps track. The characters swear. Works alone, too.
+Thirty-seven steps, from the first can to the top of the wall, told in text boxes, by pages lying around, and by somebody without a face who has done this with you before. Six pieces of a way over
+are spread over the town, one behind each gate. Between them the tower at the end of Main Street has to grow: wood, scrap and nails, carried there and hammered in while they listen. The journal (J) keeps track. The characters swear. Works alone, too.
 
 ## How it plays
-- **They are the hunters.** One is a fight, three are a mistake. They break doors, climb after you onto cars and roofs, and hold on when they get you. Bites bleed and infect.
-- **Sneaking.** Crouch, keep to the shade, stay behind them, and hold F for a quiet kill; much faster with a knife. The HUD shows how loud you are and who is getting suspicious. Hammering, breaking furniture, cars and guns carry far.
+- **Few, slow, deadly.** Six to ten of them live in each part of town, and they stay dead for a while. You can outwalk every one. They take a lot of beating, break doors, climb after you onto cars and roofs, and the one that gets hold of you kills you unless you get free. Bites bleed and infect.
+- **Sneaking.** They have eyes: cover, shade and crouching hide you, corners make them lose you. Throw something to send them away, hide in a bin or under a bed, get behind one and press F. Hammering, breaking furniture, cars and guns carry far.
+- **An empty screen.** Health, hunger, thirst, noise. Everything else shows up when it matters (or all the time: Settings > Game > Everything on the screen).
 - **Nothing is lying around.** Food, bullets and guns are rare. Take furniture apart for wood, make spears, clubs and bows. They wear out. Water has to be boiled.
 - **Things happen.** Crates fall out of nothing. Every morning a doorway is bricked shut. A shelf asks for something at night. Every fifth day they all know where you are. Your gear may walk off on one of them.
 
@@ -49,9 +50,9 @@ Kills, quiet kills, searches and steps of the story give levels, and levels give
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (hold behind one: quiet kill) · Z patch yourself up · B mark a spot ·
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (behind one: quiet kill) · Q throw something · Z patch yourself up · B mark a spot ·
 1-8 quick use · E interact/search (hold at furniture: take it apart) · Tab inventory and crafting · G / V skills · K level and perks ·
-T flashlight · M map · J journal · Q (or X while aiming) swap shoulder ·
+T flashlight · M map · J journal · X while aiming (or O) swap shoulder ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 
 The game saves every morning, at dusk, every two minutes and when you leave. Whoever dies goes on from the last morning.

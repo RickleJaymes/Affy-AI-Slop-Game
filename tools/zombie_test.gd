@@ -314,7 +314,7 @@ func _test_specials() -> void:
 	var seen := {}
 	for i in 3000:
 		seen[config.pick(6).id] = true
-	_check(seen.size() == 7 and not seen.has(&"foreman"), "night six sends %d kinds, but no boss: he belongs to the story" % seen.size())
+	_check(seen.size() == 3 and not seen.has(&"foreman"), "night six sends %d kinds, but no boss: he belongs to the story" % seen.size())
 	var early := {}
 	for i in 1500:
 		var id := config.pick(1).id

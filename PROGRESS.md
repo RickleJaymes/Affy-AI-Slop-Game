@@ -32,6 +32,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Own songs, a chest and bigger guns" (asked for after 2.2.1) | ✅ done |
 | "Lapper" (asked for after 2.3.2) | ✅ done |
 | "Four o'clock": the hardcore rebuild (asked for after 2.4.1) | ✅ done |
+| "Over the wall": the remake (asked for after 3.0.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -687,3 +688,17 @@ starting guns, ten nights and night finds describe what is gone now.
 - Left out of the brief: the reduced HUD, and Zamlz, Juicy and Gob as people one can play; they are in the pages.
 - Saves from before 3.0 are not offered any more.
 - Tests: `--story-test=open|leave|night|words|odd|seals`, `--stealth-test`, `--character-test=data|one|two|three|four`, `net_test.sh story|relay`. The script check loads every resource, too.
+
+### 4.0.0 – Over the wall
+The owner on 3.0: the dead too fast and too many, the stealth no good, the wall far too low ("like a maze … they have to build up super high to get out"). So those three were made again.
+- **The wall** is 96 m high (`SectorMap.WALL_HEIGHT`, `quarantine.gd _big_wall`, `wall.gdshader`): concrete panels, ledges, buttresses, numbered sections. It ends every street and is never culled. A back way between railway and airfield.
+- **The tower** (`Tower`, `quarantine.gd _tower/_half_stage`): at the end of Main Street, sixteen halves that appear one by one with their colliders. Four new steps (`ChapterData.Kind.BUILD`, `needs`, `stage`) want wood, scrap and
+  nails brought there, in any number of trips; the hammering calls the dead. The campaign has 37 steps now and ends with the climb. Friends can bring things, too (`NetPlot.bring`). Falling hurts from 6 m and kills from about 15.
+- **The dead**: three kinds, all human (walker, stiff, fresh), 1.2 to 2.5 m/s, none of the special ones any more. `Residents` puts 6 to 10 into each part of town: with their face to the wall, over a body, inside houses, or on a round.
+  Whoever dies is missed for minutes. `prowl`, packs and sieges are small.
+- **Stealth** (`ZombieAwareness`): each one sees with rays to head, chest and hips, less at the edge of its eye, low, in shade and when dozing. An impression grows, fades, makes it look, come, and give up after three places.
+  Hiding in bins and under beds (`HideSpot`, first person), throwing things (Q), the quiet kill as one move both bodies take part in (`Takedown`), the grab as a struggle one sees (`Struggle`, `ZombieGrappleState`).
+- **Screen**: health, hunger, thirst and noise. Goals, quick bar and ammunition show up when they matter. Settings > Game > Everything on the screen brings the rest back.
+- **Light**: a low late sun down the length of Main Street, long shadows, warm haze. The player comes round looking up at the wall.
+- Saves from before 4.0 are not offered any more.
+- Tests: the campaign tests carry the wood; `net_test.sh story` compares the tower on both computers.

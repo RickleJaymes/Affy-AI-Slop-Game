@@ -615,7 +615,7 @@ func _test_zombies() -> void:
 	var catch := Net.horde.zombie(index)
 	if not me.struggle.active():
 		me.struggle.grab(catch)
-	await _ask_until("net.horde.zombie(%d).is_frozen()" % index, "it holds on to the guest, at the host's as well")
+	await _ask_until("net.horde.zombie(%d).state_id == 'grapple'" % index, "it holds on to the guest, at the host's as well")
 	await _ask("strike(%d, 60.0)" % index)
 	await _until(func() -> bool: return not me.struggle.active(), "to be free")
 	_check(not me.struggle.active() and me.wounds.infection < 17.0, "a friend's blow makes it let go before it bites")
@@ -631,7 +631,7 @@ func _test_zombies() -> void:
 	await _wait(0.3)
 	_check(GameState.kills == kills + 1 and me.role.level * 100000 + me.role.xp > xp, "it counts for whoever made it")
 	_check(await _ask("state.kills") == 0, "and only for them")
-	index = await _ask("put_zombie('runner', Vector3(%f, 0, %f), false)" % [here.x + 12, here.z])
+	index = await _ask("put_zombie('fresh', Vector3(%f, 0, %f), false)" % [here.x + 12, here.z])
 	await _wait(0.5)
 	xp = me.role.level * 100000 + me.role.xp
 	await _ask("strike(%d, 900.0)" % index)
@@ -682,10 +682,10 @@ func _test_specials() -> void:
 func _test_crowd() -> void:
 	var me := _me()
 	me.health.invulnerable = true
-	await _ask("t.crowd(230)")
+	await _ask("t.crowd(110)")
 	await _wait(1.5)
 	var manager := _game().get_node("Zombies") as ZombieManager
-	_check(manager.alive_count >= 228, "%d zombies arrive" % manager.alive_count)
+	_check(manager.alive_count >= 108, "%d zombies arrive" % manager.alive_count)
 	var host := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host
 	host.pop_statistic(ENetConnection.HOST_TOTAL_RECEIVED_DATA)
 	host.pop_statistic(ENetConnection.HOST_TOTAL_SENT_DATA)
@@ -711,7 +711,7 @@ func _test_crowd() -> void:
 func crowd(count: int) -> void:
 	_game().player.health.invulnerable = true
 	for i in count:
-		put_zombie("runner" if i % 4 == 0 else "walker", NavigationServer3D.map_get_closest_point(_game().get_node("Zombies").nav_map, _game().player.global_position + Vector3.FORWARD.rotated(Vector3.UP, i) * (14.0 + i * 0.2)))
+		put_zombie("fresh" if i % 4 == 0 else "walker", NavigationServer3D.map_get_closest_point(_game().get_node("Zombies").nav_map, _game().player.global_position + Vector3.FORWARD.rotated(Vector3.UP, i) * (14.0 + i * 0.2)))
 
 
 func places() -> Dictionary:
@@ -1351,6 +1351,15 @@ func _test_story() -> void:
 					await _stab()
 			ChapterData.Kind.REST:
 				await _ask("t.sleep_well()")
+			ChapterData.Kind.BUILD:
+				place(me, story._way.global_position)
+				me.inventory.clear()
+				for id: StringName in c.needs:
+					me.inventory.add(Items.stack(id, c.needs[id]))
+				story._spots[0].interacted.emit(me)
+				await _until(func() -> bool: return story.held() >= 0.0, "the hammering to start for " + c.id)
+				_check(await _ask("g.story.given.wood") == c.needs[&"wood"] and me.inventory.count(&"wood") == 0, "%s: what the guest brings counts" % c.id)
+				await _ask("t.hold_on()")
 			ChapterData.Kind.HOLD:
 				place(me, story._way.global_position)
 				story._spots[0].interacted.emit(me)
@@ -1365,6 +1374,9 @@ func _test_story() -> void:
 		if story.step != i + 1:
 			break
 		close_journal()
+		if c.stage > 0:
+			await _wait(0.6)
+			_check(Tower.current(get_tree()).built == c.stage and await _ask("t.tower()") == c.stage, "%s: the tower is as high for both" % c.id)
 		if c.opens > 0:
 			await _wait(0.2)
 			_check(Sectors.current(get_tree()).open == c.opens and await _ask("t.open_sectors()") == c.opens, "%s: sector %d is open for both" % [c.id, c.opens])
@@ -1422,6 +1434,10 @@ func hold_on() -> void:
 	var story := _game().story
 	story._held = story.current().hold_seconds
 	story._physics_process(0.01)
+
+
+func tower() -> int:
+	return Tower.current(get_tree()).built
 
 
 func open_sectors() -> int:
