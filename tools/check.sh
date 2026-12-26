@@ -81,6 +81,7 @@ together odd &
 wait
 together shut-shared &
 together relay &
+wait
 together shut-sloppy &
 together shut-shifty &
 together shut-open &
