@@ -250,6 +250,8 @@ func _on_noise(_at: Vector3, radius: float, source: Node) -> void:
 func _on_day(_day: int) -> void:
 	wave += 1                      # a night survived
 	GameState.wave = wave
+	if residents:
+		residents.morning()
 	Events.wave_cleared.emit(wave)
 
 

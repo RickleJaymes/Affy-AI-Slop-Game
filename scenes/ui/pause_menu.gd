@@ -104,4 +104,6 @@ func _leave() -> void:
 func _status() -> String:
 	var clock := get_tree().get_first_node_in_group("day_night") as DayNight
 	var kills := "%d kills" % GameState.kills
-	return "Day %d, %s   ·   %s" % [clock.day, clock.clock_text(), kills] if clock else kills
+	var story := get_tree().get_first_node_in_group("story") as StoryLine
+	var todo := "\nObjective: " + story.hint().get_slice("\n", 0) if story and story.current() else ""
+	return "Day %d, %s   ·   %s%s" % [clock.day, clock.clock_text(), kills, todo] if clock else kills

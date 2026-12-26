@@ -115,6 +115,9 @@ func _ready() -> void:
 				var card := IntroCard.new()
 				card.rig = player.camera_rig
 				add_child(card))
+			story.chapter_done.connect(func(c: ChapterData) -> void:
+				if c.id == &"crate":
+					_tell_about_the_crate(journal))
 		story.unattended = _character != "" or _tool == UNSCRIPTED
 	SaveSystem.enabled = _tool == "" and _character == "" and not Net.guest
 	Records.enabled = _tool == "" and _character == ""
@@ -148,3 +151,16 @@ func _meet_friends() -> void:
 	if player.role.data:
 		Net.enter(player.role.data.id)
 	Net.crew.match_roster()
+
+
+## Once the page out of the crate has been read.
+func _tell_about_the_crate(journal: Journal) -> void:
+	await get_tree().process_frame
+	while journal.is_open() or player.menu_open:
+		await get_tree().process_frame
+	if not GameState.running:
+		return
+	var card := IntroCard.new()
+	card.pages = IntroCard.CRATE
+	card.strip = Net.active
+	add_child(card)

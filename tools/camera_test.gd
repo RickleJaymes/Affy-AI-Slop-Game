@@ -119,8 +119,9 @@ func _test_turning() -> void:
 	_check(inside == 0 and leap < 0.35, "turning on the spot in a corner: %d frames in a wall, never leaps out (%.2f m at most)" % [inside, leap])
 	for wall in _walls:
 		wall.queue_free()
-	await _wait(1.0)
-	_check(absf(rig.mount.position.x - rig.shoulder_offset) < 0.02 and absf(rig.mount.position.z - rig.arm_length) < 0.02, "out in the open it is back over the right shoulder")
+	rig.pitch = 0.0
+	await _wait(1.5)
+	_check(absf(rig.mount.position.x) < 0.02 and absf(rig.mount.position.y - rig.over_head) < 0.04 and absf(rig.mount.position.z - rig.arm_length) < 0.02, "out in the open it is right behind the player again, a little above the head")
 
 
 ## Behind the edge of a wall that only covers the body, the camera sees past it: so does the gun.
@@ -130,12 +131,14 @@ func _test_corner() -> void:
 	var rig := _player.camera_rig
 	var z := _manager.spawn(WALKER, _spot + face * Vector3(1.5, 0, -8), true)
 	z.freeze(60.0)          # the manager would walk it on otherwise
+	Input.action_press("aim")
 	await _wait(0.8)
 	var from := _player.get_shoulder_position()
 	await _aim_at(z.global_position + Vector3.UP * 1.2, 30)
 	await _aim_at(z.global_position + Vector3.UP * 1.2, 4)
 	var aim := rig.get_aim_ray()
 	var hit := WeaponTrace.hitscan(_player.get_world_3d().direct_space_state, aim.origin, aim.direction, from, 60.0, [_player.get_rid()] as Array[RID])
+	Input.action_release("aim")
 	_check(hit.get("collider") is Hitbox, "round a corner the shot leans out to where the crosshair is")
 	for w in wall:
 		w.queue_free()

@@ -1,7 +1,8 @@
 ## The dead who live here. Every sector has a handful, each with a place of its own: in a dark room, on its knees
 ## over somebody, on a round between the same few corners, or out in the open with its face to the wall. Where they
 ## are is decided once, when a sector is seen for the first time; they are there when people come near, and
-## whoever is dead stays dead. Only half of them are ever replaced, one at a time, by others that walk in.
+## whoever is dead stays dead. But it never stays quiet: one at a time others walk in from somewhere out of
+## sight, more often at night, every morning there are some more, and with the days there is room for a few more of them.
 class_name Residents
 extends RefCounted
 
@@ -12,6 +13,7 @@ const INDOORS := 0.4                  ## share of them behind doors
 const APART := 11.0
 const FROM_START := 24.0              ## nobody this close to where it all begins
 const FROM_SHELTER := 9.0
+const MORE := 4                       ## that many more in each part, once enough days have passed
 
 var plans := {}                       ## sector -> Array of places still taken: {at, facing, habit, beat, kind}
 
@@ -34,7 +36,26 @@ func _tree() -> SceneTree:
 ## How many belong to a sector at the most.
 func most(sector: int) -> int:
 	var all := _spawner.config.residents
-	return roundi((all[sector] if sector < all.size() else 8) * _spawner.crowd()) + (2 if _spawner.clock and _spawner.clock.is_night else 0)
+	return roundi((all[sector] if sector < all.size() else 8) * _spawner.crowd()) + (2 if _spawner.clock and _spawner.clock.is_night else 0) + grown()
+
+
+## Every other day there is one more in every part of town.
+func grown() -> int:
+	return clampi((_spawner.clock.day - 1) / 2, 0, MORE) if _spawner.clock else 0
+
+
+## A night has passed: half of the empty places are taken again, wherever nobody is looking.
+func morning() -> void:
+	for s: int in plans:
+		_take_places(s, ceili((most(s) - left(s)) * 0.5))
+
+
+func _take_places(s: int, count: int) -> void:
+	count = mini(count, most(s) - left(s))
+	for place: Dictionary in (_plan(s) if count > 0 else []):
+		if count > 0 and not Party.anybody_near(_tree(), place.at, 30.0) and (plans[s] as Array).all(func(o: Dictionary) -> bool: return o.at.distance_to(place.at) > APART * 0.5):
+			plans[s].append(place)
+			count -= 1
 
 
 ## How many of them are left there, put in their places or not.
@@ -56,7 +77,7 @@ func update(delta: float, unseen := true) -> void:
 				_put_up(s, unseen)
 	_refill -= delta
 	if _refill <= 0.0:
-		_refill = _spawner.config.refill_every * randf_range(0.8, 1.3)
+		_refill = _spawner.config.refill_every * randf_range(0.7, 1.4) * (0.6 if _spawner.clock and _spawner.clock.is_night else 1.0)
 		_walk_in()
 
 
@@ -94,11 +115,14 @@ func _gone(z: Zombie) -> void:
 		(plans[s] as Array).erase(place)
 
 
-## Somebody new shuffles in from the far side of the sector, if it has become quiet there.
+## Somebody new shuffles in from the far side of the sector and heads for where it is missing.
 func _walk_in() -> void:
 	var who := Party.random(_tree())
 	var s := Sectors.of(who.global_position)
-	if not plans.has(s) or left(s) >= ceili(most(s) * 0.5):
+	for other: int in plans:              # the same goes for where nobody is
+		if other != s and randf() < 0.4:
+			_take_places(other, 1)
+	if not plans.has(s) or left(s) >= most(s):
 		return
 	var fresh := _plan(s)
 	if fresh.is_empty():

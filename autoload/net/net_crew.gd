@@ -70,6 +70,9 @@ func start(player: Player) -> void:
 	player.struggle.ended.connect(func(_bitten: bool) -> void:
 		if Net.active:
 			_hold.rpc(SurvivorModel.Hold.NONE, 0, 0.0, &""))
+	player.takedown.hauled.connect(func(z: Zombie, seconds: float) -> void:
+		if Net.active:
+			_hold.rpc(SurvivorModel.Hold.DRAG, z.index, seconds, &""))
 	player.takedown.finished.connect(func(_killed: bool) -> void:
 		if Net.active:
 			_hold.rpc(SurvivorModel.Hold.NONE, 0, 0.0, &""))
@@ -203,7 +206,7 @@ func _hold(how: int, index: int, seconds: float, blade: StringName) -> void:
 		mate.model.let_go()
 		mate.weapons.redraw()
 	else:
-		mate.model.take_hold(how, z, clampf(seconds, 0.2, 8.0), Items.get_item(blade).weapon if Items.has(blade) else null)
+		mate.model.take_hold(how, z, clampf(seconds, 0.2, 30.0), Items.get_item(blade).weapon if Items.has(blade) else null)
 
 
 @rpc("any_peer", "reliable")

@@ -149,7 +149,7 @@ func _act(index: int, generation: int, what: StringName, args: Array) -> void:
 	var z := zombie(index)
 	if Net.guest or z == null or not z.is_alive() or z.generation & 255 != generation & 255:
 		return
-	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback", &"hack", &"seize", &"let_go"]:
+	if what in [&"slow", &"lure", &"ignite", &"freeze", &"stagger", &"add_knockback", &"hack", &"seize", &"let_go", &"drag", &"witness"]:
 		z.note_hitter(multiplayer.get_remote_sender_id())
 		z.callv(what, args)
 

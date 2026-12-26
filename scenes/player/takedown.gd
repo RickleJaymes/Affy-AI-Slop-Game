@@ -1,11 +1,13 @@
 ## Quiet kills. One press from behind on somebody dead who has no idea: an arm around the neck, a hand over the
 ## mouth and the blade goes in. With a knife it is over in a moment and makes no sound. With bare hands it takes
 ## long, and whoever is close hears it. There is no way back once it has begun.
+## Or drag it off first: around a corner, where none of the others see it happen.
 class_name Takedown
 extends Node
 
 signal began(victim: Zombie, seconds: float)
 signal finished(killed: bool)
+signal hauled(victim: Zombie, seconds: float)
 
 const LENGTH := 1.3                   ## seconds with a small knife; every other weapon has its own time
 const BARE := 2.9
@@ -16,6 +18,11 @@ const BEHIND := 0.2                   ## cosine: anywhere but in front of it
 const BARE_NOISE := 7.0
 const HEAVY_SHARE := 0.55             ## what it does to the big ones instead of killing them
 const XP := 12
+const HAUL := 14.0                    ## seconds until it works itself loose
+const HAUL_SPEED := 1.35
+const HAUL_NOISE := 3.5
+const LOST := 2.4                     ## metres at which it is out of the player's hands
+const WITNESS := 15.0                 ## metres from which another one can see what goes on
 const SOUND := preload("res://assets/audio/generated/quiet_kill.wav")
 const GRAB_SOUND := preload("res://assets/audio/generated/cloth_rip.wav")
 
@@ -24,6 +31,10 @@ var victim: Zombie                    ## who is being killed right now
 var time := 0.0
 var length := 1.0
 
+var dragging := false                 ## has it by the neck and walks off with it
+
+var _hush := 0.0
+var _hurt := false
 var _blade: ItemStack
 var _done := false
 var _which := 0                        # bodies are used again
@@ -34,6 +45,8 @@ var _which := 0                        # bodies are used again
 func _ready() -> void:
 	if _player is Teammate:
 		set_physics_process(false)
+		return
+	(func() -> void: _player.health.damaged.connect(func(i: DamageInfo) -> void: _hurt = _hurt or i.type != DamageInfo.Type.STARVATION)).call_deferred()
 
 
 func active() -> bool:
@@ -59,12 +72,92 @@ func prompt() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if dragging:
+		_haul(delta)
+		return
 	if active():
 		_go_on(delta)
 		return
 	target = _look() if _player.has_control() and _player.is_on_floor() and not _player.is_sprinting and not _player.builder.is_active() else null
 	if target and Input.is_action_just_pressed("shove"):
 		start(target)
+	elif target and can_drag(target) and Input.is_action_just_pressed("interact"):
+		grab(target)
+
+
+static func can_drag(z: Zombie) -> bool:
+	return not z.data.elite and z.data.max_health < 700.0
+
+
+## 0..1: how much longer it lets itself be dragged.
+func grip() -> float:
+	return clampf(1.0 - time / length, 0.0, 1.0) if dragging else 0.0
+
+
+## Hands on it, and away with it. It goes where the player goes.
+func grab(z: Zombie) -> void:
+	victim = z
+	_which = z.generation
+	target = null
+	time = 0.0
+	_hush = 0.6
+	_hurt = false
+	length = HAUL * _player.role.mult(&"grab_strength")
+	dragging = true
+	z.drag(length + 0.5)
+	_player.item_use.cancel()
+	_player.model.take_hold(SurvivorModel.Hold.DRAG, z, length, null)
+	_player.model.rotation.y = z.rotation.y
+	AudioManager.play_3d(GRAB_SOUND, z.global_position + Vector3.UP * 1.4, -12.0, 0.1, 3.0, 10.0)
+	hauled.emit(z, length)
+
+
+func _haul(delta: float) -> void:
+	if not is_instance_valid(victim) or not victim.is_alive() or victim.generation != _which or _player.health.is_dead() or _player.struggle.active():
+		dragging = false
+		_end(false)
+		return
+	time += delta
+	_player.weapons.combat_timer = 0.0
+	_hush -= delta
+	if _hush <= 0.0:
+		_hush = 0.6
+		if _player.get_horizontal_speed() > 0.4:
+			Events.noise_emitted.emit(_player.global_position, HAUL_NOISE * _player.role.mult(&"noise"), victim)
+		_show_others(0.35)
+	if time >= length or _hurt or victim.global_position.distance_to(_player.global_position) > LOST:
+		_slip()
+	elif time > 0.35 and _player.can_look():
+		if Input.is_action_just_pressed("shove"):
+			dragging = false
+			start(victim)
+		elif Input.is_action_just_pressed("interact"):
+			_slip()
+
+
+## Out of the player's hands, and it knows who that was.
+func _slip() -> void:
+	dragging = false
+	victim.let_go(true)
+	_end(false)
+
+
+## Whoever looks this way sees one of their own go. `sure` 1: they come at once to have a look.
+func _show_others(sure: float) -> void:
+	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	var at := victim.eye_position()
+	for z in manager.alive_zombies():
+		if z == victim or not z.is_unaware() or z.is_hacked() or z.global_position.distance_to(at) > WITNESS:
+			continue
+		var to := (at - z.eye_position()).normalized()
+		if (-z.global_basis.z).dot(to) < 0.45 or randf() > sure:
+			continue
+		if _in_the_clear(z, at):
+			z.witness(at)
+
+
+func _in_the_clear(z: Zombie, at: Vector3) -> bool:
+	return z.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(z.eye_position(), at, Layers.WORLD | Layers.STRUCTURE)).is_empty()
 
 
 func start(z: Zombie) -> void:
@@ -145,6 +238,7 @@ func kill() -> void:
 	info.impulse = 0.4
 	if heavy:
 		z.let_go(true)
+	_show_others(1.0)
 	z.health.take_damage(info)
 	AudioManager.play_3d(SOUND, z.global_position + Vector3.UP, -4.0, 0.08, 4.0, 14.0)
 	if _blade:

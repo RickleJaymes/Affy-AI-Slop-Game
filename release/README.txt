@@ -59,9 +59,9 @@ W A S D ............ move                 Shift ............. sprint
 C or Ctrl .......... crouch               Space ............. jump
 Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
-E .................. use, search, talk    Tab ............... backpack and crafting
+E .................. use, search, talk    Tab ............... backpack, crafting, health
 G and V ............ your two skills      K ................. level and perks
-F .................. shove; press F behind one that hasn't noticed you: quiet kill
+F .................. shove; press F behind one that hasn't noticed you: quiet kill, E: drag it away
 Q (hold, let go) ... throw something, and they go and look there
 Hold C or Ctrl ..... at a bed: hide under it. Bins have E
 Z .................. patch yourself up    B ................. mark a spot (friends see it)
@@ -94,7 +94,7 @@ HANDY
 
 
 HOW TO STAY ALIVE
-- You start with a bandage. Do what it says at the right edge, that teaches the rest.
+- You start with a bandage. The box at the top left always says what to do next, which way and how far. J shows all of it.
 - The way out is the tower at the end of Main Street. Every time you bring it wood and scrap it grows, and the hammering brings company.
 - Don't fall off it. A fall from the first landing hurts. From higher up it kills.
 - They are few and slow. You can walk away from any of them. But they take a lot, and the one that gets hold of you kills you.
@@ -105,6 +105,10 @@ HOW TO STAY ALIVE
 - Seen? Break the line of sight, go round a corner or two, or climb into a bin or under a bed while nobody is watching.
 - Throw something (Q) to send them somewhere else.
 - Quiet kill: get behind one that hasn't noticed you and press F. A knife or shiv is quick, bare hands take long and make noise.
+- Or press E there and drag it round a corner first: whoever sees one of their own go comes over. You walk backwards and slowly, F kills it,
+  E lets go, and after a while it gets loose by itself.
+- They come back. Others walk in all the time, more at night, and after every night some places are taken again. Later on there are more of them.
+- Tab, page HEALTH: where you are hurt, how sick you are and how long you have, and a button for whatever in your bag helps.
 - When one has you, hammer the key it shows. A friend can knock it off you.
 - Standing on a car doesn't help. They climb.
 - A bite bleeds and may infect. A bandage stops the bleeding, pills and herbs hold the fever back. Don't wait.
@@ -115,7 +119,7 @@ HOW TO STAY ALIVE
 - New recipes come with the story, better ones with every part of town.
 - The gates are loud. Clear the street first, and know where you will run.
 - It is always four o'clock. "Night" is when more of them walk.
-- The screen shows health, hunger, thirst and noise, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
+- The screen shows health, hunger, thirst, noise and what to do next, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
   the corner, the compass and everything else.
 
 

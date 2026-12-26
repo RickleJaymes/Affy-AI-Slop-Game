@@ -163,7 +163,7 @@ func _test_aiming() -> void:
 		await _wait(0.6)
 	_check(_player.model.visible and _player.camera_rig.camera.fov > 60.0, "lowering the rifle ends the scope view")
 	var side := _player.global_transform.affine_inverse() * _player.camera_rig.camera.global_position
-	_check(absf(side.x) > 0.85, "the camera sits well over the shoulder (%.2f m)" % absf(side.x))
+	_check(absf(side.x) < 0.1, "the camera sits right behind the player (%.2f m)" % absf(side.x))
 
 
 func _line_up(count: int, first: float, gap: float) -> Array[Zombie]:

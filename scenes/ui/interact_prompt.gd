@@ -25,6 +25,13 @@ func _draw() -> void:
 	if _player and _player.hidden_in:
 		_draw_row(0.0, {"key": &"interact", "text": "Get out"})
 		return
+	if _player and _player.takedown.dragging:
+		_draw_row(0.0, {"key": &"shove", "text": _player.takedown.prompt()})
+		_draw_row(ROW, {"key": &"interact", "text": "Let it go"})
+		var line := Rect2(size.x * 0.5 - 90, ROW * 2.0 + 4.0, 180, 3)
+		draw_rect(line, Color(1, 1, 1, 0.14))
+		draw_rect(Rect2(line.position, Vector2(line.size.x * _player.takedown.grip(), 3)), HudDraw.AMBER)
+		return
 	if _player == null or not _player.has_control():
 		return
 	var rows: Array[Dictionary] = []
@@ -40,6 +47,8 @@ func _draw() -> void:
 		rows = [{"key": &"fire", "text": "Place"}, {"key": &"rotate_build", "text": "Rotate"}, {"key": &"aim", "text": "Cancel"}]
 	elif _player.takedown.target:
 		rows.append({"key": &"shove", "text": _player.takedown.prompt()})
+		if Takedown.can_drag(_player.takedown.target):
+			rows.append({"key": &"interact", "text": "Drag it away"})
 	elif is_instance_valid(target):
 		for o in target.options():
 			rows.append({"key": o.action, "text": o.prompt, "hold": o.hold})

@@ -24,7 +24,7 @@ extends Resource
 
 @export_group("Town")                      ## only used where there is a day/night cycle
 @export var residents := PackedInt32Array()  ## how many of the dead belong to each sector, by its number
-@export var refill_every := 200.0         ## seconds until one more walks in, up to half of them
+@export var refill_every := 200.0         ## seconds until one more walks in, while some are missing
 @export var pack_size := 2                ## who comes when there was too much noise
 
 @export_group("Boss")

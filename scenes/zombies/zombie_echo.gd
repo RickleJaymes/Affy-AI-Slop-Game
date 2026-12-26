@@ -67,7 +67,11 @@ static func tick(z: Zombie, delta: float) -> void:
 		&"feed":
 			z.model.pose_feed(z.state_time, clampf(z.alarm * 2.0, 0.0, 1.0), delta)
 		&"held":
-			z.model.pose_held(z.state_time, Takedown.LENGTH, delta)
+			var by := z.manager.people.filter(func(p: Variant) -> bool: return is_instance_valid(p) and p.model.drags(z))
+			if by.is_empty():
+				z.model.pose_held(z.state_time, Takedown.LENGTH, delta)
+			else:
+				z.model.pose_dragged(z.state_time, by[0].get_horizontal_speed(), delta)
 		&"grapple":
 			z.model.pose_grapple(z.state_time, delta)
 		&"idle", &"wander":

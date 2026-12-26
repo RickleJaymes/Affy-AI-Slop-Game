@@ -113,6 +113,8 @@ func _hide_behind_menus(delta: float) -> void:
 			show_for(_team, 1.0)
 		for panel: Control in [$WeaponCard, $Hotbar, $SkillBar, $Objectives, $Waypoints, _team]:
 			panel.modulate.a = clampf(_shown.get(panel, 0.0) * 1.6, 0.0, 1.0)
+		$Objectives.modulate.a = maxf($Objectives.modulate.a, 0.85)          # what to do is never a secret
+		$Waypoints.modulate.a = maxf($Waypoints.modulate.a, 0.8)
 		$Compass.modulate.a = 0.0
 		$Minimap.modulate.a = 0.0
 	if _player and _player.vehicle:            # both hands on the wheel

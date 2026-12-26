@@ -1,4 +1,4 @@
-## Under the minimap: what to do next, how much of the way over has been found, and what the player saves up for.
+## Top left, always there: what to do next, how much of the way over has been found, and what the player saves up for.
 extends Control
 
 var _spawner: WaveSpawner
@@ -44,14 +44,39 @@ func _draw_story(y: float) -> float:
 	if c == null:
 		return y
 	var f := _story.fraction()
-	var tall := HudDraw.BODY.get_multiline_string_size(_story.hint(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24.0, 14).y
-	var h := 34.0 + tall + (0.0 if f < 0.0 else 8.0)
-	HudDraw.plate(self, Rect2(0, y, size.x, h), Color(HudDraw.PLATE, 0.68), 8, StoryLine.COLOR)
-	HudDraw.text(self, Vector2(14, y + 21), c.title.to_upper(), 16, StoryLine.COLOR)
-	HudDraw.paragraph(self, Vector2(14, y + 27), _story.hint(), size.x - 24.0, 14, Color(HudDraw.BONE, 0.85))
+	var words := size.x - 32.0
+	var hint := _story.hint()
+	var tall := HudDraw.BODY.get_multiline_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, words, 19).y
+	var way := _way()
+	var h := 40.0 + tall + (30.0 if way else 6.0) + (0.0 if f < 0.0 else 12.0)
+	HudDraw.plate(self, Rect2(0, y, size.x, h), Color(HudDraw.PLATE, 0.78), 8, StoryLine.COLOR)
+	HudDraw.text(self, Vector2(16, y + 23), "OBJECTIVE", 15, StoryLine.COLOR)
+	HudDraw.text(self, Vector2(size.x - 14, y + 23), "%d / %d" % [_story.step + 1, _story.chapters.size()], 14, HudDraw.MUTED, 1)
+	HudDraw.paragraph(self, Vector2(16, y + 31), hint, words, 19, HudDraw.BONE)
+	if way:
+		_draw_way(Vector2(16, y + 40 + tall), way)
 	if f >= 0.0:
-		HudDraw.bar(self, Rect2(14, y + h - 9, size.x - 30, 4), f, StoryLine.COLOR, 0.0, 1, 3.0)
+		HudDraw.bar(self, Rect2(16, y + h - 12, size.x - 34, 6), f, StoryLine.COLOR, 0.0, 1, 3.0)
 	return y + h + 8.0
+
+
+func _way() -> Waypoint:
+	for w in Waypoint.all(get_tree()):
+		if w.get_parent() == _story:
+			return w
+	return null
+
+
+## Which way, and how far.
+func _draw_way(at: Vector2, way: Waypoint) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var to := way.global_position - player.global_position
+	var turn := atan2(to.x, -to.z) + player.camera_rig.yaw
+	var c := at + Vector2(9, 9)
+	var tip := Vector2.UP.rotated(turn)
+	var side := tip.orthogonal()
+	draw_colored_polygon(PackedVector2Array([c + tip * 9.0, c - tip * 7.0 + side * 6.5, c - tip * 3.0, c - tip * 7.0 - side * 6.5]), StoryLine.COLOR)
+	HudDraw.text(self, at + Vector2(28, 15), "%s  ·  %d m" % [way.label, roundi(to.length())], 16, StoryLine.COLOR)
 
 
 ## What the player is saving up for (chosen in the crafting menu).

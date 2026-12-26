@@ -374,7 +374,8 @@ func _test_day_and_night() -> void:
 	_check(_spawner.residents.most(1) > calm, "and there are more of them (%d, by day %d)" % [_spawner.residents.most(1), calm])
 	await _wait(60.0)
 	_check(_clock.darkness == 0.0 and _clock.clock_text() == "4:00 PM", "and it does not get dark")
-	_check(not sound.fighting, "Dusk Walk while nobody knows of you")
+	var song := sound._music.stream
+	_check(sound._music.playing and not sound._music.stream_paused and (song as AudioStreamMP3).loop, "the song plays, round and round")
 	_player.health.invulnerable = true
 	var pack := _spawner.send(5, 3)
 	var waited := 0
@@ -383,7 +384,8 @@ func _test_day_and_night() -> void:
 		waited += 1
 	_check(pack.size() > 0 and waited < 60, "a pack that hunts arrives after %d s" % waited)
 	await _wait(3.0)
-	_check(sound.fighting and sound._fight.playing, "with Black Basement (%.2f)" % sound.intensity)
+	_check(sound._music.stream == song and sound._music.playing and absf(sound._music.volume_db - Soundscape._db(Soundscape.SONG_VOLUME)) < 0.1, "and it is the same song, as loud as before")
+	_test_coming_back()
 	_manager.despawn_all()
 	Events.noise_emitted.emit(_player.global_position, 90.0, _player)
 	_check(_spawner.heat > 20.0, "something loud is remembered (%.0f)" % _spawner.heat)
@@ -595,3 +597,26 @@ func _test_life() -> void:
 	_put(rats.global_position + Vector3(2, 0.1, 0))
 	await _wait(0.5)
 	_check(not rats.out, "and hide when you come")
+
+
+## The dead come back, bit by bit.
+func _test_coming_back() -> void:
+	var r := _spawner.residents
+	var here := Sectors.of(_player.global_position)
+	(r.plans[here] as Array).clear()
+	for i in 4:
+		r._walk_in()
+	_check(r.left(here) >= 3, "where all are dead others walk in (%d)" % r.left(here))
+	var full := r.most(here)
+	for i in 40:
+		r._walk_in()
+	_check(r.left(here) <= full + 1, "until there are as many as before (%d of %d)" % [r.left(here), full])
+	r.plans[4] = []
+	r.morning()
+	var after := r.left(4)
+	_check(after >= r.most(4) / 3 and after < r.most(4), "and after a night half of them are back in other parts of town (%d of %d)" % [after, r.most(4)])
+	var early := r.most(4)
+	var day := _clock.day
+	_clock.day = 9
+	_check(r.most(4) == early + Residents.MORE - clampi((day - 1) / 2, 0, Residents.MORE), "later on there are more of them")
+	_clock.day = day

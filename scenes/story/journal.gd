@@ -117,15 +117,23 @@ func _make_index() -> Control:
 	title.text = "JOURNAL"
 	title.add_theme_font_size_override("font_size", 38)
 	box.add_child(title)
+	var now := story.current()
+	if now:
+		var todo := Control.new()
+		var words := HudDraw.BODY.get_multiline_string_size(story.hint(), HORIZONTAL_ALIGNMENT_LEFT, 564, 22).y
+		todo.custom_minimum_size = Vector2(604, words + 84)
+		todo.draw.connect(_draw_now.bind(todo, now, words))
+		box.add_child(todo)
+		_head(box, "SO FAR", HudDraw.MUTED)
 	var chapters := Control.new()
-	var shown := mini(story.step + 1, story.chapters.size())
+	var shown := mini(story.step, story.chapters.size())
 	var tall := 0.0
 	for i in shown:
 		tall += _tall(i) + 6.0
 	chapters.custom_minimum_size = Vector2(604, tall)
 	chapters.draw.connect(_draw_chapters.bind(chapters, shown))
 	var story_scroll := _scroll(box, chapters)
-	story_scroll.custom_minimum_size.y = minf(tall, 300.0)
+	story_scroll.custom_minimum_size.y = minf(tall, 230.0)
 	(func() -> void: story_scroll.scroll_vertical = int(tall)).call_deferred()       # now is at the bottom
 	_head(box, "PAGES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
 	var grid := GridContainer.new()
@@ -147,6 +155,23 @@ func _make_index() -> Control:
 		if note == _note:
 			b.grab_focus.call_deferred()
 	return box
+
+
+## What to do now, where, and how far along all of it is.
+func _draw_now(c: Control, now: ChapterData, words: float) -> void:
+	HudDraw.plate(c, Rect2(0, 0, 604, words + 84), Color(StoryLine.COLOR, 0.14), 8, StoryLine.COLOR)
+	HudDraw.text(c, Vector2(18, 27), "WHAT TO DO NOW", 17, StoryLine.COLOR)
+	HudDraw.text(c, Vector2(588, 27), "Step %d of %d" % [story.step + 1, story.chapters.size()], 15, HudDraw.MUTED, 1)
+	HudDraw.paragraph(c, Vector2(18, 38), story.hint(), 564, 22, HudDraw.BONE)
+	var facts: Array[String] = []
+	if now.label != "":
+		facts.append("Where: " + now.label.capitalize())
+	if story.is_done(&"save"):
+		facts.append("Parts: %d of %d" % [story.parts().size(), StoryLine.PARTS])
+		var tower := Tower.current(get_tree())
+		if tower:
+			facts.append("Tower: %d of %d m" % [tower.height(), SectorMap.WALL_HEIGHT])
+	HudDraw.text(c, Vector2(18, words + 68), "   ·   ".join(facts), 15, HudDraw.AMBER)
 
 
 func _head(box: Control, text: String, color: Color) -> void:

@@ -142,6 +142,9 @@ func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHIT
 		var pts: Array[Vector3] = [a + d1 * radius, a + d0 * radius, b + d0 * radius_b, b + d1 * radius_b]
 		var w := TAU * radius / sides
 		var uvs: Array[Vector2] = [Vector2(w * (i + 1), length), Vector2(w * i, length), Vector2(w * i, 0), Vector2(w * (i + 1), 0)]
+		if length < absf(radius - radius_b):         # a lid: the picture lies flat on it
+			for n in 4:
+				uvs[n] = Vector2((pts[n] - a).dot(x), (pts[n] - a).dot(z))
 		var base_n := ((d0 + d1).normalized() * length + axis * (radius - radius_b)).normalized()      # tilted on a cone
 		polygon(pts, uvs, mat, tint, [1.0, 1.0, 1.0, 1.0], base_n, axis)
 

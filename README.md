@@ -25,9 +25,9 @@ Thirty-seven steps, from the first can to the top of the wall, told in text boxe
 are spread over the town, one behind each gate. Between them the tower at the end of Main Street has to grow: wood, scrap and nails, carried there and hammered in while they listen. The journal (J) keeps track. The characters swear. Works alone, too.
 
 ## How it plays
-- **Few, slow, deadly.** Six to ten of them live in each part of town, and they stay dead for a while. You can outwalk every one. They take a lot of beating, break doors, climb after you onto cars and roofs, and the one that gets hold of you kills you unless you get free. Bites bleed and infect.
-- **Sneaking.** They have eyes: cover, shade and crouching hide you, corners make them lose you. Throw something to send them away, hide in a bin or under a bed, get behind one and press F. Hammering, breaking furniture, cars and guns carry far.
-- **An empty screen.** Health, hunger, thirst, noise. Everything else shows up when it matters (or all the time: Settings > Game > Everything on the screen).
+- **Few, slow, deadly.** Six to ten of them live in each part of town, and others walk in for the ones you kill, a few more with every day. You can outwalk every one. They take a lot of beating, break doors, climb after you onto cars and roofs, and the one that gets hold of you kills you unless you get free. Bites bleed and infect.
+- **Sneaking.** They have eyes: cover, shade and crouching hide you, corners make them lose you. Throw something to send them away, hide in a bin or under a bed, get behind one and press F, or E to drag it round a corner first. Hammering, breaking furniture, cars and guns carry far.
+- **An empty screen.** Health, hunger, thirst, noise, and the objective. Everything else shows up when it matters (or all the time: Settings > Game > Everything on the screen).
 - **Nothing is lying around.** Food, bullets and guns are rare. Take furniture apart for wood, make spears, clubs and bows. They wear out. Water has to be boiled.
 - **Things happen.** Crates fall out of nothing. Every morning a doorway is bricked shut. A shelf asks for something at night. Every fifth day they all know where you are. Your gear may walk off on one of them.
 
@@ -50,8 +50,8 @@ Kills, quiet kills, searches and steps of the story give levels, and levels give
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (behind one: quiet kill) · Q throw something · Z patch yourself up · B mark a spot ·
-1-8 quick use · E interact/search (hold at furniture: take it apart) · Tab inventory and crafting · G / V skills · K level and perks ·
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (behind one: quiet kill, E: drag it away) · Q throw something · Z patch yourself up · B mark a spot ·
+1-8 quick use · E interact/search (hold at furniture: take it apart) · Tab backpack, crafting and health · G / V skills · K level and perks ·
 T flashlight · M map · J journal · X while aiming (or O) swap shoulder ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 

@@ -276,7 +276,7 @@ func get_horizontal_speed() -> float:
 
 func _read_input() -> void:
 	var captured := has_control()
-	input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back") if captured else Vector2.ZERO
+	input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back") if captured or (takedown.dragging and can_look()) else Vector2.ZERO
 	is_aiming = captured and not builder.is_active() and _holds(&"aim", "toggle_aim")
 
 	if captured and Input.is_action_just_pressed("crouch"):
@@ -364,6 +364,8 @@ func _apply_movement(delta: float) -> void:
 	elif is_sprinting:
 		speed = sprint_speed
 
+	if takedown.dragging:
+		speed = Takedown.HAUL_SPEED
 	speed *= role.mult(&"move_speed")
 	# Movement is relative to where the camera looks (yaw only).
 	var dir := (Basis(Vector3.UP, camera_rig.yaw) * Vector3(input_dir.x, 0.0, input_dir.y))
@@ -404,6 +406,10 @@ func _floor_is_vehicle() -> bool:
 ## Body faces the camera while aiming or attacking, otherwise the direction of travel.
 func _update_facing(delta: float) -> void:
 	var target_yaw := model.rotation.y
+	if takedown.dragging:              # backwards, with it in front
+		if get_horizontal_speed() > 0.3:
+			model.rotation.y = lerp_angle(model.rotation.y, atan2(velocity.x, velocity.z), 1.0 - exp(-4.0 * delta))
+		return
 	if is_aiming or builder.is_active() or weapons.combat_timer > 0.0:
 		target_yaw = camera_rig.yaw
 	elif get_horizontal_speed() > 0.4:
@@ -413,7 +419,7 @@ func _update_facing(delta: float) -> void:
 
 func _emit_footstep_noise(delta: float) -> void:
 	_noise_timer -= delta
-	if _noise_timer > 0.0 or not is_on_floor() or crouching or get_horizontal_speed() < 1.0:
+	if _noise_timer > 0.0 or not is_on_floor() or crouching or takedown.dragging or get_horizontal_speed() < 1.0:
 		return
 	_noise_timer = 0.4
 	var radius := (sprint_noise if is_sprinting else walk_noise) * role.mult(&"noise")

@@ -1,10 +1,12 @@
 ## Inventory screen: backpack and quick-use bar, plus the open container on the right.
+## Without a container there are two pages instead: crafting and health. Always fits the window.
 ## The game keeps running behind it; only the player's controls are off.
 class_name InventoryScreen
 extends CanvasLayer
 
 const SLOT := 78.0
 const COLUMNS := 8
+const MARGIN := 24.0                  ## stays free around it, however small the window
 
 @onready var root_control: Control = $Root
 @onready var weight_label: Label = %WeightLabel
@@ -24,6 +26,10 @@ const COLUMNS := 8
 @onready var sort_button: Button = %SortButton
 
 var container: LootContainer
+var health_panel := HealthPanel.new()
+var on_health := false                ## which page is up
+var _pages := HBoxContainer.new()
+var _tabs: Array[Button] = []
 var _player: Player
 var _selected: ItemSlot
 var _emptying := false           # took everything, and waits for the host to hand it over
@@ -31,6 +37,9 @@ var _emptying := false           # took everything, and waits for the host to ha
 
 func _ready() -> void:
 	root_control.visible = false
+	_build_pages()
+	$Root/Center.resized.connect(_fit)
+	$Root/Center/Row.minimum_size_changed.connect(_fit)
 	Events.container_opened.connect(func(c: LootContainer) -> void: open(c))
 	Events.player_died.connect(close)
 	Events.pause_toggled.connect(func(paused: bool) -> void:
@@ -65,7 +74,9 @@ func open(p_container: LootContainer = null) -> void:
 	container = p_container
 	_emptying = false
 	container_panel.visible = container != null
-	crafting_panel.visible = container == null
+	_pages.visible = container == null
+	if container == null:
+		show_page(on_health)
 	if container:
 		if not container.tree_exiting.is_connected(close):
 			container.tree_exiting.connect(close)         # a chest may get smashed
@@ -142,6 +153,62 @@ func _connect_player() -> void:
 	_fill(bag_grid, inv, inv.hotbar_size, inv.slots.size())
 	inv.changed.connect(_refresh)
 	crafting_panel.setup(_player)
+	health_panel.setup(_player)
+	health_panel.visible = false
+
+
+## Crafting and health share the place on the right, with a tab for each on top.
+func _build_pages() -> void:
+	var row := $Root/Center/Row as HBoxContainer
+	($Root/Center/Row/BagPanel as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var side := VBoxContainer.new()
+	side.name = "Side"
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.add_theme_constant_override("separation", 8)
+	row.add_child(side)
+	_pages.add_theme_constant_override("separation", 8)
+	side.add_child(_pages)
+	for i in 2:
+		var tab := Button.new()
+		tab.toggle_mode = true
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size.y = 42
+		tab.add_theme_font_size_override("font_size", 20)
+		tab.pressed.connect(func() -> void: show_page(i == 1))
+		_pages.add_child(tab)
+		_tabs.append(tab)
+	crafting_panel.reparent(side, false)
+	side.add_child(health_panel)
+
+
+func show_page(health: bool) -> void:
+	on_health = health
+	crafting_panel.visible = container == null and not health
+	health_panel.visible = container == null and health
+	_tabs[0].set_pressed_no_signal(not health)
+	_tabs[1].set_pressed_no_signal(health)
+	_name_tabs()
+	crafting_panel.refresh()
+
+
+func _name_tabs() -> void:
+	_tabs[0].text = "CRAFTING"
+	_tabs[1].text = "HEALTH  !" if HealthPanel.trouble(_player) else "HEALTH"
+	_tabs[1].modulate = Color(1.0, 0.6, 0.5) if HealthPanel.trouble(_player) else Color.WHITE
+
+
+## Everything gets smaller together when the window has no room for it.
+func _fit() -> void:
+	var center := $Root/Center as Control
+	var needs := ($Root/Center/Row as Control).get_combined_minimum_size() + Vector2.ONE * MARGIN * 2.0
+	center.pivot_offset = center.size * 0.5
+	center.scale = Vector2.ONE * minf(1.0, minf(root_control.size.x / needs.x, root_control.size.y / needs.y))
+
+
+func _process(_delta: float) -> void:
+	if is_open() and container == null:
+		_name_tabs()
 
 
 func _fill(grid: GridContainer, inv: Inventory, from: int, to: int) -> void:

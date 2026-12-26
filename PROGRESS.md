@@ -33,6 +33,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
 | "Lapper" (asked for after 2.3.2) | ✅ done |
 | "Four o'clock": the hardcore rebuild (asked for after 2.4.1) | ✅ done |
 | "Over the wall": the remake (asked for after 3.0.0) | ✅ done |
+| "Clearer": camera, objectives, health page, dragging (asked for after 4.0.0) | ✅ done |
 
 ## Milestone 1 – Core feel (done)
 - Over-the-shoulder camera: yaw/pitch rig with **two spring arms** (sideways shoulder arm + back arm),
@@ -702,3 +703,16 @@ The owner on 3.0: the dead too fast and too many, the stealth no good, the wall 
 - **Light**: a low late sun down the length of Main Street, long shadows, warm haze. The player comes round looking up at the wall.
 - Saves from before 4.0 are not offered any more.
 - Tests: the campaign tests carry the wood; `net_test.sh story` compares the tower on both computers.
+
+### 4.1.0 – Clearer
+- **Camera** right behind the player, 3.5 m back and 0.6 m above the head (`camera_rig.gd`); the crosshair passes over the head. Aiming goes over a shoulder (0.72 m), X still swaps. Without room at the side it looks over the head.
+- **Cutscene in words** (`IntroCard`): six pages before the first look up at the wall, three after the first crate. Alone the world waits; with friends the first goes on by itself and the second is a strip.
+- **The first crate** couldn't be opened from most sides: the solid crate was larger than the box around its prompt. The box is around the crate now, and story prompts go before others (`Interactable.first`). The test tries eight sides.
+- **Backpack and crafting** always fit the window (`InventoryScreen._fit`), recipes are on a shelf that scrolls. Checked from 800 x 600 to 2100 x 900.
+- **Drag** (`Takedown.grab`, E behind one): it goes where the player goes, up to 14 s; F kills it, E lets go. Whoever sees a kill or a drag within 15 m comes over (`Zombie.witness`). With friends the host moves it (`Zombie.drag`).
+- **Health page** (Tab, `HealthPanel`): injuries by body part (`Wounds.marks`, saved), bleeding, infection with the time left and its effects, food and water, and buttons for what helps.
+- **They come back** (`Residents`): one at a time about every 80 s, faster at night, up to the full number; in the other parts, too; half of the gaps are filled after a night; one more in each part every other day, up to four.
+- **Objective** always on the screen at the top left: what to do, which way, how far, which step. Every step says it plainly (`campaign.py`). First in the journal, and in the pause menu.
+- **Music**: one song, all the time and in the menu. Dusk Walk and Black Basement are gone. Jukeboxes still take over.
+- Saves from 4.0 go on.
+- Known: each game with friends leaves two render instances behind that are only reported when the program ends (4.0 does it, too). The cause is not found.

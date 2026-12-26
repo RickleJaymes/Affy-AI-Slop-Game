@@ -133,6 +133,7 @@ func _bite() -> void:
 	AudioManager.play_2d(BITE_SOUND, 0.0, 0.1)
 	_player.wounds.bleed()
 	_player.wounds.infect(Wounds.BITE)
+	_player.wounds.mark("Bite", [&"left arm", &"right arm", &"chest"] as Array[StringName])
 	Events.notice.emit("It bit you", HudDraw.RED)
 
 

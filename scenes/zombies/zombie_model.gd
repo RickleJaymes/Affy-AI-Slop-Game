@@ -308,6 +308,25 @@ func pose_held(t: float, length: float, delta: float) -> void:
 	_apply_pose()
 
 
+## Pulled along backwards by the neck: leaning into the arms that hold it, heels dragging.
+func pose_dragged(t: float, speed: float, delta: float) -> void:
+	if _skip(delta):
+		return
+	var on := smoothstep(0.0, 0.3, t)
+	var kick := sin(t * 5.0) * 0.16 * on
+	_stance(0.16 * on)
+	_hips.rotation = Vector3(0.3 * on, sin(t * 6.0) * 0.08, 0)
+	_spine.rotation = Vector3(0.2 * on, sin(t * 7.0) * 0.1, sin(t * 5.0) * 0.06)
+	_head.rotation = Vector3(0.45 * on, 0, 0.2 * on)
+	_thigh_l.rotation = Vector3(0.5 * on + kick * (1.0 + speed), 0, 0)
+	_thigh_r.rotation = Vector3(0.35 * on - kick * (1.0 + speed), 0, 0)
+	_shin_l.rotation = Vector3(-0.25 * on, 0, 0)
+	_shin_r.rotation = Vector3(-0.2 * on, 0, 0)
+	_arm("l", (2.4 + sin(t * 8.0) * 0.12) * on, 0.3 * on, 2.1 * on)
+	_arm("r", (2.3 - sin(t * 7.0) * 0.12) * on, 0.3 * on, 2.2 * on)
+	_apply_pose()
+
+
 ## Has somebody by the arms, and its teeth keep snapping at their face.
 func pose_grapple(t: float, delta: float) -> void:
 	if _skip(delta):

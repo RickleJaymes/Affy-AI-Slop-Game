@@ -63,7 +63,8 @@ func _test_crafting() -> void:
 	_check(_screen.crafting_panel.visible, "the crafting list shows next to the backpack")
 	var panel := _screen.crafting_panel
 	var tile := panel.tiles[panel.tiles.find_custom(func(t: RecipeTile) -> bool: return t.recipe == wall)]
-	_check(panel.tiles.size() == Items.recipes.size() and get_viewport().get_visible_rect().encloses(panel.get_global_rect()), "every recipe is in view without scrolling (%s)" % panel.get_global_rect())
+	_check(panel.tiles.size() == Items.recipes.size() and panel._shelf.get_v_scroll_bar().max_value > panel._shelf.size.y, "every recipe is there, on a shelf that scrolls")
+	await _test_fit(panel)
 	# The mouse wheel used to grab the mouse back (the tests run without a window, so it is checked by the question asked).
 	var pause := get_parent().get_node("PauseMenu")
 	for button: MouseButton in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
@@ -74,9 +75,9 @@ func _test_crafting() -> void:
 	_check(tile.can_make == 2 and not panel.chosen == wall, "a tile tells how many the materials reach for")
 	_click(tile, MOUSE_BUTTON_LEFT)
 	_check(panel.chosen == wall and not panel.craft_button.disabled, "a recipe with enough materials can be crafted")
-	_click(tile, MOUSE_BUTTON_WHEEL_UP)
-	_click(tile, MOUSE_BUTTON_WHEEL_UP)
-	_check(panel.amount == 2, "the wheel changes the amount, up to what is possible")
+	panel.change_amount(1)
+	panel.change_amount(1)
+	_check(panel.amount == 2, "the amount changes, up to what is possible")
 	panel.craft_button.pressed.emit()
 	_check(_player.crafter.queue.size() == 2 and _player.crafter.batches().size() == 1 and panel.craft_button.disabled, "and two are on the list")
 	_player.crafter.cancel_batch(0)
@@ -428,3 +429,44 @@ func _ends_touch(a: Structure, b: Structure) -> bool:
 			if pa.distance_to(pb) < 0.05:
 				return true
 	return false
+
+
+## The backpack, crafting and health are on the screen in full, whatever the window looks like.
+func _test_fit(panel: CraftingPanel) -> void:
+	var root := _screen.root_control
+	var row := _screen.get_node("Root/Center/Row") as Control
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	for size_: Vector2 in [Vector2(1600, 900), Vector2(1600, 1200), Vector2(2100, 900), Vector2(1280, 720), Vector2(1024, 600), Vector2(800, 600)]:
+		root.size = size_
+		root.position = Vector2.ZERO
+		for health in [false, true]:
+			_screen.show_page(health)
+			for i in 4:
+				await get_tree().process_frame
+			var r := row.get_global_rect()
+			_check(Rect2(Vector2.ZERO, size_).encloses(r) and r.size.x > size_.x * 0.45, "%s fits into %d x %d (%s)" % ["health" if health else "crafting", size_.x, size_.y, r])
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sick := _screen.health_panel
+	var w := _player.wounds
+	_check(sick.is_visible_in_tree() and not panel.is_visible_in_tree(), "health has a page of its own")
+	w.mark("Claw marks", [&"left leg"] as Array[StringName])
+	w.bleed()
+	w.infect(30.0)
+	_check(HealthPanel.trouble(_player) and sick._color_of(&"left leg") == HudDraw.RED, "it shows what is wrong, and where")
+	_check(HealthPanel.minutes_left(0.0, 1.0) > HealthPanel.minutes_left(40.0, 1.0) and HealthPanel.minutes_left(40.0, 1.0) > 8.0, "and how long is left (%.0f minutes after a bite)" % HealthPanel.minutes_left(40.0, 1.0))
+	_check(sick.remedy("sick") < 0, "no medicine, no cure")
+	_inv.add(Items.stack(&"antibiotics"))
+	_inv.add(Items.stack(&"bandage"))
+	await _wait(0.1)
+	_check(not (sick._buttons.sick as Button).disabled and not (sick._buttons.wound as Button).disabled, "with it there is a button")
+	(sick._buttons.wound as Button).pressed.emit()
+	await _wait(4.5)
+	_check(not w.bleeding and w.marks[0].tended, "one press bandages it")
+	(sick._buttons.sick as Button).pressed.emit()
+	await _wait(6.0)
+	_check(w.infection < 15.0, "and another takes the medicine (%.0f)" % w.infection)
+	w.marks.clear()
+	w.treat(100.0)
+	_player.health.reset()
+	_screen.show_page(false)
+	await get_tree().process_frame

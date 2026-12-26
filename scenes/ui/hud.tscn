@@ -61,12 +61,10 @@ mouse_filter = 2
 script = ExtResource("waypoints")
 
 [node name="Objectives" type="Control" parent="."]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -318.0
-offset_top = 226.0
-offset_right = -28.0
-offset_bottom = 460.0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 448.0
+offset_bottom = 360.0
 mouse_filter = 2
 script = ExtResource("objectives")
 
@@ -122,10 +120,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -260.0
-offset_top = 70.0
-offset_right = 260.0
-offset_bottom = 230.0
+offset_left = -20.0
+offset_top = 40.0
+offset_right = 500.0
+offset_bottom = 200.0
 mouse_filter = 2
 script = ExtResource("interact_prompt")
 
@@ -255,9 +253,9 @@ anchor_left = 0.0
 anchor_top = 0.0
 anchor_right = 0.0
 anchor_bottom = 0.0
-offset_left = 28.0
+offset_left = 464.0
 offset_top = 28.0
-offset_right = 304.0
+offset_right = 740.0
 offset_bottom = 460.0
 mouse_filter = 2
 script = ExtResource("help_panel")

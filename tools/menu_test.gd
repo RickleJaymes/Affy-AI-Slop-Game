@@ -270,6 +270,19 @@ func _start_run() -> void:
 	_all("CharacterCard")[1].grab_focus()
 	_game().get_node("CharacterSelect").start()
 	await _wait(0.3)
+	var cards := _game().get_children().filter(func(n: Node) -> bool: return n is IntroCard)
+	if cards.size() == 1:
+		var card := cards[0] as IntroCard
+		_check(card.reading() and get_tree().paused, "it begins with words on a black screen, and the world waits")
+		for i in IntroCard.WAKE.size() * 2:
+			var key := InputEventAction.new()
+			key.action = &"interact"
+			key.pressed = true
+			card._input(key)
+			await get_tree().process_frame
+		_check(not card.reading() and not get_tree().paused and not _game().player.menu_open, "a key goes on, page by page, and then it begins")
+	else:
+		_check(false, "there is a cutscene")
 
 
 func _to_menu(save := false) -> void:

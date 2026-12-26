@@ -40,7 +40,7 @@ var _fall: Tween
 var _faded := false
 
 
-enum Hold { NONE, KILL, FEND }
+enum Hold { NONE, KILL, FEND, DRAG }
 
 var _hold := Hold.NONE
 var _held: Zombie
@@ -141,7 +141,7 @@ func take_hold(how: Hold, who: Zombie, seconds: float, blade: WeaponData) -> voi
 		_drop_prop()
 		_prop = blade.model.instantiate()
 		weapon.attach(_prop, blade)
-	elif how == Hold.KILL:
+	elif how != Hold.FEND:
 		clear_weapon()
 
 
@@ -158,6 +158,10 @@ func _drop_prop() -> void:
 	_prop = null
 
 
+func drags(z: Zombie) -> bool:
+	return _hold == Hold.DRAG and _held == z
+
+
 func holds() -> bool:
 	return _hold != Hold.NONE
 
@@ -165,9 +169,9 @@ func holds() -> bool:
 func _pose_hold() -> void:
 	var neck := _held_at
 	if is_instance_valid(_held) and _held.is_alive():
-		neck = _held.global_position + Vector3.UP * 1.42 * _held.data.height_scale + _held.global_basis.z * (0.06 if _hold == Hold.KILL else -0.12)
+		neck = _held.global_position + Vector3.UP * 1.42 * _held.data.height_scale + _held.global_basis.z * (-0.12 if _hold == Hold.FEND else 0.06)
 		_held_at = neck
-	weapon.pose_hold(_hold == Hold.KILL, _blade, _held_since / maxf(_held_for, 0.1), _spine.global_transform.affine_inverse() * neck)
+	weapon.pose_hold(_hold != Hold.FEND, _blade, minf(_held_since / 1.5, 0.35) if _hold == Hold.DRAG else _held_since / maxf(_held_for, 0.1), _spine.global_transform.affine_inverse() * neck)
 
 
 ## Called by the player every frame.
@@ -222,7 +226,7 @@ func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
 	_spine.rotation = Vector3(-lean + pitch * 0.4 * _ready_w * (1.0 - busy), -_gait.leg_yaw - turn + along, 0.0) + _gait.chest + Vector3(_jolt.x, 0, _jolt.y)
 	if _hold_w > 0.0:
 		var strain := sin(Time.get_ticks_msec() * 0.02) * 0.02
-		_spine.rotation = _spine.rotation.lerp(Vector3(0.06 if _hold == Hold.KILL else 0.22, strain, strain), _hold_w)
+		_spine.rotation = _spine.rotation.lerp(Vector3(0.22 if _hold == Hold.FEND else 0.06, strain, strain), _hold_w)
 	# Down the sights the head comes forward and tilts onto the stock.
 	_head.rotation = Vector3(lean * 0.6 + pitch * 0.35 * _ready_w - busy * 0.22 - aim * 0.12, turn * lerpf(0.7, 1.0, aim), -aim * 0.2) + _gait.head - Vector3(_jolt.x, 0, _jolt.y) * 0.5
 	var back := Quaternion(Vector3.UP, along)

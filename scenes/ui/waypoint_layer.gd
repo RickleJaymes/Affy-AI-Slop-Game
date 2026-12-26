@@ -20,7 +20,7 @@ func _draw() -> void:
 	var aiming := _player.is_aiming
 	for w in Waypoint.all(get_tree()):
 		var distance := w.global_position.distance_to(_player.global_position)
-		if distance < 3.0:
+		if distance < 5.0:
 			continue
 		var local := cam.global_transform.affine_inverse() * w.global_position
 		var at := cam.unproject_position(w.global_position) if local.z < -0.1 else Vector2.INF

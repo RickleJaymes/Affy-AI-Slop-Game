@@ -2,7 +2,7 @@
 extends Control
 
 const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"], [["shove"], "Shove · behind one: quiet kill"],
-		[["throw"], "Throw something, to lead them away"], [["reload"], "Reload"], [["interact"], "Use · hold: take apart"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Bandage, stop the bleeding"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["pause"], "Menu"]]
+		[["throw"], "Throw something, to lead them away"], [["reload"], "Reload"], [["interact"], "Use · hold: take apart"], [["inventory"], "Backpack, crafting, health"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Bandage, stop the bleeding"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["pause"], "Menu"]]
 
 var _time := 0.0
 

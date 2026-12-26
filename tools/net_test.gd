@@ -21,6 +21,14 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## Nobody here sits through the cutscene.
+func _process(_delta: float) -> void:
+	if _game():
+		for c in _game().get_children():
+			if c is IntroCard and c.reading():
+				c._done()
+
+
 func _run() -> void:
 	var words := argument.split(":")
 	SaveSystem.folder = "user://net_test_%d" % OS.get_process_id()
@@ -638,6 +646,21 @@ func _test_zombies() -> void:
 	await _wait(0.5)
 	_check(Net.horde.zombie(index).state_id == &"dead" or not Net.horde.zombie(index).active, "what the host kills falls here")
 	_check(GameState.kills == kills + 1 and me.role.level * 100000 + me.role.xp > xp, "worth a little experience, but no kill")
+	index = await _ask("put_zombie('walker', Vector3(%f, 0, %f), false)" % [here.x + 1.4, here.z])
+	await _wait(0.5)
+	place(me, here)
+	me.takedown.grab(Net.horde.zombie(index))
+	await _ask_until("net.horde.zombie(%d).state_id == 'held' and net.horde.zombie(%d).holder == mate and mate.model.holds()" % [index, index], "a friend can drag one off, seen by the host")
+	me.camera_rig.yaw = -PI / 2
+	me.input_override = true
+	Input.action_press("move_back")
+	await _wait(3.0)
+	Input.action_release("move_back")
+	at = await _ask("net.horde.zombie(%d).global_position" % index)
+	_check(me.takedown.dragging and me.global_position.distance_to(here) > 2.0 and at.distance_to(me.global_position) < 1.6, "it comes along (%.1f m, %.1f m from the hands)" % [me.global_position.distance_to(here), at.distance_to(me.global_position)])
+	me.takedown.dragging = false
+	me.takedown.start(Net.horde.zombie(index))
+	await _ask_until("not net.horde.zombie(%d).is_alive()" % index, "and dies there")
 	index = await _ask("put_zombie('walker', Vector3(%f, 0, %f), false)" % [here.x + 9, here.z])
 	await _wait(0.5)
 	Net.horde.zombie(index).freeze(4.0)

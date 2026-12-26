@@ -4,7 +4,6 @@ extends Control
 
 signal picked
 signal quick                    ## double click or right click: make one at once
-signal scrolled(step: int)
 
 const SIDE := 80.0
 const WIDE := Vector2(166, 78)
@@ -56,8 +55,8 @@ func _gui_input(event: InputEvent) -> void:
 		MOUSE_BUTTON_RIGHT:
 			picked.emit()
 			quick.emit()
-		MOUSE_BUTTON_WHEEL_UP: scrolled.emit(1)
-		MOUSE_BUTTON_WHEEL_DOWN: scrolled.emit(-1)
+		_:
+			return                 # the wheel moves the shelf
 	accept_event()
 
 

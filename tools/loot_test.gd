@@ -333,6 +333,7 @@ func _test_handy() -> void:
 	_hurt(12.0)
 	_check(_player.item_use.best_medicine().item.id == &"bandage", "a scratch gets a bandage")
 	_hurt(60.0)
+	_player.wounds.bandage()
 	await _tap("heal")
 	_check(_player.item_use.is_active() and _player.item_use.current_item().id == &"medkit", "a bad wound the first aid kit, with one key")
 	_player.item_use.cancel()

@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var target := _find_target() if _player.has_control() and not _player.item_use.is_active() \
+	var target := _find_target() if _player.has_control() and _player.takedown.target == null and not _player.item_use.is_active() \
 			and not _player.builder.is_active() else null
 	if target != focused:
 		if is_instance_valid(focused):
@@ -96,14 +96,14 @@ func _find_target() -> Interactable:
 		var facing: float = (it.global_position - aim.origin).normalized().dot(aim.direction)
 		if facing < EXACT if it.exact else maxf(facing, _body_facing(it, eye, aim.direction)) < min_facing:
 			continue
-		var score := facing - it.global_position.distance_to(_player.global_position) * 0.05
+		var score := facing - it.global_position.distance_to(_player.global_position) * 0.05 + (1.0 if it.first else 0.0)
 		if score > best_score and not _is_blocked(space, eye, it):
 			best = it
 			best_score = score
 	return best
 
 
-## The camera hangs so far to the side that the crosshair can't be put on things right in front of the player.
+## The crosshair passes over the head, so it can hardly be put on things right in front of the player.
 ## Standing face to face with them is enough, however low they are.
 func _body_facing(it: Interactable, eye: Vector3, view: Vector3) -> float:
 	const FLAT := Vector3(1, 0, 1)

@@ -22,7 +22,13 @@ const WORDS: Array[String] = ["", "It got into the wound. You are infected.", "Y
 		"Your hands shake. You cough, and they can hear it.", "You keep forgetting words. There isn't much time."]
 const COUGH := preload("res://assets/audio/generated/cough.wav")
 
+const HEALS := 200.0                  ## seconds until a wound that was seen to is gone, twice that for one that wasn't
+const PARTS: Array[StringName] = [&"head", &"chest", &"left arm", &"right arm", &"left leg", &"right leg"]
+const MOST := 8
+
 var bleeding := false
+## What has happened to the body, for the health screen: {part, what, tended, age}.
+var marks: Array[Dictionary] = []
 var infection := 0.0
 
 var _smell := 0.0
@@ -52,11 +58,37 @@ func stage_name() -> String:
 
 
 func _on_damaged(info: DamageInfo) -> void:
-	if info.type != DamageInfo.Type.ZOMBIE or info.amount <= 0.0 or _player.vehicle:
+	if info.amount <= 0.0 or _player.vehicle:
 		return
+	match info.type:
+		DamageInfo.Type.FIRE:
+			mark("Burn", PARTS.slice(1))
+		DamageInfo.Type.EXPLOSION:
+			mark("Splinters", PARTS)
+		DamageInfo.Type.ENVIRONMENT:
+			mark("Bruises", PARTS)
+		DamageInfo.Type.MELEE:
+			mark("Sprain, from a fall", PARTS.slice(4))
+	if info.type != DamageInfo.Type.ZOMBIE:
+		return
+	if info.amount < Struggle.BITE_DAMAGE * 0.8:
+		mark("Claw marks", PARTS)
 	if randf() < SCRATCH_BLEEDS * _player.role.mult(&"bleed_chance"):
 		bleed()
 		infect(SCRATCH)
+
+
+func mark(what: String, where: Array[StringName]) -> void:
+	var part: StringName = where.pick_random()
+	for m in marks:
+		if m.what == what and (m.part == part or what == "Burn"):      # the same again
+			m.age = 0.0
+			m.tended = false
+			return
+	marks.append({"part": part, "what": what, "tended": false, "age": 0.0})
+	if marks.size() > MOST:
+		marks.pop_front()
+	changed.emit()
 
 
 func bleed() -> void:
@@ -75,6 +107,8 @@ func infect(amount: float) -> void:
 
 func bandage() -> void:
 	bleeding = false
+	for m in marks:
+		m.tended = true
 	changed.emit()
 
 
@@ -120,6 +154,9 @@ func _turn() -> void:
 func _physics_process(delta: float) -> void:
 	if _player.health.is_dead() or _player.role.data == null or not GameState.running:
 		return
+	for m in marks:
+		m.age += delta * (2.0 if m.tended else 1.0)
+	marks = marks.filter(func(m: Dictionary) -> bool: return infection > 0.0 if m.what == "Bite" else m.age < HEALS * 2.0)
 	if bleeding:
 		_player.health.take_damage(DamageInfo.create(BLOOD * delta, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
 		_smell -= delta
@@ -145,12 +182,13 @@ func sleep() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"bleeding": bleeding, "infection": infection}
+	return {"bleeding": bleeding, "infection": infection, "marks": marks.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
 	bleeding = s.get("bleeding", false)
 	infection = s.get("infection", 0.0)
+	marks.assign(s.get("marks", []))
 	_stage = stage()
 	_player.role.refresh()
 	changed.emit()

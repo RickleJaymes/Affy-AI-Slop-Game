@@ -99,6 +99,8 @@ func _do(c: ChapterData, first: bool) -> void:
 			_story._spots[0 if first else 1].interacted.emit(_player)
 		_:
 			_check(_story._spots.size() == 1, "%s can be done" % c.id)
+			if c.id == &"crate":
+				await _from_all_sides(_story._spots[0])
 			_story._spots[0].interacted.emit(_player)
 			if c.kind == ChapterData.Kind.TAKE and c.note:
 				_check(_story.found.has(c.note.id), "and the page beside it is read")
@@ -327,3 +329,27 @@ func _check_words() -> void:
 					print("       ", who, " reply ", key)
 		_check(silent == 0, "%s has a word for everything" % who)
 	_check(ChapterData.all().all(func(c: ChapterData) -> bool: return c.summary != "" and c.title != ""), "the journal has something for every step")
+
+
+## The prompt is there wherever one stands next to the crate, by looking roughly at it.
+func _from_all_sides(spot: Interactable) -> void:
+	_game.get_node("Zombies").despawn_all()
+	var seen := 0
+	var tried := 0
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var at := spot.global_position + way * 1.9
+		at.y = 0.1
+		_player.global_position = at
+		_player.velocity = Vector3.ZERO
+		_player.reset_physics_interpolation()
+		_player.camera_rig.yaw = atan2(way.x, way.z) + 0.25
+		_player.camera_rig.pitch = -0.15
+		await _wait(0.35)
+		if _player.global_position.distance_to(at) > 0.8:
+			continue
+		tried += 1
+		seen += int(_player.get_node("Interactor").focused == spot)
+	_check(tried >= 5 and seen == tried, "the crate can be opened from every side (%d of %d)" % [seen, tried])
+	_check(_player.global_position.distance_to(spot.global_position) < 3.0, "and it is right there")
+	_game.get_node("Zombies").despawn_all()

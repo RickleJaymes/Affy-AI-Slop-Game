@@ -1,11 +1,12 @@
 ## Crafting menu next to the backpack: kinds on top, a picture for every recipe, below it what the
-## chosen one costs and how many to make, and the work in hand. Fits without scrolling; the mouse
-## wheel changes the amount.
+## chosen one costs and how many to make, and the work in hand. The pictures scroll, everything else
+## always stays on the screen. Over the details the mouse wheel changes the amount.
 class_name CraftingPanel
 extends PanelContainer
 
-const WIDTH := 510.0
-const COLUMNS := 6
+const WIDTH := 612.0
+const COLUMNS := 7
+const GRID_HEIGHT := 3.5 * (RecipeTile.SIDE + 6.0)     ## half a row more than fits, so one sees that it goes on
 const WIDE_COLUMNS := 3           ## guns made from parts: side on, with their names
 const TABS := {"All": [], "Build": [ItemData.Category.STRUCTURE], "Ammo": [ItemData.Category.AMMO], "Weapons": [ItemData.Category.WEAPON], "Medical": [ItemData.Category.MEDICAL], "Legends": []}
 
@@ -15,6 +16,7 @@ var craft_button: Button
 var track_button: Button
 var tiles: Array[RecipeTile] = []
 var _grid: GridContainer
+var _shelf: ScrollContainer
 
 var _player: Player
 var _tabs: Array[Button] = []
@@ -97,6 +99,7 @@ func _show_kind(kind: String) -> void:
 		tile.visible = (is_legend(tile.recipe) == (kind == "Legends") or (kind == "Weapons" and tile.recipe.result.legendary)) and (TABS[kind].is_empty() or TABS[kind].has(tile.recipe.result.category))
 		if tile.visible and first == null:
 			first = tile
+	_shelf.scroll_vertical = 0
 	if chosen == null or not _tile(chosen).visible:
 		choose(first.recipe)
 
@@ -134,13 +137,16 @@ func _build() -> void:
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	grid.custom_minimum_size.y = ceilf(Items.recipes.filter(func(r: RecipeData) -> bool: return not is_legend(r)).size() / float(COLUMNS)) * (RecipeTile.SIDE + 6) - 6
-	box.add_child(grid)
+	grid.size_flags_horizontal = SIZE_EXPAND_FILL
+	_shelf = ScrollContainer.new()
+	_shelf.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_shelf.custom_minimum_size.y = GRID_HEIGHT
+	_shelf.add_child(grid)
+	box.add_child(_shelf)
 	for recipe in Items.recipes:
 		var tile := RecipeTile.new(recipe)
 		tile.picked.connect(choose.bind(recipe))
 		tile.quick.connect(func() -> void: craft(1))
-		tile.scrolled.connect(change_amount)
 		grid.add_child(tile)
 		tiles.append(tile)
 

@@ -11,6 +11,11 @@ const SHOTS := {
 	"bow": [15.0, Vector3(-60, 0, 66), 130.0, -2.0, ["as:bd", "give:bow", "aim", "still:2:9", "wait:30"]],
 	"spear": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:affy", "give:spear", "still:1:3", "wait:20"]],
 	"sneak": [18.5, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "crouch", "still:1:1.4", "wait:24"]],
+	"drag": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:rick", "hud", "still:1:1.2", "drag", "wait:40"]],
+	"drag_side": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:lapper", "hud", "still:1:1.2", "drag", "wait:40", "cam:70:3.2:1.5", "wait:1"]],
+	"behind": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:rick", "story:crate", "still:1:1.3", "wait:10"]],
+	"health": [16.0, Vector3(5, 0.1, 0.4), -90.0, 0.0, ["as:affy", "hud", "health"]],
+	"cutscene": [16.0, Vector3(5, 0.1, 0.4), -90.0, 0.0, ["as:affy", "cutscene"]],
 	"kill_1": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "hud", "still:1:1.2", "kill", "wait:9", "cam:70:3.2:1.5", "wait:1"]],
 	"kill_2": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:rick", "hud", "still:1:1.2", "kill", "wait:26", "cam:-60:3.2:1.5", "wait:1"]],
 	"fend": [16.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:bd", "hud", "zombies:1:1.6", "grab", "wait:16", "cam:80:3.4:1.5", "wait:1"]],
@@ -119,7 +124,6 @@ const SHOTS := {
 	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "journal"]],
 	"tape": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "tape"]],
 	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "page"]],
-	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "intro"]],
 	"ending": [17.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "ending", "wait:14"]],
 	"radio": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:moist", "radio"]],
 	"boss": [23.0, Vector3(4, 0, -6), 0.0, 0.0, ["as:old_man", "light", "special:foreman:0.8:-8", "zombies:8:12", "wait:16"]],
@@ -268,10 +272,6 @@ func _do(what: String) -> void:
 		"page":
 			(get_parent().get_node("Journal") as Journal).close()
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[4], true)
-		"intro":
-			var card := IntroCard.new()
-			card._time = 2.6
-			get_parent().add_child(card)
 		"radio":
 			var tale := get_parent().story as StoryLine
 			tale.step = 2
@@ -505,6 +505,30 @@ func _do(what: String) -> void:
 				var z: Zombie = _game.get_node("Zombies").spawn(load("res://resources/zombies/walker.tres"), _player.global_position + ahead.normalized() * (float(parts[2]) + i * 1.5) + ahead.cross(Vector3.UP).normalized() * i * 1.2)
 				z.settle(atan2(-ahead.x, -ahead.z), StringName(parts[3]) if parts.size() > 3 else &"idle")
 			await _frames(6)
+		"drag":
+			_player.takedown.grab((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
+			_player.input_override = true
+			Input.action_press("move_back")
+		"health":
+			var w := _player.wounds
+			w.mark("Claw marks", [&"left leg"] as Array[StringName])
+			w.mark("Bite", [&"right arm"] as Array[StringName])
+			w.mark("Bruises", [&"chest"] as Array[StringName])
+			w.marks[2].tended = true
+			w.bleed()
+			w.infect(58.0)
+			_player.needs.water = 18.0
+			_player.inventory.add(Items.stack(&"bandage", 2))
+			_player.inventory.add(Items.stack(&"antibiotics"))
+			screen.on_health = true
+			screen.open()
+			await _frames(6)
+		"cutscene":
+			var card := IntroCard.new()
+			card.page = 2
+			card._since = 60.0
+			get_parent().add_child(card)
+			await _frames(4)
 		"kill":
 			_player.takedown.start((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
 		"hud":                 # off
@@ -860,7 +884,7 @@ func _reset() -> void:
 	_game.get_node("HUD").visible = true
 	_player.model_hidden = false
 	_player.camera_rig.camera.make_current()
-	for a in ["aim", "fire"]:
+	for a in ["aim", "fire", "move_back"]:
 		Input.action_release(a)
 	_game.get_node("Zombies").despawn_all()
 	_player.flashlight.set_on(false)

@@ -194,7 +194,10 @@ func _begin(quiet: bool) -> void:
 	_way = Waypoint.create(self, c.label, COLOR, at + Vector3.UP * (2.0 if c.kind == ChapterData.Kind.GATE else 0.7))
 	match c.kind:
 		ChapterData.Kind.TAKE:
-			_offer(c.prompt, at + Vector3.UP * 0.1, 1.5, 0)
+			if c.id == &"crate":             # all around it, or the crate itself is in the way
+				_offer(c.prompt, at + Vector3.UP * 0.55, 1.0, 0, Vector3(2.3, 1.7, 2.3))
+			else:
+				_offer(c.prompt, at + Vector3.UP * 0.1, 1.5, 0)
 		ChapterData.Kind.HOLD:
 			_offer(c.prompt, at + Vector3.UP * 1.1, 2.0, 0)
 		ChapterData.Kind.BUILD:
@@ -204,8 +207,10 @@ func _begin(quiet: bool) -> void:
 		ChapterData.Kind.LEAVE:
 			_offer(c.prompt, at + Vector3.UP * 1.1, 1.0, 0, Vector3(3.0, 2.4, 2.4))
 		ChapterData.Kind.CHOICE:
-			_offer(c.prompt, at + place.global_basis.x * -0.32, 2.5, 0, Vector3(0.6, 0.7, 0.9))
-			_offer(c.prompt_2, at + place.global_basis.x * 0.32, 2.5, 1, Vector3(0.6, 0.7, 0.9))
+			var wide := Vector3(1.2, 1.8, 2.2) if c.id == &"drop" else Vector3(0.6, 0.7, 0.9)
+			var up := Vector3.UP * (0.55 if c.id == &"drop" else 0.0)
+			_offer(c.prompt, at + up + place.global_basis.x * -0.32, 2.5, 0, wide)
+			_offer(c.prompt_2, at + up + place.global_basis.x * 0.32, 2.5, 1, wide)
 
 
 func _place(c: ChapterData) -> Node3D:
@@ -221,6 +226,7 @@ func _offer(prompt: String, at: Vector3, seconds: float, number: int, size := Ve
 	var spot := Interactable.create(size, at, prompt)
 	spot.hold_time = seconds
 	spot.around_solid = true
+	spot.first = true
 	spot.interacted.connect(func(_p: Player) -> void:
 		var c := current()
 		if c and c.kind == ChapterData.Kind.TAKE and c.note and not found.has(c.note.id):

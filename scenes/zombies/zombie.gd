@@ -77,6 +77,7 @@ var attack_landed := false
 var braced := false                      # arms are up already
 var hit_dir_local := Vector3.BACK
 var climbing := false                    # on its way up to somebody
+var holder: Player                       # who drags it along, or null
 var called_at := 0                       # when it last called others to the foot of a wall
 var scaling := 0.0                       # climbs a wall up to this height, 0 = no
 var special_wait := 0.0                  # until its trick is ready again
@@ -195,6 +196,7 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_slow_time = 0.0
 	climbing = false
 	called_at = 0
+	holder = null
 	scaling = 0.0
 	_burning = 0.0
 	_frenzy = 0.0
@@ -499,6 +501,27 @@ func seize(seconds: float, how: StringName = &"held") -> void:
 		velocity = Vector3.ZERO
 		change_state(how)
 		state_duration = seconds
+
+
+## Somebody has it by the neck and takes it along. `who`: the friend, for the host; 0 = the player here.
+func drag(seconds: float, who := 0) -> void:
+	if _elsewhere(&"drag", [seconds, Net.my_id()]):
+		return
+	if is_alive() and not is_hacked():
+		velocity = Vector3.ZERO
+		change_state(&"held")
+		state_duration = minf(seconds, 30.0)
+		var mate: Variant = Net.crew.mates.get(who) if who != 0 else manager.player
+		holder = mate if is_instance_valid(mate) else null
+
+
+## Saw somebody get hold of another one.
+func witness(at: Vector3) -> void:
+	if _elsewhere(&"witness", [at]):
+		return
+	if is_alive() and is_unaware():
+		alarm = maxf(alarm, 0.55)
+		hear(at)
 
 
 ## Slipped out of somebody's hands, or somebody out of its own.
