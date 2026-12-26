@@ -27,6 +27,7 @@ const TOOLS := {
 	"--play-test": ["res://tools/play_test.gd", TOWN],
 	"--roam-test": ["res://tools/roam_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
+	"--fixed-views": ["res://tools/fixed_views.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
 

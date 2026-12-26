@@ -723,3 +723,6 @@ The owner on 3.0: the dead too fast and too many, the stealth no good, the wall 
 - **Camera** over the right shoulder and level with the head, 3 m back, 0.55 m to the side (`camera_rig.gd`); 4.1.0 had it above the head and in the middle, which the owner didn't want. It only rises where a wall takes the room at the side.
 - **FOV** has its own place under Settings > CAMERA, counted from left to right like in other shooters (`camera_fov`, 70 to 120, 85 to begin with). It was about 107 before, which made the player small. Mouse and aim sensitivity are on that page, too.
 - `--camera-test` checks the height, where the player stands in the picture, and the FOV setting.
+
+## The overhaul after playtesting
+From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, what the audit found, what is done.

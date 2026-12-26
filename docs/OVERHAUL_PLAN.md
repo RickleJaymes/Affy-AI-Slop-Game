@@ -1,0 +1,270 @@
+# Overhaul plan
+
+The working list for the big overhaul after playtesting. **A new session starts here**: read "How we work", find the first milestone
+without a tick, read its findings, go on.
+
+- Source of truth for tone and rules: [`game-design-brief.md`](game-design-brief.md). Look to aim for: [`reference.png`](reference.png).
+- Engine: **Godot 4.8.stable**, Forward+, Jolt, GDScript only. State of the game at the start: version 4.1.1.
+- How the project is built: [`../ARCHITECTURE.md`](../ARCHITECTURE.md). History: [`../PROGRESS.md`](../PROGRESS.md).
+
+## Status
+
+- [x] **0** Audit and plan
+- [ ] **1** Remove cars and fix broken items
+- [ ] **2** Make zombies a real threat
+- [ ] **3** Skill-based stealth
+- [ ] **4** Slow the pace and bring the map to life
+- [ ] **5** Rework Rick
+- [ ] **6** Camera settings
+- [ ] **7** Graphics 1: lighting and atmosphere
+- [ ] **8** Graphics 2: materials, textures and detail
+- [ ] **9** Graphics 3: image quality and performance
+- [ ] **10** Quality of life and health pass
+
+## How we work
+
+1. One milestone at a time. At its end: the project opens and runs without new errors, one commit "Milestone N: …" pushed to `main` (no pull
+   request), tick here, a short summary (what changed, which files, what is unsure, what to playtest), then **stop until the owner says "continue"**.
+2. Change things, don't just recommend them. No story, characters or mechanics that aren't in the brief, unless asked.
+3. Keep signals, autoloads, input actions and co-op working. New actions go into `autoload/controls.gd` (the game registers its input map there, not
+   in `project.godot`). Whatever zombies or the world decide, the host decides; friends get it through `autoload/net/`.
+4. The town is **generated**: never edit `scenes/world/town.scn` by hand. Change `tools/town/*.gd`, run `bash tools/build_town.sh`
+   (it bakes the walking map as well). Characters, perks and story: `tools/story/*.py`.
+
+| What | Command |
+|---|---|
+| Everything (about 9 minutes) | `bash tools/check.sh` |
+| Scripts and resources only | `godot --headless --path . res://tools/script_check.tscn` |
+| One test | `godot --headless --fixed-fps 60 --path . -- --stealth-test` (names in `scenes/main/game.gd`, `TOOLS`) |
+| Co-op | `bash tools/net_test.sh <part>` |
+| Compare pictures | `godot --path . --resolution 1600x900 -- --fixed-views=<dir>`, same six spots every time; High, or `FIXED_VIEWS_QUALITY=0..3` |
+| What is wrong on the map | `godot --headless --path . --script tools/map_audit.gd -- docs/map_audit.txt` |
+| Windows zip | `bash tools/export_windows.sh` |
+
+**No graphics card here.** The build container draws in software (about 1.5 seconds a picture), so it can count draw calls, triangles and memory, and
+compare settings with one another, but it can't measure frames per second as a player gets them. Milestone 9 therefore brings a benchmark the
+owner starts on a real computer.
+
+---
+
+## Where the brief, the milestones and earlier wishes disagree
+
+The newest wish wins unless the owner says otherwise. Marked **?** = worth an answer; until then the default is used.
+
+| Point | Brief says | Now | Default |
+|---|---|---|---|
+| **?** Bite | One bite kills | A lost struggle costs 55 health and infects (death in about 12 minutes) | Milestone 2: a lost struggle kills (in co-op: down, a friend can help up). Blows hurt, stagger and can infect |
+| **?** Text cutscene | No cutscenes, players always in control | The text pages asked for in 4.1 freeze the player when alone | Keep the pages until told otherwise |
+| Screen | Health, thirst, hunger, noise, nothing else | Also an objective box, asked for in 4.1 | Keep the objective box, add visibility (Milestone 3), nothing more |
+| Wall | Three storeys | 96 m, asked for in 4.0 | Stays |
+| Rick | Fast, good with pistols; Affy is the scavenger | Same | Milestone 5 wins: Rick scavenges and sneaks. Affy keeps "takes things apart and repairs" |
+| Name | No Pulse | AFFY AI SLOP (window, .exe, menu, repository) | Stays; renaming also moves the folder with the saves |
+| Cast | Zamlz, Juicy and Gob can be picked | Only in the pages | Not in any milestone, so not done |
+| Climbing | They never climb | They pile up and scale walls to roofs | Milestone 2 removes it |
+| Doors | They don't open doors | Right; a crowd breaks down what players built | Stays (step 6 of the brief has them hammering the store front) |
+
+---
+
+## Milestone 1: Remove cars and fix broken items
+
+**Found**
+- 13 cars can be driven (`car_spot` markers, placed by `MotorPool`), beside 111 wrecks that can't. The driving is no `VehicleBody3D` but a class of its
+  own: `scenes/vehicles/` (`vehicle.gd` 919 lines, `vehicle_look.gd`, `motor_pool.gd`), `resources/vehicles/`, `ui/dash.gd`, `tools/car_test.gd`.
+- 73 lines elsewhere ask about vehicles: player, camera, struggle, wounds, zombie sight and navigation, map and minimap, HUD, banter, saving, and
+  the network (`net_town`, `net_crew`, `net_loot`). The pumps only fill cars and cans. Cans still make sense for the generator and as an item.
+- The roof turret, trunks of drivable cars, horn and light keys go with them. Saves from 4.x carry car data that has to be ignored, not to crash.
+- `tools/map_audit.gd` (full list: [`map_audit.txt`](map_audit.txt)):
+
+| Kind | How many | What it is |
+|---|---|---|
+| Walk-through scenery | 449 spots | Seen but without collision, taller than a step. 119 reach head height. Most on Main Street (106) and the farms (140): thin posts and rails among them, each needs a look |
+| Ground cut off | 111 patches | Zombies can't get there. Most are strips behind the big wall's foot; the real ones: train coaches, fair, plane, fort, yards |
+| Trunks inside cars | 62 | Meant to be; the box only has to be reachable |
+| Stuck in one another | 6 | Weapon crate (sports store), locker, fridge and crate (taco shop), two crates |
+| Trash bags | 24 of 27 | Waist-high heaps one walks through |
+| Held only from the side | 31 | Weapons on racks, right; check that the rack is there |
+| Floating or doubled props | 0 | But shelves built from boxes do hang: the paint shelf in the hardware store has boards and no frame (picture 4) |
+
+- The street sign on the first corner covers the bar's sign, the word "UP" hangs in the air at the end of Main Street, and leftovers of the old
+  story (helicopter pad, nests, old jobs) still have markers.
+
+**To do**
+- [ ] Turn the 13 cars into wrecks at the same places; remove driving, dashboard, horn, fuel, network and tests that belong to it; load old saves
+- [ ] Story steps, tips, pages, perks and skills that speak of driving
+- [ ] Every walk-through spot: collision, or a reason not to
+- [ ] Boxes in one another, hanging shelves and signs, trash bags
+- [ ] Look for places to get stuck: a walker that tries every corner, extends `--town-test=walk`
+- [ ] Bake the walking map again, audit again, compare the numbers
+
+## Milestone 2: Make zombies a real threat
+
+**Why one can run and hack through them now**
+- A sprint is 5.7 m/s, a walker 1.7, the quickest 2.5. A full bar lasts 7.7 seconds, 44 metres.
+- **Melee locks them.** A walker staggers at 80 damage for 0.8 seconds. Bat (82), machete (88), spear (84), axe and sledge do that with every hit, and
+  a bat swings every 0.68 seconds: it never gets a turn.
+- Swinging costs nothing but stamina: full walking speed during a swing, no recovery, cancelled by nothing. A bat hits up to 4, a sledge 6 at once.
+- Only one of them may strike at a player per 1.1 seconds, so a crowd is hardly worse than two.
+- They stand at least 11 metres apart by design (`Residents.APART`), 6 to 10 to a part of town. There are no groups.
+- The lunge covers about 2 metres at 4.4 m/s: slower than a sprint. Blows (12 damage) don't slow anybody down.
+- On cars: three at the foot of one climb it; fewer just moan every 5 seconds. Nothing happens to somebody up there for a long time.
+- Walking: one path per zombie through `NavigationServer3D` over 100 `NavigationRegion3D` tiles; no agents, so they don't give way to one another.
+- Good already: near, middle and far ones think at different rates, a pool of 120, a budget for paths, groans of their own.
+
+**To do**
+- [ ] Melee: committed swings (slower walking, no turning around), recovery after a miss, more stamina, fewer hit at once, staggering that wears off so
+      nobody can be locked; swinging next to a second one risks a grab
+- [ ] Goal, checked by a test that fights with good timing: one alone is beatable, two are a real risk, three win
+- [ ] Lunge faster than a sprint over the last steps, a grab to break free from or be stabbed out of, blows that stagger the player
+- [ ] Losing the struggle, see the table above
+- [ ] Cars and other low things: hands at the legs pull one down, a crowd rocks the car and throws one off, standing there makes noise
+- [ ] No climbing any more (`zombie_climb.gd`); only roofs with a ladder are safe, and few of them
+- [ ] Groups in the places with loot, more in all, noise draws those nearby
+- [ ] `NavigationAgent3D` with avoidance for the near ones; far ones stay on the cheap path
+- [ ] Groans that grow as they come closer, the screen answers when one is close (no jump scares)
+- [ ] Time per frame with the new numbers (`--zombie-bench`), co-op tests
+
+## Milestone 3: Skill-based stealth
+
+**Found**
+- Sight is good groundwork: rays to head, chest and hips, a field of view, posture, speed, distance, an impression that grows and fades.
+- Light has two values, sun or shade (32% less). Dark rooms, lamps, shop lights and neon make no difference; only one's own flashlight does.
+- **The ground makes no difference to noise.** Footsteps sound different on five surfaces, but walking is always 5.5 metres and running 16.
+  Crouching is always silent, whatever is underfoot. No broken glass.
+- Noise goes through walls as if they weren't there.
+- The screen shows noise, and thin arcs for who is looking. Nothing says how visible one is.
+- The quiet kill: a single press anywhere outside its front (cosine 0.2), then it plays by itself. Nothing to get wrong.
+
+**To do**
+- [ ] A light value from sun, shade, rooms and lamps; the same for every player, decided where the player is
+- [ ] Noise by surface, speed and posture; walls dampen it; glass, metal and gravel are loud even crouched
+- [ ] Two small gauges: how visible, how loud
+- [ ] Quiet kill: only an unaware one, from close behind, a moment to hit; too early or too late and it turns around
+- [ ] Friends count for themselves; tests for every factor
+
+## Milestone 4: Slow the pace and bring the map to life
+
+**Found**
+- Main Street and the cross street are straight, 8 metres wide and 400 metres long, with a few barriers and some wrecks: one looks and runs from one end to the
+  other. Elm Street the same over 160 metres. The farms are open fields.
+- Yards are divided, but hardly any alley is a real alternative. No street is blocked, no building collapsed.
+- 12 hiding places for the whole town, 58 covered bodies, 87 rocks, one table for a birthday: scenes are there, but thin outside of the middle.
+- Sound in the world: jukeboxes, wind chimes, flies, dogs, rats, car alarms, now and then something creaks. Most rooms are silent.
+
+**To do**
+- [ ] Blocked streets, debris, fences with holes, alleys and collapsed houses, so that no free line is longer than about 40 metres; always two ways
+- [ ] Loud ground on the short ways (needs Milestone 3), quiet ones that take longer
+- [ ] What happened here: every building tells one thing, without new story
+- [ ] Sound from places (`AudioStreamPlayer3D`): creaking, dripping, loose sheet metal, humming lights
+- [ ] Bake again; the campaign must still be possible to finish (`--story-test`), no shelter cut off, bricked doors still find another way
+- [ ] The map doesn't grow
+
+## Milestone 5: Rework Rick
+
+**Found**
+- Now a gunman: Too Smooth, Pinky Rings; Money Shot, Smooth Exit, Get Out the Jam, Not on the Suit; 14 perks, a third of them for guns.
+- BD sees and is heard 30% less already, and Lapper searches 35% faster. Rick has to be better at loot than both without taking over BD's kills.
+- Missing numbers (`PlayerRole.STATS`): crouch speed, quality of loot, silent opening, seeing loot. Containers take 0.8 to 0.9 seconds to open and make no noise
+  for zombies at all, so "silent" means nothing yet.
+
+**To do**
+- [ ] The missing numbers, and noise for opening things
+- [ ] New passives, four skills and 14 perks: crates with more and better in them, faster searching, 60% faster crouched, quieter, seeing crates from further away
+- [ ] In co-op the opener's luck counts, once per crate; the host decides
+- [ ] Compare all eight in one table; portrait, page and tests
+
+## Milestone 6: Camera settings
+
+**Found**
+- Over the right shoulder since 4.1.1. `O` swaps, `X` only while aiming. No choice in the settings and the side is forgotten. No `SpringArm3D`: the rig casts
+  three balls itself so that it neither jumps nor sticks in walls (`--camera-test`, 23 checks).
+- Settings are saved with `ConfigFile` already (`user://settings.cfg`).
+
+**To do**
+- [ ] Settings > CAMERA: right shoulder, left shoulder, centered; saved
+- [ ] One key to swap at any time, shown in the controls
+- [ ] `SpringArm3D` for the distance, without losing what the test checks
+
+## Milestone 7: Graphics 1, lighting and atmosphere
+
+**What makes it yellow, flat and dated** (measured on the pictures in `screenshots/before/`)
+
+| Picture | Average red, green, blue | Pixels that are warm |
+|---|---|---|
+| Reference | 102, 100, 100 | 29% |
+| 1 Main Street | 129, 100, 73 | 95% |
+| 2 Gas station, 3 Elm Street, 5 wall, 6 farm | red about twice blue | 99 to 100% |
+| 4 Hardware store | 48, 34, 23 | 76% |
+
+- The sun is orange (1.0, 0.73, 0.42) at 2.4, and so are horizon, clouds, fog and ambient (`DayNight.KEYS`, 16:00). Nothing cool is left for contrast.
+- **The haze does it twice**: normal fog plus volumetric fog, both brown. From 40 metres on everything has one colour, the farm is a brown sheet.
+- The sky: the wall covers most of it, and what is left has one blue tone with hardly a cloud. The reference lives from its heavy sky.
+- Shade gets a high ambient (2.75) of one colour: no contact shadows, things don't stand on the ground. SSIL and reflections only on Ultra, no global illumination.
+- Exposure 1.55, contrast 1.12, saturation 0.86 and a grading ramp on top hide what the light does wrong.
+- Rooms are lit by orange spots and reflection probes with a fixed ambient; corners are flat.
+- Colours for a night that never comes are still in there.
+
+**To do**
+- [ ] A low sun from behind broken grey-blue cloud, neutral light, cool shade; sky with depth, clouds that are lit from the side
+- [ ] One fog, thin, cool, more with distance; the wall stays visible from Main Street
+- [ ] Soft shadows, contact shadows, SSAO, SSIL; SDFGI where the card can do it, compared with what the probes give
+- [ ] Exposure and grading from scratch, no effects on the list of things to avoid
+- [ ] Rooms: darker than outside, readable; stealth values (Milestone 3) match what one sees
+- [ ] Same six pictures, same measurements
+
+## Milestone 8: Graphics 2, materials, textures and detail
+
+**Found**
+- Two shaders carry the town (`surface.gdshader`, `wall.gdshader`), so what gets better there gets better everywhere. All textures are 1024 pixels with
+  normal and roughness maps.
+- The wall is one concrete texture under a grid of noise: from afar it looks like woven cloth. Its buttresses hardly show.
+- Rust is one pattern of blots on everything: pumps, doors, shelves, poles, gates.
+- Edges are razor-sharp and most things are plain boxes; paint cans, goods and signs look like building blocks.
+- Glass is one flat grey, asphalt has large stains but no patches, cracks or edges, sidewalks no weeds in the joints.
+- Grass is good up close, but one colour of straw, and stops abruptly at paths.
+
+**To do**
+- [ ] Shaders: rust from edges and below, dirt from rain, worn edges, puddles only where water would stand
+- [ ] Wall: panels, buttresses, stains, ivy, edge with rebar and watchtowers as in the reference, same size and collision
+- [ ] Asphalt, concrete, wood, sheet metal, cloth, glass with dirt; scale checked everywhere
+- [ ] Weeds, leaves, paper, debris, decals
+- [ ] The poorest models again in Blender: goods, shelves, pumps, doors; same size, shape, collision
+- [ ] Where each outside asset is from, with its licence, in `ASSETS_LICENSES.md`
+
+## Milestone 9: Graphics 3, image quality and performance
+
+**Found** (High, 1600 x 900)
+
+| Spot | Draw calls | Triangles | Shadow draw calls | Shadow triangles |
+|---|---|---|---|---|
+| 1 Main Street | 490 | 597,000 | 179 | 497,000 |
+| 2 Gas station | 477 | 505,000 | 240 | 344,000 |
+| 3 Elm Street | 549 | 639,000 | 184 | 351,000 |
+| 4 Hardware store | 195 | 294,000 | 178 | 324,000 |
+| 5 Big wall | 93 | 311,000 | 69 | 58,000 |
+| 6 Farm | 302 | 394,000 | 234 | 315,000 |
+
+- Light on draw calls, so there is room for detail. 591 MB of textures, 93 MB of meshes.
+- FXAA alone on Low and Medium, MSAA 2x on High, 4x on Ultra: fences, wires and grass shimmer. No TAA, no FSR 2.
+- The four presets exist and switch everything at once. Anti-aliasing, shadows, SSAO, SSIL, fog, reflections and grass can't be chosen one by one.
+- `MultiMesh` for grass and litter, ranges of visibility, occluders and 65 reflection probes are in place.
+
+**To do**
+- [ ] Anti-aliasing (TAA or FSR 2 against MSAA), filtering, shadow edges
+- [ ] Every costly effect a setting of its own, the presets fill them in
+- [ ] Probes and screen-space reflections where something reflects; ranges, LODs, occluders for what Milestones 4 and 8 added
+- [ ] A benchmark in the game that walks the six spots and writes down frames per second, for the owner's computer; goal 60 at 1920 x 1080
+- [ ] After pictures in `screenshots/after/`
+
+## Milestone 10: Quality of life and health pass
+
+**Known already**
+- Three interface items are left over at the end of a windowed run; two render instances after each game with friends; with a software renderer the
+  program sometimes doesn't end after closing.
+- Four edges of the walking map lie too close together, a warning at every start (gone with the next bake, hopefully).
+- Hunger, thirst, infection and healing have only been balanced by scripts.
+
+**To do**
+- [ ] Every warning and error in the output of every test and of a normal game
+- [ ] Health, damage, hunger, thirst, sickness from water: a table of what kills how fast, then corrected
+- [ ] Prompts, backpack, menus
+- [ ] Final summary: all changes, before and after pictures, numbers, what to playtest first

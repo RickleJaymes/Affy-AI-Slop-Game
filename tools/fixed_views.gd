@@ -1,0 +1,81 @@
+## Takes the same pictures from the same six places every time, to compare the look of the town before and after a change.
+## Nobody walks through them, and the clouds stand still. Also counts what the renderer has to draw there.
+## Run (needs a display): godot --path . --resolution 1920x1080 -- --fixed-views=<dir>[:name,name...]
+## FIXED_VIEWS_QUALITY=0..3 picks the preset (Low .. Ultra); without it, High.
+extends Node
+
+const CLOUDS := 0.36
+const DRIFT := 500.0
+const SETTLE := 24                    ## frames until shadows, fog and probes are done
+const RICK := Vector3(5.4, 0.05, 0.4)
+
+## name -> [camera, what it looks at, field of view from top to bottom]
+const VIEWS := {
+	"1_main_street": [Vector3(0.2, 1.95, 0.4), Vector3(30, 3.6, 0.4), 50.0],
+	"2_gas_station": [Vector3(-17.5, 1.9, 5.4), Vector3(-31, 2.3, 20), 55.0],
+	"3_elm_street": [Vector3(-2, 1.9, -50), Vector3(-45, 2.4, -53), 50.0],
+	"4_hardware_store": [Vector3(-44.6, 1.75, -8.4), Vector3(-51, 1.3, -13.5), 55.0],
+	"5_big_wall": [Vector3(156, 1.9, 6), Vector3(199, 20, -6), 60.0],
+	"6_farm": [Vector3(-40, 2.0, 62), Vector3(-66, 2.6, 80), 50.0],
+}
+
+var argument := ""
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var game := get_parent() as Game
+	var player := game.player
+	var dir := argument.get_slice(":", 0)
+	var wanted: PackedStringArray = argument.get_slice(":", 1).split(",") if ":" in argument else PackedStringArray(VIEWS.keys())
+	Settings.set_value("quality", float(OS.get_environment("FIXED_VIEWS_QUALITY")) if OS.has_environment("FIXED_VIEWS_QUALITY") else 2.0, false)
+	DirAccess.make_dir_recursive_absolute(dir)
+	player.input_override = true
+	player.health.invulnerable = true
+	player.role.choose(CharacterData.find(&"rick"))
+	player.global_position = RICK
+	player.model.rotation.y = -PI / 2.0
+	player.camera_rig.yaw = -PI / 2.0
+	var zombies := game.get_node("Zombies") as Node3D
+	zombies.process_mode = Node.PROCESS_MODE_DISABLED
+	zombies.hide()
+	for layer in game.find_children("*", "CanvasLayer", true, false):
+		(layer as CanvasLayer).hide()
+	game.clock.running = false
+	game.clock.set_process(false)
+	game.clock._cover = CLOUDS
+	game.clock._drift = DRIFT
+	game.clock.set_time(1, 16.0)
+	await _frames(12)
+	var camera := Camera3D.new()
+	camera.near = 0.08
+	camera.far = player.camera_rig.camera.far
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(camera)
+	camera.make_current()
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	for id in wanted:
+		var v: Array = VIEWS[id]
+		camera.fov = v[2]
+		camera.look_at_from_position(v[0], v[1])
+		player.visible = id == "1_main_street"
+		await _frames(SETTLE)
+		get_viewport().get_texture().get_image().save_png(dir.path_join(id + ".png"))
+		var shade := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
+		print("%s: %d draw calls, %d triangles; shadows %d draw calls, %d triangles; %.1f ms on %s; %d MB textures, %d MB meshes" % [id,
+				RenderingServer.viewport_get_render_info(view, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(view, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+				RenderingServer.viewport_get_render_info(view, shade, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+				RenderingServer.viewport_get_render_info(view, shade, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+				RenderingServer.viewport_get_measured_render_time_gpu(view), RenderingServer.get_video_adapter_name(),
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
+	App.quit(get_tree())
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
