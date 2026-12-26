@@ -29,9 +29,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	HudDraw.plate(self, Rect2(0, 0, 340, 52 + ROWS.size() * 29), Color(HudDraw.PLATE, 0.6), 10, HudDraw.AMBER)
+	HudDraw.plate(self, Rect2(0, 0, 404, 52 + ROWS.size() * 29), Color(HudDraw.PLATE, 0.6), 10, HudDraw.AMBER)
 	HudDraw.text(self, Vector2(18, 30), "CONTROLS", 18, HudDraw.AMBER)
-	HudDraw.key_cap(self, Vector2(298, 13), Controls.key_name(&"help"), 22)
+	HudDraw.key_cap(self, Vector2(362, 13), Controls.key_name(&"help"), 22)
 	var y := 44.0
 	for row: Array in ROWS:
 		var x := 18.0

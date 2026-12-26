@@ -7,7 +7,6 @@ const FROST := preload("res://assets/shaders/frost.gdshader")
 const THEME := preload("res://assets/ui/theme.tres")
 const INK := Color(0.13, 0.11, 0.09)
 const SHEET := Vector2(560, 700)
-const ROW := 50.0
 
 var story: StoryLine
 
@@ -120,11 +119,14 @@ func _make_index() -> Control:
 	box.add_child(title)
 	var chapters := Control.new()
 	var shown := mini(story.step + 1, story.chapters.size())
-	chapters.custom_minimum_size = Vector2(604, shown * ROW)
+	var tall := 0.0
+	for i in shown:
+		tall += _tall(i) + 6.0
+	chapters.custom_minimum_size = Vector2(604, tall)
 	chapters.draw.connect(_draw_chapters.bind(chapters, shown))
 	var story_scroll := _scroll(box, chapters)
-	story_scroll.custom_minimum_size.y = minf(shown * ROW, ROW * 6.0)
-	(func() -> void: story_scroll.scroll_vertical = int(shown * ROW)).call_deferred()       # now is at the bottom
+	story_scroll.custom_minimum_size.y = minf(tall, 300.0)
+	(func() -> void: story_scroll.scroll_vertical = int(tall)).call_deferred()       # now is at the bottom
 	_head(box, "PAGES   %d / %d" % [story.found.size(), NoteData.ORDER.size()], HudDraw.AMBER)
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -168,11 +170,17 @@ func _draw_chapters(c: Control, shown: int) -> void:
 		var ch := story.chapters[i]
 		var done := i < story.step
 		var tone := HudDraw.MUTED if done else StoryLine.COLOR
-		HudDraw.plate(c, Rect2(0, y, 600, 44), Color(HudDraw.PLATE, 0.7), 7, tone)
+		var h := _tall(i)
+		HudDraw.plate(c, Rect2(0, y, 600, h), Color(HudDraw.PLATE, 0.7), 7, tone)
 		HudDraw.text(c, Vector2(16, y + 19), ch.title.to_upper(), 17, HudDraw.BONE if done else tone)
-		HudDraw.text(c, Vector2(16, y + 37), ch.summary if done else ch.hint, 14, Color(HudDraw.BONE, 0.75), -1, HudDraw.BODY)
+		c.draw_multiline_string(HudDraw.BODY, Vector2(16, y + 37), ch.summary if done else ch.hint, HORIZONTAL_ALIGNMENT_LEFT, 568, 14, -1, Color(HudDraw.BONE, 0.75))
 		HudDraw.text(c, Vector2(586, y + 18), "DONE" if done else "NOW", 13, tone, 1)
-		y += ROW
+		y += h + 6.0
+
+
+func _tall(i: int) -> float:
+	var ch := story.chapters[i]
+	return 27.0 + HudDraw.BODY.get_multiline_string_size(ch.summary if i < story.step else ch.hint, HORIZONTAL_ALIGNMENT_LEFT, 568, 14).y
 
 
 func _draw_sheet(c: Control) -> void:
