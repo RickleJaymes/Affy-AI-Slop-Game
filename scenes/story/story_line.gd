@@ -14,6 +14,7 @@ const RADIO := preload("res://resources/story/radio.tres")
 const FOREMAN := preload("res://resources/zombies/foreman.tres")
 const DONE_SOUND := preload("res://assets/audio/generated/craft_done.wav")
 const PAGE_SOUND := preload("res://assets/audio/generated/note.wav")
+const PUT_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 const START_SOUND := preload("res://assets/audio/generated/engine_start.wav")
 const HOLD_REACH := 15.0
 const PAGE_XP := 40
@@ -21,12 +22,16 @@ const MOST_ANSWERS := 3           ## friends who have something to say to one st
 const POST_AT := 85.0             ## those who stand about at a place are there once somebody comes this near
 const GATE_NOISE := 60.0
 const PARTS := 6
+const RUNS := [ChapterData.Kind.HOLD, ChapterData.Kind.BUILD]      ## goes on for a while, loudly
+const KNOCK := 1.7                ## seconds between two blows of the hammer
+const TOWER_NOISE := 55.0
 const WALKED_OFF := 14.0         ## metres from where they woke up
 
 var chapters := ChapterData.all()
 ## Index of the step in progress; chapters.size() when all are done.
 var step := 0
 var found := {}                   ## note id -> true
+var given := {}                   ## item id -> what has been carried to the tower for this step
 var choices := {}                 ## id of a CHOICE -> the answer that was given, 0 or 1
 var radio := Radio.new()
 var odd := OddTown.new()
@@ -45,6 +50,7 @@ var _hold_said := 0
 var _posted := false              # the ones at the place are there
 var _small_talk := 150.0          # seconds of silence before it has something to say
 var _started := false
+var _knock := 0.0
 var _cried := false
 var _was_bitten := false
 var _talks := {}                  # topic -> how many of its lines have been said
@@ -96,16 +102,29 @@ func fraction() -> float:
 		return -1.0
 	if c.kind == ChapterData.Kind.QUIET:
 		return clampf(maxf(_held, 0.0) / c.count, 0.0, 1.0)
-	return clampf(_held / c.hold_seconds, 0.0, 1.0) if c.kind == ChapterData.Kind.HOLD and _held >= 0.0 else -1.0
+	return clampf(_held / c.hold_seconds, 0.0, 1.0) if c.kind in RUNS and _held >= 0.0 else -1.0
 
 
 func hint() -> String:
 	var c := current()
 	if c == null:
 		return ""
-	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
+	if c.kind in RUNS and _held >= 0.0:
 		return c.hold_hint if _near() else c.left_hint
+	if c.kind == ChapterData.Kind.BUILD:
+		return "%s\n%s" % [c.hint, "  ·  ".join(missing(true))]
 	return c.hint
+
+
+## What the tower still needs for this step, as "Wood 3/6".
+func missing(all := false) -> Array[String]:
+	var list: Array[String] = []
+	var c := current()
+	if c:
+		for id: StringName in c.needs:
+			if all or given.get(id, 0) < c.needs[id]:
+				list.append("%s %d/%d" % [Items.get_item(id).display_name, mini(given.get(id, 0), c.needs[id]), c.needs[id]])
+	return list
 
 
 ## What of the engine has been found so far.
@@ -127,8 +146,11 @@ func _physics_process(delta: float) -> void:
 	var c := current()
 	if c == null:
 		return
-	if c.kind == ChapterData.Kind.HOLD and _held >= 0.0:
+	if c.kind in RUNS and _held >= 0.0:
 		_talk_while_holding(c)
+		_go_up(c, delta)
+	elif c.kind == ChapterData.Kind.LEAVE:
+		_talk_on_the_way_up(c)
 	if Net.guest:
 		return
 	_post_dead(c)
@@ -144,7 +166,7 @@ func _physics_process(delta: float) -> void:
 		ChapterData.Kind.MAKE:
 			if Party.standing(get_tree()).any(func(p: Player) -> bool: return not p is Teammate and c.items.any(func(i: StringName) -> bool: return p.inventory.count(i) > 0)):
 				finish()
-		ChapterData.Kind.HOLD:
+		ChapterData.Kind.HOLD, ChapterData.Kind.BUILD:
 			if _held >= 0.0:
 				if _near():
 					_held += delta
@@ -175,6 +197,8 @@ func _begin(quiet: bool) -> void:
 			_offer(c.prompt, at + Vector3.UP * 0.1, 1.5, 0)
 		ChapterData.Kind.HOLD:
 			_offer(c.prompt, at + Vector3.UP * 1.1, 2.0, 0)
+		ChapterData.Kind.BUILD:
+			_offer(c.prompt, at + Vector3.UP * 0.9, 0.8, 0, Vector3(2.4, 1.8, 2.4))
 		ChapterData.Kind.GATE:
 			_offer(c.prompt, place.global_transform * Vector3(SectorMap.GATE_WIDTH * 0.5 + 0.05, 1.2, -0.75), 3.5, 0)
 		ChapterData.Kind.LEAVE:
@@ -208,10 +232,78 @@ func _offer(prompt: String, at: Vector3, seconds: float, number: int, size := Ve
 
 ## This player did what the step asks for.
 func _did(number := 0) -> void:
+	if current() and current().kind == ChapterData.Kind.BUILD:
+		_bring()
+		return
 	if Net.guest:
 		Net.plot.act_chapter(number)
 	else:
 		act(number)
+
+
+## Out of the backpack, as much as is still needed.
+func _bring() -> void:
+	var c := current()
+	var load_ := {}
+	for id: StringName in c.needs:
+		var amount := mini(c.needs[id] - given.get(id, 0), _player.inventory.count(id))
+		if amount > 0:
+			_player.inventory.take(id, amount)
+			load_[id] = amount
+	if load_.is_empty():
+		Events.notice.emit("The tower still needs  " + "  ·  ".join(missing()), Events.NOTICE_WARN)
+		return
+	AudioManager.play_2d(PUT_SOUND, -4.0)
+	if Net.guest:
+		Net.plot.bring(load_)
+	else:
+		bring(load_)
+
+
+## Host: somebody has put this down at the tower.
+func bring(load_: Dictionary) -> void:
+	var c := current()
+	if c == null or c.kind != ChapterData.Kind.BUILD or _held >= 0.0:
+		return
+	for id: StringName in load_:
+		if c.needs.has(id):
+			given[id] = mini(given.get(id, 0) + int(load_[id]), c.needs[id])
+	if not missing().is_empty():
+		return
+	_held = 0.0
+	_hold_said = 0
+	_drop_spots()
+	_spawner.start_siege(3 + c.stage / 5)
+
+
+## The tower grows while the work goes on, and everybody hears it.
+func _go_up(c: ChapterData, delta: float) -> void:
+	var tower := Tower.current(get_tree())
+	if tower == null or c.stage == 0 or not _near():
+		return
+	_knock -= delta
+	if _knock <= 0.0:
+		_knock = KNOCK * randf_range(0.6, 1.3)
+		tower.knock()
+		if not Net.guest:
+			_noise(TOWER_NOISE)
+	var before := _stage_before(step)
+	tower.set_built(before + int((c.stage - before) * clampf(_held / c.hold_seconds, 0.0, 1.0)), true)
+
+
+## How much of the tower stood when this step began.
+func _stage_before(at: int) -> int:
+	var most := 0
+	for i in mini(at, chapters.size()):
+		most = maxi(most, chapters[i].stage)
+	return most
+
+
+func _talk_on_the_way_up(c: ChapterData) -> void:
+	var share := _player.global_position.y / SectorMap.WALL_HEIGHT
+	if _hold_said < c.hold_calls.size() and share > (_hold_said + 0.6) / c.hold_calls.size():
+		radio.add(Radio.WHO, c.hold_calls[_hold_said])
+		_hold_said += 1
 
 
 ## Host: somebody did what the step asks for. `number` is the answer they gave, where there is a choice.
@@ -231,14 +323,14 @@ func act(number := 0) -> void:
 			_hold_said = 0
 			_drop_spots()
 			_noise(70.0)
-			_spawner.start_siege(8 if c.opens > 0 else 13)
+			_spawner.start_siege(5 if c.opens > 0 else 8)
 		ChapterData.Kind.CHOICE:
 			choices[c.id] = number
 			_noise(c.loud if number == 0 else 0.0)
 			finish()
 		ChapterData.Kind.GATE:
 			_noise(GATE_NOISE)
-			_spawner.prowl(2 + step / 6, 6.0)
+			_spawner.prowl(2 + step / 12, 6.0)
 			finish()
 		ChapterData.Kind.READ, ChapterData.Kind.REST, ChapterData.Kind.LOOK:
 			pass
@@ -267,9 +359,9 @@ func follow(p_held: float, p_step: int) -> void:
 	if _started and p_step > step and GameState.running:      # missed something
 		finish()
 	var c := current()
-	if c == null or not c.kind in [ChapterData.Kind.HOLD, ChapterData.Kind.QUIET]:
+	if c == null or not (c.kind in RUNS or c.kind == ChapterData.Kind.QUIET):
 		return
-	if c.kind == ChapterData.Kind.HOLD and p_held >= 0.0 and _held < 0.0:
+	if c.kind in RUNS and p_held >= 0.0 and _held < 0.0:
 		_hold_said = 0
 		_drop_spots()
 	_held = p_held
@@ -287,7 +379,7 @@ func _near() -> bool:
 
 # ---------------------------------------------------------------- the dead at a place
 
-## They are put there while nobody looks, most of them asleep.
+## They are put there while nobody looks, most of them with their face to the wall.
 func _post_dead(c: ChapterData) -> void:
 	if _posted or _way == null or (c.sleepers == 0 and not c.guard):
 		return
@@ -304,11 +396,13 @@ func _post_dead(c: ChapterData) -> void:
 				break
 		if not spot.is_finite():
 			continue
-		var z := _manager.spawn(_spawner.config.pick(1), spot, false, _spawner.config.health_multiplier(_spawner.strength()) * _spawner.toughness())
-		if z:
-			z.still = i % 3 != 2
-			if not z.still:
-				z.beat = [spot, Ground.nearest(_manager.nav_map, spot + Vector3(7, 0, 2)), Ground.nearest(_manager.nav_map, spot + Vector3(1, 0, 8))]
+		var z := _spawner.raise(_spawner.config.pick(_spawner.strength(), _manager.count_of), spot)
+		if z == null:
+			continue
+		if i % 3 == 2:
+			z.beat = [spot, Ground.nearest(_manager.nav_map, spot + Vector3(7, 0, 2)), Ground.nearest(_manager.nav_map, spot + Vector3(1, 0, 8))]
+		else:
+			z.settle(Residents.to_the_wall(spot))
 	if c.guard and not _manager.alive_zombies().any(func(o: Zombie) -> bool: return o.data.boss):
 		var boss := _manager.spawn(FOREMAN, Ground.nearest(_manager.nav_map, at + Vector3(12, 0, 4)), false, _spawner.toughness())
 		if boss:
@@ -333,6 +427,8 @@ func finish() -> void:
 	if c.part != "":
 		Events.notice.emit("%s  ·  %d of %d for the way over" % [c.part, parts().size() + 1, PARTS], Events.NOTICE_ITEM)
 	step += 1
+	given = {}
+	_hold_said = 0
 	_apply_effects(true)
 	if c.kind == ChapterData.Kind.LEAVE:
 		_leave()
@@ -389,6 +485,9 @@ func _apply_effects(live: bool) -> void:
 	var open := 1
 	for i in mini(step, chapters.size()):
 		open = maxi(open, chapters[i].opens)
+	var tower := Tower.current(get_tree())
+	if tower:
+		tower.set_built(_stage_before(step), live)
 	var sectors := Sectors.current(get_tree())
 	if sectors:
 		sectors.open_up_to(open, live)
@@ -501,12 +600,13 @@ func epilogue() -> Array[String]:
 
 
 func save_state() -> Dictionary:
-	return {"chapter": current().id if current() else &"", "found": found.keys(), "choices": choices, "talks": _talks, "odd": odd.save_state()}
+	return {"chapter": current().id if current() else &"", "found": found.keys(), "choices": choices, "given": given, "talks": _talks, "odd": odd.save_state()}
 
 
 func load_state(s: Dictionary) -> void:
 	step = _step_of(s.get("chapter", &"wake"))
 	choices = s.get("choices", {}).duplicate()
+	given = s.get("given", {}).duplicate()
 	odd.load_state(s.get("odd", {}))
 	_talks = s.get("talks", {})
 	for id: StringName in s.get("found", []):

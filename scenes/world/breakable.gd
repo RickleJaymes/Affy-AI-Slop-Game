@@ -33,6 +33,7 @@ var gone := false
 var _health := 0.0
 var _look: Node3D
 var _use: Interactable
+var _under: HideSpot
 
 
 static func create(p_kind: StringName, p_size: Vector3, look: Node3D) -> Breakable:
@@ -64,6 +65,26 @@ func _ready() -> void:
 		if on:
 			_use.hold_time = time_for(Party.me(get_tree())))
 	add_child(_use)
+	if kind == &"bed":
+		_under = HideSpot.make(self, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-0.95, 0.0, 0.2)), "bed")
+		_under.eyes = 0.3
+		_under.collision_layer = 0              # by way of the bed itself
+		_use.add_option(&"crouch", "Hide under it", 0.3, _hide)
+
+
+## Out to the side where there is room, not into the wall.
+func _hide(player: Player) -> void:
+	var space := get_world_3d().direct_space_state
+	var best := 0.0
+	for s: float in [-1.0, 1.0]:
+		var from := global_transform * Vector3(0, 0.3, 0.2)
+		var ask := PhysicsRayQueryParameters3D.create(from, global_transform * Vector3(s * 4.0, 0.3, 0.2), Layers.WORLD, [get_rid()])
+		var hit := space.intersect_ray(ask)
+		var room := from.distance_to(hit.position) if hit else 4.0
+		if room > best:
+			best = room
+			_under.transform = Transform3D(Basis(Vector3.UP, -s * PI * 0.5), Vector3(s * 0.95, 0.9, 0.2))
+	_under.enter(player)
 
 
 ## Something lies on it that matters: it stays.
@@ -132,6 +153,8 @@ func vanish(live: bool) -> void:
 		AudioManager.play_3d(BREAK_SOUND, global_position, -2.0, 0.08, 7.0, 50.0)
 		for i in 3:
 			Fx.impact(global_position + Vector3(randf_range(-0.3, 0.3), size.y * (0.3 + i * 0.25), randf_range(-0.3, 0.3)), Vector3.UP, &"wood", false)
+	if _under:
+		_under.leave()
 	_show(false)
 
 

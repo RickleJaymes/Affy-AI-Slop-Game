@@ -57,7 +57,9 @@ func _walk(opened: bool) -> void:
 			var ok := place != null and Sectors.of(place.global_transform * Vector3(0, 0, -1.0 if c.kind == ChapterData.Kind.GATE else 0.0)) <= open
 			var way := _way_to(place.global_position) if place else 99.0
 			_check(ok and way < 3.2, "%s: sector %d of %d, path ends %.1f m away" % [c.id, Sectors.of(place.global_position) if place else 0, open, way])
-		if c.kind == ChapterData.Kind.HOLD:
+		if c.kind == ChapterData.Kind.BUILD:
+			await _build(c)
+		elif c.kind == ChapterData.Kind.HOLD:
 			await _hold(c)
 		else:
 			await _do(c, opened)
@@ -68,6 +70,8 @@ func _walk(opened: bool) -> void:
 			_check(Sectors.current(get_tree()).open == c.opens, "sector %d is open" % c.opens)
 		if c.part != "":
 			parts += 1
+		if c.stage > 0:
+			_check(Tower.current(get_tree()).built == c.stage, "%s: the tower is %d m high" % [c.id, Tower.current(get_tree()).height()])
 		if c.id == &"drop":
 			_check((_player.inventory.count(&"bat") > 0) == opened, "their own gear is in the crate, for those who open it")
 		if c.id == &"home":
@@ -99,6 +103,30 @@ func _do(c: ChapterData, first: bool) -> void:
 			if c.kind == ChapterData.Kind.TAKE and c.note:
 				_check(_story.found.has(c.note.id), "and the page beside it is read")
 	await _wait(0.1)
+
+
+## Carries it there in two loads.
+func _build(c: ChapterData) -> void:
+	_player.global_position = _story._way.global_position
+	var before := Tower.current(get_tree()).built
+	_player.inventory.clear()
+	_story._spots[0].interacted.emit(_player)
+	_check(_story.given.is_empty() and _story.held() < 0.0, "%s: nothing comes of nothing" % c.id)
+	for id: StringName in c.needs:
+		_player.inventory.add(Items.stack(id, 2))
+	_story._spots[0].interacted.emit(_player)
+	_check(_story.held() < 0.0 and _story.missing().size() > 0 and "2/" in _story.hint(), "a part of it is a start (%s)" % ", ".join(_story.missing()))
+	for id: StringName in c.needs:
+		_player.inventory.add(Items.stack(id, c.needs[id]))
+	_story._spots[0].interacted.emit(_player)
+	await _wait(0.3)
+	_check(_story.held() >= 0.0 and _player.inventory.count(&"wood") == 2, "all of it, and not more, and up it goes")
+	_story._held = c.hold_seconds * 0.6
+	await _wait(0.1)
+	var mid := Tower.current(get_tree()).built
+	_check(mid > before and mid < c.stage, "bit by bit (%d)" % mid)
+	_story._held = c.hold_seconds
+	await _wait(0.2)
 
 
 func _hold(c: ChapterData) -> void:

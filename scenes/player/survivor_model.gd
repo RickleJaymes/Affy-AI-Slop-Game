@@ -40,6 +40,18 @@ var _fall: Tween
 var _faded := false
 
 
+enum Hold { NONE, KILL, FEND }
+
+var _hold := Hold.NONE
+var _held: Zombie
+var _held_at := Vector3.ZERO
+var _held_for := 1.0
+var _held_since := 0.0
+var _hold_w := 0.0
+var _blade := false
+var _prop: Node3D                     # a knife out of the pack, only for this
+
+
 func _ready() -> void:
 	_build()
 
@@ -115,6 +127,49 @@ func stand_up() -> void:
 		m.visible = true
 
 
+## Both hands are on one of the dead now: behind it with a blade, or face to face.
+func take_hold(how: Hold, who: Zombie, seconds: float, blade: WeaponData) -> void:
+	_hold = how
+	_held = who
+	_held_for = seconds
+	_held_since = 0.0
+	_blade = blade != null
+	if blade and blade.model:
+		for m in weapon.mounts:                 # whatever else is in the hands
+			for c in m.get_children():
+				c.visible = false
+		_drop_prop()
+		_prop = blade.model.instantiate()
+		weapon.attach(_prop, blade)
+	elif how == Hold.KILL:
+		clear_weapon()
+
+
+func let_go() -> void:
+	_hold = Hold.NONE
+	_held = null
+	_drop_prop()
+
+
+func _drop_prop() -> void:
+	if is_instance_valid(_prop):
+		_prop.queue_free()
+		weapon.clear()
+	_prop = null
+
+
+func holds() -> bool:
+	return _hold != Hold.NONE
+
+
+func _pose_hold() -> void:
+	var neck := _held_at
+	if is_instance_valid(_held) and _held.is_alive():
+		neck = _held.global_position + Vector3.UP * 1.42 * _held.data.height_scale + _held.global_basis.z * (0.06 if _hold == Hold.KILL else -0.12)
+		_held_at = neck
+	weapon.pose_hold(_hold == Hold.KILL, _blade, _held_since / maxf(_held_for, 0.1), _spine.global_transform.affine_inverse() * neck)
+
+
 ## Called by the player every frame.
 func animate(delta: float, p: Player) -> void:
 	if _dead:
@@ -129,12 +184,20 @@ func animate(delta: float, p: Player) -> void:
 	_swing_arms()
 	var spine := _hips.basis * _spine.basis
 	var bob := Vector2(sin(_gait.phase) * 0.014, sin(_gait.phase * 2.0) * 0.012) * _move_w * (1.0 - weapon.aim_weight() * 0.7)
-	weapon.pose(p, spine, Transform3D(spine, Vector3.ZERO) * _head.transform, bob)
+	_hold_w = move_toward(_hold_w, 1.0 if holds() else 0.0, delta * 6.0)
+	if holds():
+		_held_since += delta
+		if _held_since > _held_for + 1.0:           # a friend's, and the end of it got lost
+			let_go()
+		else:
+			_pose_hold()
+	else:
+		weapon.pose(p, spine, Transform3D(spine, Vector3.ZERO) * _head.transform, bob)
 	_sync_skeleton()
 
 
 func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
-	var crouch := p.crouch_amount
+	var crouch := p.crouch_amount * (1.0 - _hold_w)
 	var pitch := p.camera_rig.pitch
 	var aim := weapon.aim_weight()
 	var busy := weapon.busy()
@@ -157,6 +220,9 @@ func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
 	_hips.position = Vector3(0, hip_height, 0) + hips.origin + Vector3.DOWN * aim * 0.02
 	_hips.quaternion = hips.basis.get_rotation_quaternion() * Quaternion(Vector3.UP, -along)
 	_spine.rotation = Vector3(-lean + pitch * 0.4 * _ready_w * (1.0 - busy), -_gait.leg_yaw - turn + along, 0.0) + _gait.chest + Vector3(_jolt.x, 0, _jolt.y)
+	if _hold_w > 0.0:
+		var strain := sin(Time.get_ticks_msec() * 0.02) * 0.02
+		_spine.rotation = _spine.rotation.lerp(Vector3(0.06 if _hold == Hold.KILL else 0.22, strain, strain), _hold_w)
 	# Down the sights the head comes forward and tilts onto the stock.
 	_head.rotation = Vector3(lean * 0.6 + pitch * 0.35 * _ready_w - busy * 0.22 - aim * 0.12, turn * lerpf(0.7, 1.0, aim), -aim * 0.2) + _gait.head - Vector3(_jolt.x, 0, _jolt.y) * 0.5
 	var back := Quaternion(Vector3.UP, along)

@@ -260,11 +260,11 @@ func _land(at: Vector3) -> void:
 
 ## They stand around it already.
 func _guard(at: Vector3) -> void:
-	for i in 3 + _spawner.strength() / 3:
-		var z := _manager.spawn(_spawner.config.pick(_spawner.strength()), Ground.nearest(_manager.nav_map, at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, 9.0)),
-				false, _spawner.config.health_multiplier(_spawner.strength()) * _spawner.toughness())
+	for i in 2 + _spawner.strength() / 5:
+		var spot := Ground.nearest(_manager.nav_map, at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, 9.0))
+		var z := _spawner.raise(_spawner.config.pick(_spawner.strength(), _manager.count_of), spot)
 		if z:
-			z.still = i % 2 == 0
+			z.settle(Residents.to_the_wall(spot))
 
 
 # ---------------------------------------------------------------- what belongs to the story
@@ -313,10 +313,9 @@ func _watch_kyle() -> void:
 	_kyle = _manager.spawn(KYLE, at.global_position)
 	if _kyle:
 		_kyle.pinned = true
-		_kyle.still = true
 		_kyle.leash = at.global_position
 		_kyle.leash_length = LEASH
-		_kyle.rotation.y = at.global_rotation.y + PI
+		_kyle.settle(at.global_rotation.y + PI)
 
 
 # ---------------------------------------------------------------- doors that were there yesterday
@@ -443,8 +442,8 @@ func _hunt(delta: float) -> void:
 			z.hear(Party.nearest(get_tree(), z.global_position).global_position)
 	_press -= delta
 	if _press <= 0.0:
-		_press = 55.0
-		_spawner.prowl(4 + _spawner.strength() / 3, 3.0)
+		_press = 70.0
+		_spawner.prowl(2 + _spawner.strength() / 4, 3.0)
 
 
 # ---------------------------------------------------------------- it wants to help
@@ -462,10 +461,11 @@ func _tip() -> void:
 		var pick: Array = good.pick_random()
 		Net.loot.drop(Items.stack(pick[0], pick[1]), at + Vector3.UP * 0.3)
 	else:
-		for i in 3:
-			var z := _manager.spawn(_spawner.config.pick(_spawner.strength()), Ground.nearest(_manager.nav_map, at + Vector3(3, 0, 0).rotated(Vector3.UP, i * TAU / 3.0)), false, _spawner.toughness())
+		for i in 2:
+			var spot := Ground.nearest(_manager.nav_map, at + Vector3(3, 0, 0).rotated(Vector3.UP, i * PI))
+			var z := _spawner.raise(_spawner.config.pick(1), spot)
 			if z:
-				z.still = true
+				z.settle(Residents.to_the_wall(spot))
 	make(&"tip", [at, TRUE_TIPS.pick_random()])           # the same words, whether it is true or not
 
 

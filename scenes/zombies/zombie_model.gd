@@ -42,6 +42,7 @@ var _far_mesh: MeshInstance3D
 ## Physics ticks per walking pose: 1 close up, more when far away or behind the camera.
 var pose_every := 1
 
+var stare := 0.0                   ## 1 = head back, looking up at the wall; for the next pose only
 var charging := false              ## runs instead of slamming, for pose_special
 
 var _held := 0.0
@@ -51,6 +52,7 @@ var _phase := 0.0
 var _seed := 0.0
 var _scale := 1.0
 var _look := Vector4.ZERO
+var _stare := 0.0
 var _reach := 0.0         # arms raised toward prey
 var _fall_dir := Vector3.BACK
 var _fall_side := 1.0
@@ -92,6 +94,7 @@ func setup(data: ZombieData) -> void:
 	_phase = randf() * TAU
 	_seed = randf() * 100.0
 	_reach = 0.0
+	_stare = 0.0
 	rotation = Vector3.ZERO
 	position = Vector3.ZERO
 	_scale = data.height_scale * randf_range(0.96, 1.04)
@@ -232,6 +235,11 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 	_thigh_r.rotation.x = -swing
 	_shin_l.rotation.x = -maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0)
 	_shin_r.rotation.x = -maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0)
+	_stare = lerpf(_stare, stare * (1.0 - minf(speed * 2.0, 1.0)), 1.0 - exp(-3.0 * delta))
+	stare = 0.0
+	if _stare > 0.01:
+		_head.rotation = _head.rotation.lerp(Vector3(0.62, sin(t * 0.23) * 0.06, 0.1 * limp), _stare)
+		_spine.rotation = _spine.rotation.lerp(Vector3(0.04, 0, sin(t * 0.6) * 0.035), _stare)
 	var sway := sin(t * 2.3) * 0.08
 	_arm("l", lerpf(-swing * 0.5, 1.35 + sway, _reach), 0.12, lerpf(0.2, 0.15, _reach))
 	_arm("r", lerpf(swing * 0.5, 1.2 - sway, _reach), 0.12, lerpf(0.3, 0.35, _reach))
@@ -262,6 +270,69 @@ func pose_brace(since: float) -> void:
 	_arm("r", 1.3 + up * 1.3 - shiver, 0.2, 0.3 + up * 0.8)
 	_spine.rotation.x = -0.25 + up * 0.35 + shiver * 0.5
 	_apply_pose()
+
+
+## On its knees, both hands in something on the ground. `up` 1 = it has raised its head.
+func pose_feed(t: float, up: float, delta: float) -> void:
+	if _skip(delta):
+		return
+	t += _seed
+	var tear := maxf(sin(t * 2.6), 0.0) * (1.0 - up)
+	_hips.position.y = _body.joints.hips.y - 0.4
+	_hips.rotation = Vector3(-0.15, 0, sin(t * 0.8) * 0.05)
+	_thigh_l.rotation = Vector3(0.35, 0, -0.14)
+	_thigh_r.rotation = Vector3(0.2, 0, 0.14)
+	_shin_l.rotation = Vector3(-1.75, 0, 0)
+	_shin_r.rotation = Vector3(-1.65, 0, 0)
+	_spine.rotation = Vector3(lerpf(-0.95, -0.35, up) + tear * 0.2, sin(t * 1.3) * 0.1, 0)
+	_head.rotation = Vector3(lerpf(-0.25, 0.4, up) + sin(t * 5.2) * 0.08 * (1.0 - up), 0, sin(t * 2.6) * 0.18 * (1.0 - up))
+	_arm("l", lerpf(1.15, 0.7, up) + sin(t * 2.6) * 0.18, 0.18, 0.75 + tear * 0.9)
+	_arm("r", lerpf(1.05, 0.6, up) - sin(t * 2.6 + 0.7) * 0.18, 0.18, 0.8 + tear * 0.6)
+	_apply_pose()
+
+
+## Bent backwards by somebody behind it; claws at the arm around its neck until it can't any more.
+func pose_held(t: float, length: float, delta: float) -> void:
+	if _skip(delta):
+		return
+	var u := t / maxf(length, 0.1)
+	var pull := smoothstep(0.0, 0.16, u)
+	var limp := smoothstep(0.62, 0.95, u)
+	var fight := pull * (1.0 - limp)
+	_stance(0.1 * pull + 0.3 * limp)
+	_hips.rotation = Vector3(0.12 * pull, sin(t * 11.0) * 0.12 * fight, 0)
+	_spine.rotation = Vector3(0.38 * pull - 0.5 * limp, sin(t * 13.0) * 0.12 * fight, sin(t * 9.0) * 0.1 * fight)
+	_head.rotation = Vector3(0.6 * pull - 0.9 * limp, 0.35 * limp, 0.25 * pull)
+	_arm("l", (2.5 + sin(t * 17.0) * 0.15) * fight + 0.1, 0.3 * fight, 2.1 * fight + 0.15)
+	_arm("r", (2.4 - sin(t * 15.0) * 0.18) * fight + 0.1, 0.3 * fight, 2.2 * fight + 0.15)
+	_apply_pose()
+
+
+## Has somebody by the arms, and its teeth keep snapping at their face.
+func pose_grapple(t: float, delta: float) -> void:
+	if _skip(delta):
+		return
+	var snap := maxf(sin(t * 7.5 + _seed), 0.0)
+	_stance(0.06)
+	_thigh_l.rotation.x = 0.35 + sin(t * 4.0) * 0.12
+	_thigh_r.rotation.x = -0.3
+	_hips.rotation = Vector3(-0.12, sin(t * 5.0) * 0.1, 0)
+	_spine.rotation = Vector3(-0.3 - snap * 0.22, sin(t * 6.1) * 0.12, sin(t * 3.7) * 0.1)
+	_head.rotation = Vector3(0.45 - snap * 0.45, sin(t * 8.3) * 0.25, sin(t * 4.1) * 0.2)
+	_arm("l", 1.45 + sin(t * 6.0) * 0.08, 0.12, 0.35)
+	_arm("r", 1.4 - sin(t * 5.0) * 0.08, 0.12, 0.4)
+	_apply_pose()
+
+
+## Full poses only as often as anyone could tell. True: not this time.
+func _skip(delta: float) -> bool:
+	_held += delta
+	_skipped += 1
+	if _lod == Lod.FAR or _skipped < pose_every:
+		return true
+	_held = 0.0
+	_skipped = 0
+	return false
 
 
 ## `u` 0..1 through the warning, `since` seconds into the move itself.

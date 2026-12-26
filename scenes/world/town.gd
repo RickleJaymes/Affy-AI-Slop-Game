@@ -21,6 +21,7 @@ func _ready() -> void:
 		add_child(box)
 		box.global_transform = m.global_transform
 	add_child(Sectors.new())
+	add_child(Tower.new())
 	add_child(Breakables.new())
 	add_child(SecurityCameras.new())
 	add_child(StoreLights.new())

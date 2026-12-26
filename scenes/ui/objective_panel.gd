@@ -19,17 +19,23 @@ func _draw() -> void:
 	_draw_goal(_draw_parts(_draw_story(0.0)))
 
 
-## Six boxes: what is still missing to get over the wall. Shown once people know about it.
+## How high the tower is, out of the wall. Shown once people know about it.
 func _draw_parts(y: float) -> float:
 	if _story == null or not _story.is_done(&"save"):
 		return y
-	var have := _story.parts()
+	var tower := Tower.current(get_tree())
+	if tower == null:
+		return y
+	var high := tower.height()
 	HudDraw.plate(self, Rect2(0, y, size.x, 46), Color(HudDraw.PLATE, 0.6), 8, HudDraw.GOLD)
 	HudDraw.text(self, Vector2(14, y + 19), "THE WAY OVER", 14, HudDraw.GOLD)
-	HudDraw.text(self, Vector2(size.x - 12, y + 19), "%d / %d" % [have.size(), StoryLine.PARTS], 14, HudDraw.BONE, 1)
-	var wide := (size.x - 28.0 - 5.0 * (StoryLine.PARTS - 1)) / StoryLine.PARTS
-	for i in StoryLine.PARTS:
-		draw_rect(Rect2(14 + i * (wide + 5.0), y + 28, wide, 8), HudDraw.GOLD if i < have.size() else Color(HudDraw.BONE, 0.16))
+	HudDraw.text(self, Vector2(size.x - 12, y + 19), "%d / %d m" % [high, SectorMap.WALL_HEIGHT], 14, HudDraw.BONE, 1)
+	var wide := (size.x - 28.0 - 5.0 * (SectorMap.STAGES - 1)) / SectorMap.STAGES
+	for i in SectorMap.STAGES:
+		var at := Rect2(14 + i * (wide + 5.0), y + 28, wide, 8)
+		draw_rect(at, Color(HudDraw.BONE, 0.16))
+		at.size.x *= clampf(high / SectorMap.STAGE_HEIGHT - i, 0.0, 1.0)
+		draw_rect(at, HudDraw.GOLD)
 	return y + 54.0
 
 

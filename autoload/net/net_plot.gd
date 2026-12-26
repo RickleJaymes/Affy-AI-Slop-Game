@@ -51,11 +51,11 @@ func _tell_time() -> void:
 	var s := game.spawner
 	if c:
 		_now.rpc([c.day, c.hour, c.running, c.speed, c.hurrying, c.rain, c.cover()], [s.wave, s.phase, s.remaining()],
-				game.story.held() if game.story else -1.0, game.story.step if game.story else 0)
+				game.story.held() if game.story else -1.0, game.story.step if game.story else 0, game.story.given if game.story else {})
 
 
 @rpc("authority", "unreliable_ordered", "call_remote", 5)
-func _now(clock: Array, horde: Array, held: float, step: int) -> void:
+func _now(clock: Array, horde: Array, held: float, step: int, given: Dictionary) -> void:
 	var game := _game()
 	if game == null or game.clock == null:
 		return
@@ -63,6 +63,8 @@ func _now(clock: Array, horde: Array, held: float, step: int) -> void:
 	game.spawner.follow(horde)
 	if game.story:
 		game.story.follow(held, step)
+		if game.story.step == step:
+			game.story.given = given
 
 
 func _pass_on(event: StringName, args: Array) -> void:
@@ -119,6 +121,17 @@ func act_chapter(number := 0) -> void:
 func _act(number: int, step: int) -> void:
 	if _in_charge() and _game() and _game().story and _game().story.step == step:
 		_game().story.act(number)
+
+
+## Guest: put this down at the tower. It is out of their backpack already.
+func bring(what: Dictionary) -> void:
+	_bring.rpc_id(1, what)
+
+
+@rpc("any_peer", "reliable")
+func _bring(what: Dictionary) -> void:
+	if _in_charge() and _game() and _game().story:
+		_game().story.bring(what)
 
 
 ## What happened while the newcomer was still loading.

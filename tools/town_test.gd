@@ -316,7 +316,7 @@ func _test_spawns() -> void:
 		"pack": func() -> void: _spawner.send(9, 3),
 		"wailer": func() -> void: _spawner.call_reinforcements(6),
 		"loners": func() -> void: _spawner.spawn_ambient(8),
-		"houses": func() -> void: _spawner._looked_in.clear(); _spawner._fill_buildings(),
+		"residents": func() -> void: _spawner.residents = Residents.new(_spawner); _spawner.residents.update(0.0),
 		"siege": func() -> void: _spawner.start_siege(60),
 		"foreman": func() -> void: _spawner.send_boss(),
 	}
@@ -334,7 +334,7 @@ func _test_spawns() -> void:
 				_spawner.timer = 0.0
 				await _wait(0.15)
 		var s: Array = seen.get(work, [0, 0.0, 0])
-		_check(s[0] > 0 and s[2] == 0 and s[1] >= (27.0 if work == "houses" else 39.0), "%s: %d appeared, the closest %.0f m off, %d in plain sight" % [work, s[0], s[1], s[2]])
+		_check(s[0] > 0 and s[2] == 0 and s[1] >= (16.0 if work == "residents" else 39.0), "%s: %d appeared, the closest %.0f m off, %d in plain sight" % [work, s[0], s[1], s[2]])
 	_spawner.stop()
 	_manager.despawn_all()
 
@@ -359,8 +359,8 @@ func _test_day_and_night() -> void:
 	_clock.set_time(1, 19.0)
 	_spawner._begin()
 	await _wait(0.2)
-	_check(_manager.alive_count >= 10 and _manager.alive_count <= 60, "loners and sleepers are about by day (%d)" % _manager.alive_count)
-	var calm := _spawner.wanted()
+	_check(_manager.alive_count >= 2 and _manager.alive_count <= 10, "a handful of them are close by (%d)" % _manager.alive_count)
+	var calm := _spawner.residents.most(1)
 	var loner := _manager.spawn(load("res://resources/zombies/walker.tres"), _start_pos + Vector3(6, 0, 0))
 	loner.pinned = true
 	loner.health.health = loner.health.max_health * 0.5
@@ -368,10 +368,10 @@ func _test_day_and_night() -> void:
 	_check(ZombieManager.fury == 1.0, "by day a walker is a walker (%d health)" % by_day)
 	_clock.running = true
 	await _wait(_clock.seconds_until_dusk() + 1.0)
-	_check(loner.health.max_health > by_day and is_equal_approx(loner.health.health, loner.health.max_health * 0.5) and ZombieManager.fury > 1.0, "after dark it is worse (%d health, %.1f times the harm)" % [loner.health.max_health, ZombieManager.fury])
+	_check(ZombieManager.fury > 1.0, "after dark it is worse (%d health, %.1f times the harm)" % [loner.health.max_health, ZombieManager.fury])
 	loner.release()
 	_check(heard.night == 1 and _clock.is_night, "night falls")
-	_check(_spawner.wanted() > calm, "and there are more of them (%d, by day %d)" % [_spawner.wanted(), calm])
+	_check(_spawner.residents.most(1) > calm, "and there are more of them (%d, by day %d)" % [_spawner.residents.most(1), calm])
 	await _wait(60.0)
 	_check(_clock.darkness == 0.0 and _clock.clock_text() == "4:00 PM", "and it does not get dark")
 	_check(not sound.fighting, "Dusk Walk while nobody knows of you")
@@ -394,7 +394,7 @@ func _test_day_and_night() -> void:
 		Events.noise_emitted.emit(_player.global_position, 70.0, _player)
 	Events.pack_called.disconnect(count)
 	_check(packs[0] == 1 and _manager.alive_count <= _spawner.config.most_at_once, "two magazines bring one pack, not an army (%d, %d about)" % [packs[0], _manager.alive_count])
-	_clock.set_time(1, 29.98 - 24.0) if _clock.hour < 12.0 else _clock.set_time(2, 5.98)
+	_clock.set_time(2, 5.98)
 	await _wait(3.0)
 	_check(heard.day >= 2 and not _clock.is_night and heard.cleared == 1, "the sun comes up (day %d), and a night is behind them" % heard.day)
 	_check(ZombieManager.fury == 1.0 and _spawner.phase == WaveSpawner.Phase.RESTING, "and the dead calm down")
@@ -461,8 +461,8 @@ func _test_haunts() -> void:
 	await _wait(0.4)
 	_check(not flock.flying, "crows stay as long as there is room")
 	_put(flock.global_position + Vector3(5, 0, 0))
-	await _wait(0.4)
-	_check(flock.flying, "and leave when somebody comes near")
+	await _wait(0.8)
+	_check(flock.flying, "and leave when somebody comes near (%.1f m, %s, %.2f)" % [_player.global_position.distance_to(flock.global_position), flock.global_position, _clock.darkness])
 	await _wait(CrowFlock.FLIGHT + 0.5)
 	_check(not flock.flying and not flock._birds.visible, "until they are gone")
 

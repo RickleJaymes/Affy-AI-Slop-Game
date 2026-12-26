@@ -128,6 +128,12 @@ func _make_materials() -> void:
 		if e[0] == "metal":              # the same, looked after a little longer
 			m.set_shader_parameter("wear", 0.45)
 			ResourceSaver.save(m, "res://assets/materials/town_painted.tres")
+	var wall := ShaderMaterial.new()
+	wall.shader = load("res://assets/shaders/wall.gdshader")
+	wall.set_shader_parameter("albedo_map", load("res://assets/textures/concrete_albedo.jpg"))
+	wall.set_shader_parameter("normal_map", load("res://assets/textures/concrete_normal.jpg"))
+	wall.set_shader_parameter("clouds", load(clouds))
+	ResourceSaver.save(wall, "res://assets/materials/town_bigwall.tres")
 	var paint := ShaderMaterial.new()
 	paint.shader = load("res://assets/shaders/paint.gdshader")
 	paint.set_shader_parameter("clouds", load(clouds))

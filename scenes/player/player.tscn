@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scenes/player/interactor.gd" id="13_inter"]
 [ext_resource type="Script" path="res://scenes/building/builder.gd" id="14_build"]
 [ext_resource type="Script" path="res://scenes/player/crafter.gd" id="15_craft"]
+[ext_resource type="Script" path="res://scenes/player/thrower.gd" id="thrower"]
 [ext_resource type="Script" path="res://scenes/player/flashlight.gd" id="16_light"]
 [ext_resource type="Script" path="res://scenes/player/footsteps.gd" id="17_steps"]
 [ext_resource type="Script" path="res://scenes/player/player_role.gd" id="18_class"]
@@ -70,6 +71,9 @@ script = ExtResource("struggle")
 
 [node name="Takedown" type="Node" parent="."]
 script = ExtResource("takedown")
+
+[node name="Thrower" type="Node3D" parent="."]
+script = ExtResource("thrower")
 
 [node name="Vitals" type="Node" parent="."]
 script = ExtResource("10_vitals")

@@ -645,6 +645,41 @@ func _thrust(t: Transform3D, out: float) -> Transform3D:
 	return t.interpolate_with(across, out)
 
 
+## Both arms around somebody, or against them. `at` is where their neck is, in the space of the chest.
+func pose_hold(kill: bool, blade: bool, u: float, at: Vector3) -> void:
+	var on := smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.82, 1.0, u) if kill else 1.0)
+	var rest := Transform3D(Basis.IDENTITY, Vector3(0, 0.1, -0.25))
+	if kill:
+		# The left arm goes around the neck, the hand over the mouth.
+		var mouth := ArmRig.hold(0, Basis(Vector3.UP, 0.7), at + Vector3(0.02, 0.12, -0.13), &"slap")
+		_arms.take(0, _from_rest(0, rest, mouth, on), 1.0)
+		_arms.curl(0, &"side", 0.3, _skeleton)
+		if blade:
+			var t := WeaponClips.swing_pose(&"quiet", u)
+			t.origin += _arms.pull(1, ArmRig.hold(1, t.basis, t.origin, &"grip").origin)
+			mounts[0].transform = t * Transform3D(Basis.IDENTITY, -_point("right"))
+			_arms.take(1, ArmRig.hold(1, t.basis, t.origin, &"grip"), 1.0)
+			_arms.curl(1, &"grip", 0.4, _skeleton)
+		else:
+			var jerk := smoothstep(0.5, 0.58, u) * 0.1
+			_arms.take(1, _from_rest(1, rest, ArmRig.hold(1, Basis(Vector3.UP, -0.9), at + Vector3(0.09 - jerk, 0.16, -0.05 + jerk), &"slap"), on), 1.0)
+			_arms.curl(1, &"side", 0.3, _skeleton)
+		return
+	mounts[0].transform = Transform3D(Basis(Vector3.RIGHT, -1.2), Vector3(0.3, -0.2, 0.1))
+	var shake := Vector3(sin(u * 61.0), sin(u * 47.0), 0) * 0.012
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_arms.take(i, _from_rest(i, rest, ArmRig.hold(i, Basis.IDENTITY, at + Vector3(side * 0.13, -0.1, 0.1) + shake * side, &"feed"), on), 1.0)
+		_arms.curl(i, &"cup", 0.3, _skeleton)
+
+
+func _from_rest(i: int, rest: Transform3D, to: Transform3D, on: float) -> Transform3D:
+	var from := ArmRig.hold(i, rest.basis, rest.origin + Vector3(-0.2 if i == 0 else 0.2, 0, 0), &"feed")
+	var t := from.interpolate_with(to, on)
+	t.origin += _arms.pull(i, t.origin)
+	return t
+
+
 func _open_hands() -> void:
 	for i in 2:
 		_arms.curl(i, &"loose", 0.3, _skeleton)

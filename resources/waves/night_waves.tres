@@ -1,95 +1,47 @@
 [gd_resource type="Resource" script_class="WaveConfig" format=3]
 
-[ext_resource type="Resource" path="res://resources/zombies/retcher.tres" id="retcher"]
-[ext_resource type="Resource" path="res://resources/zombies/pouncer.tres" id="pouncer"]
-[ext_resource type="Resource" path="res://resources/zombies/gasbag.tres" id="gasbag"]
-[ext_resource type="Resource" path="res://resources/zombies/wailer.tres" id="wailer"]
-[ext_resource type="Resource" path="res://resources/zombies/hardcase.tres" id="hardcase"]
 [ext_resource type="Resource" path="res://resources/zombies/foreman.tres" id="foreman"]
 [ext_resource type="Script" path="res://scripts/resources/wave_config.gd" id="cfg"]
 [ext_resource type="Script" path="res://scripts/resources/zombie_spawn_entry.gd" id="entry"]
 [ext_resource type="Resource" path="res://resources/zombies/walker.tres" id="walker"]
-[ext_resource type="Resource" path="res://resources/zombies/runner.tres" id="runner"]
-[ext_resource type="Resource" path="res://resources/zombies/tank.tres" id="tank"]
+[ext_resource type="Resource" path="res://resources/zombies/stiff.tres" id="stiff"]
+[ext_resource type="Resource" path="res://resources/zombies/fresh.tres" id="fresh"]
 
 [sub_resource type="Resource" id="e_walker"]
 script = ExtResource("entry")
 zombie = ExtResource("walker")
 min_wave = 1
-weight = 12.0
-weight_per_wave = -0.5
+weight = 10.0
+weight_per_wave = 0.0
 
-[sub_resource type="Resource" id="e_runner"]
+[sub_resource type="Resource" id="e_stiff"]
 script = ExtResource("entry")
-zombie = ExtResource("runner")
+zombie = ExtResource("stiff")
 min_wave = 2
 weight = 1.0
-weight_per_wave = 0.35
-max_alive = 5
-
-[sub_resource type="Resource" id="e_tank"]
-script = ExtResource("entry")
-zombie = ExtResource("tank")
-min_wave = 4
-weight = 0.3
-weight_per_wave = 0.08
-max_alive = 1
-
-[sub_resource type="Resource" id="e_retcher"]
-script = ExtResource("entry")
-zombie = ExtResource("retcher")
-min_wave = 3
-weight = 0.4
-weight_per_wave = 0.06
-max_alive = 2
-
-[sub_resource type="Resource" id="e_pouncer"]
-script = ExtResource("entry")
-zombie = ExtResource("pouncer")
-min_wave = 5
-weight = 0.4
-weight_per_wave = 0.08
-max_alive = 2
-
-[sub_resource type="Resource" id="e_gasbag"]
-script = ExtResource("entry")
-zombie = ExtResource("gasbag")
-min_wave = 5
-weight = 0.4
-weight_per_wave = 0.06
-max_alive = 2
-
-[sub_resource type="Resource" id="e_wailer"]
-script = ExtResource("entry")
-zombie = ExtResource("wailer")
-min_wave = 2
-weight = 0.35
-weight_per_wave = 0.05
-max_alive = 1
-
-[sub_resource type="Resource" id="e_hardcase"]
-script = ExtResource("entry")
-zombie = ExtResource("hardcase")
-min_wave = 7
-weight = 0.6
-weight_per_wave = 0.1
+weight_per_wave = 0.25
 max_alive = 3
+
+[sub_resource type="Resource" id="e_fresh"]
+script = ExtResource("entry")
+zombie = ExtResource("fresh")
+min_wave = 4
+weight = 0.8
+weight_per_wave = 0.1
+max_alive = 2
 
 [resource]
 script = ExtResource("cfg")
-base_count = 6
-count_per_wave = 1
-max_count = 14
-min_spawn_interval = 0.6
-max_alive = 26
-most_at_once = 55
-day_wanderers = 15
-day_wanderers_per_day = 1
-max_wanderers = 34
-lurker_chance = 0.42
-pack_interval = 210.0
+base_count = 5
+count_per_wave = 0
+max_count = 8
+min_spawn_interval = 2.0
+max_alive = 10
+most_at_once = 24
+residents = PackedInt32Array(0, 6, 7, 7, 8, 8, 8, 9, 10, 10)
+refill_every = 200.0
 pack_size = 2
-health_per_wave = 0.04
+health_per_wave = 0.03
 last_wave = 0
-entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_runner"), SubResource("e_tank"), SubResource("e_retcher"), SubResource("e_pouncer"), SubResource("e_gasbag"), SubResource("e_wailer"), SubResource("e_hardcase")])
+entries = Array[ExtResource("entry")]([SubResource("e_walker"), SubResource("e_stiff"), SubResource("e_fresh")])
 boss = ExtResource("foreman")

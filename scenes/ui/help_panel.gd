@@ -1,23 +1,20 @@
-## Controls card on the left. Shows itself at the start of a run and with F1.
+## Controls card on the left, with F1.
 extends Control
 
-const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"], [["shove"], "Shove · hold behind one: quiet kill"],
-		[["reload"], "Reload"], [["interact"], "Use · hold: take apart"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Bandage, stop the bleeding"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["pause"], "Menu"]]
-const FIRST_SHOW := 16.0
+const ROWS := [[["move_forward", "move_left", "move_back", "move_right"], "Move"], [["sprint"], "Sprint"], [["crouch"], "Crouch"], [["jump"], "Jump"], [["fire"], "Fire / swing"], [["aim"], "Aim"], [["shove"], "Shove · behind one: quiet kill"],
+		[["throw"], "Throw something, to lead them away"], [["reload"], "Reload"], [["interact"], "Use · hold: take apart"], [["inventory"], "Backpack & crafting"], [["skill_1", "skill_2"], "Skills"], [["skills"], "Perks"], [["heal"], "Bandage, stop the bleeding"], [["flashlight"], "Flashlight"], [["point"], "Mark a spot"], [["horn"], "Horn (driving)"], [["map"], "Map"], [["journal"], "Journal"], [["aim_shoulder"], "Swap shoulder (aiming)"], [["pause"], "Menu"]]
 
 var _time := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_time = FIRST_SHOW if Settings.get_value("show_hints") else 0.0
 	self_modulate.a = 1.0 if _time > 0.0 else 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("help"):
 		_time = 0.0 if _time > 0.0 else INF
-		Settings.set_value("show_hints", _time > 0.0)
 
 
 func _process(delta: float) -> void:

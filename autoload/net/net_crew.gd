@@ -60,6 +60,19 @@ func start(player: Player) -> void:
 	player.role.skill_ended.connect(func(index: int) -> void:
 		if Net.active:
 			_skill_over.rpc(index))
+	player.takedown.began.connect(func(z: Zombie, seconds: float) -> void:
+		var blade := Takedown.blade_of(player)
+		if Net.active:
+			_hold.rpc(SurvivorModel.Hold.KILL, z.index, seconds, blade.item.id if blade else &""))
+	player.struggle.started.connect(func() -> void:
+		if Net.active:
+			_hold.rpc(SurvivorModel.Hold.FEND, player.struggle.zombie.index, player.struggle.left, &""))
+	player.struggle.ended.connect(func(_bitten: bool) -> void:
+		if Net.active:
+			_hold.rpc(SurvivorModel.Hold.NONE, 0, 0.0, &""))
+	player.takedown.finished.connect(func(_killed: bool) -> void:
+		if Net.active:
+			_hold.rpc(SurvivorModel.Hold.NONE, 0, 0.0, &""))
 	player.item_use.thrown.connect(func(item: StringName, from: Vector3, speed: Vector3) -> void:
 		if Net.active:
 			_throw.rpc(item, from, speed))
@@ -115,7 +128,7 @@ func _physics_process(_delta: float) -> void:
 
 func _report() -> void:
 	var p := _me
-	var hidden := p.role.hidden
+	var hidden := p.is_hidden()
 	var flags := int(p.is_sprinting) | int(p.is_aiming) << 1 | int(p.crouching) << 2 | int(p.is_on_floor()) << 3 | int(p.on_vehicle) << 4 \
 			| int(hidden) << 5 | int(p.flashlight.on) << 6 | int(p.weapons.combat_timer > 0.0 or p.builder.is_active()) << 7 | int(p.health.is_dead()) << 8
 	_state.rpc(p.global_position, p.velocity, p.model.rotation.y, Vector2(p.camera_rig.yaw, p.camera_rig.pitch), flags,
@@ -177,6 +190,20 @@ func _swing(id: StringName) -> void:
 func _point(at: Vector3, what: String) -> void:
 	if is_instance_valid(_me) and at.is_finite():
 		Pointer.show_mark(_me, multiplayer.get_remote_sender_id(), at, what.left(40))
+
+
+## Hands on one of the dead, or off it again.
+@rpc("any_peer", "reliable")
+func _hold(how: int, index: int, seconds: float, blade: StringName) -> void:
+	var mate := _sender()
+	var z := Net.horde.zombie(index)
+	if mate == null:
+		return
+	if how == SurvivorModel.Hold.NONE or z == null:
+		mate.model.let_go()
+		mate.weapons.redraw()
+	else:
+		mate.model.take_hold(how, z, clampf(seconds, 0.2, 8.0), Items.get_item(blade).weapon if Items.has(blade) else null)
 
 
 @rpc("any_peer", "reliable")

@@ -94,6 +94,7 @@ func _ready() -> void:
 	var spawn := world.get_node_or_null("PlayerSpawn") as Marker3D
 	if spawn:
 		player.global_position = spawn.global_position
+		player.camera_rig.yaw = spawn.global_rotation.y
 		player.reset_physics_interpolation()
 	if _character != "":
 		player.role.choose(CharacterData.find(_character))
@@ -111,7 +112,9 @@ func _ready() -> void:
 		add_child(journal)
 		if _tool == "" and _character == "":
 			Events.run_started.connect(func() -> void:
-				add_child(IntroCard.new()))
+				var card := IntroCard.new()
+				card.rig = player.camera_rig
+				add_child(card))
 		story.unattended = _character != "" or _tool == UNSCRIPTED
 	SaveSystem.enabled = _tool == "" and _character == "" and not Net.guest
 	Records.enabled = _tool == "" and _character == ""

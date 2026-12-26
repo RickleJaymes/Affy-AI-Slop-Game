@@ -14,12 +14,13 @@ enum Kind {
 	REST,      ## sleep in a shelter
 	CHOICE,    ## say one thing or the other
 	LOOK,      ## look around: done after a while, or once somebody walks off
+	BUILD,     ## carry material to the tower, then hammer while they come
 }
 
 const FOLDER := "res://resources/story/chapters/"
-const ORDER: Array[String] = ["wake", "crate", "store", "tally", "edge", "drop", "taco", "save", "gate_1", "strip", "power", "gate_2", "clinic", "fuses",
-		"gate_3", "yard", "school", "gate_4", "motel", "rest", "police", "pharmacy", "tell", "gate_5", "home", "gate_6", "fort", "gate_7",
-		"mill", "gate_8", "ladders", "climb", "out"]
+const ORDER: Array[String] = ["wake", "crate", "store", "tally", "edge", "drop", "taco", "save", "gate_1", "strip", "up_1", "power", "gate_2", "clinic", "fuses", "up_2",
+		"gate_3", "yard", "school", "gate_4", "motel", "rest", "police", "pharmacy", "tell", "up_3", "gate_5", "home", "gate_6", "fort", "gate_7",
+		"mill", "gate_8", "ladders", "up_4", "climb", "out"]
 
 @export var id: StringName
 @export var title := ""
@@ -35,6 +36,8 @@ const ORDER: Array[String] = ["wake", "crate", "store", "tally", "edge", "drop",
 @export var sleepers := 0                 ## of the dead standing about at the place
 @export var guard := false                ## the Foreman walks his rounds there
 @export var opens := 0                    ## up to which sector the town is open afterwards
+@export var needs := {}                    ## for BUILD: item id -> amount, from whoever has it
+@export var stage := 0                    ## halves of a stage of the tower that stand afterwards
 @export var part := ""                    ## one of the six things it takes to get over the wall
 @export var hold_seconds := 0.0
 @export var hold_hint := ""               ## while it runs

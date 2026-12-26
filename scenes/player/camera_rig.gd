@@ -254,6 +254,12 @@ func _update_arm(delta: float) -> void:
 	_shoulder = lerpf(_shoulder, (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side * lerpf(1.0, 0.25, scope), t)
 	_back = lerpf(_back, (arm_length_aim if aiming else arm_length) * (1.0 - scope), t)
 	var axes := pitch_node.global_basis
+	if _player.hidden_in and not is_instance_valid(_watched):         # one's own eyes, through the gap
+		_shoulder = 0.0
+		_back = 0.0
+		_back_share = 0.0
+		mount.global_position = _player.global_position + Vector3.UP * _player.hidden_in.eyes - Vector3(sin(yaw), 0, cos(yaw)) * 0.1
+		return
 
 	# The rig trails behind the player, so it may be cutting a corner: start from the head itself.
 	var head := _subject().get_global_transform_interpolated().origin

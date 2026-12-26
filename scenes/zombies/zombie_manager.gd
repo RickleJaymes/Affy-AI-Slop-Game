@@ -7,7 +7,7 @@ signal spawned(zombie: Zombie)
 
 const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 
-@export var pool_size := 340                ## alive cap plus room for corpses
+@export var pool_size := 120                ## alive cap plus room for corpses
 @export var paths_per_tick := 7             ## navmesh queries allowed per physics tick
 @export_group("Update tiers (meters)")
 @export var near_distance := 22.0
@@ -19,9 +19,9 @@ const ZOMBIE_SCENE := preload("res://scenes/zombies/zombie.tscn")
 ## Seconds between think() calls for tiers near / mid / far.
 const THINK_INTERVALS: Array[float] = [0.1, 0.25, 0.6]
 ## After dark they are quicker, hit harder and take more.
-const NIGHT_HEALTH := 1.25
-const NIGHT_BLOWS := 1.25
-const NIGHT_HASTE := 1.22
+const NIGHT_HEALTH := 1.0
+const NIGHT_BLOWS := 1.15
+const NIGHT_HASTE := 1.08
 const CELL := 1.5              # separation grid cell size
 const SEPARATION_RADIUS := 0.95
 const PATH_TIME := 1200         # microseconds per tick after which path searches wait
@@ -30,11 +30,11 @@ const CLOSE := 5.0              # metres; full collision checks every tick
 const FRONT_ROW := 30
 const SECOND_ROW := 115
 const THIRD_ROW := 185
-const SHADE := 0.62          ## how much less they see of somebody who stands in it
+const SHADE := 0.68          ## how much less they see of somebody who stands in it
 const RANK_EVERY := 12          # ticks between two looks at who stands where
 const SHADOWS := 40             # so many of the closest have one
 const DETAILED := 130           # so many bend their knees, as long as the rest is some way off
-const BLOW_GAP := 0.26           # seconds between two of them striking at the same player
+const BLOW_GAP := 1.1           # seconds between two of them striking at the same player
 const GROAN_GAP := 0.7         # at most one idle groan this often
 
 static var haste := 1.0          ## what their speed is multiplied by
@@ -84,9 +84,8 @@ func _ready() -> void:
 ## One of them has found somebody and screams.
 func tell_others(z: Zombie) -> void:
 	for o in alive_zombies():
-		if o != z and o.is_unaware() and o.global_position.distance_to(z.global_position) < ZombieAwareness.TELLS * (0.5 if o.still else 1.0):
-			o.hear(z.player().global_position)
-			o.searches = ZombieAwareness.LOOKS
+		if o != z and o.is_unaware() and o.global_position.distance_to(z.global_position) < ZombieAwareness.TELLS:
+			o.hear(z.global_position)              # to the noise, not to who is behind it
 
 
 ## How close they are to finding `who`: 0 = nobody has an idea, 1 = somebody is after them.
@@ -206,7 +205,7 @@ func visibility(who: Player = null) -> float:
 func _look_for_shade(who: Player) -> float:
 	var from := who.global_position + Vector3.UP * 1.1
 	var space := get_world_3d().direct_space_state
-	for way: Vector3 in [DayNight.SUN_AT_FOUR.normalized() * 45.0, Vector3.UP * 9.0]:
+	for way: Vector3 in [DayNight.SUN_AT_FOUR.normalized() * 170.0, Vector3.UP * 9.0]:
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, Layers.WORLD | Layers.STRUCTURE)).is_empty():
 			return 1.0
 	return 0.0

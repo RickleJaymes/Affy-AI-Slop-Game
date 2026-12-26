@@ -291,7 +291,7 @@ func _test_lessons() -> void:
 func _test_affy() -> void:
 	await _become("affy")
 	_check(is_equal_approx(_role.mult(&"scrap_speed"), 1.4) and is_equal_approx(_role.mult(&"wear"), 0.75), "Affy takes things apart faster, and his weapons last longer")
-	var hunters := _crowd(2, 14.0, 2.0, true)
+	var hunters := _crowd(2, 9.0, 2.0, true)
 	_player.camera_rig.yaw = PI
 	await _wait(0.3)
 	_check(_use("noisemaker"), "Noisemaker")
@@ -326,7 +326,7 @@ func _test_moist() -> void:
 	await _wait(8.3)
 	_check(is_equal_approx(_role.mult(&"spread"), 0.75), "for 8 seconds")
 	_check(not _role.use(0), "a skill on cooldown can't be used")
-	var hunters := _crowd(2, 14.0, 2.0, true)
+	var hunters := _crowd(2, 9.0, 2.0, true)
 	_player.camera_rig.yaw = PI
 	await _wait(0.3)
 	_check(_use("controller"), "Controller Toss")

@@ -21,7 +21,8 @@ const DEFAULTS := {
 	"quality": -1.0,             # Graphics preset 0..3, -1 = pick one for this graphics card
 	"render_scale": 1.0,
 	"show_fps": false,
-	"show_hints": true,
+	"show_hints": true,          # a line about what can be done, the first time it is of use
+	"full_hud": false,           # compass, minimap, quick bar and so on all the time
 	"toggle_aim": false,         # press once to aim, again to stop, instead of holding the key
 	"toggle_sprint": false,
 	"walk_over_ammo": true,      # ammunition for a carried gun is picked up without a key

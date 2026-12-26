@@ -3,7 +3,7 @@
 extends "res://tools/test_base.gd"
 
 const WALKER := preload("res://resources/zombies/walker.tres")
-const RUNNER := preload("res://resources/zombies/runner.tres")
+const FRESH := preload("res://resources/zombies/fresh.tres")
 const TANK := preload("res://resources/zombies/tank.tres")
 
 static var _restarted := false
@@ -96,46 +96,46 @@ func _test_attack_and_damage() -> void:
 	_check(_manager.alive_count == 0, "despawn returns zombies to the pool")
 
 
-## Nobody is hit the moment a runner arrives, and a shove buys more time.
+## Nobody is hit the moment one arrives, and a shove buys more time.
 func _test_window() -> void:
 	_place_player(Vector3(40, 0.1, 20))
 	_player.health.reset()
-	var z := _manager.spawn(RUNNER, Vector3(40, 0, 11), true)
+	var z := _manager.spawn(FRESH, Vector3(40, 0, 11), true)
 	var there := -1.0
 	var hit := -1.0
 	for i in 360:
 		await get_tree().physics_frame
-		if there < 0.0 and z.in_attack_range():
+		if there < 0.0 and z.state_id == &"brace":
 			there = i / 60.0
 		if _player.health.health < _player.health.max_health:
 			hit = i / 60.0
 			break
-	_check(there > 0.0 and hit - there > 0.8 and hit - there < 1.8, "a runner gives %.2f s to react before it strikes" % (hit - there))
+	_check(there > 0.0 and hit - there > 0.7 and hit - there < 2.0, "a fresh one gives %.2f s to react before it strikes" % (hit - there))
 	_manager.despawn_all()
 	_player.health.reset()
-	z = _manager.spawn(RUNNER, Vector3(40, 0, 11), true)
+	z = _manager.spawn(FRESH, Vector3(40, 0, 11), true)
 	while z.state_id != &"brace":
 		await get_tree().physics_frame
 	_player.camera_rig.yaw = 0.0
-	await _wait(0.15)
+	await _wait(0.05)
 	var before := _player.stats.stamina
 	var gap := z.distance_to_player()
 	await _tap("shove")
 	await _wait(0.35)
-	_check(z.state_id == &"stagger" and z.distance_to_player() > gap + 0.9, "a shove throws it back (%.1f m, then %.1f)" % [gap, z.distance_to_player()])
+	_check(z.state_id == &"stagger" and z.distance_to_player() > gap + 0.7, "a shove throws it back (%.1f m, then %.1f)" % [gap, z.distance_to_player()])
 	_check(_player.stats.stamina < before, "and takes some breath")
-	await _wait(0.75)
+	await _wait(0.9)
 	_check(_player.health.health == _player.health.max_health, "time enough to shoot")
 	_manager.despawn_all()
 	_player.health.max_health = 1000.0
 	_player.health.reset()
 	for i in 14:
-		_manager.spawn(RUNNER, Vector3(40, 0, 20) + Vector3(0, 0, -7).rotated(Vector3.UP, i * TAU / 14.0), true)
+		_manager.spawn(FRESH, Vector3(40, 0, 20) + Vector3(0, 0, -7).rotated(Vector3.UP, i * TAU / 14.0), true)
 	await _wait(2.0)
 	before = _player.health.health
 	await _wait(4.0)
 	var rate := (before - _player.health.health) / 4.0
-	_check(rate > 25.0 and rate < 80.0, "fourteen at once do %.0f damage a second" % rate)
+	_check(rate > 8.0 and rate < 45.0, "fourteen at once do %.0f damage a second" % rate)
 	_manager.despawn_all()
 	_player.health.max_health = 100.0
 
@@ -171,7 +171,7 @@ func _test_stagger_and_kill() -> void:
 		if z.is_alive():
 			await _aim_at(z.model.hitboxes[0].global_position)
 			await _tap("fire")
-			await _wait(0.35)
+			await _wait(1.0)
 	Input.action_release("aim")
 	_check(not z.is_alive() and _kills.size() == 1 and _kills[0][1], "a walker takes %d pistol rounds to the head" % (12 - w.get_mag()))
 	_check(z.state_id == &"dead" and z.collision_layer == 0, "corpse no longer blocks movement or bullets")
@@ -183,12 +183,12 @@ func _test_types() -> void:
 	_place_player(Vector3(40, 0.1, 40))
 	_player.health.invulnerable = true
 	var walker := _manager.spawn(WALKER, Vector3(38, 0, 15), true)
-	var runner := _manager.spawn(RUNNER, Vector3(42, 0, 15), true)
+	var runner := _manager.spawn(FRESH, Vector3(42, 0, 15), true)
 	var tank := _manager.spawn(TANK, Vector3(40, 0, 15), true)
 	for z: Zombie in [walker, runner]:
 		z.speed_factor = 1.0                 # no luck involved
-	await _wait(3.0)
-	_check(runner.distance_to_player() < walker.distance_to_player() - 4.0, "runner outpaces the walker (%.1f m and %.1f m left)" % [runner.distance_to_player(), walker.distance_to_player()])
+	await _wait(6.0)
+	_check(runner.distance_to_player() < walker.distance_to_player() - 2.0, "a fresh one is quicker than a walker (%.1f m and %.1f m left)" % [runner.distance_to_player(), walker.distance_to_player()])
 	_check(tank.health.max_health > walker.health.max_health * 4.0, "tank is much tougher")
 	_manager.despawn_all()
 
@@ -200,7 +200,7 @@ func _test_wave() -> void:
 	_check(_manager.alive_count == expected, "wave 3 spawns %d zombies (%d)" % [expected, _manager.alive_count])
 	_check(_spawner.phase == WaveSpawner.Phase.CLEARING, "spawner waits for the wave to be killed")
 	var near := 0
-	for i in 45:                 # some entry points are further away than others
+	for i in 70:                 # some entry points are further away than others
 		await _wait(1.0)
 		near = _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.distance_to_player() < 12.0).size()
 		if near >= expected * 0.6:

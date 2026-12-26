@@ -30,6 +30,9 @@ static var STATES := {
 	&"special": ZombieSpecialState.new(),
 	&"dead": ZombieDeadState.new(),
 	&"hacked": ZombieHackedState.new(),
+	&"feed": ZombieFeedState.new(),
+	&"held": ZombieHeldState.new(),
+	&"grapple": ZombieGrappleState.new(),
 }
 
 @onready var health: HealthComponent = $Health
@@ -40,7 +43,7 @@ var data: ZombieData
 var manager: ZombieManager
 var nav := ZombieNavigator.new()
 var active := false
-## Wave zombies always know where the player is; ambient ones must see or hear them.
+## Always knows where the player is; all others must see or hear them.
 var hunting := false
 var leash_length := 0.0              ## above 0 = chained to `leash`, and can get so far from it
 var leash := Vector3.ZERO
@@ -71,7 +74,6 @@ var state_duration := 0.0
 var last_known := Vector3.ZERO
 var lost_time := 0.0
 var attack_landed := false
-var nerve := 0.0                         # seconds left in which it strikes without bracing itself first
 var braced := false                      # arms are up already
 var hit_dir_local := Vector3.BACK
 var climbing := false                    # on its way up to somebody
@@ -82,9 +84,14 @@ var hit_someone := false
 var last_blow: DamageInfo                # what killed it
 var fell_freely := false                 # physical fall instead of the plain animation
 var can_see_player := false
+var seen_share := 0.0                    # how much of them shows, 0..1
+var seen_ago := 0.0                      # seconds since it last saw anybody
 var alarm := 0.0                         # 0 = no idea, 1 = sure that somebody is there, see ZombieAwareness
 var searches := 0                        # places it still looks at before it gives up
-var still := false                       # sleeps standing up: never wanders off, and notices less
+var still := false                       # stands with its face to the wall: never wanders off, and notices less
+var post := Vector3.INF                  # where it belongs and goes back to
+var post_facing := 0.0
+var habit: StringName = &"idle"          # what it does there: idle or feed
 var beat: Array[Vector3] = []            # walks round and round between these places
 var beat_at := 0
 var target_structure: Structure          # what the break state is tearing at
@@ -175,12 +182,15 @@ func activate(p_data: ZombieData, pos: Vector3, p_hunting: bool, health_mult: fl
 	_voice_timer = randf_range(1.0, 8.0)
 	can_see_player = false
 	alarm = 1.0 if hunting else 0.0
+	seen_share = 0.0
+	seen_ago = 0.0
+	post = Vector3.INF
+	habit = &"idle"
 	searches = 0
 	still = false
 	beat = []
 	beat_at = 0
 	lost_time = 0.0
-	nerve = 0.0
 	_slow_time = 0.0
 	climbing = false
 	scaling = 0.0
@@ -234,7 +244,6 @@ func think(delta: float) -> void:
 	_choose_target()
 	_lured -= delta
 	_frenzy -= delta
-	nerve -= delta
 	special_wait -= delta
 	if _burning > 0.0:
 		_burning -= delta
@@ -243,7 +252,8 @@ func think(delta: float) -> void:
 			return
 		if _burning <= 0.0:
 			model.set_burning(false)
-	can_see_player = _check_sight()
+	seen_share = _look()
+	can_see_player = seen_share > 0.0
 	ZombieAwareness.think(self, delta)
 	if can_see_player and data.tip and distance_to_player() < 26.0:
 		manager.introduce(data)
@@ -258,8 +268,8 @@ func think(delta: float) -> void:
 	_stagger_buildup = move_toward(_stagger_buildup, 0.0, data.stagger_threshold * 0.4 * delta)
 	_voice_timer -= delta
 	if _voice_timer <= 0.0:
-		_voice_timer = randf_range(5.0, 14.0)
-		if tier < 2 and manager.take_voice():
+		_voice_timer = randf_range(9.0, 24.0)
+		if tier < 2 and state_id != &"held" and manager.take_voice():
 			play_voice(GROANS.pick_random(), -7.0)
 
 
@@ -309,7 +319,7 @@ func _choose_target() -> void:
 	for p in manager.people:
 		if not is_instance_valid(p) or p.health.is_dead():
 			continue
-		var d := global_position.distance_to(p.global_position) * (0.7 if p == target else 1.0) + (40.0 if p.role.hidden else 0.0)
+		var d := global_position.distance_to(p.global_position) * (0.7 if p == target else 1.0) + (40.0 if p.is_hidden() else 0.0)
 		if d < nearest:
 			nearest = d
 			best = p
@@ -359,8 +369,9 @@ func lure(pos: Vector3, seconds: float) -> void:
 	if not is_alive() or distance_to_player() < NOTICE_ANYWAY:
 		return
 	_lured = seconds
+	alarm = minf(alarm, 0.6)
 	last_known = pos + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
-	if state_id in [&"idle", &"wander", &"chase"]:
+	if state_id in [&"idle", &"feed", &"wander", &"chase"]:
 		change_state(&"investigate")
 	elif state_id == &"investigate" and nav.arrived:
 		face(pos, 0.5)
@@ -368,7 +379,7 @@ func lure(pos: Vector3, seconds: float) -> void:
 
 ## True while it can't know where the player is: they vanished, or a decoy has its attention.
 func is_fooled() -> bool:
-	return player().role.hidden or (_lured > 0.0 and distance_to_player() >= NOTICE_ANYWAY)
+	return player().is_hidden() or (_lured > 0.0 and distance_to_player() >= NOTICE_ANYWAY)
 
 
 ## Keeps burning for a while after leaving a fire.
@@ -462,24 +473,39 @@ func crash() -> void:
 	health.take_damage(DamageInfo.create(health.max_health * (0.4 if data.elite else 10.0), DamageInfo.Type.EXPLOSION, eye_position(), Vector3.UP, null))
 
 
-## Somebody has it by the throat: it can't do anything, and doesn't know who it is.
-func seize(seconds: float) -> void:
-	if _elsewhere(&"seize", [seconds]):
+## Belongs here from now on, looking that way: standing, or on its knees over a meal.
+func settle(facing: float, what: StringName = &"idle") -> void:
+	post = global_position
+	post_facing = facing
+	rotation.y = facing
+	still = true
+	habit = what
+	change_state(what)
+
+
+## Done looking around: back to where it belongs, or nowhere in particular.
+func go_home() -> void:
+	alarm = minf(alarm, 0.3)
+	change_state(&"wander" if post.is_finite() or not beat.is_empty() else &"idle")
+
+
+## Somebody has it by the throat (`how` = held), or it has somebody by the arms (grapple).
+func seize(seconds: float, how: StringName = &"held") -> void:
+	if _elsewhere(&"seize", [seconds, how]):
 		return
-	if is_alive() and not is_hacked():
-		stop()
+	if is_alive() and not is_hacked() and how in [&"held", &"grapple"]:
 		velocity = Vector3.ZERO
-		_frozen = maxf(_frozen, seconds)
+		change_state(how)
+		state_duration = seconds
 
 
 ## Slipped out of somebody's hands, or somebody out of its own.
 func let_go(aware: bool) -> void:
 	if _elsewhere(&"let_go", [aware]):
 		return
-	_frozen = 0.0
-	if is_alive() and aware:
+	if is_alive() and state_id in [&"held", &"grapple"]:
 		alarm = 1.0
-		stagger()
+		change_state(&"stagger" if aware else &"chase")
 
 
 ## Whipped up by a wailer.
@@ -488,7 +514,7 @@ func frenzy(seconds: float) -> void:
 
 
 func is_unaware() -> bool:
-	return is_alive() and state_id in [&"idle", &"wander", &"investigate"]
+	return is_alive() and state_id in [&"idle", &"feed", &"wander", &"investigate"]
 
 
 ## Interrupts whatever it is doing.
@@ -496,7 +522,6 @@ func stagger() -> void:
 	if _elsewhere(&"stagger", []):
 		return
 	_stagger_buildup = 0.0
-	nerve = 0.0
 	if is_alive() and not is_hacked():
 		change_state(&"stagger")
 
@@ -537,33 +562,22 @@ func play_voice(stream: AudioStream, volume_db := -2.0) -> void:
 
 ## Heard a noise at `pos` (already in range). Does not interrupt a zombie that is on to the player.
 func hear(pos: Vector3) -> void:
-	if state_id in [&"idle", &"wander", &"investigate"]:
+	if is_unaware():
 		var spread := global_position.distance_to(pos) * 0.12
 		last_known = pos + Vector3(randf_range(-spread, spread), 0, randf_range(-spread, spread))
-		alarm = minf(maxf(alarm, 0.2) + 0.12, 0.9)
+		alarm = minf(maxf(alarm, 0.2) + 0.12, 0.85)
+		seen_ago = 0.0
 		change_state(&"investigate")
 
 
 # ---------------------------------------------------------------- internals
 
-func _check_sight() -> bool:
+## How much of its target it sees right now.
+func _look() -> float:
 	var p := player()
 	if p == null or p.health.is_dead() or is_fooled():
-		return false
-	var dist := distance_to_player()
-	var reach := data.sight_range * manager.visibility(p)
-	if is_unaware():
-		reach *= (0.42 if p.crouching else 1.0) * (0.5 if still else 1.0)
-	else:
-		reach *= 1.25                    # once it is after somebody it doesn't lose them that easily
-	if dist > reach:
-		return false
-	# Very close zombies notice you regardless of facing.
-	if dist > (0.9 if p.crouching else 2.2 if p.get_horizontal_speed() > 1.0 else 1.4) or not is_unaware():
-		var to := p.global_position - global_position
-		if rad_to_deg((-global_basis.z).angle_to(Vector3(to.x, 0, to.z))) > data.sight_fov * 0.5:
-			return false
-	return has_clear_line()
+		return 0.0
+	return ZombieAwareness.look(self, p)
 
 
 func _move(delta: float) -> void:
@@ -580,7 +594,7 @@ func _walk(delta: float) -> void:
 		ZombieClimb.scale_wall(self, delta)
 		return
 	if leap != Vector3.ZERO:
-		leap.y -= 14.0 * delta if data.special.kind == SpecialData.Kind.POUNCE else 0.0
+		leap.y -= 14.0 * delta if data.special and data.special.kind == SpecialData.Kind.POUNCE else 0.0
 		velocity = leap if leap.y != 0.0 else leap + Vector3.DOWN * 2.0
 		move_and_slide()
 		return
@@ -717,6 +731,9 @@ func _check_stuck(delta: float) -> void:
 func _on_damaged(info: DamageInfo) -> void:
 	if is_hacked():
 		return
+	if state_id == &"held":                 # it is all but over
+		model.set_wounds(1.0 - health.health / health.max_health)
+		return
 	hit_dir_local = flat_local(info.direction)
 	add_knockback(info.direction * info.impulse * data.knockback * 0.6)
 	if info.source is Player:
@@ -731,9 +748,8 @@ func _on_damaged(info: DamageInfo) -> void:
 	_stagger_buildup += info.amount
 	if _stagger_buildup >= data.stagger_threshold and state_id != &"stagger":
 		_stagger_buildup = 0.0
-		nerve = 0.0
 		change_state(&"stagger")
-	elif info.source is Player and state_id in [&"idle", &"wander", &"investigate"]:
+	elif info.source is Player and is_unaware():
 		alarm = 1.0
 		change_state(&"chase")
 

@@ -5,7 +5,7 @@ extends RefCounted
 const CHUNK := 40.0
 ## Texture tile size in metres.
 const TILE := {"stain": 1.0, "painted": 2.0, "brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
-		"tiles": 2.4, "concrete": 3.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0}
+		"tiles": 2.4, "concrete": 3.0, "bigwall": 1.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0}
 const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal", "painted": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
@@ -14,7 +14,11 @@ var visuals: Node3D
 var roofs: Node3D           ## colliders the navmesh must ignore
 var at := Transform3D.IDENTITY   ## current building's transform
 var rng := RandomNumberGenerator.new()
-var _groups := {}           # Vector2i chunk -> material -> arrays
+## Not "": what follows is kept apart from the rest, is seen from anywhere and carries this group and number.
+var layer := ""
+var layer_number := 0
+var _layers := {}           # key -> [group, number, casts a shadow]
+var _groups := {}           # Vector2i chunk, or key of a layer -> material -> arrays
 var _bodies := {}           # "name|surface" -> StaticBody3D
 var _body_name := "World"
 var _shapes := {}
@@ -154,6 +158,9 @@ func collide(size: Vector3, pos: Vector3, surface := &"concrete", basis := Basis
 		if vehicle:
 			body.set_meta(&"vehicle", true)      # out of reach for zombies on the ground
 		add(roofs if overhead else geo, body)
+		if layer != "":
+			body.add_to_group(layer, true)
+			body.set_meta(&"number", layer_number)
 		_bodies[key] = body
 	var skey := size.snapped(Vector3.ONE * 0.001)
 	if not _shapes.has(skey):
@@ -239,7 +246,10 @@ func add(parent: Node, child: Node) -> void:
 # ---------------------------------------------------------------- output
 
 func _group(world: Vector3, mat: String) -> Dictionary:
-	var c := Vector2i(floori(world.x / CHUNK), floori(world.z / CHUNK))
+	var c: Variant = Vector2i(floori(world.x / CHUNK), floori(world.z / CHUNK))
+	if layer != "":
+		c = "%s_%d" % [layer, layer_number]
+		_layers[c] = [layer, layer_number]
 	if not _groups.has(c):
 		_groups[c] = {}
 	if not _groups[c].has(mat):
@@ -282,7 +292,9 @@ func _shadow_mesh(by_material: Dictionary) -> ArrayMesh:
 
 func commit() -> void:
 	var tris := 0
-	for c: Vector2i in _groups:
+	for c: Variant in _groups:
+		var alone: bool = _layers.has(c)
+		var id: String = c if alone else "%d_%d" % [c.x, c.y]
 		var mesh := ArrayMesh.new()
 		var glass := ArrayMesh.new()
 		var litter := ArrayMesh.new()
@@ -304,7 +316,7 @@ func commit() -> void:
 			if m.get_surface_count() == 0:
 				continue
 			var mi := MeshInstance3D.new()
-			mi.name = ("Chunk" if m == mesh else "Overlay" if m == glass else "Litter") + "_%d_%d" % [c.x, c.y]
+			mi.name = ("Chunk" if m == mesh else "Overlay" if m == glass else "Litter") + "_" + id
 			mi.mesh = m
 			if m == mesh:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # see _shadow_mesh
@@ -315,14 +327,24 @@ func commit() -> void:
 			elif m == litter:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mi.visibility_range_end = 62.0
+			if alone:
+				mi.visibility_range_end = 0.0
+				mi.ignore_occlusion_culling = true
+				mi.add_to_group(_layers[c][0], true)
+				mi.set_meta(&"number", _layers[c][1])
 			add(visuals, mi)
+		if alone and _layers[c][0] == "big_wall":
+			continue                              # one plain slab a side does it, see Quarantine
 		var bare := _shadow_mesh(_groups[c])
 		if bare == null:
 			continue
 		var shade := MeshInstance3D.new()
-		shade.name = "Shade_%d_%d" % [c.x, c.y]
+		shade.name = "Shade_" + id
 		shade.mesh = bare
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if alone:
+			shade.add_to_group(_layers[c][0], true)
+			shade.set_meta(&"number", _layers[c][1])
 		add(visuals, shade)
 	var verts := PackedVector3Array()
 	var idx := PackedInt32Array()

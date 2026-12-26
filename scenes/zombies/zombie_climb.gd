@@ -1,12 +1,14 @@
 ## Nobody is safe just because they are higher up. Zombies take the stairs somebody built, some of them tear at
-## what holds the floor instead, and up to a roof without stairs they climb the wall.
+## what holds the floor instead, and where there are no stairs they pile up at the foot of the wall until one of
+## them gets a hand over the edge.
 class_name ZombieClimb
 
 const TOO_HIGH := 1.2                 ## metres above the ground a zombie walks on
 const CARE := 24.0                    ## metres from which it thinks about the way up
 const WRECKERS := 4                   ## one in this many goes for the supports
-const UP_SPEED := 1.9
-const OVER_SPEED := 2.6
+const PILE := 3                       ## so many at the foot of a wall climb over each other
+const UP_SPEED := 0.8
+const OVER_SPEED := 1.4
 
 
 ## Where a player is that zombies can't simply walk to: {} if they can. Worked out for all zombies at once.
@@ -109,8 +111,9 @@ static func _to_the_roof(z: Zombie, p: Player, speed: float) -> bool:
 	if not spot.is_finite():
 		return false
 	if Vector2(spot.x - z.global_position.x, spot.z - z.global_position.z).length() < 0.9:
-		z.scaling = p.global_position.y + 0.25
 		z.stop()
+		if z.manager.alive_zombies().reduce(func(n: int, o: Zombie) -> int: return n + int(o.global_position.distance_to(z.global_position) < 2.6), 0) >= PILE:
+			z.scaling = p.global_position.y + 0.25
 	else:
 		z.move_to(spot, speed)
 	return true

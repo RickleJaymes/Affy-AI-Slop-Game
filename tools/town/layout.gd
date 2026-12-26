@@ -170,8 +170,8 @@ func _buildings() -> void:
 func _vehicles() -> void:
 	# model, x, z, yaw, searchable, and how full the tank is for those that still drive
 	for v: Array in [
-			["sedan", -11, 2.2, 95, true], ["pickup", -34, -2.0, -80, true], ["sedan", -52, 1.6, 82, false], ["van", 12.5, 2.3, 100, true],
-			["sedan", 30, -2.4, -96, true], ["sedan", 36.5, -1.2, -58, false], ["police", 49, -2.2, -84, true, 0.7], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
+			["sedan", -11, 2.2, 95, true], ["pickup", -34, -2.0, -80, true], ["sedan", -52, 1.6, 82, false], ["van", 21.0, -3.5, 100, true],
+			["sedan", 30, -2.4, -96, true], ["sedan", 38.5, -2.6, -78, false], ["police", 49, -2.2, -84, true, 0.7], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
 			["sedan", 1.9, 17, 4, true, 0.45], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
 			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true, 0.3], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
 			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true, 0.35], ["sedan", 54.6, 11.0, 184, false],
@@ -461,7 +461,8 @@ func _wild_loot() -> void:
 
 
 func _spawns() -> void:
-	var spawn: Marker3D = k.marker("player_spawn", Vector3(3.6, 0.1, 12.5), k.root)
+	var spawn: Marker3D = k.marker("player_spawn", Vector3(5.0, 0.1, 0.4), k.root)
+	spawn.rotation.y = -PI * 0.5              # down Main Street, to the wall at the end of it
 	spawn.name = "PlayerSpawn"
 	# Horde entry points: the woods all around, road ends, and a few gaps inside the town.
 	for gx in 11:

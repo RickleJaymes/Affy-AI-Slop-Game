@@ -1,4 +1,4 @@
-## The wall: three stories of concrete around the whole town, with the scaffolding on the inside. Then the
+## The wall: ninety-six metres of concrete around the whole town, the tower that goes up against it, with the scaffolding on the inside. Then the
 ## fences that cut the town into nine parts with one gate from each to the next, a shelter in each, and what
 ## lies about to be picked up or broken up.
 ## The rectangles themselves are in scenes/world/sector_map.gd.
@@ -62,6 +62,8 @@ func _places() -> void:
 	k.marker("story_street", Vector3(2.0, 0.1, -2.0), l.markers)
 	_hardware_store()
 	_way_over(30.0)
+	_tower()
+	k.begin("Quarantine", Transform3D.IDENTITY)
 	k.marker("story_motel", _marked("note_motel"), l.markers)
 	# The kitchen table of the last house on Elm Street, laid for two
 	var table: Marker3D = null
@@ -102,34 +104,172 @@ func _clear_markers() -> void:
 
 # ---------------------------------------------------------------- the wall
 
-## Forty panels a side in three lifts, a rib every fourth panel, and steel sticking out of the top.
+## Ninety-six metres of it, poured in panels (see wall.gdshader), with a buttress every forty metres and a lip along the
+## top that hides whatever is up there. Seen from everywhere, so it is kept out of the chunks.
 func _big_wall() -> void:
-	const PANEL := 5.0
+	const GREY := Color(0.66, 0.65, 0.63)
 	var h := Areas.WALL_HEIGHT
-	var n := int(ceilf(Areas.WALL * 2.0 / PANEL))
+	k.layer = "big_wall"
 	for side in 4:
 		var r := Basis(Vector3.UP, [0.0, PI, PI * 0.5, -PI * 0.5][side])             # +Z looks into town
-		var foot := r * Vector3(0, 0, -(Areas.WALL + 0.45))
-		for i in n:
-			var x := (i - (n - 1) * 0.5) * PANEL
-			for lift in 3:
-				var shade := rng.randf_range(0.8, 0.98) - lift * 0.02
-				k.box(Vector3(PANEL - 0.02, h / 3.0 - 0.02, 0.9), foot + r * Vector3(x, (lift + 0.5) * h / 3.0, rng.randf_range(-0.02, 0.02)), "concrete", Color(0.66, 0.655, 0.64) * shade,
-						{"rot": r, "skip": ["z-", "y-"], "foot": 0.7 if lift == 0 else 0.0} if lift < 2 else {"rot": r, "skip": ["z-", "y-"]})
-			if i % 4 == 0:
-				k.box(Vector3(0.7, h - 0.4, 0.5), foot + r * Vector3(x - PANEL * 0.5, (h - 0.4) * 0.5, 0.6), "concrete", Color(0.6, 0.595, 0.58), {"rot": r, "skip": ["z-", "y-"]})
-			for j in 5:
-				var from := foot + r * Vector3(x + (j - 2) * 1.0 + rng.randf_range(-0.2, 0.2), h - 0.05, rng.randf_range(-0.25, 0.25))
-				k.pipe(from, from + r * Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(0.45, 1.25), rng.randf_range(-0.1, 0.25)), 0.02, "metal", Color(0.36, 0.2, 0.12), 3)
-			if i % 5 == 2:
-				var c := foot + r * Vector3(x, h * 0.5, 0)
-				k.occlude(Vector3(PANEL * 5.0, h, 0.4) if side < 2 else Vector3(0.4, h, PANEL * 5.0), c)
+		var foot := r * Vector3(0, 0, -Areas.WALL)                                     # the face
+		for i in 4:
+			k.layer_number = side * 4 + i
+			var x := (i - 1.5) * Areas.WALL * 0.5
+			var long := Areas.WALL * 0.5
+			k.box(Vector3(long, h, 0.6), foot + r * Vector3(x, h * 0.5, -0.3), "bigwall", GREY, {"rot": r, "skip": ["z-", "y-", "y+", "x-", "x+"]})
+			for ledge in [24.0, 48.0, 72.0]:         # where they stopped for the night
+				k.box(Vector3(long, 0.5, 0.5), foot + r * Vector3(x, ledge, 0.2), "bigwall", GREY * 0.8, {"rot": r, "skip": ["z-", "x-", "x+"]})
+			k.box(Vector3(long, 3.2, 2.7), foot + r * Vector3(x, h - 1.6, 1.3 if side != 3 or i < 1 or i > 2 else -1.5), "bigwall", GREY * 0.86, {"rot": r, "skip": ["z-", "x-", "x+"]})
+			if side == 3 and (i == 1 or i == 2):      # the lip is broken away over the tower
+				var s := -1.0 if i == 1 else 1.0
+				k.box(Vector3(long - 9.0, 3.2, 2.7), foot + r * Vector3(s * (9.0 + (long - 9.0) * 0.5), h - 1.6, 1.3), "bigwall", GREY * 0.86, {"rot": r, "skip": ["z-"]})
+				for q in 9:
+					var from := foot + r * Vector3(s * rng.randf_range(8.0, 9.2), h - rng.randf_range(0.3, 2.9), 0.7)
+					k.pipe(from, from + r * Vector3(-s * rng.randf_range(0.5, 1.8), rng.randf_range(-0.7, 0.3), rng.randf_range(-0.3, 0.4)), 0.035, "metal", Color(0.36, 0.2, 0.12), 4)
+		for i in 10:
+			var x := -180.0 + i * 40.0
+			k.layer_number = side * 4 + clampi(i * 4 / 10, 0, 3)
+			k.box(Vector3(3.4, h - 3.2, 2.2), foot + r * Vector3(x, (h - 3.2) * 0.5, 1.1), "bigwall", GREY * rng.randf_range(0.84, 0.95), {"rot": r, "skip": ["z-", "y-", "y+"], "foot": 0.6})
+			k.box(Vector3(5.2, 16.0, 2.9), foot + r * Vector3(x, 8.0, 1.45), "bigwall", GREY * rng.randf_range(0.76, 0.86), {"rot": r, "skip": ["z-", "y-"], "foot": 0.6, "solid": true})
+			for lamp in 3:                            # floodlights that never came on
+				k.box(Vector3(0.8, 0.6, 0.35), foot + r * Vector3(x - 1.2 + lamp * 1.2, h + 0.5, 2.4), "metal", DARK * 1.4, {"rot": r * Basis(Vector3.RIGHT, 0.5)})
+			parts._text("%02d" % (side * 10 + i + 1), foot + r * Vector3(x, 20.0, 2.24), r.get_euler().y, 2.6, Color(0.1, 0.1, 0.1, 0.8), 330.0)
 		for i in 9:
 			var x := -160.0 + i * 40.0 + rng.randf_range(-9, 9)
-			parts._text(ON_THE_WALL[(i * 3 + side * 5) % ON_THE_WALL.size()], foot + r * Vector3(x, rng.randf_range(1.8, 2.3), 0.49), r.get_euler().y, rng.randf_range(0.45, 0.7), [Places.SPRAY_WHITE, Places.SPRAY_RED, Color(0.09, 0.08, 0.08)][rng.randi() % 3], 55.0, rng.randf_range(-0.05, 0.05))
+			parts._text(ON_THE_WALL[(i * 3 + side * 5) % ON_THE_WALL.size()], foot + r * Vector3(x, rng.randf_range(1.8, 2.3), 0.04), r.get_euler().y, rng.randf_range(0.45, 0.7), [Places.SPRAY_WHITE, Places.SPRAY_RED, Color(0.09, 0.08, 0.08)][rng.randi() % 3], 55.0, rng.randf_range(-0.05, 0.05))
+		var slab := MeshInstance3D.new()              # what throws the shadow
+		slab.name = "WallShade"
+		slab.mesh = BoxMesh.new()
+		(slab.mesh as BoxMesh).size = Vector3(Areas.WALL * 2.0 + 12.0, h, 4.0)
+		slab.transform = Transform3D(r, foot + r * Vector3(0, h * 0.5, -2.2))
+		slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		k.add(k.visuals, slab)
+		k.occlude(Vector3(Areas.WALL * 2.0, h, 0.4) if side < 2 else Vector3(0.4, h, Areas.WALL * 2.0), foot + r * Vector3(0, h * 0.5, -1.0))
+	k.layer = ""
 	for s: Array in SCAFFOLDS:
 		var r := Basis(Vector3.UP, [0.0, PI, PI * 0.5, -PI * 0.5][s[1]])
-		_scaffold(Transform3D(r, r * Vector3(s[0], 0, -(Areas.WALL - 0.9))), 3, rng.randi_range(1, 3), true)
+		_scaffold(Transform3D(r, r * Vector3(s[0], 0, -(Areas.WALL - 0.45))), 3, rng.randi_range(1, 3), true)
+
+
+# ---------------------------------------------------------------- the tower
+
+## What the players build over the whole game: eight stages of twelve metres, each saved in two halves that
+## stay hidden until they are built (see Tower). A stair goes up inside, two flights to a half.
+func _tower() -> void:
+	var r := Basis(Vector3.UP, -PI * 0.5)
+	var at := Transform3D(r, Areas.TOWER)               # +Z looks back down Main Street, x runs along the wall
+	k.begin("TowerFoot", at)
+	k.ground(Vector2(17, 11), Vector3(0, 0.02, 5.2), "concrete", Color(0.6, 0.59, 0.56))
+	parts._text("UP", at * Vector3(-3.4, 3.6, 0.12), r.get_euler().y, 3.0, Places.SPRAY_WHITE, 220.0, 0.04)
+	parts._text("BUILD IT HIGHER\nTHAN LAST TIME", at * Vector3(4.3, 2.6, 0.12), r.get_euler().y, 0.6, Places.SPRAY_RED, 90.0, -0.03)
+	for i in 7:                                          # marks of where the others stood
+		for s: float in [-1.0, 1.0]:
+			k.box(Vector3(0.28, 0.12, 0.28), Vector3(-5.4 + i * 1.7 + rng.randf_range(-0.2, 0.2), 0.05, 2.4 + s * 2.0), "planks", Color(0.4, 0.32, 0.25) * rng.randf_range(0.6, 1.0), {"rot": Basis(Vector3.UP, rng.randf())})
+	k.marker("tower_site", Vector3(0, 0.1, 6.6), l.markers)
+	k.marker("story_top", Vector3(0.0, Areas.WALL_HEIGHT + 0.1, -2.2), l.markers)
+	for i in 6:                                          # to begin with
+		k.breakable(&"pallet", Vector3(-7.4 + (i % 2) * 1.6, 0.0, 6.0 + (i / 2) * 1.9), rng.randf_range(-0.3, 0.3), l.markers)
+	l.no_spawn.append(Rect2(Areas.TOWER.x - 16, -14, 18, 28))
+	for number in Areas.STAGES * 2:
+		_half_stage(at, number)
+	# The top of the wall, as far as anybody can walk on it
+	k.layer = ""
+	k.begin("WallTop", at)
+	var h := Areas.WALL_HEIGHT
+	k.box(Vector3(30, 0.4, 5.0), Vector3(0, h - 0.2, -2.6), "concrete", Color(0.6, 0.59, 0.57), {"solid": true})
+	k.collide(Vector3(30, 4, 0.4), Vector3(0, h + 2, -5.0), &"concrete", Basis.IDENTITY, true)
+	for s: float in [-1.0, 1.0]:
+		k.collide(Vector3(0.4, 4, 5.4), Vector3(s * 14.0, h + 2, -2.4), &"concrete", Basis.IDENTITY, true)
+		k.collide(Vector3(7.0, 4, 0.3), Vector3(s * 10.4, h + 2, 0.0), &"concrete", Basis.IDENTITY, true)
+	# "Then where's the arm?"
+	k.layer = "big_wall"
+	k.layer_number = 13
+	var arm := Vector3(7.4, h - 0.5, 0.25)
+	k.pipe(arm + Vector3(0, 0.5, -0.1), arm + Vector3(0, -0.45, 0), 0.06, "plaster", Color(0.1, 0.34, 0.32), 8, 0.075)
+	k.box(Vector3(0.11, 0.16, 0.07), arm + Vector3(0, -0.52, 0), "plaster", Color(0.5, 0.42, 0.36))
+	k.stain(arm + Vector3(0, -2.6, -0.12), Vector2(0.9, 3.6), 0.0, 1, Color(0.2, 0.02, 0.02), Basis(Vector3.RIGHT, PI * 0.5))
+	k.layer = ""
+
+
+## Six metres of it: posts out of whatever stood around, two flights and their landings, and doors, sheet
+## metal and curtains nailed to the outside. Even halves start on the left, and both end there.
+func _half_stage(at: Transform3D, number: int) -> void:
+	k.layer = "tower"
+	k.layer_number = number + 1
+	k.begin("Tower%02d" % (number + 1), at)
+	const LANES := [[0.55, 2.15], [2.35, 3.95]]        # z from - to
+	const WOOD: Array[Color] = [Color(0.62, 0.5, 0.38), Color(0.5, 0.42, 0.34), Color(0.72, 0.62, 0.5), Color(0.42, 0.35, 0.3), Color(0.56, 0.5, 0.44)]
+	var y := number * 6.0
+	var wood := func() -> Color: return WOOD[rng.randi() % WOOD.size()] * rng.randf_range(0.8, 1.1)
+	for x: float in [-5.1, -3.0, 0.0, 3.0, 5.1]:
+		for z: float in [0.35, 2.25, 4.15]:
+			if x == 0.0 and z == 2.25:
+				continue
+			var steel := (number + int(x * 3.0 + z)) % 4 == 0
+			var up := 6.0 + (rng.randf_range(0.2, 1.1) if number < Areas.STAGES * 2 - 1 else 0.0)
+			if steel:
+				k.pipe(Vector3(x, y, z), Vector3(x + rng.randf_range(-0.05, 0.05), y + up, z), 0.045, "metal", STEEL * rng.randf_range(0.7, 1.1), 6)
+			else:
+				k.box(Vector3(0.15, up, 0.13), Vector3(x, y + up * 0.5, z), "planks", wood.call(), {"rot": Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)) * Basis(Vector3.BACK, rng.randf_range(-0.008, 0.008)), "uv": Vector2(rng.randf(), rng.randf())})
+			if number == 0:
+				k.collide(Vector3(0.18, 2.4, 0.18), Vector3(x, 1.2, z), &"wood")
+			if rng.randf() < 0.5:                        # rope
+				k.box(Vector3(0.21, 0.2, 0.19), Vector3(x, y + rng.randf_range(0.1, 0.4) + 3.0 * (rng.randi() % 2), z), "plaster", Color(0.55, 0.45, 0.3))
+	for floor_y: float in [3.0, 6.0]:
+		for z: float in [0.3, 4.2]:
+			k.box(Vector3(10.6, 0.16, 0.07), Vector3(rng.randf_range(-0.2, 0.2), y + floor_y - 0.12, z), "planks", wood.call(), {"rot": Basis(Vector3.BACK, rng.randf_range(-0.012, 0.012)), "uv": Vector2(rng.randf(), rng.randf())})
+		for x: float in [-5.15, -3.0, 3.0, 5.15]:
+			k.box(Vector3(0.07, 0.16, 4.1), Vector3(x, y + floor_y - 0.12, 2.25), "planks", wood.call(), {"uv": Vector2(rng.randf(), rng.randf())})
+	for i in 2:                                          # braces across the front
+		var s := 1.0 if (i + number) % 2 else -1.0
+		k.box(Vector3(0.05, 6.6, 0.12), Vector3(-1.5 + i * 3.0, y + 3.0, 4.27), "planks", wood.call(), {"rot": Basis(Vector3.BACK, s * 0.44)})
+	# Two flights
+	for f in 2:
+		var lane: Array = LANES[f]
+		var z: float = (lane[0] + lane[1]) * 0.5
+		var wide: float = lane[1] - lane[0]
+		var s := 1.0 if f == 0 else -1.0               # goes up towards +x, then back
+		var from := y + f * 3.0
+		var tilt := Basis(Vector3.BACK, s * atan2(3.0, 6.0))
+		k.collide(Vector3(sqrt(45.0) + 0.1, 0.12, wide), Vector3(0, from + 1.5 - 0.06, z), &"wood", tilt)
+		for e: float in [-1.0, 1.0]:
+			k.box(Vector3(sqrt(45.0) + 0.3, 0.2, 0.06), Vector3(0, from + 1.36, z + e * (wide * 0.5 - 0.1)), "planks", wood.call(), {"rot": tilt})
+		for q in 15:
+			var t := (q + 0.5) / 15.0
+			if number % 3 == 1 and q == 9:
+				continue                                  # one is missing
+			k.box(Vector3(0.36, 0.045, wide - rng.randf_range(0.0, 0.12)), Vector3(s * (t * 6.0 - 3.0), from + t * 3.0 + 0.01, z), "planks", wood.call(), {"rot": Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)), "uv": Vector2(rng.randf(), rng.randf())})
+		# The landing it ends on
+		var top := from + 3.0
+		for q in 5:
+			k.box(Vector3(0.4, 0.05, 3.75 + rng.randf_range(-0.1, 0.25)), Vector3(s * (3.22 + q * 0.42), top - 0.02, 2.25), "planks", wood.call(), {"uv": Vector2(rng.randf(), rng.randf())})
+		k.collide(Vector3(2.2, 0.12, 3.7), Vector3(s * 4.1, top - 0.06, 2.25), &"wood")
+		var last := number == Areas.STAGES * 2 - 1 and f == 1
+		for rail: Array in [[Vector3(s * 5.15, top + 1.0, 2.25), Vector3(0.05, 0.1, 3.9)], [Vector3(s * 4.1, top + 1.0, 4.2), Vector3(2.3, 0.1, 0.05)], [Vector3(0, from + 2.45, 4.2), Vector3(6.6, 0.1, 0.05)]]:
+			k.box(rail[1], rail[0], "planks", wood.call(), {"rot": tilt if rail[1].x > 6.0 else Basis.IDENTITY})
+		k.collide(Vector3(0.08, 1.15, 3.9), Vector3(s * 5.15, top + 0.57, 2.25), &"wood")
+		k.collide(Vector3(2.3, 1.15, 0.08), Vector3(s * 4.1, top + 0.57, 4.2), &"wood")
+		if not last:
+			k.collide(Vector3(2.3, 1.15, 0.08), Vector3(s * 4.1, top + 0.57, 0.3), &"wood")
+		k.collide(Vector3(6.4, 4.2, 0.08), Vector3(0, from + 2.4, 4.2 if f == 1 else 0.3), &"wood")
+	if number == Areas.STAGES * 2 - 1:                   # and across onto the wall
+		for q in 4:
+			k.box(Vector3(0.42, 0.05, 1.5), Vector3(-4.9 + q * 0.46, Areas.WALL_HEIGHT + 0.03, 0.0), "planks", wood.call())
+	# Whatever kept the wind out
+	for i in 5:
+		var pick := rng.randi() % 5
+		var c := Vector3([-4.05, -1.5, 1.5, 4.05][rng.randi() % 4], y + 1.5 + (i % 2) * 3.0, 4.32)
+		var lean := Basis(Vector3.BACK, rng.randf_range(-0.09, 0.09))
+		match pick:
+			0, 1:
+				k.box(Vector3(0.9, 2.0, 0.05), c, "painted", [Color(0.42, 0.16, 0.12), Color(0.2, 0.3, 0.32), Color(0.62, 0.6, 0.54)][rng.randi() % 3], {"rot": lean})
+				k.box(Vector3(0.06, 0.06, 0.08), c + lean * Vector3(0.36, -0.05, 0.04), "metal", STEEL)
+			2, 3:
+				k.box(Vector3(rng.randf_range(1.4, 2.1), rng.randf_range(1.2, 2.2), 0.03), c, "corrugated", RUST[rng.randi() % RUST.size()], {"rot": lean})
+			4:
+				k.box(Vector3(1.5, 1.9, 0.02), c, "plaster", [Color(0.36, 0.38, 0.3), Color(0.5, 0.42, 0.3), Color(0.24, 0.27, 0.36)][rng.randi() % 3], {"rot": lean})
+	k.layer = ""
 
 
 ## Steel poles and planks against the wall: `bays` wide, `floors` that still have planks. The lowest ladder is gone.
@@ -137,7 +277,7 @@ func _scaffold(at: Transform3D, bays: int, floors: int, broken: bool) -> void:
 	var saved: Transform3D = k.at
 	k.at = at
 	var w := 2.4
-	var tall := Areas.WALL_HEIGHT - 0.7
+	var tall := 9.7
 	for i in bays + 1:
 		var x := (i - bays * 0.5) * w
 		for z: float in [-0.35, 0.75]:
@@ -161,12 +301,10 @@ func _scaffold(at: Transform3D, bays: int, floors: int, broken: bool) -> void:
 	k.at = saved
 
 
-## By the tracks: the place where somebody has nearly made it, over and over.
+## By the tracks: where they tried it with ladders, over and over.
 func _way_over(x: float) -> void:
 	var at := Transform3D(Basis.IDENTITY, Vector3(x, 0, -(Areas.WALL - 0.9)))
-	_scaffold(at, 2, 3, false)
-	k.marker("story_climb", at * Vector3(0, 0.1, 2.0), l.markers)
-	k.marker("story_top", at * Vector3(0, Areas.WALL_HEIGHT + 0.1, -0.6), l.markers)
+	_scaffold(at, 2, 2, true)
 	# Forty-six ladders
 	var heap := Vector3(x + 9.5, 0, -(Areas.WALL - 2.6))
 	for i in 15:
@@ -181,11 +319,6 @@ func _way_over(x: float) -> void:
 	k.marker("story_ladders", heap + Vector3(-3.4, 0.9, 0.5), l.markers)
 	k.box(Vector3(0.7, 0.04, 0.5), heap + Vector3(-3.4, 0.86, 0.5), "planks", Color(0.7, 0.6, 0.5))
 	k.box(Vector3(0.5, 0.84, 0.4), heap + Vector3(-3.4, 0.42, 0.5), "concrete", Color(0.7, 0.69, 0.66), {"solid": true})
-	# "Then where's the arm?"
-	var arm := Vector3(x + 5.2, Areas.WALL_HEIGHT - 0.35, -(Areas.WALL - 0.1))
-	k.pipe(arm + Vector3(0, 0.95, -0.1), arm, 0.06, "cloth" if false else "plaster", Color(0.1, 0.34, 0.32), 8, 0.075)
-	k.box(Vector3(0.11, 0.16, 0.07), arm + Vector3(0, 1.02, -0.1), "plaster", Color(0.5, 0.42, 0.36))
-	k.stain(arm + Vector3(0, -1.3, 0.09), Vector2(0.9, 2.6), 0.0, 1, Color(0.2, 0.02, 0.02), Basis(Vector3.RIGHT, PI * 0.5))
 
 
 ## Rusk & Sons: somebody has been living in the back room, and counting.
@@ -378,6 +511,7 @@ func _check_hut(at: Vector3) -> void:
 
 ## After the forest is planted. Bushes, branches and stones in the open, pallets and junk along the walls of houses, but not in front.
 func scatter(land: RefCounted) -> void:
+	k.at = Transform3D.IDENTITY
 	k.begin("Scatter", Transform3D.IDENTITY)
 	var solid: Array[AABB] = []
 	for body: Node in k._bodies.values():
@@ -401,7 +535,34 @@ func scatter(land: RefCounted) -> void:
 			var h: Vector2 = f.size * 0.5
 			var p := Vector3(rng.randf_range(-h.x, h.x), 0, (h.y + 1.3) * -1) if side < 2 else Vector3((h.x + 1.3) * (1 if side == 2 else -1), 0, rng.randf_range(-h.y, h.y))
 			return f.pos + Basis(Vector3.UP, f.yaw) * p)
+	_uses(solid)
 	print("scattered %d things" % placed.size())
+
+
+## Bodies in the open are fed on, and a dumpster has room for one.
+func _uses(solid: Array[AABB]) -> void:
+	var feasts := 0
+	var bins := 0
+	for mi: Node in k.visuals.get_children():
+		if not mi is MeshInstance3D:
+			continue
+		var at: Transform3D = mi.transform
+		if String(mi.name).begins_with("CoveredBody"):
+			var m: Marker3D = k.marker("zombie_feast", at.origin, l.markers)
+			m.basis = at.basis.orthonormalized()
+			k.stain(at.origin + Vector3.UP * 0.012, Vector2.ONE * rng.randf_range(1.6, 2.4), rng.randf() * TAU, rng.randi() % 4, Color(0.2, 0.02, 0.015))
+			feasts += 1
+		elif String(mi.name).begins_with("Dumpster"):
+			for s: float in [1.0, -1.0]:
+				var spot := at.origin + at.basis.orthonormalized().z * s * 1.05
+				if solid.any(func(b: AABB) -> bool: return b.grow(-0.35).has_point(Vector3(spot.x, b.get_center().y, spot.z))):
+					continue
+				var m: Marker3D = k.marker("hide_spot", spot, l.markers)
+				m.basis = at.basis.orthonormalized() * Basis(Vector3.UP, 0.0 if s < 0.0 else PI)
+				m.set_meta("what", "dumpster")
+				bins += 1
+				break
+	print("%d bodies to feed on, %d dumpsters to hide in" % [feasts, bins])
 
 
 func _sow(kind: StringName, count: int, apart: float, placed: Array[Vector3], solid: Array[AABB], find: Callable) -> void:

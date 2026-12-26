@@ -76,6 +76,8 @@ var model_hidden := false      ## by a menu or a photo; the scope hides the body
 var crouching := false
 ## Standing on a car: nothing on the ground can reach up there.
 var on_vehicle := false
+## What it is hiding in, or null.
+var hidden_in: HideSpot
 ## The car it is driving, or null.
 var vehicle: Vehicle
 ## 0 = standing, 1 = fully crouched (smoothed, drives collider, camera and model).
@@ -92,6 +94,8 @@ var _last_vertical_speed := 0.0
 var _safe_spot := Vector3.INF
 var rescues := 0               ## times it had to be put back on the ground
 var _capsule: CapsuleShape3D
+const FALL_SAFE := 12.5        ## metres per second
+const FALL_HURT := 9.0
 var _latched := {}             # action -> switched on, see _holds()
 
 
@@ -147,7 +151,12 @@ func _catch_fall() -> void:
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
-	return vehicle == null and not struggle.active() and not takedown.active() and can_look()
+	return vehicle == null and hidden_in == null and not struggle.active() and not takedown.active() and can_look()
+
+
+## Nobody can find this one: out of sight by a trick, or in something they weren't seen climbing into.
+func is_hidden() -> bool:
+	return role.hidden or (hidden_in != null and not hidden_in.known)
 
 
 ## The same, but also true behind the wheel, where the hands are busy.
@@ -372,6 +381,9 @@ func _check_landing() -> void:
 	var on_floor := is_on_floor()
 	if on_floor and not _was_on_floor and _last_vertical_speed < -2.0:
 		Events.player_landed.emit(-_last_vertical_speed)
+		var hard := -_last_vertical_speed - FALL_SAFE
+		if hard > 0.0:                             # six metres hurt, fifteen kill
+			health.take_damage(DamageInfo.create(hard * FALL_HURT, DamageInfo.Type.MELEE, global_position, Vector3.UP, null))
 	_was_on_floor = on_floor
 	# Counts until the feet touch something else, so hopping on the roof stays safe.
 	if on_floor and Engine.get_physics_frames() % 6 == 0:

@@ -11,11 +11,11 @@ enum Stage { CLEAN, BITTEN, FEVER, SICK, TURNING }
 const BLOOD := 0.7                    ## health per second while bleeding
 const SMELL := 11.0                   ## metres at which they smell it
 const SMELL_EVERY := 5.0
-const SCRATCH_BLEEDS := 0.32          ## chance that a blow opens a wound
+const SCRATCH_BLEEDS := 0.4          ## chance that a blow opens a wound
 const SCRATCH := 3.0                  ## infection from a blow that breaks the skin
-const BITE := 17.0
-const CREEP := 0.03                   ## infection per second at the start: about an hour from a bite to the end
-const CREEP_LATE := 0.05
+const BITE := 40.0
+const CREEP := 0.03                   ## infection per second at the start
+const CREEP_LATE := 0.08              ## and with a fever: about twelve minutes from a bite to the end
 const LEVELS: Array[float] = [0.0, 0.01, 25.0, 55.0, 80.0]
 const NAMES: Array[String] = ["", "INFECTED", "FEVER", "SICK", "TURNING"]
 const WORDS: Array[String] = ["", "It got into the wound. You are infected.", "You are burning up. Find medicine.",
@@ -113,7 +113,7 @@ func _turn() -> void:
 	infection = LEVELS[Stage.SICK]              # for whoever is brought back by friends
 	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	if manager and not Net.guest:
-		manager.spawn(preload("res://resources/zombies/runner.tres"), _player.global_position + _player.model.global_basis.z, true)
+		manager.spawn(preload("res://resources/zombies/fresh.tres"), _player.global_position + _player.model.global_basis.z, true)
 	_player.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
 
 

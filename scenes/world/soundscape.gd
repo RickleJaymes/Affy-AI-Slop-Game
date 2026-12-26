@@ -11,12 +11,12 @@ const FADE_IN := 1.4             ## seconds until the fight's song has taken ove
 const FADE_OUT := 4.0
 const LINGER := 9.0              ## a fight isn't over the moment the last one falls
 const FRESH_AFTER := 40.0        ## a song that was away longer than this starts from the top
-const BRAWL := 0.29              ## danger that counts as a fight: more than one of them close by (or any that hits or gets hit)
+const BRAWL := 0.52              ## danger that counts as a fight: more than one of them close by (or any that hits or gets hit)
 const NIGHT_FALLS := preload("res://assets/audio/generated/night_falls.wav")
 const DAWN_BREAKS := preload("res://assets/audio/generated/dawn_breaks.wav")
 const SILENT := -60.0
 const DANGER_RANGE := 38.0
-const FULL_DANGER := 14.0        ## this many hunters close by = as bad as it gets
+const FULL_DANGER := 5.0        ## this many hunters close by = as bad as it gets
 
 ## 0 calm .. 1 overrun. Smoothed; read by tests.
 var intensity := 0.0
@@ -109,7 +109,7 @@ func _measure_danger() -> float:
 		return 0.0
 	var hunters := 0.0
 	for z in _manager.alive_zombies():
-		if z.state_id in [&"chase", &"brace", &"attack", &"break"]:
+		if z.state_id in [&"chase", &"brace", &"attack", &"break", &"grapple"]:
 			var d := z.global_position.distance_to(_player.global_position)
 			hunters += clampf(1.3 - d / DANGER_RANGE, 0.0, 1.0)
 	var danger := sqrt(minf(hunters / FULL_DANGER, 1.0))

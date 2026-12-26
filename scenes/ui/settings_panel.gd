@@ -12,7 +12,8 @@ const TABS := {
 		{"key": "wait_for_screen", "label": "Vertical sync", "type": "toggle"},
 		{"key": "fps_limit", "label": "Frame rate limit", "type": "choice", "choices": {0.0: "None", 30.0: "30", 60.0: "60", 90.0: "90", 120.0: "120", 144.0: "144"}},
 		{"key": "show_fps", "label": "Show frame rate", "type": "toggle"},
-		{"key": "show_hints", "label": "Controls at the start", "type": "toggle"},
+		{"key": "full_hud", "label": "Everything on the screen", "type": "toggle"},
+		{"key": "show_hints", "label": "Hints", "type": "toggle"},
 	],
 	"GRAPHICS": [
 		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},

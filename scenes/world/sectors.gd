@@ -37,6 +37,8 @@ func _ready() -> void:
 		add_child(g)
 		g.global_transform = m.global_transform
 		gates.append(g)
+	for m: Node3D in get_tree().get_nodes_in_group("hide_spot"):
+		HideSpot.make(self, m.global_transform, m.get_meta("what"))
 	for m: Node3D in get_tree().get_nodes_in_group("shelter"):
 		var s := Shelter.new()
 		s.index = m.get_meta("index")

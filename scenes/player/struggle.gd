@@ -1,17 +1,18 @@
-## A zombie that lands a blow may get hold of the player. Then it is push or be bitten: hammer the shove
-## key, stab it with a knife, or hope that a friend is close.
+## One of the dead that gets to somebody has them. Then it is push or be bitten: hammer the shove key, stab it
+## with a knife, or hope that a friend is close. Others that arrive meanwhile make it quicker. A bite takes half
+## of what there is, and it starts the clock (see Wounds).
 class_name Struggle
 extends Node
 
 signal started
 signal ended(bitten: bool)
 
-const CHANCE := 0.3                   ## that a blow turns into a grab
-const PAUSE := 9.0                    ## seconds between two of them
-const TIME := 2.7                     ## seconds until it bites
-const PUSH := 0.17                    ## how much one press is worth
+const PAUSE := 2.5                    ## seconds after one in which the next can only claw
+const TIME := 3.0                     ## seconds until it bites
+const PUSH := 0.13                    ## how much one press is worth
 const SLIPS := 0.2                    ## and how fast that is lost again, per second
-const BITE_DAMAGE := 26.0
+const BITE_DAMAGE := 55.0
+const CROWDED := 0.8                   ## how much faster it goes for each other one within reach
 const STAB := 170.0
 const NEAR := 2.6
 const FREED := 45.0                   ## damage by others that makes it let go
@@ -23,6 +24,7 @@ var left := 0.0
 
 var _pause := 0.0
 var _health := 0.0
+var _which := 0                        # bodies are used again
 
 @onready var _player := get_parent() as Player
 
@@ -43,19 +45,23 @@ func _on_damaged(info: DamageInfo) -> void:
 	if z == null or info.type != DamageInfo.Type.ZOMBIE or active() or _pause > 0.0 or _player.vehicle or _player.health.is_dead() \
 			or z.data.boss or z.data.special or z.global_position.distance_to(_player.global_position) > NEAR:
 		return
-	if randf() < CHANCE * _player.role.mult(&"grab_chance"):
+	if randf() < _player.role.mult(&"grab_chance"):
 		grab(z)
 
 
 func grab(z: Zombie) -> void:
 	zombie = z
+	_which = z.generation
 	progress = 0.0
 	left = TIME * _player.role.mult(&"grab_time")
 	_health = z.health.health
-	z.seize(left + 1.0)
+	z.seize(left + 1.0, &"grapple")
 	_player.weapons.interrupt()
 	_player.item_use.cancel()
 	_player.velocity = Vector3.ZERO
+	if _player.on_vehicle:                      # and down from there
+		_player.velocity = ((z.global_position - _player.global_position) * Vector3(1, 0, 1)).normalized() * 6.0 + Vector3.UP * 1.5
+	_player.model.take_hold(SurvivorModel.Hold.FEND, z, left, null)
 	started.emit()
 
 
@@ -63,14 +69,15 @@ func _physics_process(delta: float) -> void:
 	_pause -= delta
 	if not active():
 		return
-	if not is_instance_valid(zombie) or not zombie.is_alive() or _player.health.is_dead() or _player.vehicle:
+	if not is_instance_valid(zombie) or not zombie.is_alive() or zombie.generation != _which or _player.health.is_dead() or _player.vehicle:
 		_finish(false)
 		return
 	if zombie.health.health < _health - FREED:          # somebody helped
 		zombie.let_go(true)
 		_finish(false)
 		return
-	left -= delta
+	left -= delta * (1.0 + CROWDED * _others())
+	_player.model.rotation.y = lerp_angle(_player.model.rotation.y, zombie.rotation.y + PI, 1.0 - exp(-12.0 * delta))
 	progress = maxf(progress - SLIPS * delta, 0.0)
 	if _player.can_look():
 		if Input.is_action_just_pressed("shove") or Input.is_action_just_pressed("jump"):
@@ -103,6 +110,13 @@ func stab() -> bool:
 	return true
 
 
+## Who else is close enough to get a hand on the player.
+func _others() -> int:
+	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+	return manager.alive_zombies().reduce(func(n: int, z: Zombie) -> int:
+		return n + int(z != zombie and not z.is_unaware() and z.global_position.distance_to(_player.global_position) < 1.9), 0) if manager else 0
+
+
 func _throw_off() -> void:
 	var z := zombie
 	z.let_go(true)
@@ -113,7 +127,8 @@ func _throw_off() -> void:
 func _bite() -> void:
 	var z := zombie
 	_finish(true)
-	z.let_go(false)
+	z.let_go(true)
+	z.add_knockback((z.global_position - _player.global_position).normalized() * 5.0)
 	_player.health.take_damage(DamageInfo.create(BITE_DAMAGE * ZombieManager.fury, DamageInfo.Type.ZOMBIE, _player.get_shoulder_position(), Vector3.FORWARD, z))
 	AudioManager.play_2d(BITE_SOUND, 0.0, 0.1)
 	_player.wounds.bleed()
@@ -123,5 +138,7 @@ func _bite() -> void:
 
 func _finish(bitten: bool) -> void:
 	zombie = null
+	_player.model.let_go()
+	_player.weapons.redraw()
 	_pause = PAUSE
 	ended.emit(bitten)

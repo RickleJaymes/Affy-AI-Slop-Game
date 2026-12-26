@@ -5,7 +5,7 @@ class_name DayNight
 extends Node3D
 
 const FOUR := 16.0                                # what it looks like, whatever the hour
-const SUN_AT_FOUR := Vector3(-0.8, 0.42, 0.43)
+const SUN_AT_FOUR := Vector3(-0.8, 0.54, 0.43)            # just clears the wall, seen from Main Street
 const DAWN := 6.0
 const DUSK := 20.0
 const MOON_DIR := Vector3(-0.45, 0.62, -0.5)      # matches the moon in sky.gdshader
@@ -18,7 +18,7 @@ const KEYS := [
 	[6.4, 0.3, Color(0.95, 0.66, 0.48), Color(0.12, 0.15, 0.2), Color(0.42, 0.34, 0.3), Color(0.56, 0.46, 0.4), Color(0.19, 0.18, 0.21), 1.3, Color(0.28, 0.25, 0.24), 0.0165],
 	[8.5, 0.85, Color(0.95, 0.88, 0.76), Color(0.2, 0.25, 0.3), Color(0.46, 0.48, 0.46), Color(0.66, 0.66, 0.63), Color(0.28, 0.3, 0.32), 1.85, Color(0.37, 0.39, 0.375), 0.0095],
 	[13.0, 1.05, Color(0.95, 0.93, 0.86), Color(0.2, 0.26, 0.31), Color(0.45, 0.49, 0.49), Color(0.68, 0.69, 0.68), Color(0.28, 0.31, 0.33), 1.9, Color(0.38, 0.41, 0.405), 0.0075],
-	[16.0, 1.35, Color(1.0, 0.7, 0.4), Color(0.17, 0.2, 0.235), Color(0.52, 0.42, 0.3), Color(0.66, 0.53, 0.38), Color(0.24, 0.225, 0.22), 1.35, Color(0.37, 0.305, 0.22), 0.0085],
+	[16.0, 2.4, Color(1.0, 0.73, 0.42), Color(0.2, 0.27, 0.35), Color(0.62, 0.54, 0.42), Color(0.86, 0.72, 0.54), Color(0.34, 0.35, 0.39), 2.75, Color(0.43, 0.385, 0.32), 0.0023],
 	[17.2, 0.85, Color(0.98, 0.8, 0.6), Color(0.18, 0.22, 0.27), Color(0.48, 0.44, 0.38), Color(0.64, 0.58, 0.5), Color(0.25, 0.25, 0.27), 1.95, Color(0.36, 0.345, 0.31), 0.009],
 	[19.3, 0.4, Color(1.0, 0.52, 0.28), Color(0.1, 0.11, 0.16), Color(0.46, 0.27, 0.18), Color(0.56, 0.33, 0.23), Color(0.15, 0.13, 0.16), 2.0, Color(0.24, 0.175, 0.15), 0.0115],
 	[20.4, 0.0, Color(1.0, 0.42, 0.2), Color(0.045, 0.055, 0.09), Color(0.16, 0.12, 0.13), Color(0.18, 0.14, 0.16), Color(0.05, 0.05, 0.07), 1.5, Color(0.09, 0.08, 0.09), 0.0125],
@@ -55,7 +55,7 @@ var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _tick := 0.0
 var _drift := 0.0
-var _cover := 0.62
+var _cover := 0.34
 
 
 func _init() -> void:
@@ -175,7 +175,7 @@ func cover() -> float:
 func _pick_weather() -> void:
 	if Net.guest:
 		return
-	var target: float = [0.5, 0.54, 0.6, 0.66, 0.8][randi() % 5]
+	var target: float = [0.28, 0.32, 0.36, 0.4, 0.45][randi() % 5]        # it never rains at four o'clock
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "_cover", target, 25.0)
 	tw.tween_property(self, "rain", smoothstep(0.7, 0.82, target), 40.0)

@@ -10,7 +10,6 @@ var _tween: Tween
 
 func _ready() -> void:
 	modulate.a = 0.0
-	Events.special_met.connect(func(data: ZombieData) -> void: announce(data.tip.get_slice(":", 0), data.tip.get_slice(":", 1).strip_edges(), Color(1.0, 0.62, 0.25)))
 	Events.boss_appeared.connect(func(z: Zombie) -> void: announce(z.data.display_name.to_upper(), "He ran the mill. He never went home.", HudDraw.RED))
 	Events.night_started.connect(func(day: int) -> void: announce("NIGHT %s" % HudDraw.number_word(day).to_upper(), "It does not get dark.", HudDraw.RED))
 	Events.day_started.connect(func(day: int) -> void: announce("DAY %s" % HudDraw.number_word(day).to_upper(), "It's four o'clock.", HudDraw.AMBER))

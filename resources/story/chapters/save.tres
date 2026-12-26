@@ -17,4 +17,4 @@ answers = true
 xp = 180
 done_calls = Array[String](["If you're reading this, don't trust the blank one."])
 caller = "Big Moist"
-summary = "Moist's console, running off a car battery. One save file. He has worked out what it takes to get over the wall: six things."
+summary = "Moist's console, running off a car battery. One save file. He has worked out what it takes to get over the wall: six things, and a tower to put them on."

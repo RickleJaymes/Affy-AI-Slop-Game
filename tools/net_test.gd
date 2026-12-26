@@ -1302,7 +1302,7 @@ func _test_clock() -> void:
 	await _until(func() -> bool: return clock.is_night, "night")
 	await _wait(1.0)
 	_check("night 1" in heard and clock.is_night, "night falls for everybody")
-	_check(await _ask("g.spawner.wanted() > g.spawner.config.day_wanderers"), "more of them walk about, with two to hunt")
+	_check(await _ask("g.spawner.residents.most(1) > g.spawner.config.residents[1]"), "more of them walk about, with two to hunt")
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")

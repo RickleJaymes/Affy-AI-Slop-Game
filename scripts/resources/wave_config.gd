@@ -22,14 +22,10 @@ extends Resource
 @export var last_wave := 0                 ## survive this many and you can leave (0 = no end)
 @export var ambient_count := 8             ## wanderers on the map at the start
 
-@export_group("Days")                      ## only used where there is a day/night cycle
-@export var night_share := 0.62           ## part of the night over which the horde arrives
-@export var day_wanderers := 12           ## loners kept on the map by day...
-@export var day_wanderers_per_day := 2    ## ...growing each day
-@export var max_wanderers := 26
-@export_range(0, 1) var lurker_chance := 0.38   ## a zombie waiting inside at each marked spot
-@export var pack_interval := 95.0         ## seconds between small daytime packs
-@export var pack_size := 3
+@export_group("Town")                      ## only used where there is a day/night cycle
+@export var residents := PackedInt32Array()  ## how many of the dead belong to each sector, by its number
+@export var refill_every := 200.0         ## seconds until one more walks in, up to half of them
+@export var pack_size := 2                ## who comes when there was too much noise
 
 @export_group("Boss")
 @export var boss: ZombieData               ## sent by the story, not by a night

@@ -252,10 +252,11 @@ func _plant(id: String) -> ArrayMesh:
 ## What stops people at the big wall (see quarantine.gd), and a little above it.
 func _edge() -> void:
 	k.begin("Edge", Transform3D.IDENTITY)
+	const HIGH := 96.0            # as SectorMap.WALL_HEIGHT
 	var d := half - 1.0
 	for s in [-1.0, 1.0]:
-		k.collide(Vector3(1, 12, d * 2 + 2), Vector3(s * (d + 0.5), 6, 0), &"concrete")
-		k.collide(Vector3(d * 2 + 2, 12, 1), Vector3(0, 6, s * (d + 0.5)), &"concrete")
+		k.collide(Vector3(1, HIGH, d * 2 + 2), Vector3(s * (d + 0.5), HIGH * 0.5, 0), &"concrete")
+		k.collide(Vector3(d * 2 + 2, HIGH, 1), Vector3(0, HIGH * 0.5, s * (d + 0.5)), &"concrete")
 
 
 # ---------------------------------------------------------------- HUD map

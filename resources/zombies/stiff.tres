@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ZombieData" format=3]
+
+[ext_resource type="Resource" path="res://assets/models/zombie_heavy.res" id="b_zombie_heavy"]
+[ext_resource type="Resource" path="res://assets/models/zombie_old.res" id="b_zombie_old"]
+[ext_resource type="Script" path="res://scripts/resources/character_body.gd" id="cb"]
+[ext_resource type="Script" path="res://scripts/resources/zombie_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/loot/zombie.tres" id="loot"]
+[ext_resource type="Resource" path="res://assets/models/zombie_man.res" id="b_zombie_man"]
+[ext_resource type="Resource" path="res://assets/models/zombie_woman.res" id="b_zombie_woman"]
+[ext_resource type="Resource" path="res://assets/models/zombie_hoodie.res" id="b_zombie_hoodie"]
+
+[resource]
+script = ExtResource("1")
+id = &"stiff"
+display_name = "Stiff"
+max_health = 520.0
+stagger_threshold = 170.0
+wander_speed = 0.35
+chase_speed = 1.2
+damage = 18.0
+limp = 1.0
+loot = ExtResource("loot")
+loot_chance = 0.1
+bodies = Array[ExtResource("cb")]([ExtResource("b_zombie_heavy")])
+skins = Array[Color]([Color(0.47, 0.49, 0.39, 1), Color(0.52, 0.48, 0.41, 1), Color(0.4, 0.44, 0.38, 1), Color(0.5, 0.45, 0.42, 1)])
+tops = Array[Color]([Color(0.3, 0.27, 0.24, 1), Color(0.42, 0.4, 0.36, 1), Color(0.25, 0.3, 0.36, 1), Color(0.4, 0.2, 0.16, 1), Color(0.24, 0.3, 0.22, 1), Color(0.45, 0.36, 0.2, 1), Color(0.17, 0.17, 0.19, 1)])
+bottoms = Array[Color]([Color(0.17, 0.19, 0.25, 1), Color(0.24, 0.21, 0.17, 1), Color(0.12, 0.12, 0.13, 1), Color(0.27, 0.26, 0.24, 1)])
+sight_range = 14.0
+memory = 4.0
+xp = 45
+arrival = 0.95
+stagger_time = 0.8
+speed_variation = 0.12
+acceleration = 4.0
+turn_speed = 1.9
+attack_range = 1.15
+attack_windup = 0.55
+attack_duration = 2.3
+sight_fov = 104.0
+structure_damage = 26.0
+height_scale = 1.06
+width_scale = 1.22
+voice_pitch = 0.78
+knockback = 0.5

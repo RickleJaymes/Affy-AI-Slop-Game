@@ -1,24 +1,18 @@
-## Decides how many of the dead there are, and where. In the town they are few, and each one is trouble:
-## some stand in the dark of a house, some sleep on their feet, some walk their rounds. Packs come by, more
-## often at night, and noise calls them (see `heat`). Without a day/night clock, on the test range, there
-## are plain waves instead. All numbers come from a WaveConfig resource.
+## Decides how many of the dead there are, and where. In the town they are few and each one is trouble; who they
+## are and where they stand is up to Residents. Noise brings those that hear it, and after a lot of it a small
+## group from further away (see `heat`). Without a day/night clock, on the test range, there are plain waves
+## instead. All numbers come from a WaveConfig resource.
 class_name WaveSpawner
 extends Node
 
 enum Phase { STOPPED, RESTING, SPAWNING, CLEARING, SIEGE }
 
 const LONER_DISTANCE := 40.0
-const LURKER_DISTANCE := 28.0    ## behind walls and closed doors
-const LURKER_REACH := 85.0       ## houses are filled when the player gets this close, once a day
-const NEIGHBOURHOOD := 105.0     ## most loners walk about within this distance of the player
-const PACK_PAUSE := 11.0         ## seconds after a pack before noise brings the next one: a magazine isn't an army
-const FORGOTTEN := 150.0         ## loners further away are moved closer
-const LOUDNESS := 0.55            ## heat for each metre that a noise carries...
-const QUIET := 9.0                ## ...beyond these
-const COOLING := 0.9              ## heat lost each second
-const SLEEPERS := 0.34            ## share of loners that stand and sleep, and of those that walk a round
-const ROUNDS := 0.36
-const RESERVE := 14              ## pool kept free for side jobs and packs
+const PACK_PAUSE := 75.0         ## seconds after a group before noise brings the next one
+const LOUDNESS := 0.5             ## heat for each metre that a noise carries...
+const QUIET := 12.0               ## ...beyond these
+const COOLING := 1.1              ## heat lost each second
+const RESERVE := 14               ## pool kept free for the story and side jobs
 const SKIP_HOLD := 0.55
 
 @export var config: WaveConfig
@@ -34,16 +28,15 @@ var weakness := 1.0
 var phase := Phase.STOPPED
 var timer := 0.0
 
-## How much noise there has been lately. At 100 a pack comes to see.
+## How much noise there has been lately. At 100 a group comes to see.
 var heat := 0.0
+var residents: Residents
 var _pause := 0.0
 
 var _to_spawn := 0
-var _day_timer := 0.0
-var _pack_timer := 0.0
+var _look_timer := 0.0
 var _skip := 0.0
-var _siege_alive := 40
-var _looked_in := {}         # lurk marker -> settled for today?
+var _siege_alive := 8
 var _members := {}                    # living zombies of the current wave
 var _entry_points: Array[Vector3] = []
 
@@ -54,19 +47,18 @@ func _ready() -> void:
 
 
 func _begin() -> void:
+	if clock and residents == null:
+		residents = Residents.new(self)
 	while not manager.is_ready_to_spawn():
 		await get_tree().physics_frame
 	if clock == null:
-		spawn_ambient(config.ambient_count, true)
+		spawn_ambient(config.ambient_count)
 		_rest(config.first_wave_delay)
 		return
 	Events.day_started.connect(_on_day)
 	Events.noise_emitted.connect(_on_noise)
-	_looked_in.clear()
 	phase = Phase.RESTING
-	spawn_ambient(wanted(), true)
-	_fill_buildings()
-	_pack_timer = config.pack_interval
+	residents.update(0.0, false)
 
 
 func _physics_process(delta: float) -> void:
@@ -93,9 +85,9 @@ func _physics_process(delta: float) -> void:
 		Phase.SIEGE:
 			timer -= delta
 			if timer <= 0.0:
-				timer = 1.6
+				timer = 4.0
 				if manager.alive_count < _siege_alive:
-					_entry_points = SpawnScout.entries(manager.player, 4)
+					_entry_points = SpawnScout.entries(manager.player, 3)
 					_spawn_at(_entry_points.pick_random(), strength())
 
 
@@ -163,7 +155,7 @@ func remaining() -> int:
 
 ## How much more of everything there is when friends are around.
 func crowd() -> float:
-	return 1.0 + 0.45 * (Net.headcount() - 1)
+	return 1.0 + 0.3 * (Net.headcount() - 1)
 
 
 func size_of(number: int) -> int:
@@ -178,12 +170,6 @@ func room() -> int:
 ## How far the players have come, 1 to 9: what kinds there are, how many, and how much they stand.
 func strength() -> int:
 	return Sectors.of(manager.player.global_position) if clock else maxi(wave, 1)
-
-
-## How many the town around the players holds.
-func wanted() -> int:
-	var n := (config.day_wanderers + config.day_wanderers_per_day * (strength() - 1)) * crowd()
-	return mini(roundi(n * (1.35 if clock and clock.is_night else 1.0)), config.max_wanderers)
 
 
 ## Zombies in a group stand a little more, too: everybody shoots at the same ones.
@@ -214,103 +200,41 @@ func start_wave(number: int) -> void:
 	Events.wave_started.emit(wave, _to_spawn)
 
 
-## Loners scattered over the players' own sector, away from them. At the very start, `unseen` or not.
-func spawn_ambient(count: int, at_start := false) -> void:
-	var tries := count * 60
-	var who := Party.random(get_tree())
-	var sector := Sectors.of(who.global_position)
-	while count > 0 and tries > 0:
-		tries -= 1
-		var p := NavigationServer3D.map_get_random_point(manager.nav_map, 1, true) if clock == null else Ground.nearest(manager.nav_map, _somewhere(sector))
-		var d := p.distance_to(who.global_position)
-		if p.y > 0.5 or d < LONER_DISTANCE or (d > NEIGHBOURHOOD and count % 3 != 0) or not (at_start or SpawnScout.hidden(manager.player, p, LONER_DISTANCE)):
-			continue   # skip rooftops, crate tops and spots too close or too far out
-		if clock and Sectors.of(p) != sector:
-			continue
-		var z := manager.spawn(config.pick(strength() if clock else 1), p, false, config.health_multiplier(strength()) * toughness() if clock else 1.0)
-		if z and clock:
-			_give_habit(z)
-		count -= 1
-
-
-func _somewhere(sector: int) -> Vector3:
-	for a: Array in SectorMap.AREAS:
-		if a[0] == sector:
-			return Vector3(clampf(a[1] + randf() * a[3], -195, 195), 0.1, clampf(a[2] + randf() * a[4], -195, 195))
-	return Vector3.ZERO
-
-
-## Some sleep on their feet, some walk round and round the same few places: both can be learned and used.
-func _give_habit(z: Zombie) -> void:
-	var roll := randf()
-	if roll < SLEEPERS:
-		z.still = true
-	elif roll < SLEEPERS + ROUNDS:
-		var turn := randf() * TAU
-		for i in 3:
-			var at := Ground.nearest(manager.nav_map, z.global_position + Vector3.FORWARD.rotated(Vector3.UP, turn + i * TAU / 3.0) * randf_range(6.0, 13.0))
-			if at.y < 0.6 and Sectors.of(at) == Sectors.of(z.global_position):
-				z.beat.append(at)
-
-
-## Zombies standing around inside houses, waiting for someone to open the door.
-func _fill_buildings() -> void:
-	for m: Node3D in get_tree().get_nodes_in_group("zombie_lurk"):
-		if _looked_in.get(m, false) or not Sectors.is_open(get_tree(), m.global_position) or not Party.anybody_near(get_tree(), m.global_position, LURKER_REACH) or manager.alive_count > manager.pool_size - RESERVE:
-			continue
-		if not _looked_in.has(m) and (randf() >= config.lurker_chance or _is_taken(m.global_position)):
-			_looked_in[m] = true         # nobody home today
-		elif SpawnScout.hidden(manager.player, m.global_position, LURKER_DISTANCE):
-			_looked_in[m] = true
-			var z := manager.spawn(config.pick(strength() if clock else 1), m.global_position)
-			if z and clock:
-				z.still = true
-		else:
-			_looked_in[m] = false        # somebody, but not before you look away
-
-
-## Loners the player left far behind are of no use there.
-func _bring_closer() -> void:
-	for z in manager.alive_zombies():
-		if not z.hunting and not z.pinned and (z.distance_to_player() > FORGOTTEN or clock and Sectors.of(z.global_position) != strength() and z.distance_to_player() > 60.0):
-			z.release()
+## The test range: a few that stand around from the start.
+func spawn_ambient(count: int) -> void:
+	for attempt in count * 60:
+		if count <= 0:
 			return
+		var p := NavigationServer3D.map_get_random_point(manager.nav_map, 1, true)
+		if p.y < 0.5 and p.distance_to(manager.player.global_position) > LONER_DISTANCE:
+			manager.spawn(config.pick(1), p)
+			count -= 1
 
 
-func _is_taken(spot: Vector3) -> bool:
-	return manager.alive_zombies().any(func(z: Zombie) -> bool: return z.global_position.distance_to(spot) < 4.0)
+## One of the dead of the town, as tough as they are this far in.
+func raise(data: ZombieData, at: Vector3, hunting := false) -> Zombie:
+	return manager.spawn(data, at, hunting, config.health_multiplier(strength()) * toughness())
 
 
-## The town slowly fills up again with loners, and now and then a small pack comes by. They have no idea
-## where anybody is; they go and look.
 func _roam(delta: float) -> void:
 	heat = maxf(heat - COOLING * delta, 0.0)
 	_pause = maxf(_pause - delta, 0.0)
-	_day_timer -= delta
-	if _day_timer <= 0.0:
-		_day_timer = 2.0
-		_fill_buildings()
-		_bring_closer()
-		if manager.alive_count < wanted():
-			spawn_ambient(1)
-	_pack_timer -= delta
-	if _pack_timer <= 0.0:
-		var night := clock.is_night
-		_pack_timer = config.pack_interval * randf_range(0.8, 1.4) * (0.45 if night else 1.0)
-		if Shelter.around(get_tree(), manager.player.global_position) == null:
-			prowl(config.pack_size + int(night) * 2 + strength() / 4)
+	_look_timer -= delta
+	if _look_timer <= 0.0 and residents:
+		_look_timer = 1.0
+		residents.update(1.0)
 
 
-## A pack on its way to about where somebody is. It hears and sees like all the others.
+## A few on their way to about where somebody is. They hear and see like all the others.
 func prowl(count: int, off := 16.0) -> void:
 	var who := Party.random(get_tree())
 	var goal := who.global_position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * off
 	for z in send(roundi(count * crowd()), strength(), config.health_multiplier(strength()) * toughness(), false):
 		z.hear(Ground.nearest(manager.nav_map, goal))
-		z.searches = ZombieAwareness.LOOKS + 2
+		z.searches = ZombieAwareness.LOOKS + 1
 
 
-## Every loud thing people do adds up. A shot is worth half a pack.
+## Every loud thing people do adds up. Three shots are worth a group.
 func _on_noise(_at: Vector3, radius: float, source: Node) -> void:
 	if phase != Phase.RESTING or radius <= QUIET or source is Zombie:
 		return
@@ -319,13 +243,11 @@ func _on_noise(_at: Vector3, radius: float, source: Node) -> void:
 	if heat >= 100.0 and _pause <= 0.0:
 		heat = 15.0
 		_pause = PACK_PAUSE
-		prowl(config.pack_size + 3 + strength() / 3, 5.0)
+		prowl(config.pack_size + strength() / 4, 5.0)
 		Events.pack_called.emit()
 
 
 func _on_day(_day: int) -> void:
-	_looked_in.clear()
-	_fill_buildings()
 	wave += 1                      # a night survived
 	GameState.wave = wave
 	Events.wave_cleared.emit(wave)
@@ -362,7 +284,7 @@ func send_boss() -> Zombie:
 	var z := manager.spawn(config.boss, from, true, (0.7 + 0.06 * maxi(wave, 1)) * weakness * (1.0 + 0.6 * (Net.headcount() - 1)))
 	if z:
 		z.pinned = true
-		_crowd(from, 5, maxi(wave, 2), config.health_multiplier(maxi(wave, 1)) * toughness())
+		_crowd(from, 2, maxi(wave, 2), config.health_multiplier(maxi(wave, 1)) * toughness())
 		Events.boss_appeared.emit(z)
 	return z
 
@@ -407,9 +329,13 @@ func _finish_wave() -> void:
 
 
 func save_state() -> Dictionary:
-	return {"wave": wave}
+	return {"wave": wave, "residents": residents.save_state() if residents else {}}
 
 
 func load_state(s: Dictionary) -> void:
 	wave = s.wave
 	GameState.wave = wave
+	if clock:
+		if residents == null:
+			residents = Residents.new(self)
+		residents.load_state(s.get("residents", {}))

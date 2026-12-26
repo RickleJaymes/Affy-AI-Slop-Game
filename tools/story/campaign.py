@@ -4,7 +4,7 @@ resources/story/chapters/*.tres, resources/story/notes/*.tres and resources/stor
 import glob, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "resources", "story")
-READ, TAKE, HOLD, LEAVE, MAKE, QUIET, GATE, REST, CHOICE, LOOK = range(10)
+READ, TAKE, HOLD, LEAVE, MAKE, QUIET, GATE, REST, CHOICE, LOOK, BUILD = range(11)
 
 
 def esc(s):
@@ -58,12 +58,16 @@ CHAPTERS = [
          reward={"canned_food": 1}, summary="The grill was on with nothing on it. Kyle was chained to the freezer by the neck. Somebody wanted you to deal with Kyle."),
     dict(id="save", title="Day 47", kind=TAKE, place="story_freezer", label="A CONSOLE", hint="It's still on. One save file", prompt="Load save", note="save_47", answer=True, xp=180,
          done_calls=["If you're reading this, don't trust the blank one."], caller="Big Moist",
-         summary="Moist's console, running off a car battery. One save file. He has worked out what it takes to get over the wall: six things."),
+         summary="Moist's console, running off a car battery. One save file. He has worked out what it takes to get over the wall: six things, and a tower to put them on."),
     dict(id="gate_1", title="East", kind=GATE, place="gate:0", label="THE EAST GATE", hint="Get the east gate open", prompt="Crank the gate open  ·  loud", opens=2, xp=120,
          calls=["He always did talk too much.", "Go to the airfield."], summary="The town is cut up with sheet metal, like somebody wanted you to go through it in order."),
     # ------------------------------------------------ The Airfield
     dict(id="strip", title="Where the old ones fell", kind=TAKE, place="story_strip", label="THE AIRFIELD", hint="Old crates came down out there. Look for a ladder", prompt="Take the ladder", note="strip", part="A ladder",
          sleepers=5, answer=True, xp=180, reward={"scrap": 3}, summary="The first of six: a boarding ladder. It has been cut down, extended and cut down again."),
+    dict(id="up_1", title="Higher than last time", kind=BUILD, place="tower_site", label="THE TOWER", hint="Build up the wall, at the end of the road", prompt="Put in what you have", needs={"wood": 6, "scrap": 2}, stage=2, seconds=28.0, answer=True, xp=220,
+         hold_hint="Hammering. They can hear it. Stay close", left_hint="Nobody is hammering. Go back",
+         calls=["There's a slab at the foot of it. You always build it in the same place."], hold_calls=["Everybody can hear that.", "Everybody."], done_calls=["Twelve metres.", "It's a big wall."],
+         summary="The first stage of the tower: a boat ladder, six planks and whatever was lying about. It reaches an eighth of the way."),
     dict(id="power", title="Turn the lights on", kind=HOLD, place="story_power", label="SUBSTATION", hint="It wants the lights on. The gate winches need them too", prompt="Throw the breakers  ·  loud", seconds=60.0,
          hold_hint="Stay close until it holds", left_hint="Go back, it's dropping out",
          calls=["Turn the lights on. You'll want to see this."], hold_calls=["They can hear it hum from the church.", "You're doing very well.", "Rick was better at this part. Last time."],
@@ -76,6 +80,10 @@ CHAPTERS = [
          summary="Forty-six patient files. All of them yours."),
     dict(id="fuses", title="The night desk", kind=TAKE, place="story_dispatch", label="FIRE STATION", hint="A fire station has rope", prompt="Take the rope", note="dispatch", sleepers=3, part="Sixty metres of rope", xp=170,
          summary="Every emergency call of that day came in at the same minute."),
+    dict(id="up_2", title="Over the rooftops", kind=BUILD, place="tower_site", label="THE TOWER", hint="Bring the rope to the tower, and wood", prompt="Put in what you have", needs={"wood": 10, "scrap": 4}, stage=5, seconds=34.0, xp=240,
+         hold_hint="Hammering. They can hear it. Stay close", left_hint="Nobody is hammering. Go back",
+         hold_calls=["You could see the whole town from there.", "I wouldn't."], done_calls=["Thirty metres. That's where Gob fell."],
+         summary="Thirty metres. From up there you can see all of the town, and that there is no way around."),
     dict(id="gate_3", title="West, along the wall", kind=GATE, place="gate:2", label="GATE TO THE FARMS", hint="Get the gate to the farms open", prompt="Crank the gate open  ·  loud", opens=4, xp=130,
          calls=["You're going in circles.", "I like it when you go in circles."], summary="All the way around, with the wall on your left."),
     # ------------------------------------------------ The Farms
@@ -97,6 +105,10 @@ CHAPTERS = [
     dict(id="tell", title="What the shelf wants", kind=CHOICE, place="blank_shelf", label="THE SHELF", hint="It wants Moist's memory card. Leave it there, or keep it", prompt="Put Moist's card on the shelf", prompt_2="Keep it",
          calls=["Bring me something that isn't yours.", "The card. Leave it on the shelf. He won't need it."], when='&"tell"', alt_done=["Thank you.", "Look under the shelf. You've earned it."], done_calls=["Then carry him.", "It's heavier than it looks."],
          alt_reward={"pistol_ammo": 12, "powder": 2, "canned_food": 2}, answer=True, xp=160, summary="It asked for the only thing you have of his."),
+    dict(id="up_3", title="Halfway", kind=BUILD, place="tower_site", label="THE TOWER", hint="Tackle and cable go up on the tower. It needs wood, scrap and nails", prompt="Put in what you have", needs={"wood": 14, "scrap": 6, "nails": 8}, stage=9, seconds=42.0, answer=True, xp=280,
+         hold_hint="Hammering. They can hear it. Stay close", left_hint="Nobody is hammering. Go back",
+         calls=["Fifty-four metres. That's as far as Zamlz got."], hold_calls=["He sat down up there and wouldn't come back down.", "I had to go and get him.", "Look at me when I'm talking to you."], done_calls=["More than half.", "I didn't think you'd get to more than half."],
+         summary="More than half. The dead come up the stairs behind you now, slowly, one hand on the rail."),
     dict(id="gate_5", title="Elm Street", kind=GATE, place="gate:4", label="GATE TO ELM STREET", hint="Get the gate to Elm Street open", prompt="Crank the gate open  ·  loud", opens=6, xp=130,
          calls=["One of these houses is yours.", "I won't say which."], summary="One of the houses on Elm Street is supposed to be yours."),
     # ------------------------------------------------ Elm Street
@@ -117,10 +129,15 @@ CHAPTERS = [
     # ------------------------------------------------ The Railway
     dict(id="ladders", title="Forty-six ladders", kind=TAKE, place="story_ladders", label="THE LADDERS", hint="Somebody has tried this before", prompt="Look closer", note="ladders", sleepers=5, answer=True, xp=240,
          summary="Forty-six ladders at the foot of the wall. Every one of them too short, in a different way."),
-    dict(id="climb", title="A way over", kind=HOLD, place="story_climb", label="THE SCAFFOLD", hint="Rig it up and start the winch", prompt="Start the winch  ·  very loud", seconds=85.0, hold_hint="Stay close. Keep them off it", left_hint="Go back, the winch is slipping",
+    dict(id="up_4", title="Nobody got this far", kind=BUILD, place="tower_site", label="THE TOWER", hint="The old way back to the tower is open. Bring everything you can carry", prompt="Put in what you have", needs={"wood": 16, "scrap": 8, "nails": 12}, stage=13, seconds=50.0, xp=320,
+         hold_hint="Hammering. They can hear it. Stay close", left_hint="Nobody is hammering. Go back",
+         calls=["Forty-six ladders. And you go and build a house."], hold_calls=["Stop.", "I'll give you the day back. I can do that. I can make it five o'clock.", "Would you like it to be five o'clock?"], done_calls=["Seventy-eight metres.", "I don't remember this part."],
+         summary="Seventy-eight metres. It doesn't remember this part."),
+    dict(id="climb", title="A way over", kind=HOLD, place="tower_site", label="THE TOWER", stage=16, hint="The last three storeys have to be winched up. Start the motor", prompt="Start the winch  ·  very loud", seconds=85.0, hold_hint="Stay close. Keep them off it", left_hint="Go back, the winch is slipping",
          hold_calls=["You're early.", "No. Nobody is early.", "I counted forty-six of you. I was kind to every one.", "You won't like it up there.", "Please."], done_calls=["Good luck."], xp=400,
          summary="A ladder, rope, block and tackle, cable, a winch, and something to stand on."),
-    dict(id="out", title="Over", kind=LEAVE, place="story_climb", label="CLIMB", hint="Climb", prompt="Go up", xp=500, summary="Up."),
+    dict(id="out", title="Over", kind=LEAVE, place="story_top", label="THE TOP", hint="Climb", prompt="Look over the edge", xp=500, summary="Up.",
+         hold_calls=["Don't look down. There's nothing down there you haven't seen.", "Stop there. That's a good place to stop.", "Everybody who ever loved you is down there.", "Every time. You do this every time.", "Please don't look."]),
 ]
 
 PAPER_OLD = "Color(0.74, 0.69, 0.58, 1)"
@@ -131,7 +148,7 @@ NOTES_STORY = [
     dict(id="day_one", title="Taped inside the lid", place="In the first crate", story=True, paper=CARDBOARD,
          text="Day one. Good luck.\n\n(The word \"one\" is crossed out. Somebody wrote \"forty-seven\" over it, in different ink.)"),
     dict(id="save_47", title="Save file: DAY 47", place="On Big Moist's console, in the freezer", story=True, paper=SCREEN,
-         text="If you're reading this, don't trust the blank one.\n\nIt's not always lying. That's the bad part. It's right just often enough.\n\nThe wall is ten metres. You can do ten metres. A ladder alone doesn't, we tried, a lot. You need:\n\na ladder\nrope, sixty metres\na block and tackle\nsteel cable\na winch\nsomething to stand on\n\nIt's all still out there where the old crates came down. It lets you have one at a time.\n\nI always die around here. If I'm not around: I went up."),
+         text="If you're reading this, don't trust the blank one.\n\nIt's not always lying. That's the bad part. It's right just often enough.\n\nThe wall is ninety-six metres. Lapper measured it with a brick and a stopwatch. There's no gate in it. You can't dig, we tried. You have to build up.\n\nThere's a slab at the foot of it, where Main Street ends, past the east gate. Build the tower there. Wood, scrap, nails, doors, anything. And for the top you need:\n\na ladder\nrope\na block and tackle\nsteel cable\na winch\nsomething to stand on\n\nIt's all still out there where the old crates came down. It lets you have one at a time.\n\nI always die around here. If I'm not around: I went up."),
     dict(id="strip", title="On a crate lid", place="At the airfield", story=True, paper=CARDBOARD,
          text="We sat out here for three days and watched the sky with binoculars.\n\nThere is no plane. There is nothing. There's sky, and then there's a crate in it, already falling, and it doesn't make a sound until it does.\n\nJuicy says it comes from the wall. From the top of it. I say don't be stupid.\n\nJuicy says, then how come they only ever land on the inside?\n\nGob"),
     dict(id="clinic", title="Patient file, one of forty-six", place="At the clinic", story=True, paper=PAPER_OLD,
@@ -151,7 +168,7 @@ NOTES_STORY = [
     dict(id="fort", title="The plan", place="In the armoury of Fort Maybe", story=True, paper=PAPER_OLD,
          text="1. Guns. Done.\n2. Walls. Done.\n3. Food for a year. Done.\n4. Nobody in, nobody out. Done.\n\n5. On Marked Day we found out what the walls are for. It said two words to us, all of us, at the same time. They know. And every one of them in town turned around and looked at the fort.\n\nThey can't climb. They don't have to. There were so many that the last ones walked in over the first ones.\n\n6. Somebody should have thought of a door on the other side."),
     dict(id="mill", title="Work order", place="At the sawmill", story=True, paper=PAPER_OLD,
-         text="Forms for a pour. Eight hundred metres long, ten high, one thick. Start: 4:00 PM. Done by: 4:00 PM.\n\nI asked who's paying. He said, you are.\nI asked which side the scaffold goes. He said, the inside, Boone. You'll be needing it.\n\nTook every man I've got, all night, and I don't remember a minute of it. My hands do. They were bleeding when I came to, and the lunch bell was going.\n\nIt's good work. God help me, it's the best work I ever did.\n\nBoone"),
+         text="Forms for a pour. Sixteen hundred metres long, ninety-six high, five thick. Start: 4:00 PM. Done by: 4:00 PM.\n\nI asked who's paying. He said, you are.\nI asked which side the scaffold goes. He said, the inside, Boone. You'll be needing it.\n\nTook every man I've got, all night, and I don't remember a minute of it. My hands do. They were bleeding when I came to, and the lunch bell was going.\n\nIt's good work. God help me, it's the best work I ever did.\n\nBoone"),
     dict(id="ladders", title="Carved into the rungs", place="By the ladders", story=True, paper=CARDBOARD,
          text="One each, on the top rung of every ladder:\n\nTOO SHORT\nTOO LOUD\nWENT ALONE\nFORGOT THE ROPE\nLOOKED DOWN\nWE WAITED FOR MOIST\nWE DIDN'T WAIT FOR MOIST\nLISTENED TO IT\nDIDN'T LISTEN TO IT\n\nThe last one is new. The wood is still white where the knife went in. It's your handwriting.\n\nDON'T STOP AT THE TOP"),
 ]

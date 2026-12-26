@@ -22,7 +22,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if _player == null or not (_player.has_control() or _player.takedown.active()):
+	if _player and _player.hidden_in:
+		_draw_row(0.0, {"key": &"interact", "text": "Get out"})
+		return
+	if _player == null or not _player.has_control():
 		return
 	var rows: Array[Dictionary] = []
 	var title := ""
@@ -35,8 +38,6 @@ func _draw() -> void:
 		warn = b.problem != ""
 		title = b.problem if warn else b.structure_name()
 		rows = [{"key": &"fire", "text": "Place"}, {"key": &"rotate_build", "text": "Rotate"}, {"key": &"aim", "text": "Cancel"}]
-	elif _player.takedown.active():
-		title = "Quiet..."
 	elif _player.takedown.target:
 		rows.append({"key": &"shove", "text": _player.takedown.prompt()})
 	elif is_instance_valid(target):

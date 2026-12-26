@@ -11,6 +11,24 @@ const SHOTS := {
 	"bow": [15.0, Vector3(-60, 0, 66), 130.0, -2.0, ["as:bd", "give:bow", "aim", "still:2:9", "wait:30"]],
 	"spear": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:affy", "give:spear", "still:1:3", "wait:20"]],
 	"sneak": [18.5, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "crouch", "still:1:1.4", "wait:24"]],
+	"kill_1": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:lapper", "give:shiv", "hud", "still:1:1.2", "kill", "wait:9", "cam:70:3.2:1.5", "wait:1"]],
+	"kill_2": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:rick", "hud", "still:1:1.2", "kill", "wait:26", "cam:-60:3.2:1.5", "wait:1"]],
+	"fend": [16.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:bd", "hud", "zombies:1:1.6", "grab", "wait:16", "cam:80:3.4:1.5", "wait:1"]],
+	"feed": [16.0, Vector3(-60, 0, 66), 130.0, -8.0, ["as:tdog", "still:1:4:feed", "wait:20"]],
+	"stare": [16.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:tdog", "crouch", "still:3:5", "wait:40"]],
+	"street_e": [16.0, Vector3(4, 0.1, 1.5), -90.0, 4.0, ["as:rick", "tower:5", "wait:8"]],
+	"street_w": [16.0, Vector3(-10, 0.1, 1.5), 90.0, 4.0, ["as:tdog", "wait:8"]],
+	"tower_foot": [16.0, Vector3(176, 0.1, 9), -70.0, 16.0, ["as:bd", "tower:8", "wait:8"]],
+	"tower_view": [16.0, Vector3(194, 48.2, -4.2), 90.0, -14.0, ["as:affy", "tower:16", "wait:8"]],
+	"tower_stairs": [16.0, Vector3(196.5, 0.2, -5.0), 180.0, 4.0, ["as:affy", "tower:16", "wait:8"]],
+	"wall_top": [16.0, Vector3(197.0, 96.2, -4.4), 90.0, -10.0, ["as:affy", "tower:16", "wait:8"]],
+	"hide_bin": [16.0, Vector3(-33.5, 0.05, -25.4), 180.0, 0.0, ["as:affy", "hide:0", "zombies:2:5", "wait:6"]],
+	"hide_bed": [16.0, Vector3(-41.0, 0.05, -61.6), -40.0, 0.0, ["as:affy", "hide:1", "wait:6"]],
+	"feast": [16.0, Vector3(6, 0.1, -3), 60.0, -8.0, ["as:lapper", "feast", "wait:20", "hud", "cam:25:4.2:1.7", "wait:1"]],
+	"opening": [16.0, Vector3(5, 0.1, 0.4), -90.0, 12.0, ["as:rick", "hud", "wait:8"]],
+	"far_tower": [16.0, Vector3(60, 0.1, 1.0), -90.0, 14.0, ["as:tdog", "tower:16", "hud", "wait:8"]],
+	"stage_one": [16.0, Vector3(180, 0.1, 5), -75.0, 10.0, ["as:moist", "story:up_1", "tower:2", "wait:8"]],
+	"farm_shade": [16.0, Vector3(-150, 0.1, 80), 60.0, 8.0, ["as:old_man", "hud", "zombies:3:14", "wait:8"]],
 	"craft": [13.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:old_man", "inventory"]],
 	"wake": [16.0, Vector3(3.6, 0.1, 12.5), 20.0, -4.0, ["as:rick", "wait:8"]],
 	"wall_n": [16.0, Vector3(1.5, 0.05, -160), 0.0, 6.0, ["as:affy", "wait:8"]],
@@ -485,10 +503,40 @@ func _do(what: String) -> void:
 			var ahead := -_player.camera_rig.global_basis.z * Vector3(1, 0, 1)
 			for i in int(parts[1]):
 				var z: Zombie = _game.get_node("Zombies").spawn(load("res://resources/zombies/walker.tres"), _player.global_position + ahead.normalized() * (float(parts[2]) + i * 1.5) + ahead.cross(Vector3.UP).normalized() * i * 1.2)
-				z.still = true
-				z.rotation.y = atan2(ahead.x, ahead.z)
-				z.change_state(&"idle")
+				z.settle(atan2(-ahead.x, -ahead.z), StringName(parts[3]) if parts.size() > 3 else &"idle")
 			await _frames(6)
+		"kill":
+			_player.takedown.start((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
+		"hud":                 # off
+			(_game.get_node("HUD") as CanvasLayer).visible = false
+		"hide":                # into the nearest dumpster or bed
+			var best: HideSpot = null
+			for n in _game.find_children("*", "Area3D", true, false):
+				if n is HideSpot and (n.eyes < 0.5) == (parts[1] == "1") and (best == null or n.global_position.distance_to(_player.global_position) < best.global_position.distance_to(_player.global_position)):
+					best = n
+			print("hides at ", best.global_position, " in ", best.get_parent())
+			best.enter(_player)
+		"feast":               # in front of the nearest one that has something to eat
+			var spots := get_tree().get_nodes_in_group("zombie_feast")
+			spots.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(_player.global_position) < b.global_position.distance_to(_player.global_position))
+			var m := spots[0] as Node3D
+			var side := -m.global_basis.x.normalized()
+			var z: Zombie = _game.get_node("Zombies").spawn(load("res://resources/zombies/walker.tres"), m.global_position + side * 0.75)
+			z.settle(atan2(side.x, side.z), &"feed")
+			_player.global_position = m.global_position - side * 2.6 + side.cross(Vector3.UP) * 1.6
+			_player.reset_physics_interpolation()
+			_player.camera_rig.yaw = atan2(-side.x, -side.z)
+			_player.camera_rig.snap() if _player.camera_rig.has_method("snap") else null
+		"tower":
+			Tower.current(get_tree()).set_built(int(parts[1]), false)
+		"cam":                 # a camera of its own, so many degrees around the player: angle, distance, height
+			var cam := Camera3D.new()
+			_game.add_child(cam)
+			var out := Vector3(0, 0, float(parts[2])).rotated(Vector3.UP, _player.camera_rig.yaw + deg_to_rad(float(parts[1])))
+			cam.global_position = _player.global_position + out + Vector3.UP * float(parts[3])
+			cam.look_at(_player.global_position + Vector3.UP * 1.1)
+			cam.fov = 45.0
+			cam.make_current()
 		"crouch":
 			Input.action_press("crouch")
 			await _frames(4)

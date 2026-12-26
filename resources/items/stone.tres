@@ -7,7 +7,7 @@
 script = ExtResource("3")
 kind = 2
 fuse = 9.0
-lure = 17.0
+lure = 12.0
 damage = 8.0
 
 [resource]

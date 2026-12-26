@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ChapterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/chapter_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"up_4"
+title = "Nobody got this far"
+kind = 10
+place = "tower_site"
+label = "THE TOWER"
+hint = "The old way back to the tower is open. Bring everything you can carry"
+prompt = "Put in what you have"
+needs = {&"wood": 16, &"scrap": 8, &"nails": 12}
+stage = 13
+hold_seconds = 50.0
+xp = 320
+hold_hint = "Hammering. They can hear it. Stay close"
+left_hint = "Nobody is hammering. Go back"
+calls = Array[String](["Forty-six ladders. And you go and build a house."])
+hold_calls = Array[String](["Stop.", "I'll give you the day back. I can do that. I can make it five o'clock.", "Would you like it to be five o'clock?"])
+done_calls = Array[String](["Seventy-eight metres.", "I don't remember this part."])
+summary = "Seventy-eight metres. It doesn't remember this part."

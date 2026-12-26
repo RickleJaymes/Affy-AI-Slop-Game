@@ -23,7 +23,8 @@ const DEFAULT_BINDINGS := {
 	"repair": ["key:F"],
 	"dismantle": ["key:X"],
 	"rotate_build": ["key:R"],
-	"shoulder_swap": ["key:Q"],
+	"throw": ["key:Q"],
+	"shoulder_swap": ["key:O"],
 	"aim_shoulder": ["key:X"],            # only while aiming; otherwise X takes things apart
 	"skip_wait": ["key:N"],
 	"hotbar_1": ["key:1"],

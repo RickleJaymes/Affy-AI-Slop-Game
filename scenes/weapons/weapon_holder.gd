@@ -647,6 +647,11 @@ func _throw_magazine(mag: MeshInstance3D, grip: Vector3) -> void:
 	t.dress(GUN_MATERIAL, grip * -0.8, mag.global_basis)
 
 
+## Back to what is really in the hands, after they were busy with somebody.
+func redraw() -> void:
+	_swap_model()
+
+
 func _swap_model() -> void:
 	if _special or (current and current.modifiers):
 		_special = current != null and not current.modifiers.is_empty()

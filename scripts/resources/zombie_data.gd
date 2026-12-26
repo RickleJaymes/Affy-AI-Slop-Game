@@ -3,7 +3,7 @@ class_name ZombieData
 extends Resource
 
 ## Everybody there is, in an order all players share.
-const KINDS: Array[StringName] = [&"walker", &"runner", &"tank", &"pouncer", &"retcher", &"wailer", &"gasbag", &"hardcase", &"foreman"]
+const KINDS: Array[StringName] = [&"walker", &"runner", &"tank", &"pouncer", &"retcher", &"wailer", &"gasbag", &"hardcase", &"foreman", &"stiff", &"fresh", &"kyle"]
 
 static var _kinds: Array[ZombieData] = []
 
@@ -41,8 +41,8 @@ static var _kinds: Array[ZombieData] = []
 @export_range(0, 1) var armor_head := 1.0
 
 @export_group("Senses")
-@export var sight_range := 28.0
-@export var sight_fov := 130.0          ## degrees
+@export var sight_range := 17.0
+@export var sight_fov := 104.0          ## degrees
 @export var hearing := 1.0              ## multiplier on noise radius
 @export var memory := 6.0               ## seconds it keeps hunting after losing sight
 

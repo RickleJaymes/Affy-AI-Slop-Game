@@ -45,7 +45,7 @@ static func _enter(z: Zombie, state: StringName) -> void:
 		&"attack":
 			z.play_voice(Zombie.ATTACK_SOUND, -4.0)
 		&"chase":
-			if before in [&"idle", &"wander", &"investigate"]:
+			if before in [&"idle", &"feed", &"wander", &"investigate"]:
 				z.play_voice(Zombie.ALERT_SOUND)
 		&"special":
 			SpecialMoves.announce(z)
@@ -64,7 +64,14 @@ static func tick(z: Zombie, delta: float) -> void:
 		return
 	var d := z.data
 	match z.state_id:
+		&"feed":
+			z.model.pose_feed(z.state_time, clampf(z.alarm * 2.0, 0.0, 1.0), delta)
+		&"held":
+			z.model.pose_held(z.state_time, Takedown.LENGTH, delta)
+		&"grapple":
+			z.model.pose_grapple(z.state_time, delta)
 		&"idle", &"wander":
+			z.model.stare = 1.0 - clampf(z.alarm * 3.0, 0.0, 1.0)
 			z.model.animate(delta, z.flat_speed(), 0.0)
 		&"investigate":
 			z.model.animate(delta, z.flat_speed(), 0.35)
