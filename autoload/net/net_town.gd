@@ -322,7 +322,7 @@ func _seat_please(index: int) -> void:
 
 func _give_seat(index: int, peer: int) -> void:
 	var c := _car(index)
-	if c == null or c.wrecked or c.locked != "" or person(peer) == null or not c.has_seat():
+	if c == null or c.wrecked or person(peer) == null or not c.has_seat():
 		return
 	var at_wheel := c.driver == null
 	_sit.rpc(index, peer, at_wheel)

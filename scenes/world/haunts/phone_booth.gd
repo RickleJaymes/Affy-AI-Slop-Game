@@ -5,11 +5,11 @@ extends Node3D
 
 const RING := preload("res://assets/audio/generated/phone_ring.wav")
 const CALLS: Array[Array] = [
-	[preload("res://assets/audio/voices/phone_1.wav"), "This is a recorded message. Everything is fine. Please do not look at the wheel.", &"rifle_ammo", 45],
-	[preload("res://assets/audio/voices/phone_2.wav"), "I can see you. You are standing at the phone. I am standing behind it.", &"shells", 16],
-	[preload("res://assets/audio/voices/phone_3.wav"), "Hi, honey. I'm running late again. Leave the porch light on for me, okay?", &"medkit", 1],
-	[preload("res://assets/audio/voices/phone_4.wav"), "Thank you for calling the county. All of our operators are currently outside. They would like to come in.", &"pipe_bomb", 2],
-	[preload("res://assets/audio/voices/phone_5.wav"), "Hey. Whoever this is. If you pick up, it means somebody is still out there. So keep going. Okay? Keep going.", &"heavy_ammo", 18],
+	[preload("res://assets/audio/voices/phone_1.wav"), "This is a recorded message. Everything is fine. Please do not look at the wheel.", &"pistol_ammo", 4],
+	[preload("res://assets/audio/voices/phone_2.wav"), "I can see you. You are standing at the phone. I am standing behind it.", &"shells", 2],
+	[preload("res://assets/audio/voices/phone_3.wav"), "Hi, honey. I'm running late again. Leave the porch light on for me, okay?", &"bandage", 1],
+	[preload("res://assets/audio/voices/phone_4.wav"), "Thank you for calling the county. All of our operators are currently outside. They would like to come in.", &"alcohol", 1],
+	[preload("res://assets/audio/voices/phone_5.wav"), "Hey. Whoever this is. If you pick up, it means somebody is still out there. So keep going. Okay? Keep going.", &"canned_food", 1],
 ]
 const NEAR := 24.0
 const RINGS := 5

@@ -15,7 +15,7 @@ extends Resource
 @export var metallic := 0.0
 @export var banded := false             ## a chest with iron bands, see LootContainer
 @export var stencil := ""              ## painted on the front
-@export var marked := false            ## shown on the map until it has been searched
+
 ## True: a lid on top swings up. False: a door on the front swings open.
 @export var top_lid := true
 @export var surface: StringName = &"wood"

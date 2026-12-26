@@ -20,48 +20,45 @@ run zombies -- --zombie-test &
 run survival -- --loot-test &
 run building -- --build-test &
 wait
-run people_guns -- --character-test=guns &
-run people_build -- --character-test=build &
-run people_sneak -- --character-test=sneak &
+run people_data -- --character-test=data &
+run people_one -- --character-test=one &
+run people_two -- --character-test=two &
 run weapons_guns -- --weapon-test=guns &
 run specials -- --zombie-test=special &
 wait
-run people_extra -- --character-test=extra &
-run people_new -- --character-test=new &
-run people_legends -- --character-test=legends &
+run people_three -- --character-test=three &
+run people_four -- --character-test=four &
 run weapons_gear -- --weapon-test=gear &
+run stealth -- --stealth-test &
 run town_map -- --town-test=map &
+wait
 run town_walk -- --town-test=walk &
 run town_night -- --town-test=night &
-wait
 run town_haunts -- --town-test=haunts &
 run town_life -- --town-test=life &
-run town_spawns -- --town-test=spawns &
-run story_people -- --story-test=people &
-run story_jobs -- --story-test=jobs &
-run story_tale -- --story-test=tale &
 wait
-run story_escape -- --story-test=escape &
-run story_favours -- --story-test=favours &
-run story_voices -- --story-test=voices &
+run town_spawns -- --town-test=spawns &
+run story_open -- --story-test=open &
+run story_leave -- --story-test=leave &
+run story_words -- --story-test=words &
+wait
+run story_night -- --story-test=night &
+run story_odd -- --story-test=odd &
+run story_seals -- --story-test=seals &
 run menu_flow -- --menu-test=flow &
-run people_lapper -- --character-test=lapper &
 wait
 run menu_state -- --menu-test=state &
 run menu_death -- --menu-test=death &
 run menu_keys -- --menu-test=keys &
 run cars_drive -- --car-test=drive &
 run cars_power -- --car-test=power &
+wait
 run cars_town -- --motor-test &
-wait
-run story_cafe -- --story-test=cafe &
-run story_bbq -- --story-test=bbq &
-run play_night -- --character=moist --play-test=1:50 &
-wait
 run stairs_build -- --stairs-test=build &
 run stairs_zombies -- --stairs-test=zombies &
-run town_routes -- --town-test=routes &
 run hands -- --weapon-test=hands &
+wait
+run town_routes -- --town-test=routes &
 run camera -- --camera-test &
 wait
 together() { # part: two copies of the game play with each other
@@ -79,6 +76,8 @@ wait
 together door &
 together finds &
 wait
+together story &
+wait
 together shut-shared &
 together relay &
 together shut-sloppy &
@@ -91,7 +90,7 @@ wait
 # Two copies share this computer: the second one takes the next port. And there is no router here.
 # When a host closes the game, the engine tells friends about each other who have already gone.
 expected="Couldn't create an ENet host|Unable to send packet on channel 0, max channels: 0|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping"
-for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_guns people_build people_sneak people_extra people_new people_lapper people_legends weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_people story_jobs story_escape story_tale story_favours story_voices story_cafe story_bbq play_night menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds net_relay net_shut-shared net_shut-sloppy net_shut-shifty net_shut-open; do
+for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_data people_one people_two people_three people_four stealth weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns story_open story_leave story_words story_night story_odd story_seals menu_flow menu_state menu_death menu_keys cars_drive cars_power cars_town net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds net_story net_relay net_shut-shared net_shut-sloppy net_shut-shifty net_shut-open; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" <(grep -vE "$expected" "$LOGS/$name"); then

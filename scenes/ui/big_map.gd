@@ -65,9 +65,6 @@ func _draw() -> void:
 		draw_line(r.position + Vector2(0, o), r.position + Vector2(side, o), Color(1, 1, 1, 0.05))
 	for label: String in PLACES:
 		HudDraw.text(self, _at(r, PLACES[label]) + Vector2(0, 5), label, 15, HudDraw.BONE, 0)
-	for c: LootContainer in get_tree().get_nodes_in_group("marked_loot"):
-		if not c.searched:
-			HudDraw.gun_mark(self, _at(r, Vector2(c.global_position.x, c.global_position.z)), 8.0)
 	for car: Vehicle in get_tree().get_nodes_in_group("vehicle"):
 		if not car.wrecked and car != _player.vehicle:
 			HudDraw.car_mark(self, _at(r, Vector2(car.global_position.x, car.global_position.z)), -car.global_rotation.y, 17.0, HudDraw.WATER)

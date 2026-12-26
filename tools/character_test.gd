@@ -203,7 +203,7 @@ func _test_screens() -> void:
 	var select := get_parent().get_node("CharacterSelect")
 	select.open(_player)
 	_check(get_tree().paused and not GameState.running and select.find_children("*", "CharacterCard", true, false).size() == 8, "the choice shows 8 characters and holds the game")
-	select._cards[3].grab_focus()
+	select._cards[2].grab_focus()
 	select.start()
 	await _wait(0.1)
 	_check(_role.data.id == &"bd" and not get_tree().paused and GameState.running, "choosing somebody starts the run")
@@ -218,7 +218,7 @@ func _test_legends() -> void:
 	get_parent().add_child(story)
 	story.step = ChapterData.ORDER.find(&"pharmacy") + 1
 	await _wait(0.7)
-	_check(_role.legends.has(&"nurses_hands") and _role.legends.has(&"her_bandage") and not _role.legends.has(&"walts_whistle"), "the campaign hands them out %s" % [_role.legends])
+	_check(_role.legends.has(&"nurses_hands") and _role.legends.has(&"her_bandage") and not _role.legends.has(&"foremans_grip"), "the campaign hands them out %s" % [_role.legends])
 	_player.health.health = 20.0
 	_player.wounds.infect(50.0)
 	_player.wounds.bleed()

@@ -33,12 +33,11 @@ affy-ai-slop-game/
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3)
 │  ├─ vehicles/              # vehicle (driving, damage, fuel), vehicle_look (springs, wheels, lights, smoke), motor_pool (which cars stand where, gas pumps)
-│  ├─ world/                 # town.scn, day_night, weather, street_lights, extraction, helicopter, turret_store, test range
+│  ├─ world/                 # town.scn, day_night, weather, street_lights, sectors + sector_gate (the parts of town), shelter, breakables, test range
 │  │  └─ haunts/             # what moves by itself: wheel, movie screen, crows, phones, swing, bus stop, stranger
 │  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
-│  ├─ npcs/                  # npc (talk, stare, point, host), ally (fights at the landing zone), npc_model; data in resources/npcs/
-│  ├─ jobs/                  # job_board hands out side jobs; one small script per job; waypoint
-│  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of spoken lines), banter (what the player says), voice_shelf (fetches recordings in the background), favours + keepsake, journal, page, intro_card
+│  ├─ npcs/                  # npc_model: how the eight look; data in resources/npcs/
+│  ├─ story/                 # story_line (chapters, pages, endings), radio (queue of what is said), banter (what the player says), voice_shelf (fetches recordings in the background), odd_town (crates, bricked doors, shelf, Marked Day …) with fallen_crate, bricked_up, tally_wall, nav_cuts; journal, page, intro_card
 │  ├─ inventory/             # interactable, loot_container, pickup, loot_director, ammo_luck (found rounds fit your guns)
 │  ├─ building/              # builder (ghost), structure, door, spikes, structure_model (M5); generator, floodlight and wire fence; chest (a LootContainer nobody restocks)
 │  └─ ui/                    # hud and its panels (each draws itself with HudDraw), menus, inventory
@@ -46,7 +45,7 @@ affy-ai-slop-game/
 │  ├─ resources/             # Resource class scripts: WeaponData, ZombieData, ItemData, RecipeData, ...
 │  ├─ core/                  # app (scene changes, pausing), run_state (what is saved), ground (nearest walkable spot, quickly), mesh_kit, party, layers
 │  └─ components/            # reusable nodes: HealthComponent, Hitbox, NoiseEmitter, ...
-├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/ (chapters, notes, favours), voices/, npcs/, motion/ (posture and walk), shops/
+├─ resources/                # .tres data: weapons/, zombies/, items/, recipes/, structures/, waves/, boons/, story/ (chapters, notes), voices/, npcs/, motion/ (posture and walk), shops/
 ├─ assets/                   # materials/, models/, textures/, audio/, fonts/, icons/
 ├─ tools/                    # check.sh, map builder & editor-side helper scripts
 │  └─ town/                  # the town, by script: layout (streets), buildings/homes/shops, outskirts, places, frontier (big places), dressing (clutter), lived_in (yards, camps, story places, animals), litter, land
@@ -59,11 +58,9 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 ├─ DayNight (day_night.gd)             – clock, sun, sky and fog; starts nights and days
 ├─ Soundscape (soundscape.gd)          – ambience, the constant song and the one for fights
 ├─ Weather (weather.gd)                – rain, lightning, crows, distant gunfire
-├─ Jobs (job_board.gd)                 – side jobs
-├─ Story (story_line.gd), Journal      – chapters, radio, pages; what the journal shows
+├─ Sectors, Story (story_line.gd), Journal – parts of town; steps, choices, pages; what the journal shows
 │  ├─ Radio, Banter                    – who speaks when; one voice at a time
-│  └─ Favours                          – errands for townspeople; brings the Allies when the helicopter is called
-├─ Extraction (extraction.gd)          – landing zone and helicopter after the last wave
+│  └─ OddTown                          – what the town does by itself; the host decides, `Net.plot.odd` tells the others
 ├─ World (instanced map scene)
 │  ├─ WorldEnvironment / DirectionalLight3D (Sun)
 │  ├─ NavigationRegion3D               – (M3) baked navmesh; static geometry lives under it
@@ -98,7 +95,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `Graphics` | Quality presets, automatic quality |
 | `Display` | Full screen, resolution, vsync, frame limit |
 | `Records` | Lifetime statistics in `user://records.cfg` |
-| `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, cars), `plot` (clock, waves, story, jobs, helicopter) |
+| `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, cars), `plot` (clock, waves, story, the odd things) |
 | `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`; `run` is also written at dusk and every two minutes. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
 
 ## Resources (data)
@@ -111,8 +108,8 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `CharacterData` / `PerkData` / `SkillData` | character: passives, skills, perks, starting kit, looks (an NpcData) / stat changes, condition, habit (a RoleHabit script, like the rage meter) / effect script, cooldown, duration, power, reach |
 | `SpecialData` | trick of a special infected: kind, warning, reach, cooldown, power |
 | `BoonData` | a find for the rest of the run: rarity, stat changes, how often it stacks |
-| `ChapterData` / `NoteData` / `RadioData` | story step: what to do where, radio lines, reward / a page to read / daily radio lines |
-| `VoiceSet` / `FavourData` | lines per occasion, answers to the radio, comments on chapters / what somebody lost, where, reward, weapon at the end |
+| `ChapterData` / `NoteData` / `RadioData` | story step: kind, place, lines, choice, reward, part of town it opens / a page to read / what ??? says |
+| `VoiceSet` | lines per occasion, replies to steps of the story |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
 | `VehicleData` | model, size, axle and track, speed, grip, mass, hull, tank and thirst, seat, roof (turret), lamps, siren, trunk |
@@ -131,7 +128,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 
 ## Playing together
 - ENet over UDP, port 27800–27815. `PortOpener` asks the router for the port (UPnP) and STUN for the outside address; `JoinCode` packs address, port and a check into eight letters; `LanFinder` finds games in the same network.
-- **The host decides.** It runs the zombies, the clock, the waves, the story and the jobs; a run without friends is simply a host nobody joined. Guests ask (`Net.town.ask…`, `Net.plot.ask_job`, `Net.loot.claim`), the host does it and tells everybody.
+- **The host decides.** It runs the zombies, the clock, the waves, the story and what the town does; a run without friends is simply a host nobody joined. Guests ask (`Net.town.ask…`, `Net.loot.claim`), the host does it and tells everybody.
 - **Everybody owns their own body**: movement, health, pockets, perks, shots. A hit on a zombie shows at once and is sent to the host, a bite is sent to whoever got bitten.
 - Others are `Teammate`s: a `Player` without input that repeats what its owner does (20 times a second). Their skills, bombs and turrets run as ghosts (`Net.as_ghost`): seen and heard, but harmless, because the owner's copy does the damage.
 - Zombies are pooled, so an index names them on every computer. Snapshots 12 times a second, 13 bytes each; `ZombieEcho` moves them in between.

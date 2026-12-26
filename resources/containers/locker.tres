@@ -13,6 +13,5 @@ size = Vector3(0.8, 1.9, 0.5)
 color = Color(0.26, 0.32, 0.3, 1)
 accent = Color(0.15, 0.17, 0.17, 1)
 metallic = 0.4
-marked = true
 top_lid = false
 surface = &"metal"

@@ -6,7 +6,7 @@
 # `cost` measures what a friend does to the frame rate; run nothing else meanwhile.
 # `relay` goes through a pretend playit.gg (tools/fake_relay.py).
 # `shut-shared` and the like: routers that let nobody in, see tools/shut_test.sh.
-# Usage: [LAG=1] tools/net_test.sh people|horde|world|homes|finds|plot|three|cost|door [command to start the game...]
+# Usage: [LAG=1] tools/net_test.sh people|horde|world|homes|finds|plot|story|three|cost|door [command to start the game...]
 set -u
 part=$1; shift
 here=$(cd "$(dirname "$0")" && pwd)

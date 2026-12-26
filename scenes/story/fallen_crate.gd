@@ -38,7 +38,7 @@ func _ready() -> void:
 			k.block(Vector3(rng.randf_range(0.12, 0.5), 0.05, rng.randf_range(0.1, 0.4)), MeshKit.place(at + Vector3.UP * 0.05, Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, 0)), Color(0.42, 0.4, 0.37) * rng.randf_range(0.6, 1.1), 0.0, 0.95)
 		for q: Array in [[Vector3(-0.7, 1.5, 0.3), 0.35], [Vector3(0.8, 1.6, -0.2), -0.42], [Vector3(0.2, 1.7, 0.75), 0.2]]:
 			k.board(Vector3(0.09, 3.0, 0.14), MeshKit.place(q[0], Vector3(q[1] * 0.6, 0, q[1])), Color(0.62, 0.5, 0.36))
-		k.block(Vector3(2.1, 0.02, 1.7), MeshKit.place(Vector3(0, 3.02, 0)), Color(0.008, 0.007, 0.006), 0.0, 1.0, 0.001)     # the hole
+		k.block(Vector3(2.1, 0.02, 1.7), MeshKit.place(Vector3(0, 3.7, 0)), Color(0.008, 0.007, 0.006), 0.0, 1.0, 0.001)     # the hole
 	else:
 		for i in 14:
 			var at := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(0.7, 1.6)

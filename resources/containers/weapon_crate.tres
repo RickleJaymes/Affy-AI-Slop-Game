@@ -17,4 +17,3 @@ metallic = 0.3
 top_lid = true
 surface = &"metal"
 stencil = "ARMS"
-marked = true

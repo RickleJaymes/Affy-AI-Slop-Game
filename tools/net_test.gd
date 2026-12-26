@@ -299,6 +299,7 @@ func _visit(file: String, part: String) -> void:
 			await _test_clock()
 			await _test_shelter()
 			await _test_the_end()
+		"story":
 			await _test_story()
 	if Net.active:
 		_question.rpc_id(1, -1, "quit")
@@ -1477,7 +1478,7 @@ func _test_the_end() -> void:
 func again() -> void:
 	App.new_run(get_tree())
 	await _until(func() -> bool: return _select() != null, "the choice of character")
-	await _pick(&"moist")
+	await _pick(&"tdog")
 	quiet()
 
 

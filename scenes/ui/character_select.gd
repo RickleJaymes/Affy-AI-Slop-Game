@@ -77,9 +77,12 @@ func _build() -> void:
 	top.add_child(_sheet)
 
 	var faces := _row(box, 10)
-	for data in CharacterData.all():
+	var people := CharacterData.all()
+	var unknown := func(c: CharacterData) -> bool: return c.id == &"moist" and not Records.values.met_moist
+	people = people.filter(func(c: CharacterData) -> bool: return not unknown.call(c)) + people.filter(unknown)
+	for data in people:
 		var card := CharacterCard.new(data)
-		card.locked = data.id == &"moist" and not Records.values.met_moist
+		card.locked = unknown.call(data)
 		card.picked.connect(_select.bind(card))
 		card.confirmed.connect(start)
 		faces.add_child(card)

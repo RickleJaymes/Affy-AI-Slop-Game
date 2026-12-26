@@ -16,7 +16,7 @@ const BRAVE := 5                     ## more of them close by and he is gone
 const LOST := 75.0                   ## too far behind: goes home
 const WALK := 2.4
 const SPRINT := 7.6
-const FINDS := {&"rifle_ammo": 30, &"pistol_ammo": 24, &"shells": 10, &"scrap": 5, &"bandage": 2, &"canned_food": 1}
+const FINDS := {&"pistol_ammo": 2, &"shells": 1, &"cloth": 2, &"scrap": 3, &"bandage": 1, &"canned_food": 1}
 
 var mood := Mood.HOME
 var home := Transform3D.IDENTITY

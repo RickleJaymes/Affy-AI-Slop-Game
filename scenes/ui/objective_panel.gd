@@ -38,12 +38,13 @@ func _draw_story(y: float) -> float:
 	if c == null:
 		return y
 	var f := _story.fraction()
-	var h := 52.0 if f < 0.0 else 58.0
+	var tall := HudDraw.BODY.get_multiline_string_size(_story.hint(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 24.0, 14).y
+	var h := 34.0 + tall + (0.0 if f < 0.0 else 8.0)
 	HudDraw.plate(self, Rect2(0, y, size.x, h), Color(HudDraw.PLATE, 0.68), 8, StoryLine.COLOR)
 	HudDraw.text(self, Vector2(14, y + 21), c.title.to_upper(), 16, StoryLine.COLOR)
-	HudDraw.text(self, Vector2(14, y + 40), _story.hint(), 14, Color(HudDraw.BONE, 0.85), -1, HudDraw.BODY)
+	HudDraw.paragraph(self, Vector2(14, y + 27), _story.hint(), size.x - 24.0, 14, Color(HudDraw.BONE, 0.85))
 	if f >= 0.0:
-		HudDraw.bar(self, Rect2(14, y + 47, size.x - 30, 4), f, StoryLine.COLOR, 0.0, 1, 3.0)
+		HudDraw.bar(self, Rect2(14, y + h - 9, size.x - 30, 4), f, StoryLine.COLOR, 0.0, 1, 3.0)
 	return y + h + 8.0
 
 

@@ -31,8 +31,6 @@ func _ready() -> void:
 	if home:
 		collision_layer = 0                  # the structure around it is what gets hit
 		searched = true
-	if data.marked:
-		add_to_group("marked_loot")
 	inventory = Inventory.new(data.slots)
 	inventory.changed.connect(_update_prompt)
 	inventory.changed.connect(func() -> void: Net.loot.touched(self))

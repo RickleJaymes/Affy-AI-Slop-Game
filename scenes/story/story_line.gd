@@ -322,7 +322,7 @@ func _post_dead(c: ChapterData) -> void:
 func finish() -> void:
 	var c := current()
 	Net.plot.chapter_done(step, choices)
-	if Net.guest and c.kind == ChapterData.Kind.TAKE and not found.has(c.note.id):
+	if Net.guest and c.kind == ChapterData.Kind.TAKE and c.note and not found.has(c.note.id):
 		hear_of(c.note.id)
 	_clear_place()
 	var alt: bool = c.when != &"" and choices.get(c.when, 1) == 0

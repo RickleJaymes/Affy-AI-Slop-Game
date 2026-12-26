@@ -1,8 +1,8 @@
 # AFFY AI SLOP
 
 A third-person zombie survival game made with Godot 4.8 (GDScript).
-Scavenge a dead town by day, fortify, and hold out against a bigger horde every night.
-Last ten nights and a helicopter can get you out. Find out what happened to your sister, if you dare. Whatever you do, don't look at the wheel.
+You wake up on Main Street with a bandage. There is a wall around the town that wasn't there yesterday, it is four o'clock, and it stays four o'clock.
+The dead are stronger than you. Sneak, scavenge every can, make a spear out of a broken table, and work your way through nine walled parts of town to get over the wall.
 
 ## Play
 Unzip `AFFY-AI-SLOP-<version>.zip` and start `AFFY AI SLOP.exe`. It needs 64-bit Windows 10 or 11 and nothing installed.
@@ -13,41 +13,45 @@ Tips and troubleshooting are in `release/README.txt`, which is also in the zip.
 Up to eight play together. One of them hosts (PLAY WITH FRIENDS > HOST), the others type the **join code** (or an IP address). No account, no VPN: the game
 opens the port on the host's router by itself with UPnP. If that can't work, because the provider puts many homes behind one address (CGNAT) for example, both games meet halfway: they find each other
 through public message boards (MQTT), where only their two addresses are left, encrypted with the join code, and then connect directly. Games in the same house are found without a code.
-Zombies, loot, buildings, story, jukebox and voices are the same for everybody. Nights are five times as big as they once were alone, six times for two, seven for three, and so on.
+Zombies, loot, buildings, story, jukebox and voices are the same for everybody.
+
+**Relay.** If nothing else gets through, the host can go through [playit.gg](https://playit.gg): install its free program, make a tunnel (type UDP, local port 27800), type the tunnel's
+address under PLAY WITH FRIENDS > RELAY HOST, and host. INVITE FRIENDS then shows a relay code. Friends need nothing but the game and that code.
 
 What has been done, known issues and design decisions: `PROGRESS.md`. How it is put together: `ARCHITECTURE.md`.
 
 ## Story
-Twelve chapters, told by the voice on the radio, by pages and by the tapes your sister left behind. Everybody in town has lost something; bring it back, and they
-will stand next to you when the helicopter comes. The journal (J) keeps track. The characters swear.
+Thirty-three steps, from the first can to the top of the wall, told in text boxes, by pages lying around, and by somebody without a face who has done this with you before. Six pieces of a way over
+are spread over the town, one behind each gate. The journal (J) keeps track. The characters swear. Works alone, too.
+
+## How it plays
+- **They are the hunters.** One is a fight, three are a mistake. They break doors, climb after you onto cars and roofs, and hold on when they get you. Bites bleed and infect.
+- **Sneaking.** Crouch, stay behind them, and hold F for a quiet kill; much faster with a knife. The HUD shows how loud you are and who is getting suspicious. Hammering, breaking furniture, cars and guns carry far.
+- **Nothing is lying around.** Food, bullets and guns are rare. Take furniture apart for wood, make spears, clubs and bows. They wear out. Water has to be boiled.
+- **Things happen.** Crates fall out of nothing. Every morning a doorway is bricked shut. A shelf asks for something at night. Every fifth day they all know where you are. Your gear may walk off on one of them.
 
 ## Characters
-Everybody in town can be played, and you can still meet them (or yourself) out there. Kills, searches and survived nights give levels, levels give perks: 21 for each of them and 21 for everybody, many of those for carrying more. 22 **legends** (three of them skills) can't be bought: the story, favours and side jobs hand them out, to everybody in the game.
-Everybody starts with one gun, ammunition for it, three bandages and a med kit.
+Kills, quiet kills, searches and steps of the story give levels, and levels give perks: 14 for each of them and more for everybody. Seven **legends** can't be bought: the story hands them out, to everybody in the game.
 
 | Who | Known for |
 |---|---|
-| **Big Moist** | Only Child Rage: getting hurt and killing make him angry; a full meter is 50% more gun damage and less pain |
-| **Big Bunny Bar** | Big Bunny Energy: 75 more health, a quarter less damage and wounds that close by themselves; her Thump clears the room |
-| **Affy** | I Know What's Wrong With It: crafts and repairs faster, finds more in everything |
-| **BD** | Not a Word: hard to see, hard to hear, and his stare stops the dead |
-| **Rick** | Get Out the Jam: seven seconds of running straight through the crowd, again and again |
-| **This Old Man** | Old Hands: crafts 75% faster, turrets and sentry guns hit 40% harder |
-| **TDOG** | Second Plate: every tenth kill feeds, heals and reloads him; carries 25 kg more, and cooks for the dead too |
-| **Lapper** | Root Access: hacks the dead so they fight for him, then crash; brings a drone, a firewall and Ctrl+Z, and makes everybody near him better |
-
-## Legendary guns
-Nine guns can't be found, only made (Tab, page LEGENDS or WEAPONS): two from pistol parts, five from rifle parts (the M4A1, the LMG and both full-auto shotguns among them), two from sniper parts. The parts are all over town, and a spare pistol or rifle
-can be taken apart for some. Each of these guns does something no other does.
+| **Affy** | Takes things apart faster and gets more out of them; a noisemaker, his last gas can, and duct tape for what breaks |
+| **BD** | Seen later, heard less, kills quietly and fast |
+| **Big Bunny Bar** | Breaks free of a grip, shoves harder, and doesn't go down |
+| **TDOG** | Food and medicine do more in his hands; infection takes longer |
+| **Rick** | Slips out of attacks, draws and reloads fast, and always has one round left |
+| **This Old Man** | What he builds holds; foot snares, and he shores up walls |
+| **Lapper** | Knows where they are and tells everybody; friends around him are quieter |
+| **Big Moist** | Steady hands, saves ammunition. Can be played once somebody has been over the wall |
 
 ## Run from source
 1. Install Godot **4.8 stable** (standard build, not .NET).
 2. Open `project.godot` in the editor and press **F5**, or run `godot --path .` from this folder.
 
 ## Controls
-WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove · Z patch yourself up · B mark a spot ·
-1-8 quick use · E interact/search · Tab inventory and crafting · G / V skills · K level and perks ·
-T flashlight · M map · J journal · Q (or X while aiming) swap shoulder · hold N skip the wait ·
+WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (hold behind one: quiet kill) · Z patch yourself up · B mark a spot ·
+1-8 quick use · E interact/search (hold at furniture: take it apart) · Tab inventory and crafting · G / V skills · K level and perks ·
+T flashlight · M map · J journal · Q (or X while aiming) swap shoulder ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 
 The game saves every morning, at dusk, every two minutes and when you leave. Whoever dies goes on from the last morning.
@@ -66,9 +70,10 @@ A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friend
 
 ## Development
 - `tools/check.sh` — import, load-check every script, run the automated play tests (headless, ~9 min).
-- `tools/net_test.sh people|horde|world|homes|plot|three|cost` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router.
+- `tools/net_test.sh people|horde|world|homes|finds|plot|story|three|cost` — two copies of the game host, join and play together on this computer; `door` tests join codes and port opening against a pretend router, `relay` hosting through a pretend playit.gg.
 - `godot --headless --fixed-fps 60 --path . -- --zombie-bench=60` — CPU cost of a 60-zombie horde.
 - `godot --headless --path . --script tools/build_test_map.gd` — regenerate the test range.
+- `python3 tools/story/campaign.py`, `people.py`, `voices.py` — write the campaign, the characters' skills and what they say into `resources/`.
 - `tools/build_town.sh` — rebuild the town after changing `tools/town/`.
 - `tools/make_portraits.sh` — photograph the characters again for the choice screen (needs a display).
 - `cd tools/art && python3 -m figures.build <name>` — model, dress and paint one of the eight townspeople in Blender (needs `pip install bpy meshoptimizer xatlas numba scipy pillow`; 2–4 min each, longer the first time because the clothes have to fall; `python3 -m figures.sew <name> <garments>` does that part on several cores), then import and `godot --headless --path . --script tools/bake_models.gd -- npc_<name>`.
@@ -76,13 +81,10 @@ A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friend
 - `python3 tools/art/world_sounds.py` — redo the music box, radios, bell and phones.
 - `sh tools/art/voices.sh` — redo the townspeople's voices (needs `flite` and `sox`).
 - `python3 tools/art/lines.py` — speak the lines of the eight characters that are missing (needs `flite` and `sox`); the words are in `resources/voices/`.
-- `python3 tools/art/radio.py` — speak the radio lines of the story that are missing (needs `flite` and `sox`).
 - `tools/make_icons.sh` — redo the item pictures after adding an item (needs a display).
 - `python3 tools/art/<script>.py` — rebuild models, textures, sounds (needs numpy, scipy, pillow, meshoptimizer, soundfile).
 - `godot --path . -- --screenshots=/some/dir` — capture a screenshot tour (needs a display).
 - `godot --headless --path . --script tools/generate_sounds.gd` — regenerate weapon and item sounds.
-- `godot --headless --fixed-fps 60 --path . -- --character=moist --play-test=1-10:70` — a bot plays all ten nights and flies out
-  (70 seconds per night; leave out `:70` for real length).
 - `tools/make_app_icon.sh` — redo the app icon (needs a display and pillow).
 
 ## Windows build
@@ -91,6 +93,6 @@ A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friend
    `pip install zstandard deflate numpy scipy numba pillow`.
 
 That writes `build/windows/AFFY AI SLOP.exe`: one file with everything in it, no installer, no extra DLLs. The script checks
-that, plays the packed game's tests, and then makes `build/AFFY-AI-SLOP-<version>.zip` for players, which has to stay under 100 MB
+that, plays the packed game's tests, and then makes `build/AFFY-AI-SLOP-<version>.zip` for players, 
 (`tools/squeeze.py` packs textures and models tighter in a copy of the project). For a new version, change the number in
 `project.godot` and `export_presets.cfg`. Settings and saves are kept in `%APPDATA%\Godot\app_userdata\AFFY AI SLOP`.

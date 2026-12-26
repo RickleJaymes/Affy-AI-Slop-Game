@@ -1,7 +1,7 @@
 AFFY AI SLOP
-Ten nights. One way out.
+It is four o'clock. There is a wall.
 
-A third-person zombie survival game: search a dead town by day, build and hold out at night.
+A third-person zombie survival game: sneak through a sealed town, live off what you find, get over the wall.
 
 
 START
@@ -32,11 +32,22 @@ Joining:
 - The code changes when the host's internet address does, so send a fresh one each time.
 - At zero health you are down, not dead: a friend has 45 seconds to help you up (hold E).
   Too late means you are out until morning. It is over when nobody is left standing.
-- More friends, more zombies: each one makes every night a good deal bigger. Nothing stands still while you are in a menu.
+- More friends, more zombies. Nothing stands still while you are in a menu.
 - Loot, containers, the jukebox and the story are shared. What one takes is gone for the others, so drop
   things from the backpack to share them. Anybody can repair, load or take down what somebody built.
 - Friends are the coloured arrows with a letter on the map, the minimap and the compass. Up to four fit in a car.
 - Leave and come back with the same code any time: the host's game keeps your character.
+
+
+RELAY HOST (only if nobody can get in any other way)
+Some providers, mobile internet and MetroNet among them, let nobody in from outside. A relay gets around that.
+Only the host does this:
+1. Get the free program from playit.gg, start it, and leave it open while you play.
+2. On their site make a tunnel: type UDP, local address 127.0.0.1, local port 27800.
+3. Title screen > PLAY WITH FRIENDS > RELAY HOST. Type in the address playit.gg shows for the tunnel, with the
+   number after the colon, for example  some-name.at.ply.gg:12345  (it is remembered).
+4. Host. INVITE FRIENDS shows a relay code, longer than the usual one. Friends type it in like any other
+   code. They don't need playit.gg.
 
 
 YOU NEED
@@ -50,11 +61,11 @@ Left mouse ......... fire, swing          Right mouse ....... aim
 R .................. reload               1 to 8, wheel ..... quick bar
 E .................. use, search, talk    Tab ............... backpack and crafting
 G and V ............ your two skills      K ................. level and perks
-F .................. shove them off       Middle mouse ...... the same
+F .................. shove; hold F behind one that hasn't noticed you: quiet kill
 Z .................. patch yourself up    B ................. mark a spot (friends see it)
 T .................. flashlight           M ................. map
 J .................. journal              X while aiming .... swap shoulder
-Hold N ............. skip the wait        Esc ............... menu
+Hold E at furniture  take it apart        Esc ............... menu
 F1 ................. show the keys        F11 ............... full screen
 Building: R turns the piece, left mouse places it, right mouse cancels.
 Building upwards: a Wooden Floor joins on to the top of a wall, a Wooden Staircase leads up to it, and
@@ -66,10 +77,9 @@ and after that bolts an Auto Turret to the roof.
 
 
 WHO YOU ARE
-Pick one of eight: Big Moist rages, Big Bunny Bar takes a beating and gives it back, Affy scavenges and crafts, BD isn't noticed,
-Rick gets out of the jam, This Old Man builds, TDOG carries everything and
-cooks for everybody, dead or not, and Lapper hacks them: he turns the dead on each other, flies a drone,
-puts up a firewall and takes back his last five seconds.
+Affy takes things apart and tapes them up. BD isn't seen and isn't heard. Big Bunny Bar breaks free and stands. TDOG
+makes food and medicine count. Rick slips away and shoots fast. This Old Man builds what holds. Lapper knows where
+they are. The eighth is on the other side of the wall: get over it once, and he can come along.
 
 
 HANDY
@@ -81,38 +91,40 @@ HANDY
 - The game saves at dusk, at dawn, every two minutes and when you leave. Whoever dies goes on from the last morning.
 
 
-HOW TO LAST TEN NIGHTS
-- You have a few minutes before the first night. Search houses and shops, each kind of shop has its own loot.
-- Craft barricades and spikes before 20:00, and pick a spot with a way out behind you.
-- After dark every zombie takes twice as much and hits half as hard again. The nights are crowded. Zombies take your stairs, tear at the walls under you and climb up to roofs,
-  so a tower buys time, not safety.
-- Aim for the head. Noise draws them in, a crouched walk doesn't.
-- Most of them run now. They need a moment to swing once they reach you: shove (F), step back, shoot.
-- You start with one gun, some ammunition, three bandages and a med kit. Everything else is out there.
-- After each night you pick one of three finds. They last for the whole run.
-- The best guns can't be found. Collect pistol, rifle and sniper parts and make them: backpack, page LEGENDS.
-  A spare pistol or rifle can be taken apart for parts.
-- Level up and press K. There is a page of perks of your own, one for everybody (carry more!), and one with
-  legends: the story, favours and side jobs unlock those, for everybody you play with.
-- After night ten, call the helicopter at the landing zone and hold out until it is there.
-- The townspeople are worth a visit. Coffee and BBQ are free, and white rabbits on the road lead to the coffee.
-- Talk to them more than once. Everybody has lost something, and whoever gets it back
-  comes to the landing zone with a gun when the helicopter is on its way.
-- Pet the dog. He smells them long before you see them.
-- Kick a car with working lights and they all go for the car.
-- If a phone rings, pick it up.
-- Your sister left tapes. The journal (J) keeps everything you find.
-- The characters swear and talk a lot. Settings > Sound > Character comments turns the chatter off.
-- The Big Bunny Bar has two jukeboxes, and Affy has one at the gas station, a song each. Press E at one
-  and it plays instead of the game's music, wherever you go, until it ends.
-- The map shows every car that still runs. Gas is in garages, trunks and shops, and there is plenty
-  in the pumps at the gas station. Cars are loud, they break, and a burning one gives you three seconds.
+HOW TO STAY ALIVE
+- You start with a bandage. Do what it says under the minimap, that teaches the rest.
+- One of them is a fight. Three are a mistake. A group means: go around, or throw something and let them go look.
+- Crouch. They see you late from behind, hardly at all in the dark corners, and hear you late if you don't run.
+- Quiet kill: behind one that hasn't noticed you, hold F. With a knife or a shiv it takes a moment, without one it takes long.
+- When one has you, hammer the key it shows. A friend can knock it off you.
+- Standing on a car doesn't help. They climb.
+- A bite bleeds and may infect. A bandage stops the bleeding, pills and herbs hold the fever back. Don't wait.
+- Guns are rare, bullets rarer, and everybody hears them. Spears, clubs and bows are what you live by. They break.
+- Break up tables, chairs and shelves for wood and nails. That is loud, too, and so is hammering.
+- Water from taps and barrels makes you sick. Boil it at a campfire.
+- Doors can be shut. Board them up. A shelter with a cot lets you sleep, if nobody hears you.
+- New recipes come with the story, better ones with every part of town.
+- The gates are loud. Clear the street first, and know where you will run.
+- It is always four o'clock. "Night" is when more of them walk. The clock at the top says when.
+
+
+THINGS THAT HAPPEN
+- Crates fall. You hear them land, and so does everybody else.
+- Every day a doorway is gone. Sometimes there is somebody in the bricks.
+- Something may be missing from your chest in the morning. One of them is wearing it.
+- The shelf in the hardware store wants something at night. Pay, and the next crate lands softly. Don't, and see.
+- Every fifth day they know where you are. Prepare, or hide well.
+- ??? sometimes means well.
+
+
+HANDY FOR LATER
+- Build a chest (Tab, page BUILD) and keep your things in it. Nothing in it ever gets reset.
+- The map shows every car that still runs. Cars are loud, they break, and a burning one gives you three seconds.
 - A generator feeds floodlights and wire fences around it. It needs a little gas, and they can hear it.
-- Build a chest (Tab, page BUILD) and keep your things in it. Nothing in it ever gets reset. If they
-  smash it, everything lies on the ground.
-- Food is rare, wood and scrap are not. Eat when it says so, not before.
-- Rifle parts make an M4A1, an LMG, an AA-12 and more (Tab, page WEAPONS or LEGENDS).
-- Get the substation running and every street lamp in town comes back on.
+- Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
+- The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.
+- People speak in text boxes. If you want to hear voices as well: Settings > Sound > Spoken voices.
+- Saves from before 3.0 don't work any more, it is a different town.
 
 
 IF IT DOESN'T RUN WELL

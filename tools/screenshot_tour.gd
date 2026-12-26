@@ -19,10 +19,20 @@ const SHOTS := {
 	"store_back": [16.0, Vector3(-45.6, 0.05, -18.0), 25.0, -4.0, ["as:bd", "wait:8"]],
 	"way_over": [16.0, Vector3(24, 0.05, -183), -28.0, 14.0, ["as:tdog", "wait:8"]],
 	"freezer": [16.0, Vector3(-14.4, 0.05, 16.6), 180.0, -8.0, ["as:lapper", "wait:8"]],
+	"says": [16.0, Vector3(3.6, 0.1, 12.5), 20.0, -2.0, ["as:rick", "story:edge", "odd:say", "wait:60"]],
+	"says_bd": [16.0, Vector3(3.6, 0.1, 12.5), 200.0, 4.0, ["as:bd", "story:edge", "odd:bd", "wait:50"]],
+	"kyle": [16.0, Vector3(-11.4, 0.05, 17.9), 88.0, -8.0, ["as:lapper", "give:spear", "story:taco", "wait:16"]],
+	"kyle_close": [16.0, Vector3(3.6, 0.1, 12.5), 20.0, -4.0, ["as:lapper", "special:kyle:0.5:-2.0", "wait:3"]],
+	"bricks": [16.0, Vector3(0, 0, 0), 0.0, -4.0, ["as:affy", "story:strip", "odd:seal", "wait:10"]],
+	"burst": [16.0, Vector3(0, 0, 0), 0.0, -4.0, ["as:affy", "give:spear", "story:strip", "odd:seal", "odd:burst", "wait:8"]],
+	"crate": [16.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:tdog", "story:crate", "odd:crate", "wait:20"]],
+	"roof_crate": [16.0, Vector3(-48.2, 0.05, -18.6), -72.0, -2.0, ["as:tdog", "story:drop", "wait:30"]],
+	"tally": [16.0, Vector3(-46.8, 0.05, -18.4), 12.0, 2.0, ["as:bunny", "story:tally", "wait:10"]],
+	"known": [16.0, Vector3(3.6, 0.1, 12.5), 90.0, -4.0, ["as:bunny", "give:spear", "story:gate_1", "zombies:7:12", "odd:marked", "wait:30"]],
+	"wears": [16.0, Vector3(3.6, 0.1, 12.5), 90.0, -4.0, ["as:bunny", "story:gate_1", "odd:wears", "wait:4"]],
 	"story_1": [14.0, Vector3(-179.0, 0.05, 88.6), 40.0, -14.0, ["as:affy", "story:0", "wait:10"]],
 	"gate_open": [16.0, Vector3(-16.5, 0.05, 133.6), -80.0, 0.0, ["as:bunny", "give:club", "story:gate_1", "gate", "wait:26"]],
 	"parts": [17.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:lapper", "give:spear", "story:home", "wait:10"]],
-	"train_start": [18.6, Vector3(0, 0, 0), 0.0, -4.0, ["as:tdog", "story:train", "wait:10"]],
 	"lamp": [22.5, Vector3(-179.0, 0.05, 88.6), 40.0, -8.0, ["as:moist", "wait:10"]],
 	"gate_night": [22.5, Vector3(-20.0, 0.05, 134), -80.0, 2.0, ["as:bd", "story:gate_1", "wait:10"]],
 	"grabbed": [17.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:lapper", "zombies:3:2", "grab", "wait:12"]],
@@ -89,7 +99,6 @@ const SHOTS := {
 	"juke_wher": [21.5, Vector3(-13.2, 0.05, 33.7), 0.0, -14.0, ["wait:30"]],
 	"cafe_floor": [13.0, Vector3(-15.8, 0.05, 40.2), 50.0, 2.0, ["wait:1"]],
 	"journal": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "journal"]],
-	"allies": [15.0, Vector3(174, 0, 46), 0.0, -5.0, ["as:moist", "allies", "wait:20"]],
 	"tape": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "tape"]],
 	"page": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["as:bd", "page"]],
 	"intro": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, ["as:bd", "intro"]],
@@ -232,15 +241,9 @@ func _do(what: String) -> void:
 		"journal":
 			var tale := get_parent().story as StoryLine
 			tale.step = 9
-			for f in tale.favours.all.slice(0, 5):
-				tale.favours.steps[f.id] = mini(tale.favours.all.find(f) + 1, 3)
 			for id: StringName in [&"clinic", &"police", &"pharmacy", &"school", &"bar", &"taco", &"gas", &"guns"]:
 				tale.found[id] = true
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[5])
-		"allies":
-			var tale := get_parent().story as StoryLine
-			for f in tale.favours.all:
-				tale.favours._arrive(f)
 		"tape":
 			(get_parent().get_node("Journal") as Journal).close()
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[5], true)
@@ -249,7 +252,7 @@ func _do(what: String) -> void:
 			(get_parent().get_node("Journal") as Journal).open(NoteData.all()[4], true)
 		"intro":
 			var card := IntroCard.new()
-			card._time = 7.8
+			card._time = 2.6
 			get_parent().add_child(card)
 		"radio":
 			var tale := get_parent().story as StoryLine
@@ -301,7 +304,7 @@ func _do(what: String) -> void:
 			_player.role.add_xp(280)
 			_player.role.take_perk(_player.role.data.perks[0])
 			_player.role.take_perk(PlayerRole.BASICS.perks[0])
-			_player.role.legends.assign([&"badge", &"odd_jobs", &"air_mail"])
+			_player.role.legends.assign([&"her_bandage", &"evening_class", &"in_line"])
 			_player.role.equip(PlayerRole.LEGENDS.skills[0], 1)
 			_game.get_node("SkillScreen").open()
 			if argument.get_slice(":", 2).is_valid_int():
@@ -383,8 +386,7 @@ func _do(what: String) -> void:
 			await _frames(12)
 		"story":              # the campaign up to a step, and in front of its place
 			var tale := _game.story as StoryLine
-			while tale.step < (int(parts[1]) if parts[1].is_valid_int() else ChapterData.ORDER.find(StringName(parts[1]))):
-				tale.step += 1
+			tale.step = int(parts[1]) if parts[1].is_valid_int() else ChapterData.ORDER.find(StringName(parts[1]))
 			tale._apply_effects(false)
 			tale._drop_spots()
 			if tale._way:
@@ -399,6 +401,32 @@ func _do(what: String) -> void:
 				var to := at - _player.global_position
 				_player.camera_rig.yaw = atan2(-to.x, -to.z)
 			await _frames(6)
+		"odd":
+			var town: OddTown = _game.story.odd
+			match parts[1]:
+				"say":
+					_game.story.radio.hush()
+					Events.spoken.emit(Radio.WHO, "You're doing better than last time. You used to go for the roof.", 30.0)
+				"bd":
+					_game.story.radio.hush()
+					Events.spoken.emit("BD", "(sign: I COUNTED THE DOORS. THERE WERE NINE.)", 30.0)
+				"seal":
+					town._seal_one()
+					var s: BrickedUp = town.seals[-1]
+					_place(s.global_transform * Vector3(0.7, 0.05, 3.2), rad_to_deg(s.global_rotation.y), -5.0)
+				"burst":
+					town.seals[-1].burst()
+				"crate":
+					await _frames(60)
+					var at: Vector3 = town._fallen[&"crate"].global_position
+					_place(at + Vector3(2.2, 0.05, 3.4), 30.0, -14.0)
+				"marked":
+					town.make(&"marked", [true])
+				"wears":
+					var z := (_game.get_node("Zombies") as ZombieManager).spawn(load("res://resources/zombies/walker.tres"), _player.global_position + Vector3(-4, 0, 0.6))
+					z.pinned = true
+					z.rotation.y = -PI * 0.5
+					town._load_up(z.index, Items.stack(&"machete", 1).save_state())
 		"gate":
 			(_game.story as StoryLine)._did()
 		"grab":
