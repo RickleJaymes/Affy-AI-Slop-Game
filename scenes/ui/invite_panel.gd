@@ -40,12 +40,13 @@ func _line(text: String, size: int, color: Color) -> Label:
 
 func refresh() -> void:
 	var hosting := Net.active and not Net.guest
+	_code.add_theme_font_size_override("font_size", 62 if Net.code.length() < 16 else 30)
 	for part: Control in [_code, _copy, _door, get_child(3)]:
 		part.visible = hosting
 	_code.text = Net.code if Net.code != "" else "ONE MOMENT..."
 	_copy.disabled = Net.code == ""
 	_door.text = Net.door_text()
-	_door.add_theme_color_override("font_color", HudDraw.GREEN if Net.door in [Net.Door.OPEN, Net.Door.MEET] else (HudDraw.BONE if Net.door == Net.Door.CHECKING else HudDraw.AMBER))
+	_door.add_theme_color_override("font_color", HudDraw.GREEN if Net.door in [Net.Door.OPEN, Net.Door.MEET, Net.Door.RELAY] else (HudDraw.BONE if Net.door == Net.Door.CHECKING else HudDraw.AMBER))
 	var names := PackedStringArray()
 	for id: int in Net.roster:
 		names.append(Net.name_of(id) + ("" if Net.roster[id].in_game else "  (coming in)"))

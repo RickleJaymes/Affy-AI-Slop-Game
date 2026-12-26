@@ -11,7 +11,7 @@ signal joined
 signal join_failed(why: String)
 signal lan_found(game: Dictionary)
 
-enum Door { NONE, CHECKING, OPEN, MEET, UNSURE, SHARED, SHUT }
+enum Door { NONE, CHECKING, OPEN, MEET, UNSURE, SHARED, SHUT, RELAY, NO_RELAY }
 
 const MOST := 8                      ## players, the host included
 const KNOCK_TIME := 12.0             ## seconds until an address counts as dead
@@ -48,6 +48,8 @@ var plot := NetPlot.new()
 var loot := NetLoot.new()
 
 var _opener: PortOpener
+var relay := {}                      ## host: the relay friends come in through, {"host", "port"}; empty = the usual way
+var _relay_lookup := -1              # its name is being looked up
 var _meeting := MeetingPoint.new()
 var _approach: Approach              # friend: looking for a way in
 var _tried_for := 0.0                # seconds with the address of the moment
@@ -126,17 +128,20 @@ func as_ghost(on: bool, at: Vector3, what: Callable) -> void:
 
 # ---------------------------------------------------------------- hosting
 
-## Opens the running (or next) game to friends. False if no port is free.
-func host() -> bool:
+## Opens the running (or next) game to friends. False if no port is free. `through` is the address a relay
+## like playit.gg gave the host, see JoinCode.read_relay; friends then come in there and the router doesn't matter.
+func host(through := {}) -> bool:
 	if active:
 		return not guest
+	relay = through
 	var peer := ENetMultiplayerPeer.new()
 	port = 0
 	for i in JoinCode.PORTS:
 		var stun := Stun.new()               # has to ask from the very port the game will use
 		if not stun.open(JoinCode.FIRST_PORT + i):
 			continue
-		stun.wait()
+		if relay.is_empty():
+			stun.wait()
 		stun.close()
 		_seen = stun.seen
 		_shifty = stun.is_shifty()
@@ -155,14 +160,46 @@ func host() -> bool:
 	code = ""
 	var mark := randi()                  # tells apart what looks the same, and knows what comes in twice
 	_lan.answer(func() -> Dictionary: return {"mark": mark, "port": port, "code": code, "host": my_name(), "players": roster.size()})
-	_opener = PortOpener.new()
-	_opener.finished.connect(_on_door)
 	_found = {}
-	_opener.open(port, "" if _seen.is_empty() else Approach.split(_seen[0])[0])
+	if relay.is_empty():
+		_opener = PortOpener.new()
+		_opener.finished.connect(_on_door)
+		_opener.open(port, "" if _seen.is_empty() else Approach.split(_seen[0])[0])
+	else:
+		_look_up_relay()
 	if App.is_frozen(get_tree()):         # nobody waits behind a menu any more
 		App.freeze(get_tree(), true)
 	changed.emit()
 	return true
+
+
+## Codes carry numbers, relays go by names.
+func _look_up_relay() -> void:
+	if JoinCode.ip_to_int(relay.host) >= 0:
+		_on_relay(relay.host)
+	else:
+		_relay_lookup = IP.resolve_hostname_queue_item(relay.host, IP.TYPE_IPV4)
+
+
+func _on_relay(ip: String) -> void:
+	code = JoinCode.make_relay(ip, relay.port)
+	door = Door.RELAY if code != "" else Door.NO_RELAY
+	if code == "":                        # friends can still type the address itself
+		code = "%s:%d" % [relay.host, relay.port]
+	changed.emit()
+
+
+func _watch_relay_lookup() -> void:
+	if _relay_lookup < 0:
+		return
+	var state := IP.get_resolve_item_status(_relay_lookup)
+	if state == IP.RESOLVER_STATUS_WAITING:
+		return
+	var ip := IP.get_resolve_item_address(_relay_lookup) if state == IP.RESOLVER_STATUS_DONE else ""
+	IP.erase_resolve_item(_relay_lookup)
+	_relay_lookup = -1
+	if active and not guest and not relay.is_empty():
+		_on_relay(ip)
 
 
 func _on_door(result: Dictionary) -> void:
@@ -242,6 +279,10 @@ func door_text() -> String:
 			return "Your router didn't open the door by itself (UPnP). Friends may not get in. If they can't, switch UPnP on in the router, or let one of them host."
 		Door.SHARED:
 			return "Your router sits behind another one (often the internet provider's), so friends from outside may not reach you. If they can't get in, let one of them host. In the same house the code works."
+		Door.RELAY:
+			return "Relay code. Keep the playit.gg program running, with its UDP tunnel pointing at 127.0.0.1, port %d." % port
+		Door.NO_RELAY:
+			return "The name of that relay couldn't be looked up. Friends can type the address itself. The playit.gg tunnel (UDP) has to point at 127.0.0.1, port %d." % port
 		Door.SHUT:
 			return "No internet connection found. The code works for everybody in your house."
 	return ""
@@ -266,11 +307,11 @@ func join(text: String) -> void:
 	leave()
 	_target = JoinCode.read(text)
 	if _target.is_empty():
-		join_failed.emit("That isn't a join code. It has eight letters and digits, like K7QF-2M9X." if text.strip_edges() != "" else "Type the code your friend sent you.")
+		join_failed.emit("That isn't a join code. It looks like K7QF-2M9X, or K7QF-2M9X-4TR through a relay." if text.strip_edges() != "" else "Type the code your friend sent you.")
 		return
 	_knocking = 0.0
 	_lan.search()
-	if _target.code == "":              # an address needs no looking around
+	if _target.code == "" or _target.get("relay", false):              # an address needs no looking around
 		_knock()
 
 
@@ -343,6 +384,9 @@ func leave() -> void:
 	_forget_approach()
 	_meeting.leave()
 	_calling.clear()
+	if _relay_lookup >= 0:
+		IP.erase_resolve_item(_relay_lookup)
+		_relay_lookup = -1
 	if not active:
 		return
 	if not guest and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
@@ -406,6 +450,7 @@ func _on_gone(id: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_watch_relay_lookup()
 	if is_joining():
 		_knocking += delta
 		if _approach:
@@ -423,6 +468,8 @@ func _process(delta: float) -> void:
 				_knock()
 		elif not active and _knocking > LAN_TIME:
 			_approach = Approach.new(_target, _meeting)
+		elif _knocking > KNOCK_TIME and _target.get("relay", false):
+			_give_up("Nobody answered through the relay. The host has to keep the playit.gg program running, with a UDP tunnel, and the game open.")
 		elif _knocking > KNOCK_TIME:
 			_give_up("Nobody answered. Is the code right and the game open? The host has to click \"Allow\" when Windows asks about the firewall. If it still fails, let somebody else host.")
 	if not active:

@@ -63,6 +63,21 @@ func _test_door(log: String) -> void:
 			if code[i] != "-" and letter != code[i]:
 				caught += int(JoinCode.read(code.left(i) + letter + code.substr(i + 1)).is_empty())
 	_check(caught > 210, "%d of 248 typing mistakes are noticed at once (%s)" % [caught, code])
+	good = 0
+	for i in 400:
+		var ip := "%d.%d.%d.%d" % [randi_range(1, 254), randi() % 256, randi() % 256, randi_range(1, 254)]
+		var far := randi_range(1, 65535)
+		var back := JoinCode.read(JoinCode.make_relay(ip, far).to_lower().replace("-", " "))
+		good += int(back.get("ip") == ip and back.get("port") == far and back.get("relay", false))
+	var long := JoinCode.make_relay("147.185.221.19", 41234)
+	caught = 0
+	for i in long.length():
+		for letter in JoinCode.LETTERS:
+			if long[i] != "-" and letter != long[i]:
+				caught += int(JoinCode.read(long.left(i) + letter + long.substr(i + 1)).is_empty())
+	_check(good == 400 and caught > 325, "relay codes like %s: %d of 400 come back, %d of 341 typing mistakes noticed" % [long, good, caught])
+	_check(JoinCode.read_relay(" udp://Some-Name.at.ply.gg:12345 ") == {"host": "some-name.at.ply.gg", "port": 12345} and JoinCode.read("some-name.at.ply.gg:12345").get("port") == 12345
+			and ["some-name.at.ply.gg", "hello", "1.2.3.400:77", "a.b:99999", ""].all(func(t: String) -> bool: return JoinCode.read_relay(t).is_empty()), "relay addresses, and what isn't one")
 	_check(JoinCode.read("10.0.0.7").get("ip") == "10.0.0.7" and JoinCode.read(" 10.0.0.7:27803 ").get("port") == 27803, "an address works, too")
 	Stun.servers = ["127.0.0.1:34780"]
 	var stun := Stun.new()
@@ -94,7 +109,11 @@ func _test_door(log: String) -> void:
 func _serve(file: String) -> void:
 	Settings.set_value("player_name", "Hosty")
 	get_tree().current_scene._name.text = "Hosty"
-	get_tree().current_scene._host(false)
+	if OS.has_environment("NET_TEST_RELAY"):
+		get_tree().current_scene._relay.text = OS.get_environment("NET_TEST_RELAY")
+		get_tree().current_scene._host_relay(false)
+	else:
+		get_tree().current_scene._host(false)
 	await _until(func() -> bool: return _select() != null, "the choice of character")
 	await _pick(&"bd")
 	quiet()
@@ -111,6 +130,10 @@ func _serve(file: String) -> void:
 		_check(Net.door == want, "%s: %s" % [Net.Door.keys()[Net.door], Net.door_text()])
 		await _wait(3.0)
 		f.store_string("%s\n" % Net.code)
+	elif OS.has_environment("NET_TEST_RELAY"):
+		await _until(func() -> bool: return Net.code != "", "the relay")
+		_check(Net.door == Net.Door.RELAY and Net.code.length() == 13, "a relay code: %s, %s" % [Net.code, Net.door_text()])
+		f.store_string("%s\n127.0.0.1:%d" % [Net.code, Net.port])
 	else:
 		f.store_string("%s\n127.0.0.1:%d" % [JoinCode.make("127.0.0.1", Net.port), Net.port])
 	f.close()

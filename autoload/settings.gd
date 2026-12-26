@@ -27,6 +27,7 @@ const DEFAULTS := {
 	"walk_over_ammo": true,      # ammunition for a carried gun is picked up without a key
 	"comments": true,            # the character talks while you play
 	"last_character": "",            # preselected on the choice screen
+	"relay_address": "",             # where playit.gg lets friends in, see RELAY HOST
 	"player_name": "",               # how friends see the player
 	"guest_token": "",               # lets a host recognise somebody who was there before
 	"volume_master": 0.9,

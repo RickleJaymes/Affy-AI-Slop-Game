@@ -14,6 +14,8 @@ var _saved := {}
 var _credits: RichTextLabel
 var _name: LineEdit
 var _code: LineEdit
+var _relay: LineEdit
+var _relay_word: Label
 var _word: Label               # how joining is going
 var _near: VBoxContainer       # games in the same network
 var _near_known := {}          # code -> true
@@ -100,6 +102,24 @@ func _host(go_on: bool) -> void:
 		_start_over()
 
 
+## The same, but friends come in through playit.gg.
+func _host_relay(go_on: bool) -> void:
+	_keep_name()
+	var there := JoinCode.read_relay(_relay.text)
+	if there.is_empty():
+		_relay_word.text = "That isn't a relay address. playit.gg shows it next to your tunnel, for example  some-name.at.ply.gg:12345  with the number after the colon."
+		_relay_word.add_theme_color_override("font_color", HudDraw.AMBER)
+		return
+	Settings.set_value("relay_address", _relay.text.strip_edges())
+	if not Net.host(there):
+		_relay_word.text = "No free network port. Is another copy of the game open?"
+		return
+	if go_on:
+		_continue()
+	else:
+		_start_over()
+
+
 func _join() -> void:
 	_keep_name()
 	_say("Looking for your friend's game...", HudDraw.BONE)
@@ -150,6 +170,7 @@ func _build() -> void:
 	_root.add_child(version)
 	_build_main()
 	_build_friends()
+	_build_relay()
 	_build_confirm()
 	_build_records()
 	_build_settings()
@@ -197,8 +218,36 @@ func _build_friends() -> void:
 		_entry(box, "HOST MY SAVED RUN", _host.bind(true))
 		box.add_child(_label(RunState.describe(_saved), 16, HudDraw.MUTED))
 	_entry(box, "HOST A NEW GAME", _host.bind(false))
+	_entry(box, "RELAY HOST  (playit.gg)", show_page.bind("relay"))
 	_gap(box, 8)
 	_entry(box, "BACK", show_page.bind("main"))
+
+
+## For routers and providers nothing else gets through: a relay stands in the internet and passes everything on.
+func _build_relay() -> void:
+	var box := _add_page("relay", "RELAY HOST")
+	for step: String in ["1.  Get the free program from playit.gg and start it. Leave it open while you play.",
+			"2.  On their website add a tunnel: Custom UDP, local address 127.0.0.1, local port %d." % JoinCode.FIRST_PORT,
+			"3.  Copy the address it gives you in here, with the number after the colon.",
+			"4.  Host. INVITE FRIENDS then shows a relay code. Your friends need nothing but the game and that code."]:
+		var line := _label(step, 17)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = 620
+		box.add_child(line)
+	_gap(box, 6)
+	_relay = _field(box, "some-name.at.ply.gg:12345", 80)
+	_relay.custom_minimum_size.x = 620
+	_relay.add_theme_font_size_override("font_size", 24)
+	_relay.text = Settings.get_value("relay_address")
+	_relay_word = _label("", 16, HudDraw.MUTED)
+	_relay_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relay_word.custom_minimum_size = Vector2(620, 44)
+	box.add_child(_relay_word)
+	if not _saved.is_empty():
+		_entry(box, "RELAY HOST MY SAVED RUN", _host_relay.bind(true))
+	_entry(box, "RELAY HOST A NEW GAME", _host_relay.bind(false))
+	_gap(box, 8)
+	_entry(box, "BACK", show_page.bind("friends"))
 
 
 func _field(box: Control, hint: String, most: int) -> LineEdit:

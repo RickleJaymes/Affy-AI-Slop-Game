@@ -4,6 +4,7 @@
 # With `three` somebody else is there already.
 # LAG=1 puts a bad internet connection between them (tools/bad_line.py).
 # `cost` measures what a friend does to the frame rate; run nothing else meanwhile.
+# `relay` goes through a pretend playit.gg (tools/fake_relay.py).
 # `shut-shared` and the like: routers that let nobody in, see tools/shut_test.sh.
 # Usage: [LAG=1] tools/net_test.sh people|horde|world|homes|finds|plot|three|cost|door [command to start the game...]
 set -u
@@ -26,6 +27,10 @@ if [ "$part" = door ]; then
     kill $host; wait $host 2>/dev/null; host=
   done
   exit $fail
+fi
+if [ "$part" = relay ]; then
+  export NET_TEST_RELAY=localhost:$((21000 + $$ % 9000))
+  python3 -I "$here/fake_relay.py" "${NET_TEST_RELAY#*:}" "$TMP/code" & line=$!
 fi
 [ "$part" = cost ] && export NET_TEST_COST=1
 XDG_DATA_HOME="$TMP/a" timeout 170 "$@" --headless -- "--net-test=host:$TMP/code" >"$TMP/host" 2>&1 &
