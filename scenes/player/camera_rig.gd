@@ -1,5 +1,5 @@
-## Third-person orbit camera: right behind the player and a little above, so the crosshair is clear of the head.
-## Aiming brings it down over a shoulder.
+## Third-person camera over the right shoulder, level with the head: the player stands a little left of the
+## middle and the crosshair is right beside the head. Aiming brings it closer.
 ## Tree: CameraRig (yaw) → Pitch → CameraMount (moved by the arm) → Camera3D (bob/roll applied locally).
 ## Every frame a small ball is swept from the head to the shoulder, up, and back, so the camera
 ## never enters a wall. Where the shoulder has no room the view rises and looks over the head
@@ -10,20 +10,20 @@ extends Node3D
 const CAR_ARM := 5.2                ## metres behind the roof of a car
 
 @export_group("Follow")
-@export var height_standing := 1.6
-@export var height_crouched := 1.05
+@export var height_standing := 1.65
+@export var height_crouched := 1.1
 @export var follow_sharpness := 20.0      ## horizontal follow (lower = more lag)
 @export var follow_sharpness_y := 12.0    ## vertical follow, softer for jumps/landing
 @export var pitch_min_deg := -70.0
 @export var pitch_max_deg := 60.0
 
 @export_group("Arm")
-@export var arm_length := 3.5
+@export var arm_length := 3.0
 @export var arm_length_aim := 1.6
-@export var shoulder_offset := 0.0
-@export var shoulder_offset_aim := 0.72
+@export var shoulder_offset := 0.55
+@export var shoulder_offset_aim := 0.52
 @export var arm_sharpness := 10.0
-@export var over_head := 0.6          ## how far above the head it turns when it isn't over a shoulder: behind the back, or where a wall takes the room
+@export var over_head := 0.45         ## how far the view rises where a wall takes the shoulder's room, and only there
 @export var ball := 0.2               ## size of the ball that feels for walls
 
 @export_group("FOV")
@@ -49,8 +49,8 @@ var shoulder_side := 1.0   ## +1 right shoulder, -1 left
 var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
-var _shoulder := 0.0       ## signed, smoothed shoulder offset, as if there were no walls
-var _back := 3.5           ## the same for the distance behind
+var _shoulder := 0.55      ## signed, smoothed shoulder offset, as if there were no walls
+var _back := 3.0           ## the same for the distance behind
 var _side_share := 1.0     ## how much of that the walls leave, smoothed
 var _back_share := 1.0
 var _rise := 0.0
@@ -87,7 +87,7 @@ func _ready() -> void:
 	yaw = _player.global_rotation.y
 	global_position = _player.global_position + Vector3.UP * height_standing
 	_shoulder = shoulder_offset
-	camera.fov = Settings.get_value("fov")
+	camera.fov = Settings.vertical_fov()
 	Events.player_landed.connect(_on_player_landed)
 
 
@@ -175,7 +175,7 @@ func _chase(delta: float) -> void:
 	var at := global_position + axes.x * _shoulder
 	_back_share = _ease_out(_back_share, _free(at, axes.z * _back), delta)
 	mount.global_position = at + axes.z * _back * _back_share
-	camera.fov = lerpf(camera.fov, float(Settings.get_value("fov")) + pace * pace * 12.0, 1.0 - exp(-4.0 * delta))
+	camera.fov = lerpf(camera.fov, Settings.vertical_fov() + pace * pace * 12.0, 1.0 - exp(-4.0 * delta))
 	var land := Spring.step(_land_offset, _land_velocity, 140.0, 13.0, delta)
 	_land_offset = land.x
 	_land_velocity = land.y
@@ -269,7 +269,7 @@ func _update_arm(delta: float) -> void:
 	var wide := absf(_shoulder)
 	_side_share = _ease_out(_side_share, _free(start, axes.x * _shoulder), delta)
 	var at := start + axes.x * _shoulder * _side_share
-	var tight := (1.0 - smoothstep(0.15, 0.6, wide * _side_share)) * (1.0 - scope)
+	var tight := (1.0 - smoothstep(0.15, 0.42, wide * _side_share)) * (1.0 - scope)
 	_rise = lerpf(_rise, over_head * tight, 1.0 - exp(-9.0 * delta))
 	at += Vector3.UP * _rise * _free(at, Vector3.UP * _rise)
 	_back_share = _ease_out(_back_share, _free(at, axes.z * _back), delta)
@@ -297,15 +297,13 @@ func _clear_view(delta: float) -> void:
 	var tall := lerpf(1.8, 1.25, _player.crouch_amount)
 	var near := Geometry3D.get_closest_points_between_segments(eye, eye - camera.global_basis.z * 5.0, feet, feet + Vector3.UP * tall)
 	var gap := near[0].distance_to(near[1])
-	if not _player.is_aiming:            # right behind the player is where it belongs; only a wall pushes it into their back
-		gap = Vector2(eye.x - feet.x, eye.z - feet.z).length() if eye.y < feet.y + tall + 0.3 else 1.0
 	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(0.35, 0.6, gap))
 	_see_through = lerpf(_see_through, target, 1.0 - exp(-12.0 * delta))
 	_player.model.see_through(_see_through if _see_through > 0.01 else 0.0)
 
 
 func _update_fov(delta: float) -> void:
-	var target: float = Settings.get_value("fov")
+	var target := Settings.vertical_fov()
 	if _player.is_aiming:
 		var w := _player.weapons.current
 		target *= lerpf(aim_fov_mult, w.zoom, scope) if w and w.scope else aim_fov_mult

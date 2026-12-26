@@ -25,6 +25,7 @@ func _run() -> void:
 	_player.health.invulnerable = true
 	_spot = _player.global_position
 	_yaw = _player.camera_rig.yaw
+	await _test_place()
 	for id: String in ROOMS:
 		await _test_room(id)
 	await _test_turning()
@@ -121,7 +122,7 @@ func _test_turning() -> void:
 		wall.queue_free()
 	rig.pitch = 0.0
 	await _wait(1.5)
-	_check(absf(rig.mount.position.x) < 0.02 and absf(rig.mount.position.y - rig.over_head) < 0.04 and absf(rig.mount.position.z - rig.arm_length) < 0.02, "out in the open it is right behind the player again, a little above the head")
+	_check(absf(rig.mount.position.x - rig.shoulder_offset) < 0.02 and absf(rig.mount.position.y) < 0.03 and absf(rig.mount.position.z - rig.arm_length) < 0.02, "out in the open it is back over the right shoulder, level with the head")
 
 
 ## Behind the edge of a wall that only covers the body, the camera sees past it: so does the gun.
@@ -191,3 +192,24 @@ func _blocked() -> bool:
 	# Unless the player really stands with the face to it.
 	var own := WeaponTrace.ray(_player.get_world_3d().direct_space_state, _player.get_shoulder_position(), _player.get_shoulder_position() + aim.direction * 1.2, [_player.get_rid()] as Array[RID])
 	return own.is_empty()
+
+
+## Where the player is in the picture, and that the slider in the settings does something.
+func _test_place() -> void:
+	var rig := _player.camera_rig
+	rig.pitch = 0.0
+	await _wait(1.0)
+	var eye := _player.global_transform.affine_inverse() * rig.camera.global_position
+	_check(eye.y > 1.45 and eye.y < 1.8, "the camera is level with the head, not above it (%.2f m)" % eye.y)
+	var size := Vector2(1600, 900)
+	var half := tan(deg_to_rad(rig.camera.fov) * 0.5)
+	var head := rig.camera.global_transform.affine_inverse() * (_player.global_position + Vector3.UP * 1.65)
+	var x := 0.5 + head.x / (-head.z * half * size.x / size.y) * 0.5
+	_check(x > 0.33 and x < 0.46, "over the right shoulder: the player stands left of the middle (%.2f)" % x)
+	var before: float = Settings.get_value("camera_fov")
+	var was := rig.camera.fov
+	Settings.set_value("camera_fov", 110.0, false)
+	await _wait(1.0)
+	_check(rig.camera.fov > was + 15.0, "the FOV setting widens the view (%.0f to %.0f degrees)" % [was, rig.camera.fov])
+	Settings.set_value("camera_fov", before, false)
+	await _wait(1.0)

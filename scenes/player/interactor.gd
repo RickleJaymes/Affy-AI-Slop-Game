@@ -103,7 +103,7 @@ func _find_target() -> Interactable:
 	return best
 
 
-## The crosshair passes over the head, so it can hardly be put on things right in front of the player.
+## The camera hangs to the side, so the crosshair can hardly be put on things right in front of the player.
 ## Standing face to face with them is enough, however low they are.
 func _body_facing(it: Interactable, eye: Vector3, view: Vector3) -> float:
 	const FLAT := Vector3(1, 0, 1)

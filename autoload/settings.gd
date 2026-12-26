@@ -11,7 +11,7 @@ const DEFAULTS := {
 	"mouse_sensitivity": 0.25,   # radians per 100 pixels of mouse movement
 	"ads_sensitivity": 0.6,      # multiplier while aiming down sights
 	"invert_y": false,
-	"fov": 75.0,
+	"camera_fov": 85.0,          # degrees from left to right on a 16:9 screen, as other shooters count it
 	"head_bob": true,
 	"damage_numbers": true,
 	"fullscreen": false,
@@ -48,6 +48,11 @@ func _ready() -> void:
 
 func get_value(key: String) -> Variant:
 	return _values.get(key, DEFAULTS.get(key))
+
+
+## The same as the engine wants it: from top to bottom.
+func vertical_fov() -> float:
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(float(get_value("camera_fov"))) * 0.5) * 9.0 / 16.0))
 
 
 func set_value(key: String, value: Variant, save := true) -> void:

@@ -15,16 +15,18 @@ const TABS := {
 		{"key": "full_hud", "label": "Everything on the screen", "type": "toggle"},
 		{"key": "show_hints", "label": "Hints", "type": "toggle"},
 	],
-	"GRAPHICS": [
-		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},
-		{"key": "render_scale", "label": "Render scale", "type": "slider", "min": 0.5, "max": 1.0, "step": 0.05},
-		{"key": "fov", "label": "Field of view", "type": "slider", "min": 55.0, "max": 100.0, "step": 1.0},
-		{"key": "head_bob", "label": "Camera bob & sway", "type": "toggle"},
-	],
-	"GAME": [
+	"CAMERA": [
+		{"key": "camera_fov", "label": "Field of view (FOV)", "type": "slider", "min": 70.0, "max": 120.0, "step": 1.0},
 		{"key": "mouse_sensitivity", "label": "Mouse sensitivity", "type": "slider", "min": 0.05, "max": 1.0, "step": 0.01},
 		{"key": "ads_sensitivity", "label": "Aim sensitivity", "type": "slider", "min": 0.2, "max": 1.5, "step": 0.05},
 		{"key": "invert_y", "label": "Invert Y", "type": "toggle"},
+		{"key": "head_bob", "label": "Camera bob & sway", "type": "toggle"},
+	],
+	"GRAPHICS": [
+		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},
+		{"key": "render_scale", "label": "Render scale", "type": "slider", "min": 0.5, "max": 1.0, "step": 0.05},
+	],
+	"GAME": [
 		{"key": "toggle_aim", "label": "Aim: press instead of hold", "type": "toggle"},
 		{"key": "toggle_sprint", "label": "Sprint: press instead of hold", "type": "toggle"},
 		{"key": "walk_over_ammo", "label": "Pick up ammo by walking over it", "type": "toggle"},

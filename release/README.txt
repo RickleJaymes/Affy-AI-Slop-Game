@@ -89,6 +89,7 @@ HANDY
 - Backpack: SORT tidies it, Shift+click moves things to and from the quick bar, and "Store matching" puts away
   whatever the open container already has some of.
 - TRACK in the crafting menu keeps what is still missing for a recipe on your screen.
+- Settings > Camera: field of view (FOV), mouse and aim sensitivity.
 - Settings > Game: aim and sprint by pressing the key once instead of holding it.
 - The game saves at dusk, at dawn, every two minutes and when you leave. Whoever dies goes on from the last morning.
 

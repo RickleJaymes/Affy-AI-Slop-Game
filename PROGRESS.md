@@ -718,3 +718,8 @@ The owner on 3.0: the dead too fast and too many, the stealth no good, the wall 
 - Known: each game with friends leaves two render instances behind that are only reported when the program ends (4.0 does it, too). The cause is not found.
 - Known: with a software renderer (the build container) the engine sometimes doesn't end after closing, waiting for its worker threads after everything is saved. Not seen without a window; not known whether it happens with a real graphics card.
 - `tools/export_windows.sh` still asked for tests by their names from before 3.0, 15 of them checked nothing. It uses today's names now and fails when a test checks nothing.
+
+### 4.1.1 – The camera again
+- **Camera** over the right shoulder and level with the head, 3 m back, 0.55 m to the side (`camera_rig.gd`); 4.1.0 had it above the head and in the middle, which the owner didn't want. It only rises where a wall takes the room at the side.
+- **FOV** has its own place under Settings > CAMERA, counted from left to right like in other shooters (`camera_fov`, 70 to 120, 85 to begin with). It was about 107 before, which made the player small. Mouse and aim sensitivity are on that page, too.
+- `--camera-test` checks the height, where the player stands in the picture, and the FOV setting.
