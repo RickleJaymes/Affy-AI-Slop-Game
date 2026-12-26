@@ -3,221 +3,81 @@
 [ext_resource type="Script" path="res://scripts/resources/perk_book.gd" id="book"]
 [ext_resource type="Script" path="res://scripts/resources/perk_data.gd" id="perk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
-[ext_resource type="Script" path="res://scenes/skills/air_mail_effect.gd" id="air_mail_effect"]
-[ext_resource type="Script" path="res://scenes/skills/dose_effect.gd" id="dose_effect"]
-[ext_resource type="Script" path="res://scenes/skills/dead_air_effect.gd" id="dead_air_effect"]
+[ext_resource type="Script" path="res://scenes/skills/tend_effect.gd" id="e_tend"]
+[ext_resource type="Script" path="res://scenes/skills/whistle_effect.gd" id="e_whistle"]
 
-[sub_resource type="Resource" id="somebody_cared"]
+[sub_resource type="Resource" id="her_bandage"]
 script = ExtResource("perk")
-id = &"somebody_cared"
-display_name = "Somebody Cared"
-description = "40 more health, and wounds close by themselves."
-icon = &"heart"
-modifiers = {&"max_health": 40.0, &"regen": 1.0}
-deed = &"chapter:message"
-
-[sub_resource type="Resource" id="badge"]
-script = ExtResource("perk")
-id = &"badge"
-display_name = "Finders of Badges"
-description = "Guns do 20% more damage and reload 20% faster."
-icon = &"star5"
-modifiers = {&"gun_damage": 0.2, &"reload_speed": 0.2}
-deed = &"chapter:shift"
-
-[sub_resource type="Resource" id="sap_blood"]
-script = ExtResource("perk")
-id = &"sap_blood"
-display_name = "Sap in the Blood"
-description = "Whoever claws at you takes 60 damage, and every swing that hits heals 3 health."
-icon = &"leaf"
-modifiers = {&"thorns": 60.0, &"melee_leech": 3.0}
-deed = &"chapter:grove"
-
-[sub_resource type="Resource" id="junes_list"]
-script = ExtResource("perk")
-id = &"junes_list"
-display_name = "On June's List"
-description = "Take 15% less damage."
-icon = &"book"
-modifiers = {&"damage_taken": -0.15}
-deed = &"chapter:children"
-
-[sub_resource type="Resource" id="last_train"]
-script = ExtResource("perk")
-id = &"last_train"
-display_name = "The Last Train Out"
-description = "Move 10% faster, with 150 more stamina that comes back 30% faster."
-icon = &"rush"
-modifiers = {&"move_speed": 0.1, &"max_stamina": 150.0, &"stamina_regen": 0.3}
-deed = &"chapter:train"
-
-[sub_resource type="Resource" id="foremans_hands"]
-script = ExtResource("perk")
-id = &"foremans_hands"
-display_name = "The Foreman's Hands"
-description = "Melee does 60% more damage, a shove 120, and one kill in eight goes off like a grenade."
-icon = &"fist"
-modifiers = {&"melee_damage": 0.6, &"shove_damage": 120.0, &"shove_reach": 0.6, &"kill_blast": 0.125}
-deed = &"chapter:foreman"
-
-[sub_resource type="Resource" id="shut_it_off"]
-script = ExtResource("perk")
-id = &"shut_it_off"
-display_name = "Shut It Off"
-description = "A zombie below a fifth of its health simply drops. One hit in ten does double damage."
-icon = &"drop"
-modifiers = {&"execute": 0.2, &"crit": 0.1}
-deed = &"chapter:valve"
-
-[sub_resource type="Resource" id="one_more_seat"]
-script = ExtResource("perk")
-id = &"one_more_seat"
-display_name = "One More Seat"
-description = "All skills are ready 25% sooner, and every kill brings them half a second closer."
-icon = &"clock"
-modifiers = {&"skill_rest": -0.25, &"kill_cooldown": 0.5}
-deed = &"chapter:wren"
-
-[sub_resource type="Resource" id="save_file"]
-script = ExtResource("perk")
-id = &"save_file"
-display_name = "Load Last Save"
-description = "Once a day, a blow that would kill leaves 30 health."
-icon = &"controller"
-modifiers = {&"cheat_death": 1.0}
-deed = &"favour:moist"
-
-[sub_resource type="Resource" id="camera_seventeen"]
-script = ExtResource("perk")
-id = &"camera_seventeen"
-display_name = "Camera Seventeen"
-description = "Sees everything: one container in three holds something extra, and finds 40% more ammo and materials."
-icon = &"eye"
-modifiers = {&"loot_chance": 0.34, &"haul": 0.4}
-deed = &"favour:bunny"
-
-[sub_resource type="Resource" id="paprika"]
-script = ExtResource("perk")
-id = &"paprika"
-display_name = "Four Generations"
-description = "60 more health, and medicine and food work 50% better."
-icon = &"plate"
-modifiers = {&"max_health": 60.0, &"nourish": 0.5}
-deed = &"favour:tdog"
-
-[sub_resource type="Resource" id="stop_sign"]
-script = ExtResource("perk")
-id = &"stop_sign"
-display_name = "The First Stop Sign"
-description = "Everything you build has 60% more health, and claws that hit you cost them 50."
-icon = &"shield"
-modifiers = {&"structure_health": 0.6, &"thorns": 50.0}
-deed = &"favour:affy"
-
-[sub_resource type="Resource" id="ricks_shoes"]
-script = ExtResource("perk")
-id = &"ricks_shoes"
-display_name = "The Good Shoes"
-description = "One attack in six slides off, and sprinting costs 40% less stamina."
-icon = &"boot"
-modifiers = {&"dodge": 0.17, &"sprint_cost": -0.4}
-deed = &"favour:rick"
-
-[sub_resource type="Resource" id="fifty_years"]
-script = ExtResource("perk")
-id = &"fifty_years"
-display_name = "Fifty Years"
-description = "Turrets and traps do 60% more damage, and one craft in four uses no materials."
-icon = &"ring"
-modifiers = {&"turret_damage": 0.6, &"trap_damage": 0.6, &"free_craft": 0.25}
-deed = &"favour:old_man"
-
-[sub_resource type="Resource" id="restore_point"]
-script = ExtResource("perk")
-id = &"restore_point"
-display_name = "Restore Point"
-description = "Turrets and drones do 40% more damage, reloads are 20% faster, and all skills are ready 15% sooner."
-icon = &"servers"
-modifiers = {&"turret_damage": 0.4, &"reload_speed": 0.2, &"skill_rest": -0.15}
-deed = &"favour:lapper"
-
-[sub_resource type="Resource" id="nothing_said"]
-script = ExtResource("perk")
-id = &"nothing_said"
-display_name = "..."
-description = "Headshots do 35% more damage, and nobody hears you coming."
-icon = &"mute"
-modifiers = {&"headshot": 0.35, &"noise": -0.4, &"ambush": 0.5}
-deed = &"favour:bd"
-
-[sub_resource type="Resource" id="odd_jobs"]
-script = ExtResource("perk")
-id = &"odd_jobs"
-display_name = "Odd Jobs"
-description = "Carry 30 kg more, and every stack is 50% bigger."
-icon = &"backpack"
-modifiers = {&"carry": 30.0, &"stacks": 0.5}
-deed = &"jobs:2"
-
-[sub_resource type="Resource" id="union_rates"]
-script = ExtResource("perk")
-id = &"union_rates"
-display_name = "Union Rates"
-description = "Guns fire 15% faster, and a headshot kill puts 2 rounds back."
-icon = &"bullet"
-modifiers = {&"fire_rate": 0.15, &"refund_rounds": 2.0}
-deed = &"jobs:5"
-
-[sub_resource type="Resource" id="town_owes"]
-script = ExtResource("perk")
-id = &"town_owes"
-display_name = "The Town Owes You"
-description = "25% more damage with everything, and 50 more health."
-icon = &"skull"
-modifiers = {&"gun_damage": 0.25, &"melee_damage": 0.25, &"max_health": 50.0}
-deed = &"jobs:9"
-
-[sub_resource type="Resource" id="air_mail"]
-script = ExtResource("skill")
-id = &"air_mail"
-display_name = "Air Mail"
-description = "Fort Maybe still answers the radio. Ten mortar shells land where you are looking."
-icon = &"grenade"
-effect = ExtResource("air_mail_effect")
-deed = &"chapter:fort"
-cooldown = 20.0
-fastest = 12.0
-power = 300.0
-reach = 6.0
-
-[sub_resource type="Resource" id="junes_dose"]
-script = ExtResource("skill")
-id = &"junes_dose"
-display_name = "June's Last Dose"
-description = "Out of the steel case. Heals everything, and for 10 seconds you run 30% faster, shoot 30% faster and take half the damage."
+id = &"her_bandage"
+display_name = "Her Bandage"
+description = "She wrapped it like she meant it. Medicine and food do 30% more."
 icon = &"plus"
-effect = ExtResource("dose_effect")
-deed = &"chapter:case"
-cooldown = 20.0
-fastest = 12.0
-duration = 10.0
-modifiers = {&"move_speed": 0.3, &"fire_rate": 0.3, &"damage_taken": -0.5, &"sprint_cost": -1.0}
+modifiers = {&"nourish": 0.3}
+deed = &"chapter:yard"
 
-[sub_resource type="Resource" id="dead_air"]
+[sub_resource type="Resource" id="evening_class"]
+script = ExtResource("perk")
+id = &"evening_class"
+display_name = "Evening Class"
+description = "Twenty-six people sat still and listened. 20% quieter, and noticed 10% later."
+icon = &"book"
+modifiers = {&"noise": -0.2, &"visibility": -0.1}
+deed = &"chapter:school"
+
+[sub_resource type="Resource" id="in_line"]
+script = ExtResource("perk")
+id = &"in_line"
+display_name = "Stay in Line"
+description = "They get a hold of you 25% less often."
+icon = &"hand"
+modifiers = {&"grab_chance": -0.25}
+deed = &"chapter:strip"
+
+[sub_resource type="Resource" id="under_the_pear_tree"]
+script = ExtResource("perk")
+id = &"under_the_pear_tree"
+display_name = "Under the Pear Tree"
+description = "You know now what hands can do. 20 more health, and quiet kills are 25% faster."
+icon = &"leaf"
+modifiers = {&"max_health": 20.0, &"takedown_speed": 0.25}
+deed = &"chapter:home"
+
+[sub_resource type="Resource" id="foremans_grip"]
+script = ExtResource("perk")
+id = &"foremans_grip"
+display_name = "The Foreman's Grip"
+description = "25% more damage with anything you swing."
+icon = &"fist"
+modifiers = {&"melee_damage": 0.25}
+deed = &"chapter:mill"
+
+[sub_resource type="Resource" id="nurses_hands"]
 script = ExtResource("skill")
-id = &"dead_air"
-display_name = "Dead Air"
-description = "Every radio in town screams. All of them within 35 metres stand still for 6 seconds, and it hurts."
+id = &"nurses_hands"
+display_name = "Nurse's Hands"
+description = "What she did for you, as well as you remember it. 60 health, the bleeding stops, and it holds back 35 infection."
+icon = &"plus"
+effect = ExtResource("e_tend")
+cooldown = 280.0
+fastest = 112.0
+deed = &"chapter:pharmacy"
+power = 60.0
+cure = 35.0
+
+[sub_resource type="Resource" id="walts_whistle"]
+script = ExtResource("skill")
+id = &"walts_whistle"
+display_name = "Walt's Whistle"
+description = "Everybody at the crossing knew it. The dead within 30 metres go where you point, and stay for 9 seconds."
 icon = &"speaker"
-effect = ExtResource("dead_air_effect")
-deed = &"chapter:dispatch"
-cooldown = 20.0
-fastest = 12.0
-power = 110.0
-reach = 35.0
+effect = ExtResource("e_whistle")
+cooldown = 160.0
+fastest = 64.0
+deed = &"chapter:motel"
+power = 9.0
+reach = 30.0
 
 [resource]
 script = ExtResource("book")
-perks = Array[ExtResource("perk")]([SubResource("somebody_cared"), SubResource("badge"), SubResource("sap_blood"), SubResource("junes_list"), SubResource("last_train"), SubResource("foremans_hands"), SubResource("shut_it_off"), SubResource("one_more_seat"), SubResource("save_file"), SubResource("camera_seventeen"), SubResource("paprika"), SubResource("stop_sign"), SubResource("ricks_shoes"), SubResource("fifty_years"), SubResource("nothing_said"), SubResource("restore_point"), SubResource("odd_jobs"), SubResource("union_rates"), SubResource("town_owes")])
-skills = Array[ExtResource("skill")]([SubResource("air_mail"), SubResource("junes_dose"), SubResource("dead_air")])
+perks = Array[ExtResource("perk")]([SubResource("her_bandage"), SubResource("evening_class"), SubResource("in_line"), SubResource("under_the_pear_tree"), SubResource("foremans_grip")])
+skills = Array[ExtResource("skill")]([SubResource("nurses_hands"), SubResource("walts_whistle")])

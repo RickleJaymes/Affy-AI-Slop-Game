@@ -396,6 +396,7 @@ func is_done(id: StringName) -> bool:
 ## Gates, lamps, and what people have learned to make: all of it follows from how far they are.
 func _apply_effects(live: bool) -> void:
 	var before := RecipeData.learned
+	_player.boons.learn(RunBoons.due(step))
 	RecipeData.learned = step
 	if live:
 		var names: Array[String] = []

@@ -1,10 +1,10 @@
-## After each night: pick one of three finds for the rest of the run. The game waits meanwhile.
+## After certain steps of the campaign: pick one of three lessons for the rest of the run. The game waits meanwhile.
 class_name BoonScreen
 extends CanvasLayer
 
 const FROST := preload("res://assets/shaders/frost.gdshader")
 const THEME := preload("res://assets/ui/theme.tres")
-const DELAY := 2.6                ## lets the "horde defeated" banner be read first
+const DELAY := 2.6                ## lets the news sink in first
 
 ## Unattended runs pick by themselves.
 var automatic := false
@@ -114,7 +114,7 @@ func _build() -> void:
 	var head := Control.new()
 	head.custom_minimum_size = Vector2(1024, 78)
 	head.draw.connect(func() -> void:
-		HudDraw.text(head, Vector2(512, 40), "NIGHT %d SURVIVED" % night if night > 0 else "BOSS DEFEATED", 44, HudDraw.AMBER, 0)
+		HudDraw.text(head, Vector2(512, 40), "WHAT IT TAUGHT YOU" if night > 0 else "HE IS DOWN", 44, HudDraw.AMBER, 0)
 		HudDraw.text(head, Vector2(512, 72), "Take one. It stays with you for the rest of this run.", 18, HudDraw.BONE, 0, HudDraw.BODY))
 	column.add_child(head)
 	_cards = HBoxContainer.new()
@@ -125,7 +125,7 @@ func _build() -> void:
 	_foot.custom_minimum_size = Vector2(1024, 30)
 	_foot.draw.connect(func() -> void:
 		if _player.boons.rerolled:
-			HudDraw.text(_foot, Vector2(512, 20), "No more swaps tonight", 16, HudDraw.MUTED, 0, HudDraw.BODY)
+			HudDraw.text(_foot, Vector2(512, 20), "That is all there is", 16, HudDraw.MUTED, 0, HudDraw.BODY)
 		else:
 			HudDraw.key_cap(_foot, Vector2(400, 0), Controls.key_name(&"reload"), 24, HudDraw.BONE)
 			HudDraw.text(_foot, Vector2(434, 19), "Show me three others (once)", 16, HudDraw.BONE, -1, HudDraw.BODY))

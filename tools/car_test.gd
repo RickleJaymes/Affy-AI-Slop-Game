@@ -351,22 +351,12 @@ func _test_pool() -> void:
 
 func _test_affy() -> void:
 	var truck := MotorPool.affys(get_tree())
-	_check(truck != null and truck.locked != "" and truck.fuel == 0.0, "Affy's truck has no gas in it")
-	truck._on_used(_player)
-	_check(_player.vehicle == null, "and nobody drives it")
-	var board := get_parent().jobs as JobBoard
-	board.automatic = false
-	var job := board.start(&"fuel")
-	job.search()
-	for it: Interactable in job._cans.values():
-		it.interacted.emit(_player)
-	var pour := job.get_children().filter(func(n: Node) -> bool: return n is Interactable and n.prompt == "Fill the tank")
-	_check(pour.size() == 1, "three cans later it can be filled")
-	pour[0].interacted.emit(_player)
-	await _wait(0.2)
-	_check(truck._spot.collision_layer != 0 and truck.locked == "" and truck.fuel == truck.data.tank and truck.lights_on, "and it runs")
+	_check(truck != null and truck.fuel == 0.0, "Affy's truck has no gas in it")
+	_player.inventory.add(Items.stack(&"gas_can"))
+	truck.pour(_player)
+	_check(truck.fuel > 5.0 and _player.inventory.count(&"gas_can") == 0, "a can gets it going (%.0f l)" % truck.fuel)
 	truck.enter(_player)
-	_check(_player.vehicle == truck, "Affy lends it out")
+	_check(_player.vehicle == truck, "and somebody drives it")
 	var from := truck.global_position
 	Input.action_press("move_forward")
 	await _wait(1.2)
@@ -417,7 +407,7 @@ func _test_saving() -> void:
 	other.load_state(state)
 	var twin := other.cars[1]
 	_check(twin.global_position.is_equal_approx(car.global_position) and twin.fuel == 11.0 and twin.plow and twin.gun.rounds == 77 and twin.trunk.searched, "a saved car comes back as it was")
-	_check(other.cars[2].wrecked and other.cars[0].locked == pool.cars[0].locked, "and a wreck stays one")
+	_check(other.cars[2].wrecked, "and a wreck stays one")
 	other.queue_free()
 	await _wait(0.2)
 	car.enter(_player)

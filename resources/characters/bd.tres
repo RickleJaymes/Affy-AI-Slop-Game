@@ -5,270 +5,201 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/bd.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/bd.jpg" id="portrait"]
-[ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="dash"]
-[ext_resource type="Script" path="res://scenes/skills/knives_effect.gd" id="knives"]
-[ext_resource type="Script" path="res://scenes/skills/stare_effect.gd" id="stare"]
-[ext_resource type="Script" path="res://scenes/skills/vanish_effect.gd" id="vanish"]
+[ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="e_dash"]
+[ext_resource type="Script" path="res://scenes/skills/knives_effect.gd" id="e_knives"]
+[ext_resource type="Script" path="res://scenes/skills/stare_effect.gd" id="e_stare"]
+[ext_resource type="Script" path="res://scenes/skills/vanish_effect.gd" id="e_vanish"]
 
-[sub_resource type="Resource" id="not_a_word"]
+[sub_resource type="Resource" id="not_there"]
 script = ExtResource("perk")
-id = &"not_a_word"
-display_name = "Not a Word"
-description = "He never makes a sound. Steps and shots carry half as far, and zombies see him from 30% less far."
-icon = &"mute"
-modifiers = {&"noise": -0.5, &"visibility": -0.3}
-
-[sub_resource type="Resource" id="ambush"]
-script = ExtResource("perk")
-id = &"ambush"
-display_name = "Behind You"
-description = "50% more damage to zombies that haven't noticed him."
-icon = &"dagger"
-modifiers = {&"ambush": 0.5}
-
-[sub_resource type="Resource" id="assassin"]
-script = ExtResource("perk")
-id = &"assassin"
-display_name = "Without Blinking"
-description = "Another 75% damage to zombies that haven't noticed him."
-icon = &"dagger"
-modifiers = {&"ambush": 0.75}
-
-[sub_resource type="Resource" id="long_legs"]
-script = ExtResource("perk")
-id = &"long_legs"
-display_name = "Long Legs"
-description = "90 more stamina, and it comes back 25% faster."
-icon = &"boot"
-modifiers = {&"max_stamina": 90.0, &"stamina_regen": 0.25}
-
-[sub_resource type="Resource" id="sharp_eye"]
-script = ExtResource("perk")
-id = &"sharp_eye"
-display_name = "Sharp Eye"
-description = "Headshots do 25% more damage."
-icon = &"target"
-modifiers = {&"headshot": 0.25}
-
-[sub_resource type="Resource" id="light_pack"]
-script = ExtResource("perk")
-id = &"light_pack"
-display_name = "Light Pack"
-description = "Carry 8 kg more and move 4% faster."
-icon = &"backpack"
-modifiers = {&"carry": 8.0, &"move_speed": 0.04}
-
-[sub_resource type="Resource" id="lucky_find"]
-script = ExtResource("perk")
-id = &"lucky_find"
-display_name = "Lucky Find"
-description = "One container in three holds something extra."
-icon = &"clover"
-modifiers = {&"loot_chance": 0.34}
-needs = 1
-
-[sub_resource type="Resource" id="night_owl"]
-script = ExtResource("perk")
-id = &"night_owl"
-display_name = "Never Sleeps"
-description = "At night he does 20% more damage and moves 10% faster."
-icon = &"moon"
-modifiers = {&"gun_damage": 0.2, &"melee_damage": 0.2, &"move_speed": 0.1}
-needs = 1
-when = 1
-
-[sub_resource type="Resource" id="hit_and_run"]
-script = ExtResource("perk")
-id = &"hit_and_run"
-display_name = "Hit and Run"
-description = "Every kill gives back 30 stamina."
-icon = &"boot"
-modifiers = {&"kill_stamina": 30.0}
-needs = 1
-
-[sub_resource type="Resource" id="staring_contest"]
-script = ExtResource("perk")
-id = &"staring_contest"
-display_name = "Staring Contest"
-description = "The stare holds them 50% longer and reaches 40% further."
-icon = &"eye"
-modifiers = {&"stare_time": 0.5, &"stare_reach": 0.4}
-needs = 3
-
-[sub_resource type="Resource" id="long_gone"]
-script = ExtResource("perk")
-id = &"long_gone"
-display_name = "Long Gone"
-description = "Never Here lasts 60% longer."
+id = &"not_there"
+display_name = "Not There"
+description = "They see him 30% later and hear him 30% less."
 icon = &"hood"
-modifiers = {&"vanish_time": 0.6}
-needs = 3
+modifiers = {&"visibility": -0.3, &"noise": -0.3}
 
-[sub_resource type="Resource" id="slippery"]
+[sub_resource type="Resource" id="knows_them"]
 script = ExtResource("perk")
-id = &"slippery"
-display_name = "Slippery"
-description = "One attack in seven misses him."
-icon = &"arc"
-modifiers = {&"dodge": 0.14}
-needs = 3
-
-[sub_resource type="Resource" id="full_drawer"]
-script = ExtResource("perk")
-id = &"full_drawer"
-display_name = "Full Drawer"
-description = "Throws 4 more knives that hit 30% harder."
-icon = &"knives"
-modifiers = {&"knives_count": 4.0, &"knives_power": 0.3}
-needs = 4
-
-[sub_resource type="Resource" id="blink"]
-script = ExtResource("perk")
-id = &"blink"
-display_name = "Blink and You Miss Him"
-description = "Shadow Step is ready 45% sooner."
-icon = &"rush"
-modifiers = {&"step_rest": -0.45}
-needs = 5
-
-[sub_resource type="Resource" id="dead_quiet"]
-script = ExtResource("perk")
-id = &"dead_quiet"
-display_name = "Dead Quiet"
-description = "A zombie below a sixth of its health simply drops."
-icon = &"skull"
-modifiers = {&"execute": 0.16}
-needs = 7
-
-[sub_resource type="Resource" id="ghost_story"]
-script = ExtResource("perk")
-id = &"ghost_story"
-display_name = "Ghost Story"
-description = "Every kill brings all skills half a second closer."
-icon = &"clock"
-modifiers = {&"kill_cooldown": 0.5}
-needs = 9
-
-[sub_resource type="Resource" id="doesnt_flinch"]
-script = ExtResource("perk")
-id = &"doesnt_flinch"
-display_name = "Doesn't Flinch"
-description = "35 more health."
-icon = &"shield"
-modifiers = {&"max_health": 35.0}
-needs = 8
-
-[sub_resource type="Resource" id="cold_blooded"]
-script = ExtResource("perk")
-id = &"cold_blooded"
-display_name = "Cold Blooded"
-description = "Guns do 20% more damage, noticed or not."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.2}
-needs = 8
-
-[sub_resource type="Resource" id="fresh_edge"]
-script = ExtResource("perk")
-id = &"fresh_edge"
-display_name = "Fresh Edge"
-description = "Melee does 35% more damage, and the knives fly 40% further."
+id = &"knows_them"
+display_name = "Knows Them"
+description = "Quiet kills are 35% faster. Whoever has no idea takes 40% more."
 icon = &"dagger"
-modifiers = {&"melee_damage": 0.35, &"knives_reach": 0.4}
-needs = 9
-
-[sub_resource type="Resource" id="quiet_hands"]
-script = ExtResource("perk")
-id = &"quiet_hands"
-display_name = "Quiet Hands"
-description = "Searches 50% faster and reloads 20% faster."
-icon = &"hand"
-modifiers = {&"interact_speed": 0.5, &"reload_speed": 0.2}
-needs = 10
-
-[sub_resource type="Resource" id="stares_back"]
-script = ExtResource("perk")
-id = &"stares_back"
-display_name = "It Stares Back"
-description = "Whoever claws at him takes 50 damage."
-icon = &"eye"
-modifiers = {&"thorns": 50.0}
-needs = 11
-
-[sub_resource type="Resource" id="bad_dream"]
-script = ExtResource("perk")
-id = &"bad_dream"
-display_name = "Bad Dream"
-description = "At night, one hit in six does double damage."
-icon = &"moon"
-modifiers = {&"crit": 0.17}
-needs = 12
-when = 1
-
-[sub_resource type="Resource" id="already_gone"]
-script = ExtResource("perk")
-id = &"already_gone"
-display_name = "Already Gone"
-description = "Another attack in eight misses him. Below a third of his health he does 50% more damage."
-icon = &"hood"
-modifiers = {&"dodge": 0.125, &"last_stand": 0.5}
-needs = 14
+modifiers = {&"takedown_speed": 0.35, &"ambush": 0.4}
 
 [sub_resource type="Resource" id="stare"]
 script = ExtResource("skill")
 id = &"stare"
 display_name = "Thousand-Yard Stare"
-description = "He looks at them. Every zombie he can see stands still for 5 seconds."
+description = "Whoever he looks at within 12 metres stands still for 5 seconds. Nobody knows why."
 icon = &"eye"
+effect = ExtResource("e_stare")
+cooldown = 95.0
+fastest = 38.0
 level = 1
-effect = ExtResource("stare")
-cooldown = 16.0
 duration = 5.0
-modifiers = {}
-power = 0.0
-reach = 22.0
+reach = 12.0
 
-[sub_resource type="Resource" id="vanish"]
+[sub_resource type="Resource" id="shadow_step"]
 script = ExtResource("skill")
-id = &"vanish"
-display_name = "Never Here"
-description = "For 7 seconds zombies lose him completely. Attacking ends it."
-icon = &"hood"
-level = 1
-effect = ExtResource("vanish")
-cooldown = 20.0
-duration = 7.0
-modifiers = {&"move_speed": 0.15, &"noise": -1.0}
-power = 0.0
-reach = 0.0
-ends_on_attack = true
-
-[sub_resource type="Resource" id="step"]
-script = ExtResource("skill")
-id = &"step"
-display_name = "Shadow Step"
-description = "Dashes 9 metres through the crowd. They lose track of him for 2 seconds."
+id = &"shadow_step"
+display_name = "Behind You"
+description = "Is somewhere else. 7 metres away, and unseen for 3 seconds."
 icon = &"rush"
-level = 3
-effect = ExtResource("dash")
-cooldown = 7.0
-duration = 2.0
-modifiers = {&"noise": -1.0}
-power = 0.0
-reach = 9.0
+effect = ExtResource("e_dash")
+cooldown = 65.0
+fastest = 26.0
+level = 1
+reach = 7.0
+duration = 3.0
+ends_on_attack = true
 
 [sub_resource type="Resource" id="knives"]
 script = ExtResource("skill")
 id = &"knives"
-display_name = "Kitchen Drawer"
-description = "Throws 7 knives at once, through everyone in the way. Counts as an ambush."
+display_name = "Three Knives"
+description = "Throws three knives without a sound, through whoever is in the way."
 icon = &"knives"
-level = 6
-effect = ExtResource("knives")
-cooldown = 9.0
-duration = 0.0
-modifiers = {}
-power = 75.0
+effect = ExtResource("e_knives")
+cooldown = 85.0
+fastest = 34.0
+level = 4
+power = 130.0
 reach = 16.0
+count = 3
+
+[sub_resource type="Resource" id="one_of_them"]
+script = ExtResource("skill")
+id = &"one_of_them"
+display_name = "One of Them"
+description = "For 15 seconds he walks among them. They make room. Hitting one ends it."
+icon = &"moon"
+effect = ExtResource("e_vanish")
+cooldown = 210.0
+fastest = 84.0
+level = 8
+duration = 15.0
+ends_on_attack = true
+
+[sub_resource type="Resource" id="barefoot"]
+script = ExtResource("perk")
+id = &"barefoot"
+display_name = "(barefoot)"
+description = "Another 20% quieter."
+icon = &"boot"
+modifiers = {&"noise": -0.2}
+
+[sub_resource type="Resource" id="cold_skin"]
+script = ExtResource("perk")
+id = &"cold_skin"
+display_name = "(cold skin)"
+description = "Infection takes 35% longer."
+icon = &"drop"
+modifiers = {&"infection": -0.35}
+
+[sub_resource type="Resource" id="button"]
+script = ExtResource("perk")
+id = &"button"
+display_name = "(keeps the button)"
+description = "One container in four holds something extra."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.25}
+
+[sub_resource type="Resource" id="doesnt_eat"]
+script = ExtResource("perk")
+id = &"doesnt_eat"
+display_name = "(doesn't eat)"
+description = "Gets hungry 40% slower."
+icon = &"plate"
+modifiers = {&"hunger": -0.4}
+
+[sub_resource type="Resource" id="long_arms"]
+script = ExtResource("perk")
+id = &"long_arms"
+display_name = "(long arms)"
+description = "Reaches a little further with anything he swings."
+icon = &"hand"
+modifiers = {&"melee_reach": 0.25}
+
+[sub_resource type="Resource" id="no_blink"]
+script = ExtResource("perk")
+id = &"no_blink"
+display_name = "(doesn't blink)"
+description = "The Stare holds them 40% longer."
+icon = &"eye"
+modifiers = {&"stare_time": 0.4}
+
+[sub_resource type="Resource" id="warm_hands"]
+script = ExtResource("perk")
+id = &"warm_hands"
+display_name = "(warm hands)"
+description = "A quiet kill gives back 10 health and 30 stamina."
+icon = &"heart"
+modifiers = {&"quiet_heal": 10.0, &"quiet_stamina": 30.0}
+needs = 1
+
+[sub_resource type="Resource" id="fourth_knife"]
+script = ExtResource("perk")
+id = &"fourth_knife"
+display_name = "(two more)"
+description = "Throws five knives."
+icon = &"knives"
+modifiers = {&"knives_count": 2.0}
+needs = 1
+
+[sub_resource type="Resource" id="third_tree"]
+script = ExtResource("perk")
+id = &"third_tree"
+display_name = "(behind the third tree)"
+description = "Behind You is ready 35% sooner."
+icon = &"rush"
+modifiers = {&"shadow_step_rest": -0.35}
+needs = 1
+
+[sub_resource type="Resource" id="folds"]
+script = ExtResource("perk")
+id = &"folds"
+display_name = "(folds)"
+description = "Breaks free of a grip 50% faster."
+icon = &"hood"
+modifiers = {&"grab_strength": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="sharp"]
+script = ExtResource("perk")
+id = &"sharp"
+display_name = "(sharp)"
+description = "Whoever has no idea takes another 50% more."
+icon = &"dagger"
+modifiers = {&"ambush": 0.5}
+needs = 3
+
+[sub_resource type="Resource" id="night_eyes"]
+script = ExtResource("perk")
+id = &"night_eyes"
+display_name = "(better at night)"
+description = "At night: 20% more damage with anything he swings, and 15% faster."
+icon = &"moon"
+modifiers = {&"melee_damage": 0.2, &"move_speed": 0.05, &"melee_speed": 0.15}
+when = 1
+needs = 3
+
+[sub_resource type="Resource" id="stays"]
+script = ExtResource("perk")
+id = &"stays"
+display_name = "(stays)"
+description = "One of Them lasts 50% longer."
+icon = &"clock"
+modifiers = {&"one_of_them_time": 0.5}
+needs = 5
+
+[sub_resource type="Resource" id="again"]
+script = ExtResource("perk")
+id = &"again"
+display_name = "(again)"
+description = "Once a day, a blow that would kill him doesn't."
+icon = &"heart"
+modifiers = {&"cheat_death": 1.0}
+needs = 6
 
 [resource]
 script = ExtResource("character")
@@ -277,9 +208,9 @@ display_name = "BD"
 tagline = "..."
 color = Color(0.62, 0.84, 0.5, 1)
 order = 3
-passives = Array[ExtResource("perk")]([SubResource("not_a_word"), SubResource("ambush")])
-skills = Array[ExtResource("skill")]([SubResource("stare"), SubResource("vanish"), SubResource("step"), SubResource("knives")])
-perks = Array[ExtResource("perk")]([SubResource("assassin"), SubResource("long_legs"), SubResource("sharp_eye"), SubResource("light_pack"), SubResource("lucky_find"), SubResource("night_owl"), SubResource("hit_and_run"), SubResource("staring_contest"), SubResource("long_gone"), SubResource("slippery"), SubResource("full_drawer"), SubResource("blink"), SubResource("dead_quiet"), SubResource("ghost_story"), SubResource("doesnt_flinch"), SubResource("cold_blooded"), SubResource("fresh_edge"), SubResource("quiet_hands"), SubResource("stares_back"), SubResource("bad_dream"), SubResource("already_gone")])
-kit = {&"crossbow": 1, &"bandage": 3, &"medkit": 1, &"crossbow_bolts": 60}
+passives = Array[ExtResource("perk")]([SubResource("not_there"), SubResource("knows_them")])
+skills = Array[ExtResource("skill")]([SubResource("stare"), SubResource("shadow_step"), SubResource("knives"), SubResource("one_of_them")])
+perks = Array[ExtResource("perk")]([SubResource("barefoot"), SubResource("cold_skin"), SubResource("button"), SubResource("doesnt_eat"), SubResource("long_arms"), SubResource("no_blink"), SubResource("warm_hands"), SubResource("fourth_knife"), SubResource("third_tree"), SubResource("folds"), SubResource("sharp"), SubResource("night_eyes"), SubResource("stays"), SubResource("again")])
+kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

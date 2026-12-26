@@ -7,9 +7,8 @@ extends Resource
 const CLIPS := "res://assets/audio/lines/%s_%s.ogg"
 
 @export var id: StringName
-## Occasion -> lines. See Banter for the ones said while playing; "talk" and "hail" are for the one in town.
+## Occasion -> lines. See Banter for the ones said while playing.
 @export var lines := {}
-@export var after := {}                   ## finished chapter -> what the one in town says about it
 @export var replies := {}                 ## chapter -> what the player answers on the radio
 
 

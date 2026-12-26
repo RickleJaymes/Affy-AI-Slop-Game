@@ -5,279 +5,211 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/moist.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/moist.jpg" id="portrait"]
-[ext_resource type="Script" path="res://scenes/skills/controller_effect.gd" id="controller"]
-[ext_resource type="Script" path="res://scenes/skills/dead_eye_effect.gd" id="dead_eye"]
-[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
-[ext_resource type="Script" path="res://scenes/player/only_child_rage.gd" id="only_child_rage"]
-
-[sub_resource type="Resource" id="only_child_rage"]
-script = ExtResource("perk")
-id = &"only_child_rage"
-display_name = "Only Child Rage"
-description = "Every hit he takes makes him angrier. When the meter is full he snaps: for 10 seconds 50% more damage, 25% faster shots, 35% faster reloads and 30% less damage taken."
-icon = &"rage"
-modifiers = {}
-habit = ExtResource("only_child_rage")
-
-[sub_resource type="Resource" id="gamer_hands"]
-script = ExtResource("perk")
-id = &"gamer_hands"
-display_name = "Gamer Hands"
-description = "Reloads and draws 25% faster, with 20% less recoil and spread."
-icon = &"controller"
-modifiers = {&"reload_speed": 0.25, &"draw_speed": 0.25, &"recoil": -0.2, &"spread": -0.2}
-
-[sub_resource type="Resource" id="hollow_points"]
-script = ExtResource("perk")
-id = &"hollow_points"
-display_name = "Hollow Points"
-description = "Guns do 15% more damage."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.15}
-
-[sub_resource type="Resource" id="headhunter"]
-script = ExtResource("perk")
-id = &"headhunter"
-display_name = "Headhunter"
-description = "Headshots do 30% more damage."
-icon = &"skull"
-modifiers = {&"headshot": 0.3}
-
-[sub_resource type="Resource" id="fast_feed"]
-script = ExtResource("perk")
-id = &"fast_feed"
-display_name = "Fast Feed"
-description = "Reload 30% faster."
-icon = &"reload"
-modifiers = {&"reload_speed": 0.3}
-
-[sub_resource type="Resource" id="short_fuse"]
-script = ExtResource("perk")
-id = &"short_fuse"
-display_name = "Short Fuse"
-description = "Rage builds 40% faster."
-icon = &"rage"
-modifiers = {&"rage_gain": 0.4}
-
-[sub_resource type="Resource" id="clean_kills"]
-script = ExtResource("perk")
-id = &"clean_kills"
-display_name = "Clean Kills"
-description = "A headshot kill puts 2 rounds back in the magazine."
-icon = &"reload"
-modifiers = {&"refund_rounds": 2.0}
-needs = 1
-
-[sub_resource type="Resource" id="walking_fire"]
-script = ExtResource("perk")
-id = &"walking_fire"
-display_name = "Walking Fire"
-description = "Move 60% faster while aiming, with 10% less spread."
-icon = &"boot"
-modifiers = {&"aim_move": 0.6, &"spread": -0.1}
-needs = 1
-
-[sub_resource type="Resource" id="heavy_trigger"]
-script = ExtResource("perk")
-id = &"heavy_trigger"
-display_name = "Heavy Trigger"
-description = "Fire 12% faster."
-icon = &"bullet"
-modifiers = {&"fire_rate": 0.12}
-needs = 1
-
-[sub_resource type="Resource" id="packed_tight"]
-script = ExtResource("perk")
-id = &"packed_tight"
-display_name = "Fresh Batteries"
-description = "Controller Toss does 40% more damage over a wider area."
-icon = &"grenade"
-modifiers = {&"frag_power": 0.4, &"frag_reach": 0.25}
-needs = 3
-
-[sub_resource type="Resource" id="cant_stop"]
-script = ExtResource("perk")
-id = &"cant_stop"
-display_name = "No Patch Notes"
-description = "Cheat Codes lasts half as long again."
-icon = &"clock"
-modifiers = {&"cheat_codes_time": 0.5}
-needs = 3
-
-[sub_resource type="Resource" id="through_and_through"]
-script = ExtResource("perk")
-id = &"through_and_through"
-display_name = "Through and Through"
-description = "Bullets go through one more body."
-icon = &"arc"
-modifiers = {&"pierce": 1.0}
-needs = 3
-
-[sub_resource type="Resource" id="never_shares"]
-script = ExtResource("perk")
-id = &"never_shares"
-display_name = "Never Had to Share"
-description = "Only Child Rage lasts 60% longer."
-icon = &"rage"
-modifiers = {&"rage_time": 0.6}
-needs = 4
-
-[sub_resource type="Resource" id="rage_quit"]
-script = ExtResource("perk")
-id = &"rage_quit"
-display_name = "Rage Quit"
-description = "When the rage ends, everything close to him goes up with it."
-icon = &"slam"
-modifiers = {&"rage_blast": 190.0}
-needs = 5
-
-[sub_resource type="Resource" id="two_for_one"]
-script = ExtResource("perk")
-id = &"two_for_one"
-display_name = "Player Two"
-description = "Controller Toss throws two."
-icon = &"controller"
-modifiers = {&"frag_count": 1.0}
-needs = 7
-
-[sub_resource type="Resource" id="no_witnesses"]
-script = ExtResource("perk")
-id = &"no_witnesses"
-display_name = "Top of the Board"
-description = "Aimbot hits 4 more. All skills are ready 20% sooner."
-icon = &"crosshead"
-modifiers = {&"dead_eye_count": 4.0, &"skill_rest": -0.2}
-needs = 9
-
-[sub_resource type="Resource" id="snack_break"]
-script = ExtResource("perk")
-id = &"snack_break"
-display_name = "Snack Break"
-description = "Every gun kill heals 2 health."
-icon = &"heart"
-modifiers = {&"gun_kill_heal": 2.0}
-needs = 8
-
-[sub_resource type="Resource" id="big_boned"]
-script = ExtResource("perk")
-id = &"big_boned"
-display_name = "Big Boned"
-description = "40 more health."
-icon = &"shield"
-modifiers = {&"max_health": 40.0}
-needs = 8
+[ext_resource type="Script" path="res://scenes/skills/controller_effect.gd" id="e_controller"]
+[ext_resource type="Script" path="res://scenes/skills/still_effect.gd" id="e_still"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="e_surge"]
 
 [sub_resource type="Resource" id="aim_assist"]
 script = ExtResource("perk")
 id = &"aim_assist"
 display_name = "Aim Assist"
-description = "One hit in ten does double damage."
-icon = &"target"
-modifiers = {&"crit": 0.1}
-needs = 9
-
-[sub_resource type="Resource" id="overheating"]
-script = ExtResource("perk")
-id = &"overheating"
-display_name = "Overheating"
-description = "Heating Up lasts half as long again, and guns always do 10% more damage."
-icon = &"flame"
-modifiers = {&"hot_rounds_time": 0.5, &"gun_damage": 0.1}
-needs = 10
-
-[sub_resource type="Resource" id="multi_kill"]
-script = ExtResource("perk")
-id = &"multi_kill"
-display_name = "Multi Kill"
-description = "One kill in eight blows the body up."
-icon = &"skull"
-modifiers = {&"kill_blast": 0.125}
-needs = 11
-
-[sub_resource type="Resource" id="speedrun"]
-script = ExtResource("perk")
-id = &"speedrun"
-display_name = "Speedrun"
-description = "Every kill brings all skills half a second closer."
-icon = &"clock"
-modifiers = {&"kill_cooldown": 0.5}
-needs = 12
-
-[sub_resource type="Resource" id="final_boss"]
-script = ExtResource("perk")
-id = &"final_boss"
-display_name = "Final Boss"
-description = "20% more gun damage, 10% faster shots and 10% less damage taken."
-icon = &"controller"
-modifiers = {&"gun_damage": 0.2, &"fire_rate": 0.1, &"damage_taken": -0.1}
-needs = 14
-
-[sub_resource type="Resource" id="cheat_codes"]
-script = ExtResource("skill")
-id = &"cheat_codes"
-display_name = "Cheat Codes"
-description = "For 8 seconds he fires 35% faster and shots use no ammo."
-icon = &"bolt"
-level = 1
-effect = ExtResource("surge")
-cooldown = 18.0
-duration = 8.0
-modifiers = {&"fire_rate": 0.35, &"free_shots": 1.0, &"recoil": -0.4}
-power = 0.0
-reach = 0.0
-
-[sub_resource type="Resource" id="frag"]
-script = ExtResource("skill")
-id = &"frag"
-display_name = "Controller Toss"
-description = "Throws his controller. It blows up. It hurts zombies, not him."
-icon = &"controller"
-level = 1
-effect = ExtResource("controller")
-cooldown = 12.0
-duration = 0.0
-modifiers = {}
-power = 170.0
-reach = 6.5
-
-[sub_resource type="Resource" id="hot_rounds"]
-script = ExtResource("skill")
-id = &"hot_rounds"
-display_name = "Heating Up"
-description = "For 12 seconds every bullet sets its target on fire."
-icon = &"flame"
-level = 3
-effect = ExtResource("surge")
-cooldown = 20.0
-duration = 12.0
-modifiers = {&"burn_chance": 1.0, &"gun_damage": 0.1}
-power = 0.0
-reach = 0.0
-
-[sub_resource type="Resource" id="dead_eye"]
-script = ExtResource("skill")
-id = &"dead_eye"
-display_name = "Aimbot"
-description = "A headshot for up to 6 zombies in view, faster than they can blink."
+description = "A quarter less spread and recoil. Hits to the head do 20% more."
 icon = &"crosshead"
-level = 6
-effect = ExtResource("dead_eye")
-cooldown = 20.0
-duration = 0.0
-modifiers = {}
-power = 190.0
-reach = 32.0
+modifiers = {&"spread": -0.25, &"recoil": -0.25, &"headshot": 0.2}
+
+[sub_resource type="Resource" id="saves_ammo"]
+script = ExtResource("perk")
+id = &"saves_ammo"
+display_name = "Saves It for Later"
+description = "One shot in five costs no round and no arrow."
+icon = &"bullet"
+modifiers = {&"free_shots": 0.2}
+
+[sub_resource type="Resource" id="line_up"]
+script = ExtResource("skill")
+id = &"line_up"
+display_name = "Line It Up"
+description = "For 8 seconds his hands don't shake. Hits to the head do 60% more, and spread is all but gone."
+icon = &"target"
+effect = ExtResource("e_surge")
+cooldown = 95.0
+fastest = 38.0
+level = 1
+duration = 8.0
+modifiers = {&"spread": -0.8, &"recoil": -0.6, &"headshot": 0.6}
+
+[sub_resource type="Resource" id="controller"]
+script = ExtResource("skill")
+id = &"controller"
+display_name = "Controller Toss"
+description = "Something always gets thrown. It clatters into a corner for 5 seconds, and they go and see who's there."
+icon = &"controller"
+effect = ExtResource("e_controller")
+cooldown = 60.0
+fastest = 24.0
+level = 1
+duration = 5.0
+reach = 27.0
+
+[sub_resource type="Resource" id="afk"]
+script = ExtResource("skill")
+id = &"afk"
+display_name = "I Am AFK"
+description = "Doesn't move a finger. For as long as 14 seconds he is furniture to them. The first step ends it."
+icon = &"clock"
+effect = ExtResource("e_still")
+cooldown = 120.0
+fastest = 48.0
+level = 4
+duration = 14.0
+ends_on_attack = true
+shout = false
+
+[sub_resource type="Resource" id="rage_quit"]
+script = ExtResource("skill")
+id = &"rage_quit"
+display_name = "Game's Over"
+description = "Loses it, out loud. 10 seconds of 60% more damage with his hands, and he hardly feels theirs. They all hear it."
+icon = &"rage"
+effect = ExtResource("e_surge")
+cooldown = 170.0
+fastest = 68.0
+level = 8
+duration = 10.0
+shout = true
+noise = 40.0
+modifiers = {&"melee_damage": 0.6, &"melee_speed": 0.25, &"damage_taken": -0.35, &"grab_strength": 0.6}
+
+[sub_resource type="Resource" id="steady"]
+script = ExtResource("perk")
+id = &"steady"
+display_name = "Low Sensitivity"
+description = "20% less spread, 10% more damage to the head."
+icon = &"crosshead"
+modifiers = {&"spread": -0.2, &"headshot": 0.1}
+
+[sub_resource type="Resource" id="brass"]
+script = ExtResource("perk")
+id = &"brass"
+display_name = "Picks Up Brass"
+description = "One shot in eight more costs nothing."
+icon = &"bullet"
+modifiers = {&"free_shots": 0.12}
+
+[sub_resource type="Resource" id="headset"]
+script = ExtResource("perk")
+id = &"headset"
+display_name = "Headset On"
+description = "They hear him 20% less, and see him 10% later."
+icon = &"headset"
+modifiers = {&"noise": -0.2, &"visibility": -0.1}
+
+[sub_resource type="Resource" id="mountain"]
+script = ExtResource("perk")
+id = &"mountain"
+display_name = "Unmoved"
+description = "25 more health."
+icon = &"shield"
+modifiers = {&"max_health": 25.0}
+
+[sub_resource type="Resource" id="snacks"]
+script = ExtResource("perk")
+id = &"snacks"
+display_name = "Desk Snacks"
+description = "Gets hungry 30% slower."
+icon = &"plate"
+modifiers = {&"hunger": -0.3}
+
+[sub_resource type="Resource" id="quick_swap"]
+script = ExtResource("perk")
+id = &"quick_swap"
+display_name = "Quick Swap"
+description = "Draws 35% faster, and reloads 15% faster."
+icon = &"reload"
+modifiers = {&"draw_speed": 0.35, &"reload_speed": 0.15}
+
+[sub_resource type="Resource" id="camper"]
+script = ExtResource("perk")
+id = &"camper"
+display_name = "Camper"
+description = "Whoever has no idea he is there takes 35% more."
+icon = &"eye"
+modifiers = {&"ambush": 0.35}
+needs = 1
+
+[sub_resource type="Resource" id="patient"]
+script = ExtResource("perk")
+id = &"patient"
+display_name = "Loading Screen"
+description = "Line It Up lasts half as long again."
+icon = &"clock"
+modifiers = {&"line_up_time": 0.5}
+needs = 1
+
+[sub_resource type="Resource" id="second_pad"]
+script = ExtResource("perk")
+id = &"second_pad"
+display_name = "Second Controller"
+description = "Throws two."
+icon = &"controller"
+modifiers = {&"controller_count": 1.0}
+needs = 1
+
+[sub_resource type="Resource" id="pull_it_back"]
+script = ExtResource("perk")
+id = &"pull_it_back"
+display_name = "Pull It Out Again"
+description = "One arrow or round in three that hits a head comes back."
+icon = &"recycle"
+modifiers = {&"refund_rounds": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="long_afk"]
+script = ExtResource("perk")
+id = &"long_afk"
+display_name = "Bio Break"
+description = "I Am AFK lasts 40% longer, and is ready 20% sooner."
+icon = &"moon"
+modifiers = {&"afk_time": 0.4, &"afk_rest": -0.2}
+needs = 3
+
+[sub_resource type="Resource" id="fat_finger"]
+script = ExtResource("perk")
+id = &"fat_finger"
+display_name = "Heavy Hand"
+description = "15% more damage with anything that shoots."
+icon = &"bullet"
+modifiers = {&"gun_damage": 0.15}
+needs = 3
+
+[sub_resource type="Resource" id="tilt"]
+script = ExtResource("perk")
+id = &"tilt"
+display_name = "On Tilt"
+description = "Below a third of his health he hits 40% harder."
+icon = &"rage"
+modifiers = {&"last_stand": 0.4}
+needs = 5
+
+[sub_resource type="Resource" id="one_more"]
+script = ExtResource("perk")
+id = &"one_more"
+display_name = "One More Life"
+description = "Once a day, a blow that would kill him doesn't."
+icon = &"heart"
+modifiers = {&"cheat_death": 1.0}
+needs = 6
 
 [resource]
 script = ExtResource("character")
 id = &"moist"
-display_name = "Big Moist"
-tagline = "Guns, games and a very short temper."
+display_name = "BIG MOIST"
+tagline = "Holds his breath, lines it up, hates every second."
 color = Color(0.96, 0.62, 0.24, 1)
 order = 0
-passives = Array[ExtResource("perk")]([SubResource("only_child_rage"), SubResource("gamer_hands")])
-skills = Array[ExtResource("skill")]([SubResource("cheat_codes"), SubResource("frag"), SubResource("hot_rounds"), SubResource("dead_eye")])
-perks = Array[ExtResource("perk")]([SubResource("hollow_points"), SubResource("headhunter"), SubResource("fast_feed"), SubResource("short_fuse"), SubResource("clean_kills"), SubResource("walking_fire"), SubResource("heavy_trigger"), SubResource("packed_tight"), SubResource("cant_stop"), SubResource("through_and_through"), SubResource("never_shares"), SubResource("rage_quit"), SubResource("two_for_one"), SubResource("no_witnesses"), SubResource("snack_break"), SubResource("big_boned"), SubResource("aim_assist"), SubResource("overheating"), SubResource("multi_kill"), SubResource("speedrun"), SubResource("final_boss")])
-kit = {&"rifle": 1, &"bandage": 3, &"medkit": 1, &"rifle_ammo": 240}
+passives = Array[ExtResource("perk")]([SubResource("aim_assist"), SubResource("saves_ammo")])
+skills = Array[ExtResource("skill")]([SubResource("line_up"), SubResource("controller"), SubResource("afk"), SubResource("rage_quit")])
+perks = Array[ExtResource("perk")]([SubResource("steady"), SubResource("brass"), SubResource("headset"), SubResource("mountain"), SubResource("snacks"), SubResource("quick_swap"), SubResource("camper"), SubResource("patient"), SubResource("second_pad"), SubResource("pull_it_back"), SubResource("long_afk"), SubResource("fat_finger"), SubResource("tilt"), SubResource("one_more")])
+kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

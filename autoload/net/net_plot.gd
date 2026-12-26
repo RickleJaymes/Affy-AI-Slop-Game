@@ -39,16 +39,8 @@ func _physics_process(delta: float) -> void:
 
 
 func greet(id: int) -> void:
-	_nights_done.rpc_id(id, _game().spawner.nights_done())
 	if _game().story:
 		_so_far.rpc_id(id, _game().story.found.keys(), _game().story.told)
-
-
-## A newcomer gets a find for every night the others have behind them.
-@rpc("authority", "reliable")
-func _nights_done(count: int) -> void:
-	if _game() and count > 0:
-		_game().player.boons.reward_night(count)
 
 
 # ---------------------------------------------------------------- clock and horde

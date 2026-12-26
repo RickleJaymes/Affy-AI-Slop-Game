@@ -1,19 +1,17 @@
-## What the player's character says without being asked: about the dead, the dark, an empty gun or
+## What the player's character says without being asked: about the dark, a bite, an empty gun or
 ## nothing at all. Never talks over the radio, and never twice in a row about the same thing.
 class_name Banter
 extends Node
 
-const REST := 11.0                    ## seconds between two remarks
-const STREAK := 4                     ## kills within STREAK_TIME worth a remark
-const STREAK_TIME := 5.0
-const SWARM := 22                     ## of them close by are worth a word
+const REST := 20.0                    ## seconds between two remarks
+const SWARM := 7                     ## of them close by are worth a word
 const LOOK_EVERY := 1.5               ## seconds between two looks around
-const QUIET := Vector2(75.0, 130.0)   ## this long without a word and without trouble
+const QUIET := Vector2(150.0, 260.0)   ## this long without a word and without trouble
 
 ## Occasion -> [chance, seconds before it may come up again, how long the remark may wait for its turn]
 const OCCASIONS := {
-	&"start": [1.0, 0.0, 30.0], &"kill": [0.8, 32.0, 2.0], &"headshot": [0.16, 45.0, 1.2], &"empty": [0.9, 40.0, 2.0],
-	&"reload": [0.22, 60.0, 0.8], &"hurt": [0.4, 28.0, 1.5], &"low": [1.0, 45.0, 3.0], &"night": [1.0, 0.0, 25.0],
+	&"start": [1.0, 0.0, 30.0], &"quiet_kill": [0.45, 50.0, 3.0], &"loud": [1.0, 60.0, 3.0], &"bitten": [1.0, 60.0, 6.0], &"broke": [0.9, 40.0, 3.0],
+	&"shelter": [1.0, 0.0, 12.0], &"empty": [0.9, 40.0, 2.0], &"hurt": [0.4, 28.0, 1.5], &"low": [1.0, 45.0, 3.0], &"night": [1.0, 0.0, 25.0],
 	&"dawn": [1.0, 0.0, 25.0], &"gun": [0.75, 50.0, 4.0], &"special": [0.85, 20.0, 4.0], &"foreman": [1.0, 0.0, 20.0],
 	&"idle": [1.0, 0.0, 5.0], &"heal": [0.4, 70.0, 2.0], &"build": [0.4, 90.0, 3.0], &"level": [0.7, 90.0, 8.0], &"self": [1.0, 0.0, 8.0],
 	&"throw": [0.55, 30.0, 1.0], &"swarm": [1.0, 75.0, 3.0], &"loot": [0.12, 120.0, 2.0], &"music": [1.0, 150.0, 6.0], &"hungry": [0.8, 240.0, 8.0],
@@ -36,7 +34,6 @@ var _wish_delay := 0.0
 var _rest := 0.0
 var _ready_at := {}                    # occasion -> time it may come up again
 var _bags := {}                        # occasion -> lines not said yet
-var _kills: Array[float] = []
 var _time := 0.0
 var _quiet := 90.0
 var _level := 1
@@ -46,6 +43,7 @@ var _friends := 0                      # who were there when it last looked
 var _fallen := 0
 var _music := false
 var _was_down := false
+var _bitten := false
 
 
 static func create(p_radio: Radio) -> Banter:
@@ -65,7 +63,11 @@ func _ready() -> void:
 	Events.run_started.connect(wish.bind(&"start", 3.0))
 	Events.night_started.connect(func(_night: int) -> void: wish(&"night", 7.0))
 	Events.day_started.connect(func(_day: int) -> void: wish(&"dawn", 8.0))
-	Events.zombie_killed.connect(_on_kill)
+	Events.quiet_kill.connect(wish.bind(&"quiet_kill", 1.0))
+	Events.pack_called.connect(wish.bind(&"loud", 0.3))
+	Events.weapon_broke.connect(wish.bind(&"broke", 0.5))
+	Events.slept.connect(wish.bind(&"shelter", 7.0))
+	(func() -> void: _player.wounds.changed.connect(_on_wound)).call_deferred()
 	Events.special_met.connect(func(_z: ZombieData) -> void: wish(&"special", 0.5))
 	Events.boss_appeared.connect(func(_z: Zombie) -> void: wish(&"foreman", 5.0))
 	Events.player_damaged.connect(func(info: DamageInfo) -> void:
@@ -76,9 +78,6 @@ func _ready() -> void:
 		var w := _player.weapons.current
 		if mag == 0 and reserve == 0 and w and w.mag_size > 0:
 			wish(&"empty", 0.3))
-	Events.reload_started.connect(func(_time_needed: float) -> void:
-		if _near(9.0):
-			wish(&"reload"))
 	Events.item_gained.connect(func(item: ItemData, _count: int) -> void:
 		if item.is_weapon() and _time > 5.0:
 			wish(&"gun", 0.6))
@@ -174,7 +173,7 @@ func _look_around() -> void:
 	if music and not _music:
 		wish(&"music", 2.0)
 	_music = music
-	if _manager.alive_zombies().filter(func(z: Zombie) -> bool: return z.global_position.distance_to(_player.global_position) < 20.0).size() >= SWARM:
+	if _manager.alive_zombies().filter(func(z: Zombie) -> bool: return not z.is_unaware() and z.global_position.distance_to(_player.global_position) < 20.0).size() >= SWARM:
 		wish(&"swarm")
 	if minf(_player.needs.food, _player.needs.water) < 25.0:
 		wish(&"hungry", 1.0)
@@ -217,14 +216,10 @@ func _near(reach: float) -> bool:
 	return _manager.alive_zombies().any(func(z: Zombie) -> bool: return z.global_position.distance_to(_player.global_position) < reach)
 
 
-func _on_kill(_data: ZombieData, headshot: bool, _at: Vector3) -> void:
-	_kills.append(_time)
-	while _kills[0] < _time - STREAK_TIME:
-		_kills.pop_front()
-	if _kills.size() >= STREAK:
-		wish(&"kill")
-	elif headshot:
-		wish(&"headshot")
+func _on_wound() -> void:
+	if _player.wounds.infection > 0.0 and not _bitten:
+		wish(&"bitten", 0.8)
+	_bitten = _player.wounds.infection > 0.0
 
 
 func _on_health(now: float, most: float) -> void:

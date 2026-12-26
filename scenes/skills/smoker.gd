@@ -1,5 +1,5 @@
 ## A barrel smoker full of ribs. Zombies from all over come for it, stand in the coals, and when
-## the time is up the whole thing goes off.
+## the time is up it has burned down, or goes off if somebody saw to that.
 class_name Smoker
 extends Node3D
 
@@ -49,7 +49,8 @@ func _live(delta: float) -> void:
 			if z.global_position.distance_to(global_position) < LURE:
 				z.lure(global_position, LURE_EVERY * 2.5)
 	if _left <= 0.0:
-		Blast.explode(self, global_position + Vector3.UP * 0.5, BLAST_RADIUS, blast)
+		if blast > 0.0:
+			Blast.explode(self, global_position + Vector3.UP * 0.5, BLAST_RADIUS, blast)
 		queue_free()
 
 

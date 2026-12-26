@@ -15,7 +15,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	var smoker := Smoker.new()
 	smoker.fire = preload("res://scenes/skills/gas_can_effect.gd").blaze(player, skill)
 	smoker.fire.burn_time = player.role.duration(skill)
-	smoker.blast = Smoker.BLAST * player.role.mult(&"smoker_blast")
+	smoker.blast = Smoker.BLAST * player.role.bonus(&"smoker_blast")
 	smoker.position = ground.position
 	smoker.rotation.y = player.camera_rig.yaw
 	player.get_parent().add_child(smoker)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knots"
+display_name = "Knots"
+description = "What you tie stays tied. Weapons wear out 15% slower."
+icon = &"reload"
+modifiers = {&"wear": -0.15}
+rarity = 0
+stacks = 2
+gifts = {}

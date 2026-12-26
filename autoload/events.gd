@@ -59,6 +59,7 @@ signal wave_cleared(wave: int)
 signal wait_skipped(seconds: float)
 signal pack_called                 ## too much noise: some of them are on their way
 signal quiet_kill
+signal weapon_broke
 signal item_crafted(id: StringName)
 signal slept                       ## after a sleep in a shelter
 ## The last wave is beaten: the landing zone can be used.

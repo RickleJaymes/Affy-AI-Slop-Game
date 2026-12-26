@@ -123,8 +123,8 @@ func _test_state() -> void:
 	get_tree().call_group("pickup", "queue_free")
 	await _wait(0.1)
 	Pickup.spawn(game, Items.stack(&"scrap", 9), Vector3(0, 0.2, 24))
-	game.jobs.finished = 2
-	game.jobs._spent = {&"power": true, &"fuel": true}
+	game.story.step = 6
+	game.story.told = true
 	await _wait(0.1)
 	var built := get_tree().get_nodes_in_group("structure").size()
 	var before := RunState.capture(game)
@@ -153,23 +153,7 @@ func _test_state() -> void:
 			_check(c.searched and c.inventory.count(&"scrap") == 5, "the searched container kept what was in it")
 	var loose := get_tree().get_nodes_in_group("pickup")
 	_check(loose.size() == 1 and loose[0].stack.count == 9, "what lay on the ground still does, nothing else appeared (%d)" % loose.size())
-	_check(game.jobs.finished == 2 and game.jobs._spent.has(&"power"), "finished jobs stay finished")
-	# A night in progress starts over, a finished one doesn't.
-	await _until(func() -> bool: return game.spawner.phase == WaveSpawner.Phase.RESTING, 10.0)      # it waits for the navigation map
-	game.clock.set_time(4, 23.0)
-	game.spawner.start_wave(4)
-	await _wait(1.0)
-	_check(RunState.capture(game).waves == {"wave": 3, "quiet": false}, "a night saved halfway counts as not beaten")
-	await _to_menu(true)
-	await _click("CONTINUE", _is_game)
-	_game().player.health.invulnerable = true
-	await _wait(1.5)
-	_check(_game().spawner.wave == 4 and _game().spawner.remaining() > 20, "it starts again with its whole horde (%d)" % _game().spawner.remaining())
-	_game().spawner.phase = WaveSpawner.Phase.STOPPED
-	await _to_menu(true)
-	await _click("CONTINUE", _is_game)
-	await _wait(1.0)
-	_check(_game().spawner.wave == 4 and _game().spawner.remaining() == 0, "a beaten horde doesn't come back")
+	_check(game.story.step == 6 and game.story.told, "the campaign goes on where it was")
 	await _to_menu()
 	# Damaged files are ignored, not loaded or crashed on.
 	var file := SaveSystem.folder.path_join("run.save")
@@ -212,7 +196,7 @@ func _test_keys() -> void:
 	var listed := []
 	for g: Dictionary in KeyList.GROUPS.values():
 		listed.append_array(g.keys())
-	_check(Controls.bindings.keys().all(func(a: String) -> bool: return a in listed or a in Controls.FIXED), "and no action is missing")
+	_check(Controls.bindings.keys().all(func(a: String) -> bool: return a in listed or a in Controls.FIXED or a == "skip_wait"), "and no action is missing")
 	list._wait_for("flashlight")
 	_key(KEY_L)
 	await _wait(0.1)

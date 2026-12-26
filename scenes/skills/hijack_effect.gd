@@ -3,7 +3,6 @@ extends SkillEffect
 
 const DEAD_EYE := preload("res://scenes/skills/dead_eye_effect.gd")
 const SOUND := preload("res://assets/audio/generated/hack.wav")
-const BODIES := 2
 const BLAST := 1.8            ## times its blows, when it crashes
 
 
@@ -13,7 +12,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	var picked: Array[Zombie] = DEAD_EYE.in_view(player, player.role.reach(skill)).filter(func(z: Zombie) -> bool: return not z.data.boss and not z.is_hacked())
 	var off := func(z: Zombie) -> float: return ahead.angle_to(z.global_position + Vector3.UP - from) + z.global_position.distance_to(from) * 0.012
 	picked.sort_custom(func(a: Zombie, b: Zombie) -> bool: return off.call(a) < off.call(b))
-	picked = picked.slice(0, BODIES + player.role.extra(skill))
+	picked = picked.slice(0, skill.count + player.role.extra(skill))
 	if picked.is_empty() and not Net.ghost:
 		Events.notice.emit("Nobody in sight to hack", Events.NOTICE_WARN)
 		return false

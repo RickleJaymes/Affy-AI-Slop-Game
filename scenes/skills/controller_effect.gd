@@ -1,10 +1,16 @@
-## Controller Toss: something always gets thrown. This one goes off.
-extends "res://scenes/skills/frag_effect.gd"
+## Controller Toss: it always gets thrown. It clatters into a corner, and the dead go and see who is there.
+extends "res://scenes/skills/decoy_effect.gd"
+
+const CLACK := preload("res://assets/audio/generated/step_wood_2.wav")
 
 static var _pad: Mesh
 
 
-func _shape() -> Mesh:
+func _call(gadget: Throwable) -> void:
+	AudioManager.play_3d(CLACK, gadget.global_position, -2.0, 0.2, 7.0, 30.0)
+
+
+func _gadget() -> Mesh:
 	if _pad == null:
 		var k := MeshKit.new()
 		var black := Color(0.035, 0.035, 0.04)

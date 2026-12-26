@@ -3,7 +3,7 @@ class_name AmmoLuck
 
 const CHANCE := 0.7
 ## About as many shots' worth of each: keeps a swapped find as valuable as the original.
-const WORTH := {&"rifle_ammo": 60.0, &"pistol_ammo": 60.0, &"shells": 22.0, &"heavy_ammo": 15.0, &"crossbow_bolts": 12.0}
+const WORTH := {&"rifle_ammo": 60.0, &"pistol_ammo": 60.0, &"shells": 22.0, &"heavy_ammo": 15.0, &"crossbow_bolts": 12.0, &"arrows": 16.0}
 
 
 ## Kinds of ammunition the player's guns take.

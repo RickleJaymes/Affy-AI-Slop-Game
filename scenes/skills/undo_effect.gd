@@ -23,7 +23,7 @@ func watch(player: Player, delta: float) -> void:
 	if not _past.is_empty() and player.global_position.distance_to(_past[-1].at) > 6.0:
 		_past.clear()                       # loaded, or carried somewhere
 	_past.append({"at": player.global_position, "health": player.health.health, "stamina": player.stats.stamina,
-			"gun": player.weapons.current, "rounds": player.weapons.get_mag() if player.weapons.current else 0, "floor": player.is_on_floor()})
+			"gun": player.weapons.current, "rounds": player.weapons.get_mag() if player.weapons.current else 0, "wounds": player.wounds.save_state(), "floor": player.is_on_floor()})
 	if _past.size() > roundi(SECONDS / EVERY):
 		_past.pop_front()
 
@@ -52,6 +52,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	player.stats.restore(maxf(then.stamina - player.stats.stamina, 0.0))
 	if then.gun and then.gun == player.weapons.current:
 		player.weapons.refund(maxi(then.rounds - player.weapons.get_mag(), 0))
+	player.wounds.load_state(then.wounds)
 	player.velocity = Vector3.ZERO
 	player.global_position = then.at
 	player.reset_physics_interpolation()

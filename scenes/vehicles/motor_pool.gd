@@ -4,7 +4,6 @@ class_name MotorPool
 extends Node3D
 
 const PUMP := preload("res://assets/audio/generated/use_drink.wav")
-const LOCKED_AFFY := "Affy's truck  ·  no gas in it"
 const PER_CRANK := 20.0
 const TANK := 900.0                  ## litres below the station
 const OVERNIGHT := 300.0             ## comes back every night
@@ -20,7 +19,7 @@ static func of(tree: SceneTree) -> MotorPool:
 	return tree.get_first_node_in_group("motor_pool") as MotorPool
 
 
-## Affy's pickup, which nobody can take before his job is done.
+## Affy's pickup. It ain't got no gas in it.
 static func affys(tree: SceneTree) -> Vehicle:
 	var pool := of(tree)
 	return pool.cars[pool.cars.find_custom(func(c: Vehicle) -> bool: return c.has_meta(&"affy"))] if pool else null
@@ -35,7 +34,7 @@ func _ready() -> void:
 		car.fuel = data.tank * float(m.get_meta("gas"))
 		car.hull = data.hull * (0.6 + 0.35 * fposmod(m.position.x * 0.37, 1.0))
 		if m.is_in_group("affy_pickup"):
-			car.locked = LOCKED_AFFY
+			car.fuel = 0.0
 			car.set_meta(&"affy", true)
 			car.hull = data.hull
 		cars.append(car)
@@ -83,7 +82,7 @@ func _crank(player: Player, pump: Interactable) -> void:
 
 func _car_at(at: Vector3) -> Vehicle:
 	var near := cars.filter(func(c: Vehicle) -> bool:
-		return not c.wrecked and c.fuel < c.data.tank - 1.0 and c.locked == "" and c.global_position.distance_to(at) < NEAR_PUMP)
+		return not c.wrecked and c.fuel < c.data.tank - 1.0 and c.global_position.distance_to(at) < NEAR_PUMP)
 	near.sort_custom(func(a: Vehicle, b: Vehicle) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
 	return near[0] if not near.is_empty() else null
 

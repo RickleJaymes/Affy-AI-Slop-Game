@@ -5,280 +5,211 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/tdog.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/tdog.jpg" id="portrait"]
-[ext_resource type="Script" path="res://scenes/skills/grease_fire_effect.gd" id="grease_fire"]
-[ext_resource type="Script" path="res://scenes/skills/order_up_effect.gd" id="order_up"]
-[ext_resource type="Script" path="res://scenes/skills/potato_effect.gd" id="potato"]
-[ext_resource type="Script" path="res://scenes/skills/smoker_effect.gd" id="smoker"]
-[ext_resource type="Script" path="res://scenes/player/second_plate.gd" id="second_plate"]
+[ext_resource type="Script" path="res://scenes/skills/order_up_effect.gd" id="e_order_up"]
+[ext_resource type="Script" path="res://scenes/skills/smoker_effect.gd" id="e_smoker"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="e_surge"]
+[ext_resource type="Script" path="res://scenes/skills/tend_effect.gd" id="e_tend"]
 
-[sub_resource type="Resource" id="whole_rack"]
+[sub_resource type="Resource" id="nose_to_tail"]
 script = ExtResource("perk")
-id = &"whole_rack"
-display_name = "The Whole Rack"
-description = "Carries 25 kg more, and every stack in his pack is 75% bigger."
-icon = &"backpack"
-modifiers = {&"carry": 25.0, &"stacks": 0.75}
-
-[sub_resource type="Resource" id="second_plate"]
-script = ExtResource("perk")
-id = &"second_plate"
-display_name = "Second Plate"
-description = "Every 10th kill he eats on his feet: 25 health, all his stamina and a full magazine. 40 more health, and food and medicine work 40% better."
+id = &"nose_to_tail"
+display_name = "Nose to Tail"
+description = "Food, drink and medicine do 40% more, and hunger takes 30% longer."
 icon = &"plate"
-modifiers = {&"max_health": 40.0, &"nourish": 0.4, &"hunger": -0.3}
-habit = ExtResource("second_plate")
+modifiers = {&"nourish": 0.4, &"hunger": -0.3}
 
-[sub_resource type="Resource" id="wide_arc"]
+[sub_resource type="Resource" id="clean_knife"]
 script = ExtResource("perk")
-id = &"wide_arc"
-display_name = "Long Fork"
-description = "Swings reach further and hit 2 more zombies."
-icon = &"arc"
-modifiers = {&"cleave": 2.0, &"melee_reach": 0.4}
-
-[sub_resource type="Resource" id="hard_head"]
-script = ExtResource("perk")
-id = &"hard_head"
-display_name = "Second Helping"
-description = "30 more health."
-icon = &"shield"
-modifiers = {&"max_health": 30.0}
-
-[sub_resource type="Resource" id="hollow_points"]
-script = ExtResource("perk")
-id = &"hollow_points"
-display_name = "Dry Rub"
-description = "Guns do 15% more damage."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.15}
-
-[sub_resource type="Resource" id="quick_fingers"]
-script = ExtResource("perk")
-id = &"quick_fingers"
-display_name = "Open Kitchen"
-description = "Searches 50% faster."
-icon = &"hand"
-modifiers = {&"interact_speed": 0.5}
-
-[sub_resource type="Resource" id="cooler"]
-script = ExtResource("perk")
-id = &"cooler"
-display_name = "Bigger Cooler"
-description = "Another 12 kg, and stacks grow another 50%."
-icon = &"crate"
-modifiers = {&"carry": 12.0, &"stacks": 0.5}
-needs = 1
-
-[sub_resource type="Resource" id="quick_wrists"]
-script = ExtResource("perk")
-id = &"quick_wrists"
-display_name = "Quick Wrists"
-description = "Swing 20% faster."
-icon = &"fist"
-modifiers = {&"melee_speed": 0.2}
-needs = 1
-
-[sub_resource type="Resource" id="leftovers"]
-script = ExtResource("perk")
-id = &"leftovers"
-display_name = "Third Plate"
-description = "Second Plate comes every 7th kill."
-icon = &"plate"
-modifiers = {&"plate_count": 3.0}
-needs = 1
-
-[sub_resource type="Resource" id="hot_sauce"]
-script = ExtResource("perk")
-id = &"hot_sauce"
-display_name = "Hot Sauce"
-description = "One hit in six sets the target on fire."
-icon = &"flame"
-modifiers = {&"burn_chance": 0.17}
-needs = 3
-
-[sub_resource type="Resource" id="loaded_potato"]
-script = ExtResource("perk")
-id = &"loaded_potato"
-display_name = "Loaded Potato"
-description = "Hot Potato does 40% more damage over a wider area."
-icon = &"grenade"
-modifiers = {&"potato_power": 0.4, &"potato_reach": 0.25}
-needs = 3
-
-[sub_resource type="Resource" id="slow_cooked"]
-script = ExtResource("perk")
-id = &"slow_cooked"
-display_name = "Slow Cooked"
-description = "Heals 1 health a second, all the time."
-icon = &"heart"
-modifiers = {&"regen": 1.0}
-needs = 3
-
-[sub_resource type="Resource" id="all_you_can_eat"]
-script = ExtResource("perk")
-id = &"all_you_can_eat"
-display_name = "All You Can Eat"
-description = "Order Up is ready 35% sooner and heals 40% more."
-icon = &"plate"
-modifiers = {&"order_up_rest": -0.35, &"order_up_power": 0.4}
-needs = 4
-
-[sub_resource type="Resource" id="bigger_pit"]
-script = ExtResource("perk")
-id = &"bigger_pit"
-display_name = "Bigger Pit"
-description = "Grease Fire lasts and The Smoker cooks 40% longer, and the smoker's blast is half as strong again."
-icon = &"flame"
-modifiers = {&"grease_fire_time": 0.4, &"smoker_time": 0.4, &"smoker_blast": 0.5}
-needs = 5
-
-[sub_resource type="Resource" id="two_potatoes"]
-script = ExtResource("perk")
-id = &"two_potatoes"
-display_name = "Five Potato, Six Potato"
-description = "Throws three more."
-icon = &"grenade"
-modifiers = {&"potato_count": 3.0}
-needs = 7
-
-[sub_resource type="Resource" id="closing_time"]
-script = ExtResource("perk")
-id = &"closing_time"
-display_name = "Closing Time"
-description = "All skills are ready 25% sooner."
-icon = &"clock"
-modifiers = {&"skill_rest": -0.25}
-needs = 9
-
-[sub_resource type="Resource" id="santa_belly"]
-script = ExtResource("perk")
-id = &"santa_belly"
-display_name = "Built Like a Smoker"
-description = "50 more health."
-icon = &"shield"
-modifiers = {&"max_health": 50.0}
-needs = 8
-
-[sub_resource type="Resource" id="burnt_ends"]
-script = ExtResource("perk")
-id = &"burnt_ends"
-display_name = "Burnt Ends"
-description = "Grease Fire burns 40% hotter and reaches 20% further."
-icon = &"flame"
-modifiers = {&"grease_fire_power": 0.4, &"grease_fire_reach": 0.2}
-needs = 8
-
-[sub_resource type="Resource" id="tenderizer"]
-script = ExtResource("perk")
-id = &"tenderizer"
-display_name = "Tenderizer"
-description = "Melee does 40% more damage, and every swing that hits heals 2 health."
-icon = &"fist"
-modifiers = {&"melee_damage": 0.4, &"melee_leech": 2.0}
-needs = 9
-
-[sub_resource type="Resource" id="doggy_bag"]
-script = ExtResource("perk")
-id = &"doggy_bag"
-display_name = "Doggy Bag"
-description = "Finds 50% more ammo and materials."
-icon = &"crate"
-modifiers = {&"haul": 0.5}
-needs = 10
-
-[sub_resource type="Resource" id="pressure_cooker"]
-script = ExtResource("perk")
-id = &"pressure_cooker"
-display_name = "Pressure Cooker"
-description = "One kill in eight blows the body up."
-icon = &"grenade"
-modifiers = {&"kill_blast": 0.125}
-needs = 11
-
-[sub_resource type="Resource" id="dinner_bell"]
-script = ExtResource("perk")
-id = &"dinner_bell"
-display_name = "Dinner Bell"
-description = "The Smoker burns 50% hotter, and its blast is half as strong again."
-icon = &"horn"
-modifiers = {&"smoker_power": 0.5, &"smoker_blast": 0.5}
-needs = 12
-
-[sub_resource type="Resource" id="family_recipe"]
-script = ExtResource("perk")
-id = &"family_recipe"
-display_name = "Family Recipe"
-description = "20% more damage with everything, and 10% less damage taken."
-icon = &"book"
-modifiers = {&"gun_damage": 0.2, &"melee_damage": 0.2, &"damage_taken": -0.1}
-needs = 14
+id = &"clean_knife"
+display_name = "Clean Knife"
+description = "15% more damage with anything he swings. Infection takes a quarter longer."
+icon = &"dagger"
+modifiers = {&"melee_damage": 0.15, &"infection": -0.25}
 
 [sub_resource type="Resource" id="order_up"]
 script = ExtResource("skill")
 id = &"order_up"
-display_name = "Order Up"
-description = "A full plate: heals 80 and feeds him. For 12 seconds he hits 50% harder, reloads 30% faster, takes 35% less damage and keeps healing."
+display_name = "Beans, Greens, Potato, Tomato"
+description = "Finds a meal where nobody else does: 25 health, and it fills the stomach. He can't keep quiet about it."
 icon = &"plate"
+effect = ExtResource("e_order_up")
+cooldown = 260.0
+fastest = 104.0
 level = 1
-effect = ExtResource("order_up")
-cooldown = 17.0
-duration = 12.0
-modifiers = {&"gun_damage": 0.5, &"melee_damage": 0.5, &"reload_speed": 0.3, &"damage_taken": -0.35, &"regen": 3.0}
-power = 80.0
-reach = 0.0
+power = 25.0
+shout = true
+noise = 18.0
 
-[sub_resource type="Resource" id="potato"]
+[sub_resource type="Resource" id="cauterize"]
 script = ExtResource("skill")
-id = &"potato"
-display_name = "Hot Potato"
-description = "Three of them, straight from the coals, with something extra inside. They go off after a moment and leave the ground burning."
-icon = &"grenade"
-level = 1
-effect = ExtResource("potato")
-cooldown = 9.0
-duration = 0.0
-modifiers = {}
-power = 180.0
-reach = 5.5
-
-[sub_resource type="Resource" id="grease_fire"]
-script = ExtResource("skill")
-id = &"grease_fire"
-display_name = "Grease Fire"
-description = "A ring of fire that walks along with him for 12 seconds and burns whatever comes close. It knows better than to burn the cook."
+id = &"cauterize"
+display_name = "Cauterize"
+description = "A hot iron. Closes the wound and burns out 30 infection. Costs 15 health and some dignity."
 icon = &"flame"
-level = 3
-effect = ExtResource("grease_fire")
-cooldown = 16.0
-duration = 12.0
-modifiers = {}
-power = 75.0
-reach = 5.0
+effect = ExtResource("e_tend")
+cooldown = 170.0
+fastest = 68.0
+level = 1
+cure = 30.0
+cost = 15.0
 
-[sub_resource type="Resource" id="smoker"]
+[sub_resource type="Resource" id="smoke_out"]
 script = ExtResource("skill")
-id = &"smoker"
-display_name = "The Smoker"
-description = "Sets down a smoker full of ribs. For 10 seconds zombies from all around come and stand in the coals. Then it blows up."
-icon = &"leaf"
-level = 6
-effect = ExtResource("smoker")
-cooldown = 20.0
+id = &"smoke_out"
+display_name = "Smoke Them Out"
+description = "Lights the smoker. For 12 seconds every one of them within 38 metres comes for the smell and stands in the coals."
+icon = &"servers"
+effect = ExtResource("e_smoker")
+cooldown = 190.0
+fastest = 76.0
+level = 4
+duration = 12.0
+power = 22.0
+reach = 2.6
+
+[sub_resource type="Resource" id="carve"]
+script = ExtResource("skill")
+id = &"carve"
+display_name = "Carving Hand"
+description = "For 10 seconds the knife goes where the joints are: 50% more damage, and nothing wears out."
+icon = &"knives"
+effect = ExtResource("e_surge")
+cooldown = 130.0
+fastest = 52.0
+level = 8
 duration = 10.0
-modifiers = {}
-power = 60.0
-reach = 4.5
+modifiers = {&"melee_damage": 0.5, &"wear": -1.0, &"melee_stamina": -0.4}
+
+[sub_resource type="Resource" id="seasoned"]
+script = ExtResource("perk")
+id = &"seasoned"
+display_name = "Well Seasoned"
+description = "Food, drink and medicine do another quarter more."
+icon = &"leaf"
+modifiers = {&"nourish": 0.25}
+
+[sub_resource type="Resource" id="cleaver"]
+script = ExtResource("perk")
+id = &"cleaver"
+display_name = "Weight Behind It"
+description = "20% more damage with anything he swings."
+icon = &"dagger"
+modifiers = {&"melee_damage": 0.2}
+
+[sub_resource type="Resource" id="cold_store"]
+script = ExtResource("perk")
+id = &"cold_store"
+display_name = "Cold Storage"
+description = "Stacks are half as big again."
+icon = &"crate"
+modifiers = {&"stacks": 0.5}
+
+[sub_resource type="Resource" id="burnt_fingers"]
+script = ExtResource("perk")
+id = &"burnt_fingers"
+display_name = "Burnt Fingers"
+description = "25 more health."
+icon = &"heart"
+modifiers = {&"max_health": 25.0}
+
+[sub_resource type="Resource" id="grease_rag"]
+script = ExtResource("perk")
+id = &"grease_rag"
+display_name = "Grease Rag"
+description = "What he holds wears out 20% slower."
+icon = &"reload"
+modifiers = {&"wear": -0.2}
+
+[sub_resource type="Resource" id="knows_smell"]
+script = ExtResource("perk")
+id = &"knows_smell"
+display_name = "Knows the Smell"
+description = "They notice him 15% later."
+icon = &"mute"
+modifiers = {&"noise": -0.15, &"visibility": -0.15}
+
+[sub_resource type="Resource" id="scraps"]
+script = ExtResource("perk")
+id = &"scraps"
+display_name = "Good Scraps"
+description = "One container in four holds something extra."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.25}
+needs = 1
+
+[sub_resource type="Resource" id="hotter_iron"]
+script = ExtResource("perk")
+id = &"hotter_iron"
+display_name = "Hotter Iron"
+description = "Cauterize is ready 30% sooner."
+icon = &"flame"
+modifiers = {&"cauterize_rest": -0.3}
+needs = 1
+
+[sub_resource type="Resource" id="slow_and_low"]
+script = ExtResource("perk")
+id = &"slow_and_low"
+display_name = "Low and Slow"
+description = "The smoker burns 40% longer."
+icon = &"clock"
+modifiers = {&"smoke_out_time": 0.4}
+needs = 1
+
+[sub_resource type="Resource" id="blow_the_lid"]
+script = ExtResource("perk")
+id = &"blow_the_lid"
+display_name = "Blow the Lid"
+description = "When the smoker is done, it goes off."
+icon = &"grenade"
+modifiers = {&"smoker_blast": 1.0}
+needs = 3
+
+[sub_resource type="Resource" id="second_helping"]
+script = ExtResource("perk")
+id = &"second_helping"
+display_name = "Second Helping"
+description = "Beans, Greens, Potato, Tomato is ready 35% sooner."
+icon = &"plate"
+modifiers = {&"order_up_rest": -0.35}
+needs = 3
+
+[sub_resource type="Resource" id="butcher"]
+script = ExtResource("perk")
+id = &"butcher"
+display_name = "Butcher"
+description = "Whoever is below a tenth of their health drops."
+icon = &"skull"
+modifiers = {&"execute": 0.1}
+needs = 3
+
+[sub_resource type="Resource" id="iron_stomach"]
+script = ExtResource("perk")
+id = &"iron_stomach"
+display_name = "Iron Stomach"
+description = "Wounds close by themselves, very slowly."
+icon = &"plus"
+modifiers = {&"regen": 0.25}
+needs = 5
+
+[sub_resource type="Resource" id="kitchens_open"]
+script = ExtResource("perk")
+id = &"kitchens_open"
+display_name = "Kitchen's Still Open"
+description = "Once a day, a blow that would kill him doesn't."
+icon = &"heart"
+modifiers = {&"cheat_death": 1.0}
+needs = 6
 
 [resource]
 script = ExtResource("character")
 id = &"tdog"
 display_name = "TDOG"
-tagline = "Beans, greens, potato, tomato. All of it, with him."
+tagline = "Feeds everybody. Burns out what has to be burned out."
 color = Color(0.94, 0.33, 0.24, 1)
 order = 6
-passives = Array[ExtResource("perk")]([SubResource("whole_rack"), SubResource("second_plate")])
-skills = Array[ExtResource("skill")]([SubResource("order_up"), SubResource("potato"), SubResource("grease_fire"), SubResource("smoker")])
-perks = Array[ExtResource("perk")]([SubResource("wide_arc"), SubResource("hard_head"), SubResource("hollow_points"), SubResource("quick_fingers"), SubResource("cooler"), SubResource("quick_wrists"), SubResource("leftovers"), SubResource("hot_sauce"), SubResource("loaded_potato"), SubResource("slow_cooked"), SubResource("all_you_can_eat"), SubResource("bigger_pit"), SubResource("two_potatoes"), SubResource("closing_time"), SubResource("santa_belly"), SubResource("burnt_ends"), SubResource("tenderizer"), SubResource("doggy_bag"), SubResource("pressure_cooker"), SubResource("dinner_bell"), SubResource("family_recipe")])
-kit = {&"shotgun": 1, &"bandage": 3, &"medkit": 1, &"shells": 70}
+passives = Array[ExtResource("perk")]([SubResource("nose_to_tail"), SubResource("clean_knife")])
+skills = Array[ExtResource("skill")]([SubResource("order_up"), SubResource("cauterize"), SubResource("smoke_out"), SubResource("carve")])
+perks = Array[ExtResource("perk")]([SubResource("seasoned"), SubResource("cleaver"), SubResource("cold_store"), SubResource("burnt_fingers"), SubResource("grease_rag"), SubResource("knows_smell"), SubResource("scraps"), SubResource("hotter_iron"), SubResource("slow_and_low"), SubResource("blow_the_lid"), SubResource("second_helping"), SubResource("butcher"), SubResource("iron_stomach"), SubResource("kitchens_open")])
+kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

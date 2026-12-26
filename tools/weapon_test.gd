@@ -1,5 +1,5 @@
 ## Automated test of the armoury: every gun is reloaded and fired, melee weapons swing, bombs go off,
-## aiming beats hip fire, and a car roof is out of reach.
+## aiming beats hip fire, and a car roof is no way out.
 ## Run: godot --headless --fixed-fps 60 --path . -- --weapon-test[=guns|gear|hands]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
@@ -142,7 +142,7 @@ func _test_guns() -> void:
 		var used := data.mag_size - w.get_mag()
 		_check(used >= 1 and used <= 4 and parts.has("Muzzle") and parts.has("Bolt"), "%s fires" % data.display_name)
 		await _wait(0.2)
-	_check(guns == 16, "sixteen guns (%d)" % guns)
+	_check(guns == 17, "seventeen guns (%d)" % guns)
 
 
 func _test_aiming() -> void:
@@ -275,15 +275,15 @@ func _test_car_roof() -> void:
 	_check(_player.on_vehicle, "standing on the roof is noticed")
 	for i in 4:
 		_manager.spawn(WALKER, _spot + Vector3(-2.2 if i % 2 else 2.2, 0, i * 0.8 - 1.2), true)
-	await _wait(5.0)
-	_check(_player.health.health == _player.health.max_health, "zombies can't reach you on a car")
+	await _wait(6.0)
+	_check(_player.health.health < _player.health.max_health, "a car roof is no safe place: they pull you down (%.0f health left)" % _player.health.health)
+	_player.health.reset()
 	_player.global_position = _spot + Vector3(4.0, 0.1, 0)
-	await _wait(5.0)
-	_check(not _player.on_vehicle and _player.health.health < _player.health.max_health, "down on the street they can")
+	await _until(func() -> bool: return _player.health.health < _player.health.max_health, 12.0)
+	_check(not _player.on_vehicle and _player.health.health < _player.health.max_health, "and the street isn't either")
 	_manager.despawn_all()
 	car.queue_free()
 
 
 func _test_needs() -> void:
-	# 0.8.0 took 26 and 18 minutes from full to empty.
-	_check(_player.needs.food_minutes >= 52.0 and _player.needs.water_minutes >= 36.0, "food and water last more than twice as long as before")
+	_check(_player.needs.food_minutes <= 40.0 and _player.needs.water_minutes < _player.needs.food_minutes and _player.needs.water_minutes > 15.0, "hunger (%.0f min) and thirst (%.0f min) are a problem, not a race" % [_player.needs.food_minutes, _player.needs.water_minutes])

@@ -36,7 +36,6 @@ var riders: Array[Player] = []             ## friends who came along
 var fuel := 20.0
 var hull := 100.0
 var paint := Color(0.4, 0.4, 0.4)
-var locked := ""                           ## why nobody can take it, empty = anybody can
 var plow := false
 var gun: SentryGun
 var lights_on := false
@@ -152,9 +151,6 @@ func update_options() -> void:
 		if driver and has_seat():
 			_spot.prompt = "Ride along"
 		return
-	if locked != "":
-		_spot.prompt = locked
-		return
 	_spot.prompt = "Drive the %s  ·  %s" % [data.display_name, "no gas" if fuel <= 0.0 else "%d%% gas" % ceili(fuel / data.tank * 100.0)]
 	if fuel < data.tank - 1.0:
 		_spot.add_option(&"reload", "Pour in a gas can", 1.2, pour)
@@ -174,9 +170,7 @@ func offer(on: bool) -> void:
 
 
 func _on_used(player: Player) -> void:
-	if locked != "":
-		AudioManager.play_3d(DEAD_ENGINE, global_position, -4.0, 0.05, 6.0, 40.0)
-	elif not wrecked:
+	if not wrecked:
 		enter(player)
 
 
@@ -812,7 +806,7 @@ func do_for_friend(what: StringName, amount: float) -> void:
 
 ## Everything a parked one has to say. While somebody drives it, their word counts.
 func net_state() -> Dictionary:
-	var s := {"plow": plow, "gun": -1 if gun == null else (gun.rounds if gun.rounds < 8 else snappedi(gun.rounds, 8)), "gun_damage": gun.damage if gun else 0.0, "wrecked": wrecked, "locked": locked}
+	var s := {"plow": plow, "gun": -1 if gun == null else (gun.rounds if gun.rounds < 8 else snappedi(gun.rounds, 8)), "gun_damage": gun.damage if gun else 0.0, "wrecked": wrecked}
 	if driver == null and not is_physics_processing():
 		s.at = global_transform
 		s.fuel = snappedf(fuel, 0.1)
@@ -828,7 +822,6 @@ func show_state(s: Dictionary) -> void:
 	if s.wrecked:
 		wreck()
 		return
-	locked = s.locked
 	if s.plow and not plow:
 		set_plow()
 	if s.gun >= 0 and gun == null:
@@ -902,7 +895,7 @@ func _follow(delta: float) -> void:
 
 func save_state() -> Dictionary:
 	return {"at": global_transform, "fuel": fuel, "hull": hull, "plow": plow, "gun": gun.rounds if gun else -1, "gun_damage": gun.damage if gun else 0.0,
-			"wrecked": wrecked, "locked": locked, "lights": lights_on, "kills": kills,
+			"wrecked": wrecked, "lights": lights_on, "kills": kills,
 			"trunk": trunk.inventory.save_state() if trunk and trunk.searched else null}
 
 
@@ -911,7 +904,6 @@ func load_state(s: Dictionary) -> void:
 	reset_physics_interpolation()
 	fuel = s.fuel
 	hull = s.hull
-	locked = s.locked
 	kills = s.kills
 	if s.wrecked:
 		wreck()

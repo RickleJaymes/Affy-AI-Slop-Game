@@ -5,279 +5,209 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/old_man.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/old_man.jpg" id="portrait"]
-[ext_resource type="Script" path="res://scenes/skills/live_wire_effect.gd" id="live_wire"]
-[ext_resource type="Script" path="res://scenes/skills/mines_effect.gd" id="mines"]
-[ext_resource type="Script" path="res://scenes/skills/sentry_effect.gd" id="sentry"]
-[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
+[ext_resource type="Script" path="res://scenes/skills/mend_effect.gd" id="e_mend"]
+[ext_resource type="Script" path="res://scenes/skills/snare_effect.gd" id="e_snare"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="e_surge"]
+[ext_resource type="Script" path="res://scenes/skills/wife_effect.gd" id="e_wife"]
 
-[sub_resource type="Resource" id="old_hands"]
+[sub_resource type="Resource" id="trade"]
 script = ExtResource("perk")
-id = &"old_hands"
-display_name = "Old Hands"
-description = "Crafts 75% faster. Every sentry gun and turret of his does 40% more damage."
-icon = &"sentry"
-modifiers = {&"craft_speed": 0.75, &"turret_damage": 0.4}
-
-[sub_resource type="Resource" id="built_to_last"]
-script = ExtResource("perk")
-id = &"built_to_last"
-display_name = "Built to Last"
-description = "Everything he builds has 40% more health, and repairs cost half."
+id = &"trade"
+display_name = "Fifty Years of Trade"
+description = "What he builds holds 40% more, and he builds and crafts 40% faster."
 icon = &"wall"
-modifiers = {&"structure_health": 0.4, &"repair_cost": -0.5}
-
-[sub_resource type="Resource" id="waste_nothing"]
-script = ExtResource("perk")
-id = &"waste_nothing"
-display_name = "Waste Nothing"
-description = "One craft in four uses no materials."
-icon = &"recycle"
-modifiers = {&"free_craft": 0.25}
-
-[sub_resource type="Resource" id="strip_it_down"]
-script = ExtResource("perk")
-id = &"strip_it_down"
-display_name = "Strip It Down"
-description = "Every container he searches also has scrap and wood."
-icon = &"wrench"
-modifiers = {&"salvage": 1.0}
-
-[sub_resource type="Resource" id="quick_fix"]
-script = ExtResource("perk")
-id = &"quick_fix"
-display_name = "Quick Fix"
-description = "Search and repair 50% faster, and repairs cost 30% less."
-icon = &"wrench"
-modifiers = {&"interact_speed": 0.5, &"repair_cost": -0.3}
-
-[sub_resource type="Resource" id="tuned_barrels"]
-script = ExtResource("perk")
-id = &"tuned_barrels"
-display_name = "Tuned Barrels"
-description = "Guns do 12% more damage."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.12}
-
-[sub_resource type="Resource" id="pack_frame"]
-script = ExtResource("perk")
-id = &"pack_frame"
-display_name = "Pack Frame"
-description = "Carry 12 kg more."
-icon = &"backpack"
-modifiers = {&"carry": 12.0}
-needs = 1
-
-[sub_resource type="Resource" id="nasty_spikes"]
-script = ExtResource("perk")
-id = &"nasty_spikes"
-display_name = "Nasty Spikes"
-description = "Spike traps do 60% more damage and wear out 40% slower."
-icon = &"spikes"
-modifiers = {&"trap_damage": 0.6, &"trap_wear": -0.4}
-needs = 1
-
-[sub_resource type="Resource" id="double_studs"]
-script = ExtResource("perk")
-id = &"double_studs"
-display_name = "Double Studs"
-description = "Everything he builds has another 40% more health."
-icon = &"wall"
-modifiers = {&"structure_health": 0.4}
-needs = 2
-
-[sub_resource type="Resource" id="spare_battery"]
-script = ExtResource("perk")
-id = &"spare_battery"
-display_name = "Long Marriage"
-description = "Meet My Wife lasts half as long again."
-icon = &"clock"
-modifiers = {&"sentry_time": 0.5}
-needs = 3
-
-[sub_resource type="Resource" id="overclocked"]
-script = ExtResource("perk")
-id = &"overclocked"
-display_name = "She Has a Temper"
-description = "All his sentry guns and turrets do another 40% more damage."
-icon = &"sentry"
-modifiers = {&"turret_damage": 0.4}
-needs = 3
-
-[sub_resource type="Resource" id="cluster"]
-script = ExtResource("perk")
-id = &"cluster"
-display_name = "Bigger Lawn"
-description = "Throws 2 more mines."
-icon = &"mine"
-modifiers = {&"mines_count": 2.0}
-needs = 3
-
-[sub_resource type="Resource" id="high_voltage"]
-script = ExtResource("perk")
-id = &"high_voltage"
-display_name = "High Voltage"
-description = "Live Wire hits twice as hard and reaches 30% further."
-icon = &"bolt"
-modifiers = {&"live_wire_power": 1.0, &"live_wire_reach": 0.3}
-needs = 4
-
-[sub_resource type="Resource" id="hand_crank"]
-script = ExtResource("perk")
-id = &"hand_crank"
-display_name = "Never Late"
-description = "Meet My Wife is ready 35% sooner."
-icon = &"sentry"
-modifiers = {&"sentry_rest": -0.35}
-needs = 5
-
-[sub_resource type="Resource" id="tesla"]
-script = ExtResource("perk")
-id = &"tesla"
-display_name = "Loose Wiring"
-description = "One shot in eight jumps to 3 more zombies."
-icon = &"bolt"
-modifiers = {&"chain": 0.125}
-needs = 7
-
-[sub_resource type="Resource" id="perpetual"]
-script = ExtResource("perk")
-id = &"perpetual"
-display_name = "Perpetual Motion"
-description = "All skills are ready 25% sooner."
-icon = &"clock"
-modifiers = {&"skill_rest": -0.25}
-needs = 9
-
-[sub_resource type="Resource" id="steel_toes"]
-script = ExtResource("perk")
-id = &"steel_toes"
-display_name = "Steel Toes"
-description = "40 more health."
-icon = &"boot"
-modifiers = {&"max_health": 40.0}
-needs = 8
+modifiers = {&"structure_health": 0.4, &"craft_speed": 0.4}
 
 [sub_resource type="Resource" id="measure_twice"]
 script = ExtResource("perk")
 id = &"measure_twice"
 display_name = "Measure Twice"
-description = "Headshots do 25% more damage."
-icon = &"target"
-modifiers = {&"headshot": 0.25}
-needs = 8
+description = "One time in five, making something costs nothing. Repairs cost half."
+icon = &"wrench"
+modifiers = {&"free_craft": 0.2, &"repair_cost": -0.5}
 
-[sub_resource type="Resource" id="bigger_charge"]
-script = ExtResource("perk")
-id = &"bigger_charge"
-display_name = "Keep Off the Grass"
-description = "The mines do 50% more damage over a wider area."
+[sub_resource type="Resource" id="snares"]
+script = ExtResource("skill")
+id = &"snares"
+display_name = "Foot Snares"
+description = "Throws out two spring traps. Whoever steps in one is held for 8 seconds, and makes no noise about it."
 icon = &"mine"
-modifiers = {&"mines_power": 0.5, &"mines_reach": 0.25}
-needs = 9
+effect = ExtResource("e_snare")
+cooldown = 90.0
+fastest = 36.0
+level = 1
+power = 8.0
+count = 2
 
-[sub_resource type="Resource" id="steady_hands"]
-script = ExtResource("perk")
-id = &"steady_hands"
-display_name = "Steady Hands"
-description = "20% less recoil and spread, and reloads 20% faster."
-icon = &"hand"
-modifiers = {&"recoil": -0.2, &"spread": -0.2, &"reload_speed": 0.2}
-needs = 10
-
-[sub_resource type="Resource" id="anniversary"]
-script = ExtResource("perk")
-id = &"anniversary"
-display_name = "Anniversary Gift"
-description = "Meet My Wife does 60% more damage and sees 30% further."
-icon = &"sentry"
-modifiers = {&"sentry_power": 0.6, &"sentry_reach": 0.3}
-needs = 11
-
-[sub_resource type="Resource" id="thicker_plates"]
-script = ExtResource("perk")
-id = &"thicker_plates"
-display_name = "Thicker Plates"
-description = "Scrap Plating lasts half as long again, and he always takes 10% less damage."
-icon = &"shield"
-modifiers = {&"plating_time": 0.5, &"damage_taken": -0.1}
-needs = 12
-
-[sub_resource type="Resource" id="landmark"]
-script = ExtResource("perk")
-id = &"landmark"
-display_name = "Local Landmark"
-description = "Everything he builds has another 50% more health, his guns and traps do 30% more damage."
+[sub_resource type="Resource" id="shore_up"]
+script = ExtResource("skill")
+id = &"shore_up"
+display_name = "Shore It Up"
+description = "Walls, doors and barricades within 8 metres get 40% of their strength back."
 icon = &"wall"
-modifiers = {&"structure_health": 0.5, &"turret_damage": 0.3, &"trap_damage": 0.3}
-needs = 14
-
-[sub_resource type="Resource" id="sentry"]
-script = ExtResource("skill")
-id = &"sentry"
-display_name = "Meet My Wife"
-description = "Sets down a gun that shoots zombies by itself for 18 seconds. He is very proud of her."
-icon = &"sentry"
+effect = ExtResource("e_mend")
+cooldown = 90.0
+fastest = 36.0
 level = 1
-effect = ExtResource("sentry")
-cooldown = 20.0
-duration = 18.0
-modifiers = {}
-power = 20.0
-reach = 17.0
-shout = true
+reach = 8.0
 
-[sub_resource type="Resource" id="live_wire"]
+[sub_resource type="Resource" id="wife"]
 script = ExtResource("skill")
-id = &"live_wire"
-display_name = "Live Wire"
-description = "Everything he built close by is repaired, and shocks the zombies next to it."
-icon = &"bolt"
-level = 1
-effect = ExtResource("live_wire")
-cooldown = 16.0
-duration = 0.0
-modifiers = {}
-power = 35.0
-reach = 14.0
+id = &"wife"
+display_name = "Have You Met My Wife?"
+description = "He hums what she used to hum. For 7 seconds they can't find him, the bleeding stops, and the fever goes down a little."
+icon = &"heart"
+effect = ExtResource("e_wife")
+cooldown = 190.0
+fastest = 76.0
+level = 4
+duration = 7.0
+cure = 12.0
+ends_on_attack = true
 
-[sub_resource type="Resource" id="mines"]
+[sub_resource type="Resource" id="one_more_shift"]
 script = ExtResource("skill")
-id = &"mines"
-display_name = "Get Off My Lawn"
-description = "Throws 3 mines ahead. They go off when a zombie steps close."
-icon = &"mine"
-level = 3
-effect = ExtResource("mines")
-cooldown = 14.0
-duration = 0.0
-modifiers = {}
-power = 140.0
-reach = 4.2
-
-[sub_resource type="Resource" id="plating"]
-script = ExtResource("skill")
-id = &"plating"
-display_name = "Scrap Plating"
-description = "For 12 seconds he takes 50% less damage, and attackers are shocked for 60."
+id = &"one_more_shift"
+display_name = "One More Shift"
+description = "Grits his teeth. For 15 seconds he takes 45% less and nobody holds on to him."
 icon = &"shield"
-level = 6
-effect = ExtResource("surge")
-cooldown = 20.0
-duration = 12.0
-modifiers = {&"damage_taken": -0.5, &"thorns": 60.0}
-power = 0.0
-reach = 0.0
+effect = ExtResource("e_surge")
+cooldown = 160.0
+fastest = 64.0
+level = 8
+duration = 15.0
+modifiers = {&"damage_taken": -0.45, &"grab_strength": 1.0, &"grab_chance": -0.5}
+
+[sub_resource type="Resource" id="oak"]
+script = ExtResource("perk")
+id = &"oak"
+display_name = "Oak, Not Pine"
+description = "What he builds holds another 30%."
+icon = &"wall"
+modifiers = {&"structure_health": 0.3}
+
+[sub_resource type="Resource" id="quiet_shoes"]
+script = ExtResource("perk")
+id = &"quiet_shoes"
+display_name = "House Shoes"
+description = "30% quieter on his feet."
+icon = &"boot"
+modifiers = {&"noise": -0.3}
+
+[sub_resource type="Resource" id="early_riser"]
+script = ExtResource("perk")
+id = &"early_riser"
+display_name = "Early Riser"
+description = "Searches and opens things 35% faster."
+icon = &"clock"
+modifiers = {&"interact_speed": 0.35}
+
+[sub_resource type="Resource" id="tough_hide"]
+script = ExtResource("perk")
+id = &"tough_hide"
+display_name = "Leather"
+description = "They draw blood 30% less often."
+icon = &"shield"
+modifiers = {&"bleed_chance": -0.3}
+
+[sub_resource type="Resource" id="sharpen"]
+script = ExtResource("perk")
+id = &"sharpen"
+display_name = "Whetstone"
+description = "Whatever he swings lasts 25% longer and hits 10% harder."
+icon = &"dagger"
+modifiers = {&"wear": -0.25, &"melee_damage": 0.1}
+
+[sub_resource type="Resource" id="lunch_box"]
+script = ExtResource("perk")
+id = &"lunch_box"
+display_name = "Lunch Box"
+description = "Food, drink and medicine do a quarter more."
+icon = &"plate"
+modifiers = {&"nourish": 0.25}
+
+[sub_resource type="Resource" id="third_snare"]
+script = ExtResource("perk")
+id = &"third_snare"
+display_name = "Third Snare"
+description = "Throws out one more."
+icon = &"mine"
+modifiers = {&"snares_count": 1.0}
+needs = 1
+
+[sub_resource type="Resource" id="sharper_teeth"]
+script = ExtResource("perk")
+id = &"sharper_teeth"
+display_name = "Wider Teeth"
+description = "Snares hold 40% longer."
+icon = &"spikes"
+modifiers = {&"snares_power": 0.4}
+needs = 1
+
+[sub_resource type="Resource" id="bad_back"]
+script = ExtResource("perk")
+id = &"bad_back"
+display_name = "Lifts With His Knees"
+description = "Carry 10 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 10.0}
+needs = 1
+
+[sub_resource type="Resource" id="nails_out"]
+script = ExtResource("perk")
+id = &"nails_out"
+display_name = "Nails Facing Out"
+description = "Traps and spikes do 60% more and wear out 30% slower."
+icon = &"spikes"
+modifiers = {&"trap_damage": 0.6, &"trap_wear": -0.3}
+needs = 3
+
+[sub_resource type="Resource" id="her_song"]
+script = ExtResource("perk")
+id = &"her_song"
+display_name = "The Second Verse"
+description = "Have You Met My Wife? lasts 40% longer."
+icon = &"heart"
+modifiers = {&"wife_time": 0.4}
+needs = 3
+
+[sub_resource type="Resource" id="off_the_books"]
+script = ExtResource("perk")
+id = &"off_the_books"
+display_name = "Knows the House"
+description = "Takes things apart 50% faster, with a fifth more to show for it."
+icon = &"recycle"
+modifiers = {&"scrap_speed": 0.5, &"scrap_yield": 0.2}
+needs = 3
+
+[sub_resource type="Resource" id="old_tricks"]
+script = ExtResource("perk")
+id = &"old_tricks"
+display_name = "Old Tricks"
+description = "Quiet kills are a third faster."
+icon = &"dagger"
+modifiers = {&"takedown_speed": 0.33}
+needs = 5
+
+[sub_resource type="Resource" id="too_stubborn"]
+script = ExtResource("perk")
+id = &"too_stubborn"
+display_name = "Too Stubborn"
+description = "Once a day, a blow that would kill him doesn't."
+icon = &"heart"
+modifiers = {&"cheat_death": 1.0}
+needs = 6
 
 [resource]
 script = ExtResource("character")
 id = &"old_man"
-display_name = "This Old Man"
-tagline = "Built half this town. Ask him about his wife."
+display_name = "THIS OLD MAN"
+tagline = "Built half this town. Boards it up now, one door at a time."
 color = Color(0.4, 0.74, 0.9, 1)
 order = 5
-passives = Array[ExtResource("perk")]([SubResource("old_hands"), SubResource("built_to_last")])
-skills = Array[ExtResource("skill")]([SubResource("sentry"), SubResource("live_wire"), SubResource("mines"), SubResource("plating")])
-perks = Array[ExtResource("perk")]([SubResource("waste_nothing"), SubResource("strip_it_down"), SubResource("quick_fix"), SubResource("tuned_barrels"), SubResource("pack_frame"), SubResource("nasty_spikes"), SubResource("double_studs"), SubResource("spare_battery"), SubResource("overclocked"), SubResource("cluster"), SubResource("high_voltage"), SubResource("hand_crank"), SubResource("tesla"), SubResource("perpetual"), SubResource("steel_toes"), SubResource("measure_twice"), SubResource("bigger_charge"), SubResource("steady_hands"), SubResource("anniversary"), SubResource("thicker_plates"), SubResource("landmark")])
-kit = {&"smg": 1, &"bandage": 3, &"medkit": 1, &"pistol_ammo": 280}
+passives = Array[ExtResource("perk")]([SubResource("trade"), SubResource("measure_twice")])
+skills = Array[ExtResource("skill")]([SubResource("snares"), SubResource("shore_up"), SubResource("wife"), SubResource("one_more_shift")])
+perks = Array[ExtResource("perk")]([SubResource("oak"), SubResource("quiet_shoes"), SubResource("early_riser"), SubResource("tough_hide"), SubResource("sharpen"), SubResource("lunch_box"), SubResource("third_snare"), SubResource("sharper_teeth"), SubResource("bad_back"), SubResource("nails_out"), SubResource("her_song"), SubResource("off_the_books"), SubResource("old_tricks"), SubResource("too_stubborn")])
+kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

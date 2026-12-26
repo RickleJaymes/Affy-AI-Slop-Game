@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heavy_heart"
+display_name = "Heavy Heart"
+description = "You know their names now. Below a third of your health you hit 40% harder."
+icon = &"heart"
+modifiers = {&"last_stand": 0.4}
+rarity = 1
+stacks = 1
+gifts = {}

@@ -105,27 +105,12 @@ func _draw_status() -> void:
 		HudDraw.bar(self, Rect2(mid - 104, y + 13, 204, 8), float(left) / total, HudDraw.RED, 0.0, 1, 4.0)
 		HudDraw.text(self, Vector2(mid, y + 46), "HORDE  %d LEFT   ·   DAWN IN %s" % [left, HudDraw.clock(_clock.seconds_until_dawn())], 14, Color(1, 0.72, 0.62, 0.95), 0)
 	elif _clock.is_night:
-		HudDraw.text(self, Vector2(mid, y + 22), "THE NIGHT IS QUIET" if not _clock.hurrying else "DAWN IS COMING", 14, HudDraw.MUTED, 0)
+		HudDraw.text(self, Vector2(mid, y + 22), "THEY WANDER AT NIGHT" if not _clock.hurrying else "DAWN IS COMING", 14, HudDraw.MUTED, 0)
 	else:
 		var left := _clock.seconds_until_dusk()
 		var urgent := left < 60.0
 		var tone := HudDraw.RED.lerp(HudDraw.AMBER, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)) if urgent else HudDraw.BONE
 		HudDraw.text(self, Vector2(mid, y + 22), "NIGHTFALL IN %s" % HudDraw.clock(left), 17 if urgent else 15, tone, 0)
-	_draw_skip(Vector2(mid, y + 36))
-
-
-## "Hold N": nobody has to wait for the next wave.
-func _draw_skip(at: Vector2) -> void:
-	if _spawner == null or not _spawner.can_skip():
-		return
-	var label := "Hold to skip to dawn" if _clock.is_night else "Hold to start night %d now" % (_spawner.wave + 1)
-	var w := HudDraw.BODY.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 32
-	var x := at.x - w * 0.5
-	HudDraw.key_cap(self, Vector2(x, at.y), Controls.key_name(&"skip_wait"), 21, HudDraw.AMBER)
-	HudDraw.text(self, Vector2(x + 30, at.y + 16), label, 15, Color(HudDraw.BONE, 0.85), -1, HudDraw.BODY)
-	var p := _spawner.skip_progress()
-	if p > 0.0:
-		draw_rect(Rect2(x, at.y + 24, w * p, 3), HudDraw.AMBER)
 
 
 ## A little sun or moon between day and clock.

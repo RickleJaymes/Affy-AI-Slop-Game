@@ -65,8 +65,13 @@ var _hits: Array = []
 func _combat_tests() -> void:
 	Events.hit_confirmed.connect(func(_p, dmg, head, killed): _hits.append([dmg, head, killed]))
 	var w := _player.weapons
-	_check(w.current != null and w.current.id == &"rifle", "rifle equipped at start")
-	_check(w.get_mag() == 30 and w.get_reserve() == 120, "rifle starts with 30 / 120")
+	for id: StringName in [&"rifle", &"pistol", &"machete"]:
+		_player.inventory.slots[[&"rifle", &"pistol", &"machete"].find(id)] = Items.stack(id)
+	_player.inventory.add(Items.stack(&"rifle_ammo", 120))
+	w.equip(0)
+	await _wait(0.8)
+	_check(w.current != null and w.current.id == &"rifle", "rifle in hand")
+	_check(w.get_mag() == 30 and w.get_reserve() == 120, "with 30 / 120")
 
 	# Fresh dummy 7 m in front of the player, away from other props.
 	_player.global_position = Vector3(40, 0.1, 20)
@@ -101,7 +106,7 @@ func _combat_tests() -> void:
 	await _wait(0.1)
 	_check(_hits.size() == 1 and _hits[0][1], "pistol headshot registers")
 	if _hits.size() == 1:
-		_check(is_equal_approx(_hits[0][0], 40.0 * 2.5), "headshot multiplier applied (%.0f dmg)" % _hits[0][0])
+		_check(is_equal_approx(_hits[0][0], minf(w.current.damage * w.current.headshot_multiplier, dummy.health.max_health)), "headshot multiplier applied (%.0f dmg)" % _hits[0][0])
 	Input.action_release("aim")
 
 	await _tap("hotbar_3")
@@ -109,16 +114,21 @@ func _combat_tests() -> void:
 	_check(w.current.is_melee(), "switch to machete")
 	_player.global_position = Vector3(40, 0.1, 14.4)
 	_player.reset_physics_interpolation()
+	dummy.queue_free()
+	dummy = load("res://scenes/world/props/target_dummy.tscn").instantiate()
+	get_tree().current_scene.add_child(dummy)
+	dummy.global_position = Vector3(40, 0, 13)
 	await _wait(0.3)
 	await _aim_at(dummy.global_position + Vector3(0, 1.2, 0))
 	_hits.clear()
 	var stamina := _player.stats.stamina
 	await _tap("fire")
-	await _wait(0.7)
-	_check(_hits.size() == 1, "machete swing hits the dummy")
+	await _wait(w.swing_time() + 0.1)
+	_check(_hits.size() == 1, "machete swing hits the dummy (%.1f m, %d hits, %.0f health)" % [_player.global_position.distance_to(dummy.global_position), _hits.size(), dummy.health.health])
 	_check(_player.stats.stamina < stamina, "melee costs stamina")
 
 	# Finish it with the rifle.
+	dummy.health.health = 60.0
 	await _tap("hotbar_1")
 	await _wait(0.6)
 	Input.action_press("aim")

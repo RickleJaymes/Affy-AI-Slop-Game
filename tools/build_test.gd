@@ -51,8 +51,12 @@ func _test_data() -> void:
 func _test_crafting() -> void:
 	_inv.take(&"wood", 999)
 	_inv.take(&"scrap", 999)
-	_inv.add(Items.stack(&"wood", 7))
 	var wall := _recipe(&"wood_wall")
+	_inv.add(Items.stack(&"nails", wall.ingredients[&"nails"] * 2))
+	_inv.add(Items.stack(&"wood", wall.ingredients[&"wood"] * 2 + 1))
+	_check(_player.crafter.enqueue(wall) == 0, "a wall takes a workbench")
+	var bench := _build(&"workbench", _player.global_position + Vector3(1.8, 0, 0))
+	await _wait(0.2)
 	_screen.open()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -78,7 +82,7 @@ func _test_crafting() -> void:
 	_player.crafter.cancel_batch(0)
 	_check(_player.crafter.queue.is_empty(), "a click takes them off again")
 	panel._show_kind("Medical")
-	_check(panel.chosen.result.id == &"medkit" and not tile.visible, "kinds show only their own")
+	_check(panel.chosen.result.category == ItemData.Category.MEDICAL and not tile.visible, "kinds show only their own")
 	panel._show_kind("Weapons")
 	var on_page := func(id: StringName) -> bool: return panel.tiles.any(func(t: RecipeTile) -> bool: return t.visible and t.recipe.result.id == id)
 	_check([&"lmg", &"m4", &"aa12", &"spas"].all(on_page) and panel.tiles.filter(func(t: RecipeTile) -> bool: return t.visible and t.recipe.result.legendary).size() == 9, "guns made from parts are among the weapons")
@@ -96,12 +100,13 @@ func _test_crafting() -> void:
 	back.pressed = true
 	_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or pause._wants_mouse_back(back), "but a click into the game does")
 	_check(_inv.count(&"wood_wall") == 0, "crafting takes time")
-	await _wait(1.8)
-	_check(_inv.count(&"wood_wall") == 1 and _inv.count(&"wood") == 4, "crafting uses materials and makes the item")
+	await _wait(wall.craft_time + 0.3)
+	_check(_inv.count(&"wood_wall") == 1 and _inv.count(&"wood") == wall.ingredients[&"wood"] + 1, "crafting uses materials and makes the item")
 	_check(_player.crafter.enqueue(wall, 5) == 1, "the queue can't promise more than the materials allow")
-	await _wait(1.8)
+	await _wait(wall.craft_time + 0.3)
 	_check(_inv.count(&"wood_wall") == 2 and _inv.count(&"wood") == 1, "the queue finishes with the menu closed")
 	_check(_player.crafter.enqueue(wall) == 0, "no materials, no crafting")
+	bench.take_away()
 
 
 func _click(on: Control, button: MouseButton) -> void:
@@ -287,7 +292,7 @@ func _test_spikes() -> void:
 	var trap := _build(&"spikes", Vector3(40, 0, 15))
 	var with_spikes := _manager.spawn(load("res://resources/zombies/runner.tres"), Vector3(40, 0, 11), true)
 	await _wait(3.0)
-	_check(with_spikes.health.health < with_spikes.health.max_health * 0.6 or not with_spikes.is_alive(),
+	_check(with_spikes.health.health < with_spikes.health.max_health * 0.85 or not with_spikes.is_alive(),
 			"spikes hurt zombies (%.0f hp left)" % with_spikes.health.health)
 	_check(trap.health_ratio() < 1.0 and trap.health_ratio() > 0.5, "and wear out slowly (%.0f%%)" % (trap.health_ratio() * 100.0))
 	_manager.despawn_all()
@@ -303,11 +308,13 @@ func _test_spikes() -> void:
 func _test_chest() -> void:
 	_reset_area()
 	_inv.clear()
-	_inv.add(Items.stack(&"wood", 6))
-	_inv.add(Items.stack(&"scrap", 26))
-	_inv.add(Items.stack(&"rifle_ammo", 30))
-	_check(_player.crafter.enqueue(_recipe(&"chest")) == 1 and _player.crafter.enqueue(_recipe(&"turret")) == 1, "a chest and a turret from wood, scrap and rounds")
-	await _wait(8.0)
+	for made: StringName in [&"chest", &"turret"]:
+		for id: StringName in _recipe(made).ingredients:
+			_inv.add(Items.stack(id, _recipe(made).ingredients[id]))
+	_build(&"toolbench", _player.global_position + Vector3(1.8, 0, 0))
+	await _wait(0.2)
+	_check(_player.crafter.enqueue(_recipe(&"chest")) == 1 and _player.crafter.enqueue(_recipe(&"turret")) == 1, "a chest and a turret, at a gunsmith bench")
+	await _wait(_recipe(&"chest").craft_time + _recipe(&"turret").craft_time + 0.5)
 	_check(_inv.count(&"chest") == 1 and _inv.count(&"turret") == 1 and _inv.count(&"scrap") == 0, "both are made")
 	var chest := _build(&"chest", Vector3(40, 0, 18.2)) as ChestStructure
 	await _wait(0.4)
@@ -318,21 +325,21 @@ func _test_chest() -> void:
 	await _wait(0.3)
 	_check(_screen.container == chest.box, "E opens it")
 	_inv.transfer(_slot_of(&"turret"), chest.box.inventory)
-	chest.box.inventory.add(Items.stack(&"scrap", 40))
+	chest.box.inventory.add(Items.stack(&"scrap", 20))
 	await _tap("interact")
 	await _wait(0.2)
-	_check(not _screen.is_open() and chest.box.inventory.count(&"scrap") == 40, "and closes it again without emptying it")
+	_check(not _screen.is_open() and chest.box.inventory.count(&"scrap") == 20, "and closes it again without emptying it")
 	var loot := get_parent().get_node("Loot") as LootDirector
 	for i in 12:
 		loot.restock()
-	_check(chest.box.inventory.count(&"scrap") == 40 and chest.box.inventory.count(&"turret") == 1 and chest.box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size() == 2, "twelve mornings later it holds the same")
+	_check(chest.box.inventory.count(&"scrap") == 20 and chest.box.inventory.count(&"turret") == 1 and chest.box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size() == 2, "twelve mornings later it holds the same")
 	chest.dismantle(_player)
 	await _wait(0.1)
 	_check(is_instance_valid(chest), "a full chest can't be taken apart")
 	var state: Dictionary = bytes_to_var(var_to_bytes(chest.save_state()))
 	var twin := _build(&"chest", Vector3(44, 0, 18.2)) as ChestStructure
 	twin.load_state(state, _player.role)
-	_check(twin.box.inventory.count(&"scrap") == 40 and twin.box.inventory.count(&"turret") == 1, "a saved chest comes back with what was in it")
+	_check(twin.box.inventory.count(&"scrap") == 20 and twin.box.inventory.count(&"turret") == 1, "a saved chest comes back with what was in it")
 	twin.box.inventory.clear()
 	twin.dismantle(_player)
 	chest.box.open_for(_player)

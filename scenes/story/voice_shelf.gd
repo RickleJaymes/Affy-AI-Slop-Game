@@ -24,7 +24,7 @@ func _exit_tree() -> void:
 func fetch(words: VoiceSet) -> void:
 	if words == null:
 		return
-	for part: Dictionary in [words.lines, words.after, words.replies]:
+	for part: Dictionary in [words.lines, words.replies]:
 		for said: Variant in part.values():
 			for line: String in (said if said is Array else [said]):
 				want(VoiceSet.path_of(words.id, line))

@@ -8,7 +8,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "assets", "audio", "lines")
-STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 # who: flite voice, stretch, pitch, liveliness, sox effects. The same recipes as voices.sh. BD doesn't speak.
 VOICES = {
@@ -37,12 +36,12 @@ def jobs():
     for path in glob.glob(os.path.join(ROOT, "resources/voices/*.tres")):
         body = open(path, encoding="utf-8").read()
         who = os.path.basename(path)[:-5]
-        for name in ("lines", "after", "replies"):
+        for name in ("lines", "replies"):
             for m in re.finditer(r'(&?)"((?:[^"\\]|\\.)*)"', field(body, name)):
                 if not m[1]:             # names of occasions are written &"like this"
                     yield who, text(m[2])
     for path in glob.glob(os.path.join(ROOT, "resources/story/notes/tape_*.tres")):
-        for s in text(STRING.findall(field(open(path, encoding="utf-8").read(), "text"))[0]).split("\n\n"):
+        for s in text(re.search(r'^text = "((?:[^"\\]|\\.)*)"', open(path, encoding="utf-8").read(), re.M | re.S)[1]).split("\n\n"):
             yield "walt", s
 
 

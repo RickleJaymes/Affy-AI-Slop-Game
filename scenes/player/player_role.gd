@@ -17,24 +17,24 @@ const STATS: Array[StringName] = [
 	&"damage_taken", &"stamina_regen", &"sprint_cost", &"move_speed", &"nourish", &"hunger",
 	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
 	&"structure_health", &"turret_damage", &"stacks", &"haul", &"trap_damage", &"trap_wear",
-	&"rage_gain", &"rage_time", &"smoker_blast",
 	&"bleed_chance", &"infection", &"grab_chance", &"grab_time", &"grab_strength", &"takedown_speed", &"wear", &"scrap_yield", &"scrap_speed",
 	# plain amounts
 	&"quiet_heal", &"quiet_stamina", &"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
 	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
-	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"rage_blast", &"plate_count", &"crew_size",
+	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"crew_size", &"smoker_blast",
 	# chances
 	&"shove_damage", &"shove_reach",
 	&"crit", &"dodge", &"burn_chance", &"chain", &"kill_blast", &"execute",
 ]
-const LONGEST_REST := 20.0           ## seconds; no skill takes longer to come back
+const LONGEST_REST := 300.0           ## seconds; no skill takes longer to come back
 const SLOTS := 2                     ## skills that can be carried at once
-const MAX_LEVEL := 34
+const MAX_LEVEL := 20
 const BONUS_EVERY := 4               ## every so many levels there are two perks at once
 const BASICS: PerkBook = preload("res://resources/perks/basics.tres")
 const LEGENDS: PerkBook = preload("res://resources/perks/legends.tres")
-const NIGHT_XP := 60
-const SEARCH_XP := 4
+const NIGHT_XP := 80
+const SEARCH_XP := 6
+const CRAFT_XP := 8
 const HEADSHOT_XP := 3
 const LEAD_REACH := 20.0             ## metres around a friend who shares a passive
 const SHARED_XP := 0.35              ## for a kill a friend made
@@ -85,6 +85,7 @@ func _ready() -> void:
 	Events.zombie_killed.connect(func(z: ZombieData, headshot: bool, _pos: Vector3) -> void:
 		add_xp(roundi(z.xp * SHARED_XP) if Net.others_kill else z.xp + (HEADSHOT_XP if headshot else 0)))
 	Events.container_searched.connect(add_xp.bind(SEARCH_XP))
+	Events.item_crafted.connect(func(_id: StringName) -> void: add_xp(CRAFT_XP))
 	Events.day_started.connect(func(_day: int) -> void:
 		_cheated = 0
 		add_xp(NIGHT_XP))
@@ -326,6 +327,8 @@ func use(slot: int) -> bool:
 	_active[index] = duration(skill)
 	if skill.shout:
 		_say_line()
+	if skill.noise > 0.0:
+		Events.noise_emitted.emit(_player.global_position, skill.noise * mult(&"noise"), _player)
 	skill_used.emit(index, _active[index])
 	if _active[index] > 0.0:
 		_recompute()
@@ -403,6 +406,13 @@ func _look_for_leads() -> void:
 		_recompute()
 
 
+## Something ended it before its time.
+func cut_short(skill: SkillData) -> void:
+	var index := skills.find(skill)
+	if index >= 0 and _active[index] > 0.0:
+		_end(index)
+
+
 func _end(index: int) -> void:
 	_active[index] = 0.0
 	_effects[index].stop(_player)
@@ -473,7 +483,7 @@ func _refuse_death() -> float:
 	if int(bonus(&"cheat_death")) > _cheated:
 		_cheated += 1
 	elif bonus(&"spare_life") > 0.0:
-		_player.boons.spend(&"second_wind")
+		_player.boons.spend(&"not_today")
 	else:
 		return 0.0
 	Events.notice.emit("Too stubborn to die", data.color)

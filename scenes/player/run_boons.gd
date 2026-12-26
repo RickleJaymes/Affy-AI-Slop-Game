@@ -1,4 +1,5 @@
-## Boons collected in this run, and the hand of three offered after each night survived.
+## What people take from it: lessons and scars collected in this run, and the hand of three offered after
+## certain steps of the campaign.
 ## Their numbers join the perks in PlayerRole.
 class_name RunBoons
 extends Node
@@ -6,16 +7,18 @@ extends Node
 signal changed
 
 const HAND := 3
+## Steps after which there is something to take.
+const AFTER: Array[StringName] = [&"yard", &"clinic", &"strip", &"power", &"pharmacy", &"rest", &"home", &"fort", &"mill"]
 const WEIGHTS: Array[float] = [60.0, 30.0, 7.0]
 const TAKE_SOUND := preload("res://assets/audio/generated/reward.wav")
 
 var owned := {}                      ## id -> how many
 var hand: Array[BoonData] = []       ## what can be picked right now
-var pending: Array[int] = []         ## nights whose pick is still open; negative = from a boss
+var pending: Array[int] = []         ## lessons whose pick is still open; negative = from a boss
 var rerolled := false
-var luck := 0                        ## nights survived: better finds later on
+var luck := 0                        ## lessons so far: better ones later on
 
-var _rewarded := 0                   # last night that was paid out
+var _rewarded := 0                   # last one that was paid out
 
 @onready var _player := get_parent() as Player
 
@@ -23,17 +26,22 @@ var _rewarded := 0                   # last night that was paid out
 func _ready() -> void:
 	if _player is Teammate:
 		return
-	Events.wave_cleared.connect(reward_night)
-	# Stragglers can keep a night open until morning; it still counts.
-	Events.day_started.connect(func(day: int) -> void: reward_night(day - 1))
 	Events.zombie_killed.connect(func(z: ZombieData, _head: bool, _pos: Vector3) -> void:
 		if z.boss and _player.role.data:
 			pending.append(-1)
 			_deal())
 
 
-## One find for this night and for every one before it that wasn't paid out yet. Being down doesn't matter.
-func reward_night(night: int) -> void:
+## How many there have been, that far into the campaign.
+static func due(step: int) -> int:
+	var n := 0
+	for id in AFTER:
+		n += int(ChapterData.ORDER.find(id) < step)
+	return n
+
+
+## One for this and for every one before it that wasn't paid out yet. Being down doesn't matter.
+func learn(night: int) -> void:
 	if night <= _rewarded or _player.role.data == null:
 		return
 	for missed in range(_rewarded + 1, night + 1):       # whoever joins later isn't left behind
@@ -81,7 +89,7 @@ func _weight(b: BoonData, from_boss: bool) -> float:
 	return w / (1.0 + 0.4 * owned.get(b.id, 0))
 
 
-## Three new ones instead, once per night.
+## Three new ones instead, once per hand.
 func reroll() -> bool:
 	if rerolled or hand.is_empty():
 		return false

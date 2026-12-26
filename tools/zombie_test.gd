@@ -28,6 +28,9 @@ func _run() -> void:
 		await _test_specials()
 		await _test_falls()
 		return
+	_player.inventory.slots[0] = Items.stack(&"rifle")
+	_player.inventory.slots[1] = Items.stack(&"pistol")
+	_player.inventory.add(Items.stack(&"rifle_ammo", 120))
 	_test_navmesh()
 	await _test_senses()
 	await _test_attack_and_damage()
@@ -132,7 +135,7 @@ func _test_window() -> void:
 	before = _player.health.health
 	await _wait(4.0)
 	var rate := (before - _player.health.health) / 4.0
-	_check(rate > 12.0 and rate < 40.0, "fourteen at once do %.0f damage a second" % rate)
+	_check(rate > 25.0 and rate < 80.0, "fourteen at once do %.0f damage a second" % rate)
 	_manager.despawn_all()
 	_player.health.max_health = 100.0
 
@@ -163,14 +166,14 @@ func _test_stagger_and_kill() -> void:
 	z.change_state(&"idle")
 	await _wait(0.3)
 	w.equip(1)
-	await _wait(0.5)
-	for shot in 2:
+	await _wait(0.8)
+	for shot in 4:
 		if z.is_alive():
 			await _aim_at(z.model.hitboxes[0].global_position)
 			await _tap("fire")
-			await _wait(0.25)
+			await _wait(0.35)
 	Input.action_release("aim")
-	_check(not z.is_alive() and _kills.size() == 1 and _kills[0][1], "pistol headshot kills a walker %s" % [_kills])
+	_check(not z.is_alive() and _kills.size() == 1 and _kills[0][1], "a walker takes %d pistol rounds to the head" % (12 - w.get_mag()))
 	_check(z.state_id == &"dead" and z.collision_layer == 0, "corpse no longer blocks movement or bullets")
 	await _wait(12.5)
 	_check(not z.active, "corpse returns to the pool")
@@ -232,9 +235,10 @@ func _test_after_restart() -> void:
 	_spawner.start_wave(1)
 	await _wait(3.0)
 	_check(_manager.alive_count >= 3, "waves run again after a restart")
+	_player.inventory.slots[1] = Items.stack(&"pistol")
 	await _tap("hotbar_2")
-	await _wait(0.5)
-	_check(_player.weapons.current.id == &"pistol", "weapons work after a restart")
+	await _wait(0.8)
+	_check(_player.weapons.current and _player.weapons.current.id == &"pistol", "weapons work after a restart")
 
 
 func _body(z: Zombie) -> Vector3:
@@ -289,7 +293,7 @@ func _test_specials() -> void:
 		crowd.append(_manager.spawn(WALKER, z.global_position + Vector3(i - 1.5, 0, -1.2)))
 	z.health.take_damage(DamageInfo.create(999.0, DamageInfo.Type.BULLET, z.global_position + Vector3.UP, Vector3.FORWARD, _player))
 	await _wait(0.3)
-	_check(crowd.all(func(c: Zombie) -> bool: return not c.is_alive()) and _player.health.health == 1000.0, "a gasbag shot in the crowd clears it")
+	_check(crowd.all(func(c: Zombie) -> bool: return c.health.health < c.health.max_health * 0.6) and _player.health.health == 1000.0, "a gasbag shot in the crowd takes most of them apart %s" % [crowd.map(func(c: Zombie) -> int: return int(c.health.health))])
 	z = await _special("gasbag", Vector3(0, 0, -1.8))
 	await _wait(1.6)
 	_check(not z.is_alive() and _player.health.health < 1000.0, "next to the player it blows itself up")
@@ -310,12 +314,12 @@ func _test_specials() -> void:
 	var seen := {}
 	for i in 3000:
 		seen[config.pick(6).id] = true
-	_check(seen.size() == 8 and not seen.has(&"foreman"), "night six sends all %d kinds, but no boss: he belongs to the story" % seen.size())
+	_check(seen.size() == 7 and not seen.has(&"foreman"), "night six sends %d kinds, but no boss: he belongs to the story" % seen.size())
 	var early := {}
 	for i in 1500:
 		var id := config.pick(1).id
 		early[id] = early.get(id, 0) + 1
-	_check(early.size() == 2 and early[&"runner"] > 500, "the first night walkers and lots of runners %s" % early)
+	_check(early.size() == 1 and early.has(&"walker"), "the first night only walkers %s" % early)
 	_player.health.max_health = 100.0
 
 

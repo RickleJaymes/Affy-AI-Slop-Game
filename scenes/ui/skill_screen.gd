@@ -195,7 +195,7 @@ func _put_on_key(skill: SkillData) -> void:
 func _draw_found() -> void:
 	var boons := _player.boons.list().filter(func(b: BoonData) -> bool: return b.gifts.is_empty())
 	var step := 46.0
-	HudDraw.text(_found, Vector2(WIDTH * 0.5, 12), "FOUND ON THIS RUN" if boons else "Survive a night to pick a find for this run", 13, HudDraw.MUTED, 0)
+	HudDraw.text(_found, Vector2(WIDTH * 0.5, 12), "WHAT IT TAUGHT YOU" if boons else "The road will teach you things", 13, HudDraw.MUTED, 0)
 	var x := WIDTH * 0.5 - boons.size() * step * 0.5
 	for b: BoonData in boons:
 		HudDraw.glyph(_found, Rect2(x + 8, 22, 30, 30), b.icon, b.color())

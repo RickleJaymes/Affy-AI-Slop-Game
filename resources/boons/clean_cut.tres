@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clean_cut"
+display_name = "Clean Cut"
+description = "They draw blood 20% less often, and infection takes 15% longer."
+icon = &"drop"
+modifiers = {&"bleed_chance": -0.2, &"infection": -0.15}
+rarity = 1
+stacks = 2
+gifts = {}

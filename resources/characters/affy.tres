@@ -5,279 +5,210 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/affy.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/affy.jpg" id="portrait"]
-[ext_resource type="Script" path="res://scenes/skills/burn_rubber_effect.gd" id="burn_rubber"]
-[ext_resource type="Script" path="res://scenes/skills/decoy_effect.gd" id="decoy"]
-[ext_resource type="Script" path="res://scenes/skills/gas_can_effect.gd" id="gas_can"]
-[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="surge"]
+[ext_resource type="Script" path="res://scenes/skills/decoy_effect.gd" id="e_decoy"]
+[ext_resource type="Script" path="res://scenes/skills/gas_can_effect.gd" id="e_gas_can"]
+[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="e_surge"]
+[ext_resource type="Script" path="res://scenes/skills/tape_effect.gd" id="e_tape"]
 
-[sub_resource type="Resource" id="whats_wrong_with_it"]
+[sub_resource type="Resource" id="road_crew"]
 script = ExtResource("perk")
-id = &"whats_wrong_with_it"
-display_name = "I Know What's Wrong With It"
-description = "Crafts 40% faster and repairs for half. Finds 40% more ammo and materials, and scrap and wood in every container."
-icon = &"wrench"
-modifiers = {&"craft_speed": 0.4, &"repair_cost": -0.5, &"haul": 0.4, &"salvage": 1.0}
-
-[sub_resource type="Resource" id="quick_fingers"]
-script = ExtResource("perk")
-id = &"quick_fingers"
-display_name = "Been Through Your Glovebox"
-description = "Searches 60% faster."
-icon = &"hand"
-modifiers = {&"interact_speed": 0.6}
-
-[sub_resource type="Resource" id="lucky_find"]
-script = ExtResource("perk")
-id = &"lucky_find"
-display_name = "Lucky Find"
-description = "One container in three holds something extra."
-icon = &"clover"
-modifiers = {&"loot_chance": 0.34}
-
-[sub_resource type="Resource" id="waste_nothing"]
-script = ExtResource("perk")
-id = &"waste_nothing"
-display_name = "Waste Nothing"
-description = "One craft in four uses no materials."
+id = &"road_crew"
+display_name = "Road Crew"
+description = "Takes things apart 40% faster and gets a third more out of them."
 icon = &"recycle"
-modifiers = {&"free_craft": 0.25}
+modifiers = {&"scrap_speed": 0.4, &"scrap_yield": 0.34}
 
-[sub_resource type="Resource" id="truck_bed"]
+[sub_resource type="Resource" id="makes_it_run"]
 script = ExtResource("perk")
-id = &"truck_bed"
-display_name = "Truck Bed"
-description = "Carry 10 kg more."
-icon = &"backpack"
-modifiers = {&"carry": 10.0}
-
-[sub_resource type="Resource" id="birdshot"]
-script = ExtResource("perk")
-id = &"birdshot"
-display_name = "Bird Season"
-description = "Guns do 12% more damage."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.12}
-
-[sub_resource type="Resource" id="elbow_grease"]
-script = ExtResource("perk")
-id = &"elbow_grease"
-display_name = "Elbow Grease"
-description = "Crafts another 40% faster and searches 30% faster."
+id = &"makes_it_run"
+display_name = "Makes It Run"
+description = "What he fights with wears out 25% slower. Crafts 25% faster and repairs for a third less."
 icon = &"wrench"
-modifiers = {&"craft_speed": 0.4, &"interact_speed": 0.3}
-needs = 1
+modifiers = {&"wear": -0.25, &"craft_speed": 0.25, &"repair_cost": -0.33}
 
-[sub_resource type="Resource" id="farm_strong"]
-script = ExtResource("perk")
-id = &"farm_strong"
-display_name = "Farm Strong"
-description = "25 more health and 75 more stamina."
-icon = &"shield"
-modifiers = {&"max_health": 25.0, &"max_stamina": 75.0}
-needs = 1
-
-[sub_resource type="Resource" id="high_octane"]
-script = ExtResource("perk")
-id = &"high_octane"
-display_name = "High Octane"
-description = "The gas can burns 45% hotter over a wider area."
-icon = &"gas"
-modifiers = {&"gas_can_power": 0.45, &"gas_can_reach": 0.25}
-needs = 1
-
-[sub_resource type="Resource" id="party_popper"]
-script = ExtResource("perk")
-id = &"party_popper"
-display_name = "Party Popper"
-description = "The noisemaker explodes when it runs out."
-icon = &"grenade"
-modifiers = {&"decoy_blast": 1.0}
-needs = 3
-
-[sub_resource type="Resource" id="finders_keepers"]
-script = ExtResource("perk")
-id = &"finders_keepers"
-display_name = "Finders Keepers"
-description = "Another 50% more ammo and materials."
-icon = &"crate"
-modifiers = {&"haul": 0.5}
-needs = 3
-
-[sub_resource type="Resource" id="fence_wire"]
-script = ExtResource("perk")
-id = &"fence_wire"
-display_name = "Fence Wire"
-description = "Whoever claws at him takes 30 damage back."
-icon = &"spikes"
-modifiers = {&"thorns": 30.0}
-needs = 3
-
-[sub_resource type="Resource" id="scarecrow"]
-script = ExtResource("perk")
-id = &"scarecrow"
-display_name = "Scarecrow"
-description = "One attack in eight misses him."
-icon = &"arc"
-modifiers = {&"dodge": 0.125}
-needs = 4
-
-[sub_resource type="Resource" id="skid_marks"]
-script = ExtResource("perk")
-id = &"skid_marks"
-display_name = "Skid Marks"
-description = "Burn Rubber is ready 40% sooner and goes 30% further."
-icon = &"rush"
-modifiers = {&"burn_rubber_rest": -0.4, &"burn_rubber_reach": 0.3}
-needs = 5
-
-[sub_resource type="Resource" id="second_can"]
-script = ExtResource("perk")
-id = &"second_can"
-display_name = "Spare Can"
-description = "Throws two gas cans."
-icon = &"gas"
-modifiers = {&"gas_can_count": 1.0}
-needs = 7
-
-[sub_resource type="Resource" id="never_runs_dry"]
-script = ExtResource("perk")
-id = &"never_runs_dry"
-display_name = "Never Runs Dry"
-description = "All skills are ready 25% sooner."
-icon = &"clock"
-modifiers = {&"skill_rest": -0.25}
-needs = 9
-
-[sub_resource type="Resource" id="duct_tape"]
-script = ExtResource("perk")
-id = &"duct_tape"
-display_name = "Duct Tape"
-description = "Everything he builds has 40% more health."
-icon = &"wall"
-modifiers = {&"structure_health": 0.4}
-needs = 8
-
-[sub_resource type="Resource" id="spare_parts"]
-script = ExtResource("perk")
-id = &"spare_parts"
-display_name = "Spare Parts"
-description = "Carry 12 kg more, and stacks are 40% bigger."
-icon = &"crate"
-modifiers = {&"carry": 12.0, &"stacks": 0.4}
-needs = 8
-
-[sub_resource type="Resource" id="road_trip"]
-script = ExtResource("perk")
-id = &"road_trip"
-display_name = "Road Trip"
-description = "Moves 8% faster and sprints for 25% less stamina."
-icon = &"boot"
-modifiers = {&"move_speed": 0.08, &"sprint_cost": -0.25}
-needs = 9
-
-[sub_resource type="Resource" id="stereo"]
-script = ExtResource("perk")
-id = &"stereo"
-display_name = "Stereo"
-description = "Throws two noisemakers."
+[sub_resource type="Resource" id="noisemaker"]
+script = ExtResource("skill")
+id = &"noisemaker"
+display_name = "Noisemaker"
+description = "Throws a gadget that screams for 10 seconds. The dead go and see. He goes the other way."
 icon = &"speaker"
-modifiers = {&"decoy_count": 1.0}
-needs = 10
-
-[sub_resource type="Resource" id="gasoline_rounds"]
-script = ExtResource("perk")
-id = &"gasoline_rounds"
-display_name = "Gasoline Rounds"
-description = "One hit in six sets the target on fire."
-icon = &"flame"
-modifiers = {&"burn_chance": 0.17}
-needs = 11
-
-[sub_resource type="Resource" id="extra_tank"]
-script = ExtResource("perk")
-id = &"extra_tank"
-display_name = "Extra Tank"
-description = "Full Tank lasts half as long again, and he always reloads 20% faster."
-icon = &"bolt"
-modifiers = {&"full_tank_time": 0.5, &"reload_speed": 0.2}
-needs = 12
-
-[sub_resource type="Resource" id="junkyard_dog"]
-script = ExtResource("perk")
-id = &"junkyard_dog"
-display_name = "Junkyard Dog"
-description = "40 more health, and 20% more damage with everything."
-icon = &"skull"
-modifiers = {&"max_health": 40.0, &"gun_damage": 0.2, &"melee_damage": 0.2}
-needs = 14
+effect = ExtResource("e_decoy")
+cooldown = 80.0
+fastest = 32.0
+level = 1
+duration = 10.0
+reach = 28.0
 
 [sub_resource type="Resource" id="gas_can"]
 script = ExtResource("skill")
 id = &"gas_can"
-display_name = "Now It's Got Gas In It"
-description = "Throws a full gas can. Where it lands, everything burns."
+display_name = "It Ain't Got No Gas In It"
+description = "The last can. It bursts into flames where it lands. Everybody for blocks around will know."
 icon = &"gas"
+effect = ExtResource("e_gas_can")
+cooldown = 170.0
+fastest = 68.0
 level = 1
-effect = ExtResource("gas_can")
-cooldown = 13.0
-duration = 0.0
-modifiers = {}
-power = 42.0
+power = 40.0
 reach = 3.6
 shout = true
+noise = 45.0
 
-[sub_resource type="Resource" id="decoy"]
+[sub_resource type="Resource" id="duct_tape"]
 script = ExtResource("skill")
-id = &"decoy"
-display_name = "Noisemaker"
-description = "Throws a screaming gadget. For 9 seconds zombies go for it instead of him."
+id = &"duct_tape"
+display_name = "Duct Tape It"
+description = "Gives what he holds 45% of its life back."
+icon = &"reload"
+effect = ExtResource("e_tape")
+cooldown = 130.0
+fastest = 52.0
+level = 4
+power = 0.45
+
+[sub_resource type="Resource" id="work_boots"]
+script = ExtResource("skill")
+id = &"work_boots"
+display_name = "Work Boots"
+description = "For 14 seconds he runs without getting tired, and quieter than you'd think."
+icon = &"boot"
+effect = ExtResource("e_surge")
+cooldown = 120.0
+fastest = 48.0
+level = 8
+duration = 14.0
+modifiers = {&"sprint_cost": -1.0, &"move_speed": 0.1, &"noise": -0.4}
+
+[sub_resource type="Resource" id="salvage_eye"]
+script = ExtResource("perk")
+id = &"salvage_eye"
+display_name = "Nothing's Trash"
+description = "Another quarter more out of what he takes apart."
+icon = &"recycle"
+modifiers = {&"scrap_yield": 0.25}
+
+[sub_resource type="Resource" id="soft_hammer"]
+script = ExtResource("perk")
+id = &"soft_hammer"
+display_name = "Rag on the Hammer"
+description = "30% less noise with everything he does."
+icon = &"mute"
+modifiers = {&"noise": -0.3}
+
+[sub_resource type="Resource" id="pack_mule"]
+script = ExtResource("perk")
+id = &"pack_mule"
+display_name = "Tool Bag"
+description = "Carry 9 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 9.0}
+
+[sub_resource type="Resource" id="second_layer"]
+script = ExtResource("perk")
+id = &"second_layer"
+display_name = "Second Layer of Tape"
+description = "Weapons wear out another 20% slower."
+icon = &"reload"
+modifiers = {&"wear": -0.2}
+
+[sub_resource type="Resource" id="thick_gloves"]
+script = ExtResource("perk")
+id = &"thick_gloves"
+display_name = "Thick Gloves"
+description = "They get through to the skin a quarter less often."
+icon = &"hand"
+modifiers = {&"bleed_chance": -0.25, &"infection": -0.15}
+
+[sub_resource type="Resource" id="long_reach"]
+script = ExtResource("perk")
+id = &"long_reach"
+display_name = "Long Handle"
+description = "Reaches a little further with anything he swings."
+icon = &"spikes"
+modifiers = {&"melee_reach": 0.25}
+
+[sub_resource type="Resource" id="offcuts"]
+script = ExtResource("perk")
+id = &"offcuts"
+display_name = "Offcuts"
+description = "One time in six, making something costs nothing."
+icon = &"dice"
+modifiers = {&"free_craft": 0.17}
+needs = 1
+
+[sub_resource type="Resource" id="pry_bar"]
+script = ExtResource("perk")
+id = &"pry_bar"
+display_name = "Pry Bar"
+description = "Breaks free of a grip 40% faster."
+icon = &"fist"
+modifiers = {&"grab_strength": 0.4}
+needs = 1
+
+[sub_resource type="Resource" id="loud_one"]
+script = ExtResource("perk")
+id = &"loud_one"
+display_name = "Loud One"
+description = "Noisemaker is heard 40% further away."
 icon = &"speaker"
-level = 1
-effect = ExtResource("decoy")
-cooldown = 17.0
-duration = 9.0
-modifiers = {}
-power = 150.0
-reach = 32.0
+modifiers = {&"noisemaker_reach": 0.4}
+needs = 1
 
-[sub_resource type="Resource" id="burn_rubber"]
-script = ExtResource("skill")
-id = &"burn_rubber"
-display_name = "Burn Rubber"
-description = "Dashes 11 metres and leaves the road on fire behind him."
-icon = &"flame"
-level = 3
-effect = ExtResource("burn_rubber")
-cooldown = 9.0
-duration = 0.0
-modifiers = {}
-power = 60.0
-reach = 11.0
+[sub_resource type="Resource" id="second_gadget"]
+script = ExtResource("perk")
+id = &"second_gadget"
+display_name = "Spare in the Truck"
+description = "Throws two noisemakers at once."
+icon = &"crate"
+modifiers = {&"noisemaker_count": 1.0}
+needs = 3
 
-[sub_resource type="Resource" id="full_tank"]
-script = ExtResource("skill")
-id = &"full_tank"
-display_name = "Full Tank"
-description = "For 12 seconds he runs 25% faster without getting tired, reloads 40% and shoots 20% faster."
+[sub_resource type="Resource" id="half_full"]
+script = ExtResource("perk")
+id = &"half_full"
+display_name = "Half a Can Left"
+description = "It Ain't Got No Gas In It is ready 30% sooner."
+icon = &"gas"
+modifiers = {&"gas_can_rest": -0.3}
+needs = 3
+
+[sub_resource type="Resource" id="rebar"]
+script = ExtResource("perk")
+id = &"rebar"
+display_name = "Rebar"
+description = "30% more damage with anything he swings."
+icon = &"slam"
+modifiers = {&"melee_damage": 0.3}
+needs = 3
+
+[sub_resource type="Resource" id="union_man"]
+script = ExtResource("perk")
+id = &"union_man"
+display_name = "Overtime"
+description = "40 more stamina, and it comes back 20% faster."
 icon = &"bolt"
-level = 6
-effect = ExtResource("surge")
-cooldown = 20.0
-duration = 12.0
-modifiers = {&"move_speed": 0.25, &"sprint_cost": -1.0, &"reload_speed": 0.4, &"fire_rate": 0.2}
-power = 0.0
-reach = 0.0
+modifiers = {&"max_stamina": 40.0, &"stamina_regen": 0.2}
+needs = 5
+
+[sub_resource type="Resource" id="last_nerve"]
+script = ExtResource("perk")
+id = &"last_nerve"
+display_name = "Last Nerve"
+description = "Once a day, a blow that would kill him doesn't."
+icon = &"heart"
+modifiers = {&"cheat_death": 1.0}
+needs = 6
 
 [resource]
 script = ExtResource("character")
 id = &"affy"
-display_name = "Affy"
-tagline = "Finds it, fixes it, sets it on fire."
+display_name = "AFFY"
+tagline = "Takes it apart, tapes it up, makes it run."
 color = Color(0.88, 0.44, 0.26, 1)
 order = 2
-passives = Array[ExtResource("perk")]([SubResource("whats_wrong_with_it"), SubResource("quick_fingers")])
-skills = Array[ExtResource("skill")]([SubResource("gas_can"), SubResource("decoy"), SubResource("burn_rubber"), SubResource("full_tank")])
-perks = Array[ExtResource("perk")]([SubResource("lucky_find"), SubResource("waste_nothing"), SubResource("truck_bed"), SubResource("birdshot"), SubResource("elbow_grease"), SubResource("farm_strong"), SubResource("high_octane"), SubResource("party_popper"), SubResource("finders_keepers"), SubResource("fence_wire"), SubResource("scarecrow"), SubResource("skid_marks"), SubResource("second_can"), SubResource("never_runs_dry"), SubResource("duct_tape"), SubResource("spare_parts"), SubResource("road_trip"), SubResource("stereo"), SubResource("gasoline_rounds"), SubResource("extra_tank"), SubResource("junkyard_dog")])
-kit = {&"shotgun": 1, &"bandage": 3, &"medkit": 1, &"shells": 70}
+passives = Array[ExtResource("perk")]([SubResource("road_crew"), SubResource("makes_it_run")])
+skills = Array[ExtResource("skill")]([SubResource("noisemaker"), SubResource("gas_can"), SubResource("duct_tape"), SubResource("work_boots")])
+perks = Array[ExtResource("perk")]([SubResource("salvage_eye"), SubResource("soft_hammer"), SubResource("pack_mule"), SubResource("second_layer"), SubResource("thick_gloves"), SubResource("long_reach"), SubResource("offcuts"), SubResource("pry_bar"), SubResource("loud_one"), SubResource("second_gadget"), SubResource("half_full"), SubResource("rebar"), SubResource("union_man"), SubResource("last_nerve")])
+kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

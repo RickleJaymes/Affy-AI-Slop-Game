@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"they_walk_past"
+display_name = "They Walk Past"
+description = "They notice you 20% later. You've started to smell like them."
+icon = &"hood"
+modifiers = {&"visibility": -0.2, &"noise": -0.1}
+rarity = 2
+stacks = 1
+gifts = {}

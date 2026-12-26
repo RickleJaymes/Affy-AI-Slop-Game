@@ -163,17 +163,16 @@ func _check_night() -> void:
 # ---------------------------------------------------------------- voices
 
 func _check_voices() -> void:
-	var radio := _story.radio
 	var missing := 0
 	for c in ChapterData.all():
 		for list: Array in [[String(c.id) + "_start", c.calls], [String(c.id) + "_done", c.done_calls], [String(c.id) + "_hold", c.hold_calls], [String(c.id) + "_told", c.told_calls], [String(c.id) + "_told_done", c.told_done]]:
 			for i: int in list[1].size():
-				if radio.recording(list[0], i) == null:
+				if not ResourceLoader.exists(Radio.VOICES % ("%s_%d" % [list[0], i])):
 					missing += 1
 					print("       ", list[0], " ", i)
 	for topic: StringName in [&"mornings", &"nights", &"wounded", &"bitten", &"quiet", &"noise"]:
 		for i in (StoryLine.RADIO.get(topic) as Array).size():
-			if radio.recording(topic, i) == null:
+			if not ResourceLoader.exists(Radio.VOICES % ("%s_%d" % [topic, i])):
 				missing += 1
 				print("       ", topic, " ", i)
 	_check(missing == 0, "everything Nora says is recorded")

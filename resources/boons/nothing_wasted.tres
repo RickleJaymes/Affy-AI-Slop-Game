@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nothing_wasted"
+display_name = "Nothing Wasted"
+description = "One time in five, making something costs nothing."
+icon = &"recycle"
+modifiers = {&"free_craft": 0.2}
+rarity = 2
+stacks = 1
+gifts = {}

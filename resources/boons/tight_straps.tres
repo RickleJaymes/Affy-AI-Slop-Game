@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BoonData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tight_straps"
+display_name = "Tight Straps"
+description = "Nothing rattles. Carry 7 kg more."
+icon = &"backpack"
+modifiers = {&"carry": 7.0}
+rarity = 0
+stacks = 3
+gifts = {}

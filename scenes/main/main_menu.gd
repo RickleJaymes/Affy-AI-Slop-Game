@@ -283,7 +283,7 @@ func _build_records() -> void:
 	for row: Array in [["Most nights survived", best], ["Made it out", "%d of %d runs" % [v.escapes, v.runs]],
 			["Quickest way out", Records.duration(v.fastest_escape) if v.fastest_escape > 0.0 else "-"],
 			["Zombies killed", str(v.kills)], ["Headshots", "%d%s" % [v.headshots, "  (%d%%)" % (100 * v.headshots / v.kills) if v.kills > 0 else ""]],
-			["Side jobs done", str(v.jobs)], ["Things built", str(v.built)], ["Deaths", str(v.deaths)], ["Time in town", Records.duration(v.seconds)]]:
+			["Quiet kills", str(v.quiet)], ["Things built", str(v.built)], ["Deaths", str(v.deaths)], ["Time in town", Records.duration(v.seconds)]]:
 		var name_label := _label(row[0], 18, HudDraw.MUTED)
 		name_label.custom_minimum_size.x = 230
 		grid.add_child(name_label)
@@ -334,7 +334,7 @@ func _add_page(id: String, title: String) -> VBoxContainer:
 		var name_label := _label("AFFY AI SLOP", 104, HudDraw.BONE)
 		name_label.theme_type_variation = &"Title"
 		center.add_child(name_label)
-		center.add_child(_label("Ten nights. One way out.", 20, HudDraw.MUTED))
+		center.add_child(_label("Be quiet. Stay together. Get to the train.", 20, HudDraw.MUTED))
 		_gap(center, 34)
 	elif title != "":
 		var head := _label(title, 44, HudDraw.AMBER)

@@ -464,6 +464,15 @@ func _melee_hit() -> void:
 	role.on_attack()
 
 
+## Gives what is in the hand a share of its life back. False if there is nothing to mend.
+func mend(share: float) -> bool:
+	if current == null or current.lasts <= 0 or _stack.rounds >= current.lasts:
+		return false
+	_stack.rounds = mini(_stack.rounds + ceili(current.lasts * share), current.lasts)
+	_player.inventory.changed.emit()
+	return true
+
+
 ## Makeshift things don't last. `rounds` of a stack counts what is left in them.
 func wear_out(stack: ItemStack, blows: int) -> void:
 	if stack == null or not stack.item.is_weapon() or stack.item.weapon.lasts <= 0:
@@ -479,6 +488,7 @@ func wear_out(stack: ItemStack, blows: int) -> void:
 	var slot := _player.inventory.slots.find(stack)
 	if slot >= 0:
 		AudioManager.play_2d(BREAK_SOUND, -3.0, 0.08)
+		Events.weapon_broke.emit()
 		Events.notice.emit("%s broke" % stack.item.display_name, Events.NOTICE_WARN)
 		_player.inventory.remove_at(slot, 1)
 

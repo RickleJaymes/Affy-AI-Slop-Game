@@ -2,7 +2,6 @@
 extends SkillEffect
 
 const SOUND := preload("res://assets/audio/generated/skill_surge.wav")
-const TARGETS := 6
 const PACE := 0.11
 const CONE := 0.34                     ## 70 degrees to either side
 
@@ -15,7 +14,7 @@ func start(player: Player, skill: SkillData) -> bool:
 	AudioManager.play_2d(SOUND, -5.0)
 	player.weapons.combat_timer = 1.5
 	var chain := player.create_tween()
-	for i in mini(seen.size(), TARGETS + player.role.extra(skill)):
+	for i in mini(seen.size(), skill.count + player.role.extra(skill)):
 		chain.tween_callback(func() -> void:
 			while not seen.is_empty():           # somebody else got that one? The next in line
 				var z: Zombie = seen.pop_front()

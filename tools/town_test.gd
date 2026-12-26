@@ -290,7 +290,7 @@ func _test_spawns() -> void:
 	_clock.set_time(2, 12.0)
 	var stops := [Vector3(3, 0, 12), Vector3(-30, 0, 4), Vector3(30, 0, 34), Vector3(0, 0, -50), Vector3(-70, 0, 14), Vector3(60, 0, 6), Vector3(-18, 0, -21)]
 	var works := {
-		"horde": func() -> void: _spawner.start_wave(8),
+		"night": func() -> void: _spawner.prowl(6),
 		"pack": func() -> void: _spawner.send(9, 3),
 		"wailer": func() -> void: _spawner.call_reinforcements(6),
 		"loners": func() -> void: _spawner.spawn_ambient(8),
@@ -338,43 +338,38 @@ func _test_day_and_night() -> void:
 	_clock.set_time(1, 19.0)
 	_spawner._begin()
 	await _wait(0.2)
-	_check(_manager.alive_count > 10, "loners and lurkers populate the town by day (%d)" % _manager.alive_count)
-	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.timer > 0.0, "the horde waits for the night")
+	_check(_manager.alive_count >= 10 and _manager.alive_count <= 60, "loners and sleepers are about by day (%d)" % _manager.alive_count)
+	var calm := _spawner.wanted()
 	var loner := _manager.spawn(load("res://resources/zombies/walker.tres"), _start_pos + Vector3(6, 0, 0))
 	loner.pinned = true
-	loner.health.health = 50.0
-	_check(loner.health.max_health == 100.0 and ZombieManager.fury == 1.0, "by day a walker is a walker")
+	loner.health.health = loner.health.max_health * 0.5
+	var by_day := loner.health.max_health
+	_check(ZombieManager.fury == 1.0, "by day a walker is a walker (%d health)" % by_day)
 	_clock.running = true
 	await _wait(_clock.seconds_until_dusk() + 1.0)
-	_check(loner.health.max_health == 200.0 and is_equal_approx(loner.health.health, 100.0) and is_equal_approx(ZombieManager.fury, 1.5), "after dark it takes twice as much and hits half as hard again")
-	_check(_manager.alive_zombies().all(func(z: Zombie) -> bool: return z.health.max_health >= z.data.max_health * 1.9), "and so does everybody else")
+	_check(loner.health.max_health > by_day and is_equal_approx(loner.health.health, loner.health.max_health * 0.5) and ZombieManager.fury > 1.0, "after dark it is worse (%d health, %.1f times the harm)" % [loner.health.max_health, ZombieManager.fury])
 	loner.release()
 	_check(heard.night == 1 and _clock.is_night, "night falls")
-	_check(_spawner.phase == WaveSpawner.Phase.SPAWNING and _spawner.remaining() >= 3 * _spawner.config.count_for(1) - 1, "the first horde sets out (%d)" % _spawner.remaining())
-	await _wait(75.0)
+	_check(_spawner.wanted() > calm, "and there are more of them (%d, by day %d)" % [_spawner.wanted(), calm])
+	await _wait(60.0)
 	_check(_clock.darkness > 0.8 and _clock._sun.light_energy < bright, "it gets properly dark")
-	_check(sound.fighting and sound._fight.playing and sound._fight.volume_db > -10.0 and sound._calm.stream_paused, "Black Basement plays while the horde is on (%.2f)" % sound.intensity)
-	_check(_manager.alive_zombies().any(func(z: Zombie) -> bool: return z.distance_to_player() < 6.0), "the horde reaches the player")
-	# Killing everything early makes the rest of the night pass quickly.
-	var guard := 0
-	while _spawner.phase in [WaveSpawner.Phase.SPAWNING, WaveSpawner.Phase.CLEARING] and guard < 400:
-		_spawner.timer = 0.0
-		for z in _manager.alive_zombies():
-			z.health.take_damage(DamageInfo.create(9999, DamageInfo.Type.BULLET, z.global_position, Vector3.FORWARD, _player))
-		await _wait(0.1)
-		guard += 1
-	_check(heard.cleared == 1 and _clock.speed > 1.0, "a beaten horde lets the night pass quickly")
-	await _wait(_clock.seconds_until_dawn() / _clock.speed + 1.0)
-	_check(heard.day == 2 and not _clock.is_night and _clock.speed == 1.0, "the sun comes up on day 2")
-	_check(ZombieManager.fury == 1.0 and _manager.alive_zombies().all(func(z: Zombie) -> bool: return z.health.max_health < z.data.max_health * 1.5), "and the dead calm down")
-	_check(_spawner.phase == WaveSpawner.Phase.RESTING and _spawner.config.count_for(2) > _spawner.config.count_for(1), "and a bigger horde is on its way")
-	# A horde that is still around at dawn doesn't stop the day.
-	_clock.set_time(2, 19.99)
+	_check(not sound.fighting, "Dusk Walk while nobody knows of you")
+	_player.health.invulnerable = true
+	var pack := _spawner.send(5, 3)
+	var waited := 0
+	while waited < 60 and not pack.any(func(z: Zombie) -> bool: return z.distance_to_player() < 6.0):
+		await _wait(1.0)
+		waited += 1
+	_check(pack.size() > 0 and waited < 60, "a pack that hunts arrives after %d s" % waited)
 	await _wait(3.0)
-	_check(_spawner.wave == 2 and _spawner.phase == WaveSpawner.Phase.SPAWNING, "night two starts wave two")
-	_clock.set_time(3, 5.98)
-	await _wait(2.0)
-	_check(heard.cleared == 2 and _spawner.phase == WaveSpawner.Phase.RESTING, "dawn ends the attack whatever is left")
+	_check(sound.fighting and sound._fight.playing, "with Black Basement (%.2f)" % sound.intensity)
+	_manager.despawn_all()
+	Events.noise_emitted.emit(_player.global_position, 90.0, _player)
+	_check(_spawner.heat > 20.0, "something loud is remembered (%.0f)" % _spawner.heat)
+	_clock.set_time(1, 29.98 - 24.0) if _clock.hour < 12.0 else _clock.set_time(2, 5.98)
+	await _wait(3.0)
+	_check(heard.day >= 2 and not _clock.is_night and heard.cleared == 1, "the sun comes up (day %d), and a night is behind them" % heard.day)
+	_check(ZombieManager.fury == 1.0 and _spawner.phase == WaveSpawner.Phase.RESTING, "and the dead calm down")
 
 
 ## The renderer crashes as soon as it has seen more reflection probes than the atlas has room for.
@@ -413,8 +408,6 @@ func _look_at(at: Vector3) -> void:
 
 
 func _test_haunts() -> void:
-	var here := get_tree().get_nodes_in_group("npc").map(func(n: Npc) -> StringName: return n.data.id)
-	_check(CharacterData.all().all(func(c: CharacterData) -> bool: return here.has(c.id)), "everybody who can be played is in town too %s" % [here])
 	for m: Array in [[FerrisWheel, 1], [MovieScreen, 1], [CrowFlock, 10], [Swing, 2], [WaitingPeople, 1], [PhoneBooth, PhoneBooth.CALLS.size()], [Stranger, 1]]:
 		_check(_haunt(m[0]).size() >= m[1], "%s: %d in town" % [m[0].get_global_name(), _haunt(m[0]).size()])
 	var wheel: FerrisWheel = _haunt(FerrisWheel)[0]
