@@ -64,7 +64,7 @@ Building: craft a kit (Tab), use it from the quick bar, LMB place, R rotate, RMB
 Building upwards: a Wooden Floor joins on to the top of walls, a Wooden Staircase leads up, more goes on top. What holds nothing up any more comes down.
 At a structure (your own or a friend's): hold F repair, hold X dismantle, E open/close a door.
 
-Cars: E get in/out, WASD drive, Space handbrake, H horn or siren, T headlights. Next to one: hold R pour in gas, hold F repair, hold X fit a ram, then a roof turret.
+Cars are wrecks: cover, and something to search. The pumps at GAS still fill a can.
 A generator (E on/off, hold R gas) powers floodlights and wire fences within 16 m; a can keeps it going for over twenty minutes.
 
 A chest (wood and scrap, page BUILD) holds thirty stacks for you and your friends. The town's own containers get restocked, a chest never is: what is in it stays in it.

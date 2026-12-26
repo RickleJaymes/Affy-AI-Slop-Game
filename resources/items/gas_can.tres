@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"gas_can"
 display_name = "Gas Can"
-description = "Twenty litres of somebody else's gas. Pour it into a car or a generator."
+description = "Twenty litres of somebody else's gas. A generator runs on it."
 category = 5
 weight = 3.0
 max_stack = 5

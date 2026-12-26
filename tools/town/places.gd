@@ -142,10 +142,11 @@ func _fair(c: Vector3) -> void:
 		k.pipe(hub + turn * Vector3(-3.6, -9.6, s * 1.3), hub + turn * Vector3(3.6, -9.6, s * 1.3), 0.1, "metal", Color(0.6, 0.58, 0.54), 6)
 	k.pipe(hub + turn * Vector3(0, 0, -2.1), hub + turn * Vector3(0, 0, 2.1), 0.32, "metal", RUST, 12)
 	k.box(Vector3(6.5, 0.4, 5.0), Vector3(hub.x, 0.2, hub.z), "planks", Color(0.55, 0.46, 0.38), {"rot": turn, "solid": true})
+	k.box(Vector3(7.5, 0.2, 6.0), Vector3(hub.x, 0.1, hub.z), "planks", Color(0.47, 0.4, 0.33), {"rot": turn, "solid": true})      # the step up
 	k.marker("ferris_wheel", hub, l.markers).basis = turn
 	l.areas.append({"pos": Vector3(hub.x, 0, hub.z), "yaw": 0.0, "size": Vector2(13, 13), "kind": "clear"})
 	_carousel(c + Vector3(2.5, 0, 15))
-	k.container("crate", c + Vector3(-3.0, 0, -10.2), 0.2)
+	k.container("crate", c + Vector3(-3.0, 0, -11.0), PI)
 	k.container("locker", c + Vector3(-10.0, 0, 6.2), PI)
 	k.container("medbox", c + Vector3(9.6, 0, 9.0), 2.2)
 	for q: Array in [[-12, 0.6], [4, -5], [12, 5], [-6, 11]]:
@@ -195,6 +196,10 @@ func _stall(p: Vector3, yaw: float, title: String, tint: Color, i: int) -> void:
 func _carousel(c: Vector3) -> void:
 	k.pipe(c, c + Vector3.UP * 0.35, 4.6, "planks", Color(0.6, 0.42, 0.34), 20)
 	_disc(c + Vector3.UP * 0.35, 4.6, Color(0.62, 0.52, 0.42))
+	k.pipe(c, c + Vector3.UP * 0.17, 5.1, "planks", Color(0.5, 0.36, 0.3), 20)        # a step all round
+	_disc(c + Vector3.UP * 0.17, 5.1, Color(0.5, 0.42, 0.34))
+	for q: Array in [[9.4, 4.6], [4.6, 9.4], [7.4, 7.4]]:
+		k.collide(Vector3(q[0], 0.17, q[1]), c + Vector3.UP * 0.085, &"wood")
 	for q: Array in [[8.4, 4.0], [4.0, 8.4], [6.6, 6.6]]:
 		k.collide(Vector3(q[0], 0.35, q[1]), c + Vector3.UP * 0.175, &"wood")
 	k.pipe(c + Vector3.UP * 0.35, c + Vector3.UP * 3.9, 0.7, "metal", Color(0.7, 0.55, 0.3), 12)
@@ -470,7 +475,7 @@ func _vigil() -> void:
 
 
 func _phones() -> void:
-	for q: Array in [[25.4, -6.5, 0.0], [-46.6, 6.5, PI], [-100.6, -10.4, 0.0], [51.4, 138.6, 0.0], [75.0, 73.4, -PI * 0.5]]:
+	for q: Array in [[25.4, -6.5, 0.0], [-46.6, 6.5, PI], [-100.6, -10.4, 0.0], [51.4, 138.6, 0.0], [75.0, 73.4, PI * 0.5]]:
 		var p := Vector3(q[0], 0.06 if absf(q[1]) < 7.0 else 0.0, q[1])
 		var r := Basis(Vector3.UP, q[2])           # open towards +Z
 		var steel := Color(0.42, 0.13, 0.1)

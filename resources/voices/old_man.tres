@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Come in, come in. Close the door behind you. Quietly."],
 &"friend_down": ["Not you! It's not your turn!", "Hold on. Old legs, but I'm coming!"],
 &"saved": ["You should've left me. Thank you for not listening."],
-&"car": ["Easy on her. She's old. We understand each other."],
-&"roadkill": ["God rest you."],
-&"wreck": ["Get out! Leave it! Get out!"],
 &"throw": ["Mind your heads."]
 }
 replies = {

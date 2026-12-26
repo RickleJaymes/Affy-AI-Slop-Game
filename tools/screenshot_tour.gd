@@ -184,13 +184,6 @@ const SHOTS := {
 	"walk_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "wait:4"]],
 	"aim_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "aim", "wait:10"]],
 	"side_tdog": [10.0, Vector3(-12, 0, 2.6), 75.0, -2.0, ["as:tdog", "side", "wait:4"]],
-	"cars": [11.0, Vector3(3, 0, 12), 0.0, -9.0, ["cars", "wait:10"]],
-	"cars_front": [11.0, Vector3(3, 0, -13), 180.0, -9.0, ["cars:180", "wait:10"]],
-	"drive": [16.0, Vector3(-60, 0, 1), -90.0, -8.0, ["car:police:0:-3", "enter", "drive:4:0", "zombies:9:11", "drive:7:0.4"]],
-	"drive_night": [22.5, Vector3(-30, 0, 1), 90.0, -8.0, ["nohelp", "car:pickup:0:-3", "fit", "enter", "lights", "drive:7:0"]],
-	"drive_van": [13.0, Vector3(-60, 0, 1), -90.0, -8.0, ["car:van:0:-3", "enter", "drive:9:-0.3"]],
-	"park": [12.0, Vector3(3, 0, 12), 0.0, -10.0, ["car:sedan:-2.6:-3.4", "wait:8"]],
-	"wreck": [18.0, Vector3(-60, 0, 1), -90.0, -10.0, ["nohelp", "car:sedan:1:-7", "wreck", "wait:9"]],
 	"power": [22.5, Vector3(-60, 0, 0), -90.0, -9.0, ["grid", "zombies:8:13", "wait:12"]],
 	"power_day": [12.5, Vector3(-60, 0, 0), -90.0, -9.0, ["grid", "wait:14"]],
 	"death": [18.0, Vector3(3, 0, 12), 0.0, -8.0, ["zombies:5:3", "die"]],
@@ -200,7 +193,6 @@ var argument := ""
 
 var _player: Player
 var _game: Node
-var _car: Vehicle
 var _extra: Array = []      # camera and light of a portrait
 
 
@@ -334,38 +326,6 @@ func _do(what: String) -> void:
 			for id: StringName in [&"rifle_parts", &"pistol_parts", &"scrap"]:
 				_player.inventory.add(Items.stack(id, 40 if id == &"scrap" else 9))
 			(_game.get_node("InventoryScreen").crafting_panel as CraftingPanel)._show_kind(parts[1] if parts.size() > 1 else "Legends")
-		"cars":
-			var x := -6.0
-			for id: StringName in [&"sedan", &"police", &"pickup", &"van"]:
-				var car := _put_car(id, Vector3(x, 0, 2.5 if parts.size() == 1 else -2.0), deg_to_rad(28.0 + float(parts[1]) if parts.size() > 1 else 28.0))
-				car.set_plow() if id == &"pickup" else car.update_options()
-				if id == &"van":
-					car.set_turret(100, 20.0)
-				x += 3.6
-		"car":
-			var turn := Basis(Vector3.UP, _player.camera_rig.yaw)
-			_put_car(StringName(parts[1]), _player.global_position + turn * Vector3(float(parts[2]), 0, float(parts[3])), _player.camera_rig.yaw)
-			await _frames(4)
-		"fit":
-			_car.set_plow()
-			_car.set_turret(150, 20.0)
-		"enter":
-			_car.enter(_player)
-			await _frames(6)
-		"lights":
-			_car.set_lights(true)
-		"drive":
-			_car.velocity = -_car.global_basis.z * 13.0
-			for i in int(parts[1]):
-				Input.action_press("move_forward")
-				Input.action_press("move_right" if float(parts[2]) > 0.0 else "move_left", absf(float(parts[2])))
-				await _frames(1)
-			for a in ["move_forward", "move_left", "move_right"]:
-				Input.action_release(a)
-		"wreck":
-			_car.hurt(9999.0)
-			_car._fuse = 0.3
-			await _frames(8)
 		"host":
 			Net.host()
 			while Net.door == Net.Door.CHECKING:
@@ -647,14 +607,6 @@ func _do(what: String) -> void:
 			await _frames(3 if parts[0] == "hurt" else 45)
 
 
-func _put_car(id: StringName, at: Vector3, yaw: float) -> Vehicle:
-	_car = Vehicle.create(VehicleData.find(id), Transform3D(Basis(Vector3.UP, yaw), at), Color(0.42, 0.1, 0.08) if id == &"sedan" else Color(0.14, 0.22, 0.32) if id == &"pickup" else Color(0.62, 0.6, 0.55))
-	_car.fuel = 26.0
-	_game.add_child(_car)
-	_extra.append(_car)
-	return _car
-
-
 ## Contact sheet of an animation: the player's view, or from the side for walking.
 func _reel(kind: String) -> void:
 	_game.get_node("HUD").visible = false
@@ -879,8 +831,6 @@ func _give_loot() -> void:
 
 
 func _reset() -> void:
-	if _player.vehicle:
-		_player.vehicle.leave()
 	for n: Node in _extra:
 		n.queue_free()
 	_extra.clear()

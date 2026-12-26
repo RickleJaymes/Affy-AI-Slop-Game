@@ -178,8 +178,6 @@ func _physics_process(delta: float) -> void:
 	crouch_amount = lerpf(crouch_amount, 1.0 if crouching else 0.0, 1.0 - exp(-crouch_sharpness * delta))
 	_capsule.height = lerpf(stand_height, crouch_height, crouch_amount)
 	collision.position.y = _capsule.height * 0.5
-	if vehicle:
-		return                               # the car moves it
 	var to := _goal + _speed * minf(_age, 0.25)
 	if global_position.distance_to(to) > TOO_FAR:
 		global_position = to
@@ -209,10 +207,7 @@ func aim_from(view: Transform3D, at: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	var shown := vehicle == null
-	model.visible = shown
-	if shown:
-		model.animate(delta, self)
+	model.animate(delta, self)
 	_update_tag()
 
 
@@ -228,19 +223,5 @@ func _update_tag() -> void:
 		_tag.text = "%s\n%s" % [Net.name_of(peer), "DOWN  %d" % ceili(bleeding) if bleeding > 0.0 else "OUT"]
 		_help.prompt = "Help %s up" % Net.name_of(peer)
 		_help.hold_time = Lifeline.HELP
-	_tag.position.y = 1.2 if downed else (2.6 if vehicle else BAR)
+	_tag.position.y = 1.2 if downed else BAR
 	_tag.modulate = Color(HudDraw.RED if downed else Net.color_of(peer), 0.9 if downed else (1.0 if doing() != "" else clampf(far / 6.0, 0.45, 0.95)))
-
-
-func board(car: Vehicle) -> void:
-	vehicle = car
-	collision.disabled = true
-
-
-func unboard(at: Vector3, speed: Vector3) -> void:
-	vehicle = null
-	collision.disabled = false
-	_goal = at
-	_speed = speed
-	global_position = at
-	reset_physics_interpolation()

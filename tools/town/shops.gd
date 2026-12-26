@@ -79,7 +79,7 @@ func grocery(pos: Vector3, yaw: float) -> void:
 	b.chest("crate", -3.0, -6.1, 0)
 	b.shelf(2.0, -6.5, 4.0, false, 2.4, 0.6, true, 0.6)
 	b.chest("cabinet", 9.2, -5.6, -90)
-	b.thing("trash_bags", 5.0, -5.6, 30)
+	b.thing("trash_bags", 5.0, -5.6, 30, Color.WHITE, Vector3(1.3, 0.55, 1.0))
 	for q: Array in [[-6.3, 3.4], [-1.0, 1.0], [6.6, -1.4], [2.0, 5.0], [0.0, -5.2]]:
 		b.loot(q[0], q[1])
 	for q: Array in [[-3.7, 0.0], [6.8, 1.0], [-5.0, -5.0]]:
@@ -170,11 +170,19 @@ func police(pos: Vector3, yaw: float) -> void:
 	b.thing("chair", 6.4, 4.7, 190)
 	b.thing("chair", -2.0, 5.9, 200)
 	for z in [-6.3, -3.1]:            # cells
-		for i in 13:
+		var bars := 7 if z < -5.0 else 13          # the door of the one at the back stands open
+		for i in bars:
 			b.k.pipe(b.p(-3.4 + 0.0, z + i * 0.18 - 0.2, 0), b.p(-3.4, z + i * 0.18 - 0.2, 2.6), 0.018, "metal", DARK, 5)
-		b.k.collide(Vector3(0.08, 2.6, 2.4), b.p(-3.4, z + 0.9, 1.3), &"metal")
+		b.k.collide(Vector3(0.08, 2.6, bars * 0.18 + 0.06), b.p(-3.4, z - 0.29 + bars * 0.09, 1.3), &"metal")
+		if bars == 7:
+			var hinge: float = z + 6 * 0.18 - 0.2
+			for i in range(1, 7):
+				b.k.pipe(b.p(-3.4 - i * 0.18, hinge, 0.05), b.p(-3.4 - i * 0.18, hinge, 2.3), 0.018, "metal", DARK, 5)
+			for y: float in [0.05, 2.3]:
+				b.k.pipe(b.p(-3.4, hinge, y), b.p(-4.5, hinge, y), 0.024, "metal", DARK, 5)
+			b.k.collide(Vector3(1.1, 2.3, 0.08), b.p(-3.95, hinge, 1.17), &"metal")
 	b.k.box(Vector3(5.2, 2.6, 0.12), b.p(-0.8 - 0.05, -3.75, 1.3), "plaster", tint, {"solid": true})
-	b.thing("bed", 0.6, -5.4, 0, Color(0.4, 0.42, 0.45), Vector3(1.5, 0.6, 2.1))
+	b.thing("bed", 0.6, -6.0, 90, Color(0.4, 0.42, 0.45), Vector3(1.5, 0.6, 2.1))
 	b.chest("locker", 4.0, -6.4)
 	b.chest("locker", 5.0, -6.4)
 	b.chest("locker", 6.0, -6.4)
@@ -189,7 +197,7 @@ func police(pos: Vector3, yaw: float) -> void:
 	f.lamp(0.0, 3.6, 3.1, Color(0.6, 0.75, 1.0), 0.6, 8.0)
 	f.lamp(5.4, -4.0, 3.1, Color(1.0, 0.3, 0.2), 0.5, 6.0, true)
 	_page("story_police", -6.6, 3.5, 0.8)
-	_page("note_cell", 0.6, -5.0, 0.62)
+	_page("note_cell", 0.6, -5.8, 0.62)
 	b.thing("covered_body", -7.0, -3.4, 30)
 	for q: Array in [[-4.6, 5.0], [5.0, -3.0], [-6.0, -4.8], [3.0, 1.0]]:
 		b.loot(q[0], q[1])
@@ -293,7 +301,7 @@ func warehouse(pos: Vector3, yaw: float, id := "Warehouse", title := "KESTREL FR
 			b.shelf(x, z, 5.4, false, 3.6, 1.1, true, 0.35)
 	for q: Array in [[4.0, -3.0, 0.0], [5.4, -3.2, 12.0], [11.8, 2.0, 80.0], [11.6, 6.5, 95.0], [-1.4, 7.6, 180.0], [0.2, 8.0, 190.0], [12.4, -7.8, -90.0]]:
 		b.chest("crate", q[0], q[1], q[2])
-	for q: Array in [[7.8, -4.6, 1.6], [9.7, -4.3, 1.4], [8.6, -4.5, 1.2, 1.6], [3.0, 2.0, 1.5], [-12.4, -8.2, 1.6], [12.4, -1.5, 1.5]]:
+	for q: Array in [[7.8, -4.6, 1.6], [9.7, -4.3, 1.4], [8.6, -4.5, 1.2, 1.6], [3.0, 2.0, 1.5], [-12.4, -8.6, 1.6], [12.4, -1.5, 1.5]]:
 		var s: float = q[2]
 		var y: float = q[3] if q.size() > 3 else 0.0
 		b.k.box(Vector3.ONE * s, b.p(q[0], q[1], y + s * 0.5), "planks", Color(0.9, 0.82, 0.7), {"solid": true, "foot": 0.7, "rot": Basis(Vector3.UP, q[0])})
@@ -538,7 +546,7 @@ func taco_shop(pos: Vector3, yaw: float) -> void:
 	f.arcade(4.85, 0.1, -90, Color(0.2, 0.1, 0.35))
 	for z in [1.2, 2.8, 4.2]:
 		f.paper_flags(-5.2, 5.2, z, 3.2)
-	f.cactus(-4.9, 0.6)
+	f.cactus(-4.95, 1.35)
 	f.cactus(1.5, 4.4, 0.8)
 	b.rug(0.0, 2.6, 1.7, 3.2, Color(0.45, 0.1, 0.06))
 	# Kitchen
@@ -546,7 +554,7 @@ func taco_shop(pos: Vector3, yaw: float) -> void:
 	b.k.box(Vector3(1.6, 0.06, 0.55), b.p(-3.2, -4.45, 0.98), "metal", Color(0.09, 0.09, 0.1))
 	b.k.box(Vector3(2.0, 0.5, 0.8), b.p(-3.2, -4.4, 2.4), "metal", f.STEEL)
 	b.k.box(Vector3(0.5, 1.0, 0.5), b.p(-3.2, -4.5, 3.0), "metal", f.STEEL * 0.9)
-	b.chest("fridge", 1.0, -4.45)
+	b.chest("fridge", 0.5, -4.45)
 	# The walk-in: nobody chains a man to a fridge for no reason
 	b.k.box(Vector3(1.5, 2.2, 0.1), b.p(1.98, -4.72, 1.1), "metal", Color(0.3, 0.32, 0.34))
 	for x: float in [1.27, 2.69]:
@@ -560,7 +568,7 @@ func taco_shop(pos: Vector3, yaw: float) -> void:
 	b.k.marker("story_freezer", b.p(1.98, -4.1, 0.7), b.spots)
 	b.k.marker("kyle", b.p(2.0, -3.55, 0.03), b.spots).rotation.y = b.k.at.basis.get_euler().y
 	b.chest("cabinet", -4.95, -3.3, 90)
-	b.chest("crate", 2.85, -4.4)
+	b.chest("crate", 4.7, -3.45, -90)
 	f.lamp(0.0, 2.4, 2.9, Color(1.0, 0.62, 0.3), 0.8, 7.5)
 	f.lamp(-2.4, -3.8, 2.6, Color(1.0, 0.5, 0.25), 0.5, 5.0)
 	_page("note_taco", 0.95, -0.4, 1.09)
@@ -580,6 +588,8 @@ func gun_store(pos: Vector3, yaw: float) -> void:
 			if x > 0 and i in [4, 5, 6, 7]:
 				continue
 			b.k.pipe(b.p(x - 1.6 + i * 0.29, 5.6, 0.5), b.p(x - 1.6 + i * 0.29, 5.6, 2.7), 0.016, "metal", DARK, 5)
+		for q: Array in ([[0.0, 3.3]] if x < 0 else [[-1.16, 0.95], [1.16, 0.95]]):
+			b.k.pane(Vector3(q[1], 2.2, 0.08), b.p(x + q[0], 5.6, 1.6))
 	b.divider(true, -3.0, -5.76, 5.76, 3.5, [4.6], Color(0.62, 0.56, 0.44))
 	f.rack(-3.3, -2.9, 3.4, 0, ["rifle", "shotgun", "sniper", "spas", "lmg", "smg"], Color(0.72, 0.6, 0.42), 1.95, 1.5)
 	f.rack(0.6, -2.9, 3.0, 0, ["shotgun", "rifle", "crossbow", "rifle"], Color(0.72, 0.6, 0.42), 1.95, 1.5)

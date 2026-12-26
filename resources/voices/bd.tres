@@ -32,9 +32,6 @@ lines = {
 &"joined": ["(sign: YOU ARE NOT DEAD. GOOD.)"],
 &"friend_down": ["(runs. He never runs.)", "(sign: NO)"],
 &"saved": ["(gives you his best button)"],
-&"car": ["(puts his seat belt on first)"],
-&"roadkill": ["(closes his eyes)"],
-&"wreck": ["(sign: HOT)"],
 &"throw": ["(waves goodbye to it)"]
 }
 replies = {

@@ -17,7 +17,7 @@ func watch(player: Player, delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = EVERY
-	if player.vehicle or player.health.is_dead():
+	if player.health.is_dead():
 		_past.clear()
 		return
 	if not _past.is_empty() and player.global_position.distance_to(_past[-1].at) > 6.0:
@@ -34,7 +34,7 @@ func start(player: Player, skill: SkillData) -> bool:
 		_team(player, left)
 		_show(player, skill, left)
 		return true
-	if player.vehicle or _past.size() < 5:
+	if _past.size() < 5:
 		Events.notice.emit("Nothing to undo", Events.NOTICE_WARN)
 		return false
 	var first := 0

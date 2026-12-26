@@ -21,9 +21,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	for i in _player.inventory.hotbar_size:
 		if event.is_action_pressed("hotbar_%d" % (i + 1)):
-			var stack := _player.inventory.slots[i]
-			if _player.vehicle == null or (stack and stack.item.is_consumable()):      # eating and bandaging works at the wheel
-				activate_slot(i)
+			activate_slot(i)
 
 
 func _physics_process(delta: float) -> void:

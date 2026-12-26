@@ -170,12 +170,10 @@ func _all() -> Array[LootContainer]:
 	return out
 
 
-## What every computer calls a container: where it stands, which car it is part of, which crate or whose chest.
+## What every computer calls a container: where it stands, which crate or whose chest.
 func key(box: LootContainer) -> Variant:
 	if box.home:
 		return "chest%d" % Net.town.number_of(box.home)
-	if box.has_meta(&"in_car"):
-		return MotorPool.of(get_tree()).cars.find(box.get_parent())
 	return box.get_meta(&"crate") if box.has_meta(&"crate") else box.place()
 
 

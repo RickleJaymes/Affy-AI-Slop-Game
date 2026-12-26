@@ -177,7 +177,7 @@ func _evaluate(code: String) -> Variant:
 		return true
 	var g := _game()
 	var names := {"t": self, "g": g, "p": g.player if g else null, "z": g.get_node("Zombies") if g else null, "net": Net, "state": GameState, "items": Items,
-			"cars": MotorPool.of(get_tree()).cars if g else [], "mate": Net.crew.mates.values()[0] if not Net.crew.mates.is_empty() else null}
+			"pumps": GasPumps.of(get_tree()) if g else null, "mate": Net.crew.mates.values()[0] if not Net.crew.mates.is_empty() else null}
 	code = code.replace("&'", "'")            # Expression knows no StringNames, but they compare
 	var e := Expression.new()
 	if e.parse(code, names.keys()) != OK:
@@ -291,7 +291,7 @@ func _visit(file: String, part: String) -> void:
 			await _test_items()
 			await _test_music()
 			await _test_voices()
-			await _test_cars()
+			await _test_pumps()
 		"finds":
 			await _test_finds()
 		"homes":
@@ -1006,7 +1006,7 @@ func _test_loot() -> void:
 	await _wait(0.5)
 	var lying := get_tree().get_nodes_in_group("pickup").size()
 	_check(lying > 5 and await _ask("t.pickup_count()") == lying, "%d things lie around in town, the same for both" % lying)
-	var box: LootContainer = get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool: return not c.searched and not c.has_meta(&"in_car"))[0]
+	var box: LootContainer = get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool: return not c.searched)[0]
 	var at := box.place()
 	var where := "%d, %d, %d" % [at.x, at.y, at.z]
 	box.open_for(me)
@@ -1047,11 +1047,6 @@ func _test_loot() -> void:
 	screen.take_all()
 	await _until(func() -> bool: return not screen.is_open(), "the empty box to close")
 	_check(not screen.is_open() and me.inventory.count(&"scrap") == 15 and me.inventory.count(&"medkit") == 1, "taking everything closes it, as when playing alone")
-	var car := MotorPool.of(get_tree()).cars[0]
-	car.trunk.open_for(me)
-	await _until(func() -> bool: return screen.container == car.trunk, "the trunk")
-	_check(await _ask("cars[0].trunk.searched and cars[0].trunk.inventory.slots.size() == %d" % car.trunk.inventory.slots.size()), "the trunk of a car as well")
-	screen.close()
 	var before := get_tree().get_nodes_in_group("pickup").size()
 	await _ask("t.zombie_drop()")
 	await _until(func() -> bool: return get_tree().get_nodes_in_group("pickup").size() > before, "what a zombie drops")
@@ -1266,54 +1261,17 @@ func drop_item(id: StringName) -> void:
 	p.drop_slot(p.inventory.slots.find_custom(func(s: ItemStack) -> bool: return s != null and s.item.id == id))
 
 
-func _test_cars() -> void:
+## The gas is the host's: a can for whoever cranks, and one tank for all.
+func _test_pumps() -> void:
+	var pumps := GasPumps.of(get_tree())
 	var me := _me()
-	var pool := MotorPool.of(get_tree())
-	var index := pool.cars.find_custom(func(c: Vehicle) -> bool: return c.data.id != &"police")
-	var car := pool.cars[index]
-	place(me, car.global_position + car.global_basis.x * 2.5)
+	var left := pumps.left
+	var had := me.inventory.count(&"gas_can")
+	pumps._crank(me, pumps._pumps[0])
+	await _until(func() -> bool: return me.inventory.count(&"gas_can") == had + 1, "a can of gas")
 	await _wait(0.4)
-	car.do_for_friend(&"fuel", 0.0)
-	car._do(&"fuel", 30.0)
-	await _wait(0.4)
-	car.enter(me)
-	await _until(func() -> bool: return me.vehicle == car, "a seat")
-	_check(me.vehicle == car and car.driver == me and await _ask("cars[%d].driver == mate" % index), "behind the wheel, on both sides")
-	var from := car.global_position
-	Input.action_press("move_forward")
-	await _wait(1.6)
-	Input.action_release("move_forward")
-	await _wait(0.3)
-	var there: Vector3 = await _ask("cars[%d].global_position" % index)
-	_check(car.global_position.distance_to(from) > 3.0 and there.distance_to(from) > 3.0, "it drives: %.1f m here, %.1f m there" % [car.global_position.distance_to(from), there.distance_to(from)])
-	Input.action_press("jump")
-	await _wait(1.6)
-	Input.action_release("jump")
-	await _ask("cars[%d].enter(p)" % index)
-	await _wait(0.5)
-	_check(car.riders.size() == 1 and car.riders[0] == _mate() and await _ask("p.vehicle == cars[%d]" % index), "the friend rides along")
-	var hull := car.hull
-	await _ask("cars[%d].hurt(20.0)" % index)
-	await _wait(0.4)
-	_check(car.hull < hull and absf(float(await _ask("cars[%d].hull" % index)) - car.hull) < 0.5, "a dent on one side is one on the other")
-	_check(car.leave(true), "getting out")
-	await _wait(0.4)
-	_check(me.vehicle == null and car.driver == null and await _ask("cars[%d].driver == null and p.vehicle == cars[%d]" % [index, index]), "the friend is still in it")
-	await _ask("cars[%d].leave(true)" % index)
-	await _wait(0.4)
-	_check(car.inside().is_empty() and await _ask("p.vehicle == null and p.has_control()"), "and gets out, too")
-	await _ask("cars[%d].enter(p)" % index)
-	await _until(func() -> bool: return car.driver == _mate(), "the friend at the wheel")
-	place(me, car.global_position + car.global_basis.x * 2.5)
-	car.enter(me)
-	await _wait(0.5)
-	_check(car.riders.has(me) and me.vehicle == car, "now the other way round")
-	await _ask("cars[%d].hurt(99999.0)" % index)
-	await _wait(0.5)
-	_check(car.burning(), "it burns here as well")
-	me.health.reset()
-	await _wait(Vehicle.FUSE + 0.6)
-	_check(car.wrecked and me.vehicle == null and me.health.health < me.health.max_health and await _ask("cars[%d].wrecked and p.vehicle == null" % index), "and blows up with everybody in it (%d health left)" % me.health.health)
+	_check(me.inventory.count(&"gas_can") == had + 1 and is_equal_approx(pumps.left, left - 20.0) and await _ask("is_equal_approx(pumps.left, %f)" % (left - 20.0)), "a can from the pump, and less for everybody")
+	me.inventory.take(&"gas_can", 1)
 
 
 func _test_clock() -> void:

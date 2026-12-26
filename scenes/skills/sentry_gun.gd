@@ -15,7 +15,6 @@ const TURN := 9.0                   ## radians per second
 var damage := 16.0
 var reach := 17.0
 var time_left := 25.0               ## INF = runs for good
-var carrier := RID()                ## the car it is bolted to, which isn't in its way
 var rounds := -1                    ## shots left, -1 = as many as it likes
 
 var _target: Zombie
@@ -25,7 +24,7 @@ var _head: Node3D
 var _flash := MuzzleFlash.new()
 var _manager: ZombieManager
 var _ghost := Net.ghost               # a friend's, for show
-## Part of a building or a car: the host's one does the shooting.
+## Part of a building: the host's one does the shooting.
 var fixed := false
 
 
@@ -109,7 +108,7 @@ func _find_target() -> Zombie:
 
 func _can_see(z: Zombie) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-			_head.global_position, z.eye_position(), Layers.WORLD, [carrier] if carrier.is_valid() else [])).is_empty()
+			_head.global_position, z.eye_position(), Layers.WORLD)).is_empty()
 
 
 func _switch_off() -> void:

@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Get in here! Look at you. You're all bones."],
 &"friend_down": ["I've got you! Nobody dies in my section!", "Hang on, baby, I'm coming!"],
 &"saved": ["Oh, I could kiss you. I might. Give me a second to stand up."],
-&"car": ["Belts on. I drive like I pour."],
-&"roadkill": ["We're closed!"],
-&"wreck": ["Out! Everybody out! It's burning!"],
 &"throw": ["Heads up!"]
 }
 replies = {

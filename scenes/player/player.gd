@@ -78,8 +78,6 @@ var crouching := false
 var on_vehicle := false
 ## What it is hiding in, or null.
 var hidden_in: HideSpot
-## The car it is driving, or null.
-var vehicle: Vehicle
 ## 0 = standing, 1 = fully crouched (smoothed, drives collider, camera and model).
 var crouch_amount := 0.0
 
@@ -114,9 +112,6 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if vehicle:                    # the car moves it, see ride()
-		RenderingServer.global_shader_parameter_set("player_position", global_position)
-		return
 	_read_input()
 	_update_crouch(delta)
 	_apply_gravity(delta)
@@ -134,8 +129,7 @@ func _physics_process(delta: float) -> void:
 
 ## The body moves with every picture, not with every physics tick, so gun and hands stay together.
 func _process(delta: float) -> void:
-	if vehicle == null:
-		model.animate(delta, self)
+	model.animate(delta, self)
 
 
 ## The town is flat. Whoever is below it was squeezed through the ground by something big, and goes back up.
@@ -151,7 +145,7 @@ func _catch_fall() -> void:
 
 ## True when gameplay input should be read (mouse captured, or tests driving input).
 func has_control() -> bool:
-	return vehicle == null and hidden_in == null and not struggle.active() and not takedown.active() and can_look()
+	return hidden_in == null and not struggle.active() and not takedown.active() and can_look()
 
 
 ## Nobody can find this one: out of sight by a trick, or in something they weren't seen climbing into.
@@ -159,52 +153,15 @@ func is_hidden() -> bool:
 	return role.hidden or (hidden_in != null and not hidden_in.known)
 
 
-## The same, but also true behind the wheel, where the hands are busy.
+## The same, but also true while the hands are busy.
 func can_look() -> bool:
 	if health.is_dead() or menu_open:
 		return false
 	return input_override or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
-# ---------------------------------------------------------------- in a car
-
-func board(car: Vehicle) -> void:
-	item_use.cancel()
-	builder.cancel()
-	weapons.interrupt()
-	vehicle = car
-	is_aiming = false
-	is_sprinting = false
-	crouching = false
-	on_vehicle = false
-	input_dir = Vector2.ZERO
-	model_hidden = true
-	flashlight.set_on(false)
-	collision.disabled = true
-	camera_rig.board(car)
-
-
-func unboard(at: Vector3, speed: Vector3) -> void:
-	vehicle = null
-	model_hidden = false
-	collision.disabled = false
-	global_position = at
-	velocity = speed
-	reset_physics_interpolation()
-	model.rotation.y = camera_rig.yaw
-	camera_rig.unboard()
-
-
-## Called by the car after it moved.
-func ride(seat: Vector3, speed: Vector3) -> void:
-	global_position = seat
-	velocity = speed
-
-
-## Distance over the ground to something that wants a bite: from the skin, or from the bodywork.
+## Distance over the ground to something that wants a bite.
 func gap_to(from: Vector3) -> float:
-	if vehicle:
-		return vehicle.gap_to(from) + 0.7
 	return Vector2(global_position.x - from.x, global_position.z - from.z).length()
 
 
@@ -247,9 +204,6 @@ func _slip_off_heads() -> void:
 
 ## Knocked about by something big.
 func shove(speed: Vector3) -> void:
-	if vehicle:
-		vehicle.nudge(speed)
-		return
 	velocity += speed
 
 
@@ -430,11 +384,7 @@ func _emit_footstep_noise(delta: float) -> void:
 # ---------------------------------------------------------------- saving
 
 func save_state() -> Dictionary:
-	var at := global_position
-	if vehicle:                    # a saved run goes on next to the car
-		at = vehicle.exit_spot()
-		at = at if at.is_finite() else vehicle.global_position + Vector3.UP * (vehicle.data.size.y + 0.1)
-	return {"at": at, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
+	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
 			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
 			"food": needs.food, "water": needs.water, "wounds": wounds.save_state(), "light": flashlight.on, "goal": crafter.save_state()}
 

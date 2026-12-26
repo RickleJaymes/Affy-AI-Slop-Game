@@ -65,9 +65,6 @@ func _draw() -> void:
 		draw_line(r.position + Vector2(0, o), r.position + Vector2(side, o), Color(1, 1, 1, 0.05))
 	for label: String in PLACES:
 		HudDraw.text(self, _at(r, PLACES[label]) + Vector2(0, 5), label, 15, HudDraw.BONE, 0)
-	for car: Vehicle in get_tree().get_nodes_in_group("vehicle"):
-		if not car.wrecked and car != _player.vehicle:
-			HudDraw.car_mark(self, _at(r, Vector2(car.global_position.x, car.global_position.z)), -car.global_rotation.y, 17.0, HudDraw.WATER)
 	for w in Waypoint.all(get_tree()):
 		var c := _at(r, Vector2(w.global_position.x, w.global_position.z))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12), c + Vector2(10, 0), c + Vector2(0, 12), c + Vector2(-10, 0)]), Color(0, 0, 0, 0.7))
@@ -87,8 +84,6 @@ func _draw() -> void:
 	draw_circle(p, 17.0 + sin(Time.get_ticks_msec() * 0.005) * 2.0, Color(HudDraw.AMBER, 0.22))
 	draw_colored_polygon(arrow, HudDraw.AMBER)
 	HudDraw.text(self, r.position + Vector2(side * 0.5, -20), "MAP", 24, HudDraw.AMBER, 0)
-	HudDraw.car_mark(self, r.position + Vector2(side - 210, side - 20), PI * 0.5, 17.0, HudDraw.WATER)
-	HudDraw.text(self, r.position + Vector2(side - 194, side - 14), "CAR THAT RUNS", 14, HudDraw.MUTED)
 	HudDraw.key_cap(self, r.position + Vector2(side - 24, side - 32), Controls.key_name(&"map"), 24)
 
 

@@ -10,7 +10,7 @@ without a tick, read its findings, go on.
 ## Status
 
 - [x] **0** Audit and plan
-- [ ] **1** Remove cars and fix broken items
+- [x] **1** Remove cars and fix broken items
 - [ ] **2** Make zombies a real threat
 - [ ] **3** Skill-based stealth
 - [ ] **4** Slow the pace and bring the map to life
@@ -89,12 +89,30 @@ The newest wish wins unless the owner says otherwise. Marked **?** = worth an an
   story (helicopter pad, nests, old jobs) still have markers.
 
 **To do**
-- [ ] Turn the 13 cars into wrecks at the same places; remove driving, dashboard, horn, fuel, network and tests that belong to it; load old saves
-- [ ] Story steps, tips, pages, perks and skills that speak of driving
-- [ ] Every walk-through spot: collision, or a reason not to
-- [ ] Boxes in one another, hanging shelves and signs, trash bags
-- [ ] Look for places to get stuck: a walker that tries every corner, extends `--town-test=walk`
-- [ ] Bake the walking map again, audit again, compare the numbers
+- [x] Turn the 13 cars into wrecks at the same places; remove driving, dashboard, horn, fuel, network and tests that belong to it; load old saves
+- [x] Story steps, tips, pages, perks and skills that speak of driving
+- [x] Every walk-through spot: collision, or a reason not to
+- [x] Boxes in one another, hanging shelves and signs, trash bags
+- [x] Look for places to get stuck: a walker that tries every corner, extends `--town-test=walk`
+- [x] Bake the walking map again, audit again, compare the numbers
+
+**Done**
+
+| Kind | Before | After | What is left |
+|---|---|---|---|
+| Walk-through scenery | 449 | 8 | Guy wires of the radio mast and the long tents, boards of the tower that isn't built yet |
+| Stuck in one another | 6 | 0 | Only the trunks inside wrecks (75), on purpose: "stuck" in the list means those |
+| Trash bags without collision | 24 | 0 | |
+| Ground zombies can't get to | 111 | 19 | Slivers along the wall, a raft, a corner of the fort, a shop display, one plane wing (24 m2) |
+| Places nobody gets out of | not looked for | 1 | A seat in the plane's tail that can't be got at either |
+
+- **Collision comes by itself now**: `Kit.harden()` goes over everything drawn with `box()` and `pipe()` at the end of a build and makes solid what stands in
+  the way (`"soft": true` in the options says no). `-- --solid` after `tools/build_town.gd` lists it by source line. `polygon()` still needs `collide()`.
+- **Closed windows** could be jumped through. Boarded ones are solid; whole panes are on the new layer "Pane" (`Layers.PANE`): bodies stop, eyes and bullets don't.
+- The baker found "ground" inside solid boxes, `_drop_hollows()` in `tools/build_town.gd` takes it out.
+- `tools/map_audit.gd` also looks for traps: a figure of a player's size next to every solid thing, 17,161 places, walks, jumps and drops until it is out.
+- The gas station stays, for the cans of the generator: `scenes/world/gas_pumps.gd`.
+- Still there for later: markers of the old story (helicopter pad, nests, old jobs). Nobody sees them.
 
 ## Milestone 2: Make zombies a real threat
 

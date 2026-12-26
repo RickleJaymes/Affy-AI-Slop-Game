@@ -30,8 +30,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func point() -> void:
 	var aim := _player.camera_rig.get_aim_ray()
 	var q := PhysicsRayQueryParameters3D.create(aim.origin, aim.origin + aim.direction * REACH, Layers.WORLD | Layers.STRUCTURE | Layers.ZOMBIE, [_player.get_rid()])
-	if _player.vehicle:
-		q.exclude = [_player.get_rid(), _player.vehicle.get_rid()]
 	var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return
@@ -45,8 +43,6 @@ func _name_of(thing: Object, at: Vector3) -> String:
 	if thing is Zombie:
 		return thing.data.display_name if thing.data.elite or thing.data.boss else "Zombies"
 	if thing is LootContainer:
-		return thing.data.display_name
-	if thing is Vehicle:
 		return thing.data.display_name
 	for p: Pickup in get_tree().get_nodes_in_group("pickup"):
 		if p.global_position.distance_to(at) < 0.8:

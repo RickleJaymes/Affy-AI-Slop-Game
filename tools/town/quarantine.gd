@@ -161,7 +161,7 @@ func _tower() -> void:
 	var at := Transform3D(r, Areas.TOWER)               # +Z looks back down Main Street, x runs along the wall
 	k.begin("TowerFoot", at)
 	k.ground(Vector2(17, 11), Vector3(0, 0.02, 5.2), "concrete", Color(0.6, 0.59, 0.56))
-	parts._text("UP", at * Vector3(-3.4, 3.6, 0.12), r.get_euler().y, 3.0, Places.SPRAY_WHITE, 220.0, 0.04)
+	parts._text("UP", at * Vector3(-3.4, 3.6, 0.12), r.get_euler().y, 3.0, Color(0.4, 0.39, 0.36), 90.0, 0.04)      # faded: bright letters hang in front of a wall the haze hides
 	parts._text("BUILD IT HIGHER\nTHAN LAST TIME", at * Vector3(4.3, 2.6, 0.12), r.get_euler().y, 0.6, Places.SPRAY_RED, 90.0, -0.03)
 	for i in 7:                                          # marks of where the others stood
 		for s: float in [-1.0, 1.0]:
@@ -477,7 +477,7 @@ func _shelter(i: int, s: Array) -> void:
 		k.box(Vector3(0.6, 0.18, 0.35), Vector3(-1.9 + x * 1.25, h + 0.28, 1.6 - (x % 2) * 0.9), "plaster", Color(0.44, 0.39, 0.28), {"rot": Basis(Vector3.UP, x * 0.4)})
 	k.pipe(Vector3(-2.0, h, -1.6), Vector3(-2.0, h + 1.3, -1.6), 0.07, "metal", DARK, 8)
 	# A shelf with what is left of other people
-	k.box(Vector3(1.3, 0.04, 0.3), Vector3(0.3, 1.5, -d * 0.5 + 0.4), "planks", Color(0.8, 0.7, 0.6))
+	k.box(Vector3(1.3, 0.04, 0.3), Vector3(0.3, 1.5, -d * 0.5 + 0.4), "planks", Color(0.8, 0.7, 0.6), {"soft": true})
 	for q in 5:
 		k.pipe(Vector3(-0.2 + q * 0.24, 1.52, -1.72), Vector3(-0.2 + q * 0.24, 1.52 + 0.08 + (q * 7 % 3) * 0.03, -1.72), 0.035, "metal", RUST[q] * 0.9, 7)
 	k.container("medbox", Vector3(1.0, 0, -1.65), 0.0)

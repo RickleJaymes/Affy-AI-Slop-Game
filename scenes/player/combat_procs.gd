@@ -53,8 +53,6 @@ static func _chain(player: Player, from: Zombie, at: Vector3) -> void:
 
 ## What an attack on the player is worth after dodging; also hits back.
 static func defend(player: Player, info: DamageInfo) -> float:
-	if player.vehicle:
-		return player.vehicle.shield(info)
 	var role := player.role
 	if randf() < role.bonus(&"dodge"):
 		Events.notice.emit("Dodged", Events.NOTICE_INFO)

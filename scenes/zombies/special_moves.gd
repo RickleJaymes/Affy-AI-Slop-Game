@@ -108,7 +108,7 @@ static func _slam(z: Zombie) -> void:
 	_show_slam(z)
 	for player in Party.standing(z.get_tree()):
 		var off := player.global_position - at
-		if off.length() < s.radius and (player.grounded() or player.vehicle) and not player.on_vehicle and absf(off.y) < 1.2:
+		if off.length() < s.radius and player.grounded() and not player.on_vehicle and absf(off.y) < 1.2:
 			player.health.take_damage(DamageInfo.create(s.power * ZombieManager.fury, DamageInfo.Type.ZOMBIE, player.get_shoulder_position(), off.normalized(), z))
 			player.shove(Vector3(off.x, 0, off.z).normalized() * 6.0 + Vector3.UP * 2.5)
 	var away := z.player().global_position - at

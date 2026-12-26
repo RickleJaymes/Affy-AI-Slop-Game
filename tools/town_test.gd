@@ -1,6 +1,6 @@
 ## Automated test of the town: every place can be reached, the day turns into night and back, the
 ## horde arrives, and light, sound and maps follow.
-## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|walk|routes|night|haunts|life|spawns]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|cars|walk|routes|night|haunts|life|spawns]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const REACH := 1.3
@@ -27,14 +27,18 @@ func _run() -> void:
 	Sectors.current(get_tree()).open_up_to(9, false)
 	await _wait(0.5)
 	_test_probes()
-	_test_ground()
+	await _test_ground()
 	if argument in ["", "map"]:
 		_test_places()
 		_test_containers()
 		_test_loot_spots()
 		await _test_hud()
 		_test_automatic_quality()
+	if argument in ["", "cars"]:
+		_test_cars()
+		_test_pumps()
 	if argument in ["", "walk"]:
+		_test_windows()
 		await _test_walks()
 		await _test_edges()
 		await _test_surfaces()
@@ -52,6 +56,42 @@ func _run() -> void:
 
 
 # ---------------------------------------------------------------- the map
+
+## They are cover and something to search, nobody gets one going.
+func _test_cars() -> void:
+	var wrecks := []
+	var driven := []
+	for n: Node in get_parent().find_children("*", "", true, false):
+		if n is VehicleBody3D:
+			driven.append(n.name)
+		elif n is StaticBody3D and n.has_meta(&"vehicle"):
+			wrecks.append(n)
+		elif n is Interactable:
+			var says: String = n.prompt.to_lower()
+			if says.begins_with("drive ") or says.begins_with("ride "):
+				driven.append(n.prompt)
+	_check(not wrecks.is_empty() and driven.is_empty() and get_tree().get_nodes_in_group("car_spot").is_empty(), "every car is a wreck %s" % [driven])
+
+
+func _test_pumps() -> void:
+	var gas := GasPumps.of(get_tree())
+	_check(gas._pumps.size() == 2, "two pumps at the station")
+	var had := _player.inventory.count(&"gas_can")
+	gas._crank(_player, gas._pumps[0])
+	_check(_player.inventory.count(&"gas_can") == had + 1 and gas.left == GasPumps.TANK - 20.0, "a pump fills a can")
+	gas.set_left(5.0)
+	gas._crank(_player, gas._pumps[1])
+	_check(_player.inventory.count(&"gas_can") == had + 1 and gas.left == 5.0, "until it is dry")
+	_player.inventory.take(&"gas_can", 1)
+	_player.role.choose(CharacterData.find(&"rick"))
+	var state := RunState.capture(get_parent())
+	_check(state.gas == 5.0 and not state.has("cars"), "a saved run knows what is left")
+	state.erase("gas")                                   # one from 4.1, with cars that still drove
+	state.cars = {"left": 340.0, "tank": 900.0, "cars": [{"at": Transform3D.IDENTITY, "fuel": 9.0, "trunk": null}]}
+	state.stats = GameState.save_state()
+	RunState.apply(get_parent(), state)
+	_check(gas.left == 340.0, "and an old one with cars in it still loads")
+
 
 ## The usual search gives up after some distance; here the whole map counts.
 func _long_path(from: Vector3, to: Vector3) -> PackedVector3Array:
@@ -195,6 +235,24 @@ func _put(pos: Vector3) -> void:
 	_player.velocity = Vector3.ZERO
 	_player.reset_physics_interpolation()
 	await _wait(0.15)
+
+
+## Whole panes hold bodies back, but neither eyes nor bullets.
+func _test_windows() -> void:
+	var panes := get_tree().root.find_children("Panes", "StaticBody3D", true, false)[0] as StaticBody3D
+	var space := _player.get_world_3d().direct_space_state
+	var through: Array[Vector3] = []
+	var blind := 0
+	for cs: CollisionShape3D in panes.get_children():
+		var t := cs.global_transform.orthonormalized()
+		var across := t.basis.z if (cs.shape as BoxShape3D).size.z < 0.2 else t.basis.x
+		var from := Transform3D(Basis.IDENTITY, t.origin + across * 0.6 - Vector3.UP * 0.9)
+		# From both sides: furniture right behind the glass can push the figure out again on one of them.
+		var back := Transform3D(Basis.IDENTITY, from.origin - across * 1.2)
+		if not _player.test_move(from, across * -1.2) and not _player.test_move(back, across * 1.2):
+			through.append(t.origin.snapped(Vector3.ONE * 0.1))
+		blind += int(not space.intersect_ray(PhysicsRayQueryParameters3D.create(t.origin + across * 0.07 + Vector3.ONE * 0.09, t.origin - across * 0.07 + Vector3.ONE * 0.09, Layers.WORLD)).is_empty())
+	_check(panes.get_child_count() > 30 and through.is_empty() and blind < panes.get_child_count() / 10.0, "nobody walks through %d closed windows (open: %s, %d block the view)" % [panes.get_child_count(), through, blind])
 
 
 ## Really walks through the front doors of a sample of buildings.
@@ -402,15 +460,22 @@ func _test_day_and_night() -> void:
 	_check(ZombieManager.fury == 1.0 and _spawner.phase == WaveSpawner.Phase.RESTING, "and the dead calm down")
 
 
-## The renderer crashes as soon as it has seen more reflection probes than the atlas has room for.
 ## The quick way to the nearest walkable spot has to find what the thorough one finds.
+## The gates that were just opened have the tiles around them worked out anew in the background, and for that long the
+## two may differ. That takes real time, not ticks. A difference that stays is a mistake.
 func _test_ground() -> void:
-	var off := 0
-	for i in 120:
-		var at := Vector3(randf_range(-260, 260), randf_range(-1, 6), randf_range(-260, 260))
-		var there := NavigationServer3D.map_get_closest_point(_manager.nav_map, at)
-		off += int(absf(there.distance_to(at) - Ground.nearest(_manager.nav_map, at).distance_to(at)) > 0.01)
-	_check(off == 0, "the ground is found the quick way as well (%d of 120 differ)" % off)
+	var began := Time.get_ticks_msec()
+	var off := 1
+	while off > 0 and Time.get_ticks_msec() - began < 20000:
+		off = 0
+		for i in 120:
+			var at := Vector3(randf_range(-260, 260), randf_range(-1, 6), randf_range(-260, 260))
+			var there := NavigationServer3D.map_get_closest_point(_manager.nav_map, at)
+			off += int(absf(there.distance_to(at) - Ground.nearest(_manager.nav_map, at).distance_to(at)) > 0.01)
+		if off > 0:
+			for i in 10:
+				await get_tree().physics_frame
+	_check(off == 0, "the ground is found the quick way as well (%d of 120 differ, after %.1f s)" % [off, (Time.get_ticks_msec() - began) / 1000.0])
 	SpawnScout.entries(_player, 7)
 	var start := Time.get_ticks_usec()
 	for i in 10:

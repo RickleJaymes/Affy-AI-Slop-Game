@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Hey! Hey, somebody alive! Get in here, keep your voice down."],
 &"friend_down": ["No no no. Hang on, I'm coming!", "Don't you quit on me!"],
 &"saved": ["I saw the road. The whole road, all the way down. Thank you."],
-&"car": ["She runs. She's loud as hell, but she runs."],
-&"roadkill": ["Sorry. Sorry! Jesus."],
-&"wreck": ["She's gonna blow! Out! Out!"],
 &"throw": ["Go get it!"]
 }
 replies = {

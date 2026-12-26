@@ -196,7 +196,7 @@ func visibility(who: Player = null) -> float:
 		return maxf(seen, 1.0) * 1.5
 	if _clock == null:
 		return seen
-	if who.flashlight.on or (who.vehicle and who.vehicle.lights_on):
+	if who.flashlight.on:
 		return seen * 1.15
 	return seen * lerpf(lerpf(1.0, SHADE, float(shade.get(who, 0.0))), 0.55, _clock.darkness)
 

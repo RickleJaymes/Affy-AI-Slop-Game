@@ -7,6 +7,11 @@ const REACH := 16.0                    ## metres
 const LITRES := 60.0
 const THIRST := 0.015                  ## litres per second: a can runs it for over twenty minutes
 const HEARD := 26.0
+const CAN := &"gas_can"
+const CAN_LITRES := 20.0
+const POUR := preload("res://assets/audio/generated/use_drink.wav")
+const START := preload("res://assets/audio/generated/engine_start.wav")
+const DEAD_ENGINE := preload("res://assets/audio/generated/engine_fail.wav")
 const HUM := preload("res://assets/audio/generated/generator.wav")
 
 var fuel := 20.0                       ## a new one comes with a can's worth
@@ -69,18 +74,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _pour(player: Player) -> void:
-	if player.inventory.count(Vehicle.CAN) == 0:
+	if player.inventory.count(CAN) == 0:
 		Events.notice.emit("You need a gas can", Events.NOTICE_WARN)
 		return
-	player.inventory.take(Vehicle.CAN, 1)
+	player.inventory.take(CAN, 1)
 	if Net.guest:
 		Net.town.ask(self, &"fill")
 	_fill()
 
 
 func _fill() -> void:
-	fuel = minf(fuel + Vehicle.CAN_LITRES, LITRES)
-	AudioManager.play_3d(Vehicle.POUR, global_position, 0.0, 0.05, 5.0, 25.0, 0.7)
+	fuel = minf(fuel + CAN_LITRES, LITRES)
+	AudioManager.play_3d(POUR, global_position, 0.0, 0.05, 5.0, 25.0, 0.7)
 	_update_options()
 
 
@@ -103,13 +108,13 @@ func _update_options() -> void:
 
 func _toggle(_player: Player) -> void:
 	if fuel <= 0.0:
-		AudioManager.play_3d(Vehicle.DEAD_ENGINE, global_position, -6.0, 0.05, 5.0, 30.0, 1.3)
+		AudioManager.play_3d(DEAD_ENGINE, global_position, -6.0, 0.05, 5.0, 30.0, 1.3)
 		Events.notice.emit("No gas in it", Events.NOTICE_WARN)
 		return
 	if Net.guest:
 		Net.town.ask(self, &"toggle")
 		return
-	AudioManager.play_3d(Vehicle.START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
+	AudioManager.play_3d(START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
 	switch(not running)
 
 
@@ -133,7 +138,7 @@ func show_state(s: Dictionary, live: bool) -> void:
 		fuel = s.fuel
 	if s.running != running:
 		if s.running and live:
-			AudioManager.play_3d(Vehicle.START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
+			AudioManager.play_3d(START, global_position, -6.0, 0.05, 5.0, 40.0, 1.35)
 		switch(s.running)
 	else:
 		_update_options()

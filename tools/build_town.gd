@@ -41,6 +41,15 @@ func _initialize() -> void:
 		quit(0)
 		return
 	layout.mark_indoors()
+	for i in 3:
+		await physics_frame
+	var made: Dictionary = kit.harden(town.get_world_3d().direct_space_state)
+	var pieces := 0
+	for who: String in made:
+		pieces += made[who][0]
+		if "--solid" in OS.get_cmdline_user_args():
+			print("%4d  %-44s at %s, %s" % [made[who][0], who, made[who][1].snapped(Vector3.ONE * 0.1), made[who][2].snapped(Vector3.ONE * 0.01)])
+	print("made solid: %d pieces" % pieces)
 	kit.commit()
 	print("geometry %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
 	await _bake_navigation()
@@ -79,7 +88,9 @@ func _bake_navigation() -> void:
 	while pending[0] > 0:
 		await process_frame
 	var polygons := 0
+	var gone := 0
 	for i in meshes.size():
+		gone += _drop_hollows(meshes[i])
 		polygons += meshes[i].get_polygon_count()
 		meshes[i].filter_baking_aabb = AABB()
 		var region := NavigationRegion3D.new()
@@ -87,7 +98,30 @@ func _bake_navigation() -> void:
 		region.navigation_mesh = meshes[i]
 		holder.add_child(region)
 		region.owner = town
-	print("navmesh: %d polygons" % polygons)
+	print("navmesh: %d polygons, %d inside solid things left out" % [polygons, gone])
+
+
+## The baker takes big boxes for hollow and finds ground inside them. Nobody may be sent there, nor behind the wall.
+func _drop_hollows(mesh: NavigationMesh) -> int:
+	var space := town.get_world_3d().direct_space_state
+	var inside := PhysicsPointQueryParameters3D.new()
+	inside.collision_mask = 1
+	var v := mesh.get_vertices()
+	var keep: Array[PackedInt32Array] = []
+	for i in mesh.get_polygon_count():
+		var p := mesh.get_polygon(i)
+		var mid := Vector3.ZERO
+		for c in p:
+			mid += v[c] / p.size()
+		inside.position = mid + Vector3.UP * 0.9
+		var behind := mid.y < 1.0 and maxf(absf(mid.x), absf(mid.z)) > SectorMap.WALL - 1.6 and mid.distance_to(SectorMap.TOWER) > 12.0
+		if not behind and space.intersect_point(inside, 1).is_empty():
+			keep.append(p)
+	var gone := mesh.get_polygon_count() - keep.size()
+	mesh.clear_polygons()
+	for p in keep:
+		mesh.add_polygon(p)
+	return gone
 
 
 func _nav_settings(box: AABB) -> NavigationMesh:

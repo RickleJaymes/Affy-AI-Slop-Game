@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		queue_free()
 		return
-	visible = not _mate.downed and _mate.vehicle == null
+	visible = not _mate.downed
 	_ring.scale = Vector3.ONE * (1.9 + 0.18 * sin(_age * 6.0))
 	_ring.set_instance_shader_parameter("fade", 0.55 + 0.2 * sin(_age * 6.0))
 	_trail -= delta

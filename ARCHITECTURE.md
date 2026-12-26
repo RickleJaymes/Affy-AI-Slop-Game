@@ -32,8 +32,7 @@ affy-ai-slop-game/
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3); zombie_awareness (what one sees and hears), residents (who lives where)
-│  ├─ vehicles/              # vehicle (driving, damage, fuel), vehicle_look (springs, wheels, lights, smoke), motor_pool (which cars stand where, gas pumps)
-│  ├─ world/                 # town.scn, day_night, weather, street_lights, sectors + sector_gate (the parts of town), tower (the way over, drawn in sixteen halves that appear one by one), hide_spot, shelter, breakables, test range
+│  ├─ world/                 # town.scn, day_night, weather, street_lights, sectors + sector_gate (the parts of town), tower (the way over, drawn in sixteen halves that appear one by one), hide_spot, shelter, breakables, gas_pumps, test range
 │  │  └─ haunts/             # what moves by itself: wheel, movie screen, crows, phones, swing, bus stop, stranger
 │  │  └─ life/               # what lives: dog, deer, rats, swarms, cloth in the wind, chimes, car alarms; life.gd places them at the map's markers
 │  ├─ npcs/                  # npc_model: how the eight look; data in resources/npcs/
@@ -95,7 +94,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `Graphics` | Quality presets, automatic quality |
 | `Display` | Full screen, resolution, vsync, frame limit |
 | `Records` | Lifetime statistics in `user://records.cfg` |
-| `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, cars), `plot` (clock, waves, story, the odd things) |
+| `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, gas), `plot` (clock, waves, story, the odd things) |
 | `SaveSystem` | Two slots (`run`, `morning`) in `user://saves/`; `run` is also written at dusk and every two minutes. `RunState` gathers the `save_state()` of each system and hands it back to `load_state()` |
 
 ## Resources (data)
@@ -112,14 +111,12 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `VoiceSet` | lines per occasion, replies to steps of the story |
 | `RecipeData` | result item, amount, ingredients (item id -> amount), craft_time, order |
 | `StructureData` | kind, look, size, max_health, snaps, repair cost, salvage, spike damage |
-| `VehicleData` | model, size, axle and track, speed, grip, mass, hull, tank and thirst, seat, roof (turret), lamps, siren, trunk |
 | `WaveConfig` | per-wave counts & type weights, spawn rate curve, night multiplier |
 
 ## Physics layers
 1 World · 2 Player · 3 Zombie · 4 Structure · 5 Hitbox (zombie damage areas) · 6 Interactable · 7 Ragdoll · 8 Ghost (unused) · 9 Trap (spikes, open doors)
 
 ## Performance strategy (M3+)
-- Parked cars switch their physics off after a second and hide their wheels far away; only the one being driven casts headlight shadows.
 - Zombie pool: pre-instance N zombies, recycle on death instead of free/instance.
 - AI tick budget: near zombies think every physics frame, mid every 3rd, far every 8th; far zombies skip
   nav path refresh and use straight-line steering. Visibility/LOD: lower-poly mesh + no shadows when far.

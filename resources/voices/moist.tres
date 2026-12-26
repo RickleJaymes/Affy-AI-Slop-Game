@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Finally! Where were you? Never mind. I'm glad. Shut up."],
 &"friend_down": ["Get up! Get UP! Don't you leave me here!", "Hold on, I'm coming, I'm coming!"],
 &"saved": ["You came back. Okay. Okay. Thanks."],
-&"car": ["Go, go, just go."],
-&"roadkill": ["I felt that. I felt that in the seat."],
-&"wreck": ["It's on fire! Get out of it!"],
 &"throw": ["There! Chew on that!"]
 }
 replies = {

@@ -35,7 +35,7 @@ Joining:
 - More friends, more zombies. Nothing stands still while you are in a menu.
 - Loot, containers, the jukebox and the story are shared. What one takes is gone for the others, so drop
   things from the backpack to share them. Anybody can repair, load or take down what somebody built.
-- Friends are the coloured arrows with a letter on the map, the minimap and the compass. Up to four fit in a car.
+- Friends are the coloured arrows with a letter on the map, the minimap and the compass.
 - Leave and come back with the same code any time: the host's game keeps your character.
 
 
@@ -73,9 +73,7 @@ Building: R turns the piece, left mouse places it, right mouse cancels.
 Building upwards: a Wooden Floor joins on to the top of a wall, a Wooden Staircase leads up to it, and
 walls, turrets and more floors go on top. Take away what holds a floor and it comes down.
 At something you built: hold F to repair it, hold X to take it apart, E opens doors.
-In a car: W A S D drives, Space is the handbrake, H the horn or siren, T the headlights, E gets out.
-Next to a car: E drives it, hold R pours in a gas can, hold F repairs it, hold X welds on a ram
-and after that bolts an Auto Turret to the roof.
+Cars are wrecks: cover, and most trunks can be searched. The pumps at GAS still fill a can.
 
 
 WHO YOU ARE
@@ -135,7 +133,6 @@ THINGS THAT HAPPEN
 
 HANDY FOR LATER
 - Build a chest (Tab, page BUILD) and keep your things in it. Nothing in it ever gets reset.
-- The map shows every car that still runs. Cars are loud, they break, and a burning one gives you three seconds.
 - A generator feeds floodlights and wire fences around it. It needs a little gas, and they can hear it.
 - Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
 - The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.

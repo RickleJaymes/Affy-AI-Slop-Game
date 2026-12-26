@@ -37,8 +37,6 @@ func is_out() -> bool:
 func fall() -> void:
 	_down = true
 	left = BLEED
-	if player.vehicle:
-		player.vehicle.leave(true)
 	player.model.die()
 	player.menu_open = false
 	Events.notice.emit("You are down. A friend can help you up", Events.NOTICE_WARN)

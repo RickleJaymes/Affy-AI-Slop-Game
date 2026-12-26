@@ -118,7 +118,8 @@ func _opening(o: Dictionary, trim: Color) -> void:
 		"door":
 			if o.has("leaf"):
 				var hinge := -1.0 if o.leaf > 0 else 1.0
-				var b := Basis(Vector3.UP, hinge * deg_to_rad(absf(o.leaf)))
+				# All the way open: a leaf is solid, and one that stands in the doorway lets nobody through.
+				var b := Basis(Vector3.UP, hinge * deg_to_rad(94.0 + fposmod(absf(o.leaf) * 1.7 + o.at * 3.0, 9.0)))
 				var c := Vector3(o.at + hinge * o.w * 0.5, hh * 0.5, -T * 0.5) + b * Vector3(-hinge * (o.w * 0.5 - 0.02), 0, -0.02)
 				k.box(Vector3(o.w - 0.06, hh - 0.05, 0.05), c, "trim", o.get("tint", Color(0.5, 0.3, 0.22)), {"rot": b, "uv": Vector2(0.1, 0.1)})
 				k.box(Vector3(o.w * 0.6, hh * 0.32, 0.07), c + b * Vector3(0, hh * 0.22, 0), "trim", o.get("tint", Color(0.5, 0.3, 0.22)) * 0.75, {"rot": b})
@@ -127,13 +128,14 @@ func _opening(o: Dictionary, trim: Color) -> void:
 func _window(o: Dictionary, mid: Vector3, hh: float, trim: Color) -> void:
 	var state: String = o.get("s", ["clean", "broken", "boarded", "broken", "clean"][k.rng.randi() % 5])
 	if state != "boarded" or k.rng.randf() < 0.5:
-		k.box(Vector3(o.w, 0.045, 0.05), mid, "trim", trim, {"uv": Vector2(0.2, 0.03)})
-		k.box(Vector3(0.04, hh, 0.045), mid, "trim", trim, {"uv": Vector2(0.2, 0.03)})
+		k.box(Vector3(o.w, 0.045, 0.05), mid, "trim", trim, {"uv": Vector2(0.2, 0.03), "soft": true})
+		k.box(Vector3(0.04, hh, 0.045), mid, "trim", trim, {"uv": Vector2(0.2, 0.03), "soft": true})
 	if state == "boarded":
+		k.collide(Vector3(o.w, hh, 0.1), mid + Vector3(0, 0, T * 0.5), &"wood")
 		for i in 4:
 			var y: float = o.bottom + hh * (i + 0.45) / 4.0
 			k.box(Vector3(o.w + 0.35, 0.2, 0.035), Vector3(o.at + k.rng.randf_range(-0.08, 0.08), y, T * 0.5 + 0.05), "planks",
-					Color(0.85, 0.75, 0.62) * k.rng.randf_range(0.75, 1.1), {"rot": Basis(Vector3.BACK, k.rng.randf_range(-0.09, 0.09)), "uv": Vector2(k.rng.randf() * 3, i * 0.19)})
+					Color(0.85, 0.75, 0.62) * k.rng.randf_range(0.75, 1.1), {"rot": Basis(Vector3.BACK, k.rng.randf_range(-0.09, 0.09)), "uv": Vector2(k.rng.randf() * 3, i * 0.19), "soft": true})
 	else:
 		_glass(o.at, mid.y, o.w, hh, state)
 	if k.rng.randf() < 0.45 and state != "boarded":     # curtains
@@ -153,6 +155,7 @@ func _glass(x: float, y: float, w: float, h: float, state: String) -> void:
 			uvs.append(Vector2(p.x * w, p.y * h))
 		k.polygon(front, uvs, "glass", WHITE, [1.0, 1.0, 1.0, 1.0])
 	if state == "clean":
+		k.pane(Vector3(w, h, 0.1), Vector3(x, y, 0))
 		pane.call([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 		return
 	pane.call([Vector2(0, 0), Vector2(0.42, 0), Vector2(0.17, 0.22), Vector2(0, 0.55)])

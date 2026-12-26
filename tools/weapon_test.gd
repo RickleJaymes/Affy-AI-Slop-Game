@@ -275,7 +275,7 @@ func _test_car_roof() -> void:
 	_check(_player.on_vehicle, "standing on the roof is noticed")
 	for i in 4:
 		_manager.spawn(WALKER, _spot + Vector3(-2.2 if i % 2 else 2.2, 0, i * 0.8 - 1.2), true)
-	await _wait(6.0)
+	await _until(func() -> bool: return _player.health.health < _player.health.max_health, 6.0)      # four of them can kill in that time
 	_check(_player.health.health < _player.health.max_health, "a car roof is no safe place: they pull you down (%.0f health left)" % _player.health.health)
 	_player.health.reset()
 	_player.global_position = _spot + Vector3(4.0, 0.1, 0)

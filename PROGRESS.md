@@ -726,3 +726,5 @@ The owner on 3.0: the dead too fast and too many, the stealth no good, the wall 
 
 ## The overhaul after playtesting
 From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, what the audit found, what is done.
+
+- **Milestone 1**: nobody drives any more; the thirteen cars that ran are wrecks at the same places, saves from 4.x still load. Everything one can see at body height is solid, closed windows are closed, nothing hangs in the air or stands in something else, and a search over the whole map finds nowhere to get stuck (one spot has no way out, a seat in the wrecked plane that nobody can get to).

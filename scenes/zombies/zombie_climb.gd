@@ -15,7 +15,7 @@ const OVER_SPEED := 1.4
 
 ## Where a player is that zombies can't simply walk to: {} if they can. Worked out for all zombies at once.
 static func look_up_to(p: Player, map: RID) -> Dictionary:
-	if p.vehicle or not p.is_inside_tree():
+	if not p.is_inside_tree():
 		return {}
 	var on := Platforms.below(p, p.global_position)
 	if on:

@@ -18,7 +18,7 @@ static func can_capture_player(game: Game) -> bool:
 
 ## What a friend who joins has to know. Buildings and loot come right after (see NetTown and NetLoot).
 static func capture_world(game: Game) -> Dictionary:
-	var state := {
+	return {
 		"stats": {"kills": 0, "headshots": 0, "time": GameState.time_survived},
 		"clock": game.clock.save_state(),
 		"waves": game.spawner.save_state(),
@@ -26,11 +26,8 @@ static func capture_world(game: Game) -> Dictionary:
 		"structures": [],
 		"broken": _broken(game),
 		"containers": _containers(game).filter(func(c: Dictionary) -> bool: return c.has("dropped")),
-		"cars": MotorPool.of(game.get_tree()).save_state(),
+		"gas": _gas(game),
 	}
-	for car: Dictionary in state.cars.cars:
-		car.trunk = null
-	return state
 
 
 ## A guest's own things, kept by the host for the next time they play.
@@ -43,9 +40,14 @@ static func _broken(game: Game) -> PackedInt32Array:
 	return things.save_state() if things else PackedInt32Array()
 
 
+static func _gas(game: Game) -> float:
+	var pumps := GasPumps.of(game.get_tree())
+	return pumps.left if pumps else GasPumps.TANK
+
+
 static func _containers(game: Game) -> Array:
 	return game.get_tree().get_nodes_in_group("loot_container").filter(func(c: LootContainer) -> bool:
-		return c.searched and not c.has_meta(&"in_car")).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world))
+		return c.searched).map(func(c: LootContainer) -> Dictionary: return c.save_state(game.world))
 
 
 static func capture(game: Game) -> Dictionary:
@@ -59,7 +61,7 @@ static func capture(game: Game) -> Dictionary:
 		"structures": tree.get_nodes_in_group("structure").map(func(s: Structure) -> Dictionary: return s.save_state()),
 		"broken": _broken(game),
 		"containers": _containers(game),
-		"cars": MotorPool.of(tree).save_state() if MotorPool.of(tree) else {},
+		"gas": _gas(game),
 		"loot": (game.get_node("Loot") as LootDirector).save_state(),
 		"guests": Net.guests,
 	}
@@ -78,8 +80,8 @@ static func apply(game: Game, state: Dictionary) -> void:
 		game.player.reset_physics_interpolation()
 	if not Net.guest:
 		Net.guests = state.get("guests", {})
-	if MotorPool.of(tree) and not state.get("cars", {}).is_empty():
-		MotorPool.of(tree).load_state(state.cars)
+	if GasPumps.of(tree):                         # saves from before 4.2 have it in "cars", with cars that are wrecks now
+		GasPumps.of(tree).set_left(state.get("gas", state.get("cars", {}).get("left", GasPumps.TANK)))
 	game.story.load_state(state.get("story", {}))
 	if Breakables.of(tree):
 		Breakables.of(tree).load_state(state.get("broken", PackedInt32Array()))
@@ -89,8 +91,6 @@ static func apply(game: Game, state: Dictionary) -> void:
 			Structure.spawn(root, Items.get_item(s.id).structure, s.at).load_state(s, game.player.role)
 	var by_place := {}
 	for c: LootContainer in tree.get_nodes_in_group("loot_container"):
-		if c.has_meta(&"in_car"):
-			continue
 		by_place[c.place()] = c
 	for c: Dictionary in state.containers:
 		var box: LootContainer = by_place.get(c.place)

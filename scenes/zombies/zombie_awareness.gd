@@ -60,13 +60,10 @@ static func look(z: Zombie, p: Player) -> float:
 	if off > z.data.sight_fov * (0.5 if z.is_unaware() else 0.8):
 		return 0.0
 	var space := z.get_world_3d().direct_space_state
-	var skip: Array[RID] = []
-	if p.vehicle:
-		skip.append(p.vehicle.get_rid())
 	var eye := z.eye_position()
 	var seen := 0.0
 	for part: Array in BODY:
-		var q := PhysicsRayQueryParameters3D.create(eye, p.global_position + Vector3.UP * lerpf(part[0], part[1], p.crouch_amount), Layers.WORLD | Layers.STRUCTURE, skip)
+		var q := PhysicsRayQueryParameters3D.create(eye, p.global_position + Vector3.UP * lerpf(part[0], part[1], p.crouch_amount), Layers.WORLD | Layers.STRUCTURE)
 		if space.intersect_ray(q).is_empty():
 			seen += 1.0 / BODY.size()
 	return seen * (0.45 if z.is_unaware() and off > z.data.sight_fov * 0.5 * EDGE_OF_EYE else 1.0)

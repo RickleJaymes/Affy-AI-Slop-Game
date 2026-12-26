@@ -108,7 +108,7 @@ func _airstrip() -> void:
 	k.ground(Vector2(2.6, 0.7), pad, "paint", l.PAINT)
 	k.marker("extraction_pad", Vector3(174, 0, 28), l.markers)
 	# Command post beside it: tents, sandbags, and the radio.
-	for z in [10.0, 44.0]:
+	for z in [10.0, 43.0]:
 		_tent(Vector3(188, 0, z))
 	for q: Array in [[164.0, 18.0, 70], [163.6, 22.0, 90], [184.6, 36.0, 90], [184.4, 20.0, 80], [168.0, 41.0, 15], [180.0, 41.5, -10], [168.4, 14.6, -8], [180.4, 14.8, 8]]:
 		k.prop("sandbags", Vector3(q[0], 0.0, q[1]), deg_to_rad(q[2]), Color.WHITE, Vector3(2.4, 0.9, 0.7), "prop", 80.0)
@@ -132,10 +132,11 @@ func _airstrip() -> void:
 
 func _tent(c: Vector3) -> void:
 	for s in [-1.0, 1.0]:
-		k.box(Vector3(3.1, 0.04, 6.0), c + Vector3(s * 1.45, 1.5, 0), "plaster", OLIVE, {"rot": Basis(Vector3.BACK, -s * 0.8)})
+		k.box(Vector3(4.02, 0.04, 6.0), c + Vector3(s * 1.4, 1.5, 0), "plaster", OLIVE, {"rot": Basis(Vector3.BACK, -s * 0.8), "soft": true})
+		k.collide(Vector3(1.9, 0.06, 6.0), c + Vector3(s * 2.1, 0.78, 0), &"wood", Basis(Vector3.BACK, -s * 0.8))      # bent double at the sides, upright in the middle
 	for z in [-2.8, 2.8]:
 		k.collide(Vector3(0.1, 2.4, 0.1), c + Vector3(0, 1.2, z), &"metal")
-		k.pipe(c + Vector3(0, 0, z), c + Vector3(0, 2.6, z), 0.05, "metal", Color(0.5, 0.5, 0.45))
+		k.pipe(c + Vector3(0, 0, z), c + Vector3(0, 2.88, z), 0.05, "metal", Color(0.5, 0.5, 0.45))
 	k.container("crate", c + Vector3(-0.8, 0, -1.4), 0.1)
 	k.container("medbox", c + Vector3(0.7, 0, -1.8), 0.0)
 	k.marker("loot_spawn", c + Vector3(0, 0.1, 0.8), l.markers)
@@ -155,7 +156,7 @@ func _plane(pos: Vector3, yaw: float) -> void:
 	k.box(Vector3(0.12, 2.0, 0.16), pos + r * Vector3(0, 1.1, -3.12), "metal", Color(0.1, 0.1, 0.1), {"rot": r * Basis(Vector3.BACK, 0.6)})
 	k.box(Vector3(1.1, 0.42, 1.2), pos + r * Vector3(0, 1.72, -0.9), "glass", Color.WHITE, {"rot": r})
 	k.collide(Vector3(1.5, 2.0, 7.6), pos + r * Vector3(0, 1.0, 1.2), &"metal", r)
-	k.container("crate", pos + Basis(Vector3.UP, yaw) * Vector3(-2.4, 0, 1.4), yaw + PI * 0.5)
+	k.container("crate", pos + Basis(Vector3.UP, yaw) * Vector3(-3.0, 0, 2.6), yaw + PI * 0.5)
 	l.areas.append({"pos": pos, "yaw": yaw, "size": Vector2(10, 12), "kind": "dirt"})
 
 
@@ -319,10 +320,10 @@ func _mill_yard() -> void:
 # ---------------------------------------------------------------- odds and ends
 
 func _traffic() -> void:
-	for v: Array in [["sedan", -126, 2.0, 84, true], ["van", -152, -1.8, 95, true], ["pickup", -180, 1.6, 70, false], ["sedan", -140.6, 44, 6, true], ["sedan", -138.8, -58, 186, false], ["pickup", -141.4, 100, 172, true, 0.6],
-			["sedan", -112, -8.0, 4, true], ["sedan", -106, -7.6, 176, true], ["sedan", 116, 1.8, 82, true], ["police", 128, -2.0, 118, true, 0.4], ["van", 152, 2.0, 96, false], ["sedan", 141.6, -44, 8, true, 0.4], ["pickup", 138.4, 88, 178, true, 0.5],
-			["sedan", 139, 34, 30, false], ["sedan", -98, -133.4, 88, true, 0.3], ["pickup", -52, -130.4, -84, true], ["sedan", -8, -133.6, 70, true], ["van", 30, -130.6, 92, true], ["sedan", 72, -133.2, -95, false], ["sedan", 1.8, -104, 8, true],
-			["pickup", -2.0, -166, 178, true], ["sedan", 2.0, 108, 14, false], ["van", -1.8, 160, 172, true], ["sedan", 26, 139.6, 2, true], ["van", 32, 139.4, 178, true, 0.5], ["sedan", 44, 139.8, 6, false], ["sedan", 74, 130.6, 86, true],
+	for v: Array in [["sedan", -126, 2.0, 84, true], ["van", -152, -1.8, 95, true], ["pickup", -180, 1.6, 70, false], ["sedan", -140.6, 44, 6, true], ["sedan", -138.8, -58, 186, false], ["pickup", -141.4, 100, 172, true],
+			["sedan", -112, -8.0, 4, true], ["sedan", -106, -7.6, 176, true], ["sedan", 116, 1.8, 82, true], ["police", 128, -2.0, 118, true], ["van", 152, 2.0, 96, false], ["sedan", 141.6, -44, 8, true], ["pickup", 138.4, 88, 178, true],
+			["sedan", 139, 34, 30, false], ["sedan", -98, -133.4, 88, true], ["pickup", -52, -130.4, -84, true], ["sedan", -8, -133.6, 70, true], ["van", 30, -130.6, 92, true], ["sedan", 72, -133.2, -95, false], ["sedan", 1.8, -104, 8, true],
+			["pickup", -2.0, -166, 178, true], ["sedan", 2.0, 108, 14, false], ["van", -1.8, 160, 172, true], ["sedan", 26, 139.6, 2, true], ["van", 32, 139.4, 178, true], ["sedan", 44, 139.8, 6, false], ["sedan", 74, 130.6, 86, true],
 			["pickup", -86, 133.4, -92, true], ["sedan", -110, 130.8, 95, false], ["van", -36, 139.4, 92, true], ["sedan", 118, 133.2, 80, true], ["sedan", 2.0, -190, 184, false], ["sedan", 190, -1.8, 88, true], ["pickup", 104, 121, 60, false]]:
 		l.car(v)
 
@@ -348,7 +349,7 @@ func _furniture() -> void:
 	for q: Array in [[-108, 9.4], [-22, 124], [58, 126.4], [-122, -125], [66, -139], [148, -30], [-150, 30], [128, 126]]:
 		_barrel(Vector3(q[0], 0, q[1]))
 		k.marker("campfire", Vector3(q[0], 0.55, q[1]), l.markers)
-	for q: Array in [[-102.4, -24, 0], [-58, 158, 90], [54, 156, 0], [88, -166, 90], [148, 52, 0]]:
+	for q: Array in [[-102.4, -24, 0], [-58, 158, 90], [54, 156, 0], [88, -166, 90], [148, 50.3, 0]]:
 		k.prop("dumpster", Vector3(q[0], 0.01, q[1]), deg_to_rad(q[2]), Color(0.2, 0.26, 0.34), Vector3(1.9, 1.3, 1.1), "prop", 70.0)
 	for q: Array in [[-116, -6.0, 20], [-114.6, -5.2, 70], [32, 137.0, 0], [34, 136.4, 0], [36, 137.0, 0], [38, 136.6, 0], [40, 137.0, 0], [-44, 138, 40], [101, -141, 10], [122, 0.6, 60], [124.6, -1.0, 0], [-90, -131, 0]]:
 		k.prop("covered_body", Vector3(q[0], 0.03, q[1]), deg_to_rad(q[2]), Color.WHITE, Vector3.ZERO, "prop", 45.0)

@@ -168,45 +168,32 @@ func _buildings() -> void:
 # ---------------------------------------------------------------- cars
 
 func _vehicles() -> void:
-	# model, x, z, yaw, searchable, and how full the tank is for those that still drive
+	# model, x, z, yaw, searchable
 	for v: Array in [
 			["sedan", -11, 2.2, 95, true], ["pickup", -34, -2.0, -80, true], ["sedan", -52, 1.6, 82, false], ["van", 21.0, -3.5, 100, true],
-			["sedan", 30, -2.4, -96, true], ["sedan", 38.5, -2.6, -78, false], ["police", 49, -2.2, -84, true, 0.7], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
-			["sedan", 1.9, 17, 4, true, 0.45], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
-			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true, 0.3], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
-			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true, 0.35], ["sedan", 54.6, 11.0, 184, false],
-			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true, 0.6], ["sedan", 44, 72, 30, true],
-			["sedan", -88, 2.0, 78, true, 0.25], ["sedan", 1.8, -80, 20, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
+			["sedan", 30, -2.4, -96, true], ["sedan", 38.5, -2.6, -78, false], ["police", 49, -2.2, -84, true], ["police", 59.5, 2.6, 60, true], ["van", 72, 1.8, 88, false],
+			["sedan", 1.9, 17, 4, true], ["pickup", -2.2, 31, 176, true], ["sedan", 2.4, -22, 12, false], ["sedan", -1.6, -34, 186, true], ["van", 2.2, 47, 8, true],
+			["sedan", -30, -51.6, -88, true], ["pickup", 27, -48.6, 92, true], ["sedan", 57, -51.4, -100, false], ["sedan", -66, -48.4, 85, true],
+			["sedan", 26.0, 10.6, 180, true], ["pickup", 32.2, 10.4, 3, true], ["van", 48.0, 15.2, 200, true], ["sedan", 54.6, 11.0, 184, false],
+			["sedan", -21.5, 13.8, 84, true], ["van", 24.5, 45, 90, true], ["pickup", -58, 66, 60, true], ["sedan", 44, 72, 30, true],
+			["sedan", -88, 2.0, 78, true], ["sedan", 1.8, -80, 20, true], ["sedan", 79, -30, 176, true], ["sedan", -79.4, -18, 8, false]]:
 		car(v)
 
 
-## Affy's pickup, out of gas between the pumps and the turret shop.
+## Affy's pickup between the pumps and the turret shop. It ain't got no gas in it, and no engine either.
 func _affy() -> void:
 	var at := Vector3(-38.6, 0, 10.6)
 	var yaw := deg_to_rad(150)
-	k.marker("affy_truck", at, markers).rotation.y = yaw          # the truck itself drives: see MotorPool
-	drivable("pickup", at, yaw, 0.0).add_to_group("affy_pickup", true)
+	_car("pickup", at, yaw, true)
 	k.marker("npc_affy", Vector3(-40.6, 0.02, 7.7), markers).rotation.y = 0.35
 
 
 ## One line of a list of cars.
 func car(v: Array) -> void:
-	if v.size() > 5:
-		drivable(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[5])
-	else:
-		_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
+	_car(v[0], Vector3(v[1], 0, v[2]), deg_to_rad(v[3]), v[4])
 
 
-## Only a place in the map; MotorPool puts the car there.
-func drivable(id: String, pos: Vector3, yaw: float, gas: float) -> Marker3D:
-	var m: Marker3D = k.marker("car_spot", pos, markers)
-	m.rotation.y = yaw
-	m.set_meta("kind", id)
-	m.set_meta("gas", gas)
-	m.set_meta("paint", CAR_COLORS[k.rng.randi() % CAR_COLORS.size()])
-	return m
-
-
+## None of them drives any more: cover, something to search, and nothing else.
 func _car(id: String, pos: Vector3, yaw: float, trunk: bool, paint := Color.TRANSPARENT) -> void:
 	var info: Dictionary = load("res://assets/models/%s.res" % id).get_meta("info")
 	var s := Vector3(info.size[0], info.size[1], info.size[2])
@@ -248,7 +235,7 @@ func _street_furniture() -> void:
 	for i in 26:
 		var spot: Vector2 = [Vector2(-30, -26.5), Vector2(-10, -25), Vector2(24, -25), Vector2(43, -25.5), Vector2(-70, -40), Vector2(-52, -52.0), Vector2(30, -52), Vector2(24, 7.4),
 				Vector2(-40, 6.3), Vector2(62, 6.2), Vector2(-6.4, -30), Vector2(6.3, 40), Vector2(50, 78)][i % 13]
-		k.prop("trash_bags", Vector3(spot.x + k.rng.randf_range(-3, 3), 0.02, spot.y + k.rng.randf_range(-0.6, 0.6)), k.rng.randf() * TAU, Color.WHITE, Vector3.ZERO, "prop", 45.0, k.rng.randf_range(0.8, 1.15))
+		k.prop("trash_bags", Vector3(spot.x + k.rng.randf_range(-3, 3), 0.02, spot.y + k.rng.randf_range(-0.6, 0.6)), k.rng.randf() * TAU, Color.WHITE, Vector3(1.3, 0.55, 1.0), "prop", 45.0, k.rng.randf_range(0.8, 1.15))
 	for q: Array in [[8, 3.0, 20], [-7.6, -2.2, 80], [9.2, 5.8, 130], [52, 3.6, 10], [53.8, 4.4, 50], [-30, -45.2, 0], [21, -2.9, 90], [-1.0, 24, 40], [38, 40.5, 70]]:
 		k.prop("covered_body", Vector3(q[0], 0.03 if absf(q[1]) < 4.2 else 0.075, q[1]), deg_to_rad(q[2]), Color.WHITE, Vector3.ZERO, "prop", 45.0)
 	for q: Array in [[-17, 27.5], [-18.4, 27.3], [55, 27], [-61, 71], [52, 73]]:
@@ -259,6 +246,7 @@ func _street_furniture() -> void:
 	# Bus shelter and benches
 	k.box(Vector3(3.6, 0.1, 1.5), Vector3(-65, 2.5, 6.4), "metal", Color(0.4, 0.45, 0.45))
 	k.box(Vector3(3.5, 2.0, 0.05), Vector3(-65, 1.4, 7.05), "glass")
+	k.pane(Vector3(3.5, 2.4, 0.08), Vector3(-65, 1.2, 7.05))
 	for x in [-66.7, -63.3]:
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 7.0), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
 		k.box(Vector3(0.08, 2.5, 0.08), Vector3(x, 1.25, 5.8), "metal", Color(0.4, 0.45, 0.45), {"solid": true})
@@ -388,12 +376,12 @@ func _checkpoint() -> void:
 	for z in [-13.0, 13.5]:       # tents
 		var c := Vector3(95, 0, z)
 		for s in [-1.0, 1.0]:
-			var r := Basis(Vector3.BACK, -s * 0.95)
-			k.box(Vector3(3.1, 0.04, 6.0), c + Vector3(s * 1.45, 1.35 + 0.15, 0), "plaster", Color(0.36, 0.38, 0.26), {"rot": Basis(Vector3.BACK, -s * 0.8)})
+			k.box(Vector3(4.02, 0.04, 6.0), c + Vector3(s * 1.4, 1.5, 0), "plaster", Color(0.36, 0.38, 0.26), {"rot": Basis(Vector3.BACK, -s * 0.8), "soft": true})
+			k.collide(Vector3(1.9, 0.06, 6.0), c + Vector3(s * 2.1, 0.78, 0), &"wood", Basis(Vector3.BACK, -s * 0.8))      # bent double at the sides, upright in the middle
 		k.collide(Vector3(0.1, 2.4, 0.1), c + Vector3(0, 1.2, 2.8), &"metal")
 		k.collide(Vector3(0.1, 2.4, 0.1), c + Vector3(0, 1.2, -2.8), &"metal")
-		k.pipe(c + Vector3(0, 0, 2.8), c + Vector3(0, 2.6, 2.8), 0.05, "metal", Color(0.5, 0.5, 0.45))
-		k.pipe(c + Vector3(0, 0, -2.8), c + Vector3(0, 2.6, -2.8), 0.05, "metal", Color(0.5, 0.5, 0.45))
+		k.pipe(c + Vector3(0, 0, 2.8), c + Vector3(0, 2.88, 2.8), 0.05, "metal", Color(0.5, 0.5, 0.45))
+		k.pipe(c + Vector3(0, 0, -2.8), c + Vector3(0, 2.88, -2.8), 0.05, "metal", Color(0.5, 0.5, 0.45))
 		k.container("crate", c + Vector3(-0.8, 0, -1.4), 0.1)
 		k.container("medbox" if z > 0 else "locker", c + Vector3(0.7, 0, -1.8), 0.0)
 		k.prop("covered_body", c + Vector3(-0.8, 0.02, 1.4), 0.1, Color.WHITE, Vector3.ZERO, "prop", 45.0)
@@ -444,7 +432,7 @@ func _landmarks() -> void:
 	for i in 9:
 		var a := TAU * i / 9.0
 		k.prop("rock_a", camp + Vector3(cos(a), -0.05, sin(a)) * 0.7, a, Color(0.6, 0.58, 0.55), Vector3.ZERO, "prop", 40.0, 0.22)
-	k.container("crate", camp + Vector3(2.2, 0, 0.6), -1.0)
+	k.container("crate", camp + Vector3(0.9, 0, -1.8), -1.0)
 	k.container("medbox", camp + Vector3(-1.6, 0, 1.8), 2.4)
 	k.marker("loot_spawn", camp + Vector3(0.4, 0.1, 2.0), markers)
 	k.marker("campfire", camp, markers)

@@ -18,7 +18,6 @@ func remove(id: int) -> void:
 	var mate: Variant = mates.get(id)
 	mates.erase(id)
 	if is_instance_valid(mate):
-		Net.town.empty_seat(mate)
 		mate.remove_from_group("teammate")
 		mate.queue_free()
 

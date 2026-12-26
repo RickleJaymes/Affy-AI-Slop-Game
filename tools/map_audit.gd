@@ -7,11 +7,15 @@ const SEEN := 1 << 20                 ## what is only seen, made solid for as lo
 const HALF := 200.0
 const EVERY := 1.0                    ## metres between two rays that look for walls without a collider
 const HEIGHTS := [0.45, 1.0, 1.6]     ## and how high they go
+const STRIDE := 0.3                   ## how far the figure of the trap search moves at a time
+const FAR := 900                      ## steps after which it counts as free
 const TILE := 40.0                    ## size of the pieces the walking map is baked in
 
 var _town: Node3D
 var _space: PhysicsDirectSpaceState3D
 var _found := {}                       # kind -> lines
+var _open := {}                        # half metre cells the big part of the walking map covers
+var _figure := PhysicsShapeQueryParameters3D.new()
 
 
 func _initialize() -> void:
@@ -39,6 +43,7 @@ func _run() -> void:
 	_containers()
 	_walk_through()
 	_islands()
+	_traps()
 	var all := ""
 	for kind: String in _found:
 		var lines: Array = _found[kind]
@@ -174,7 +179,7 @@ func _walk_through() -> void:
 						break
 					var ball := SphereShape3D.new()
 					ball.radius = 0.22
-					if _touching(ball, Transform3D(Basis.IDENTITY, hit.position), Layers.WORLD).is_empty():
+					if _touching(ball, Transform3D(Basis.IDENTITY, hit.position), Layers.WORLD | Layers.PANE).is_empty():
 						var cell := Vector3i(floori(hit.position.x / 2.0), 0, floori(hit.position.z / 2.0))
 						if not holes.has(cell):
 							holes[cell] = [hit.position, 0, {}]
@@ -194,6 +199,7 @@ func _islands() -> void:
 	var up: Array[int] = []               # polygon -> another one of the same part
 	var mids: Array[Vector3] = []
 	var sizes: Array[float] = []
+	var shapes: Array[PackedVector3Array] = []
 	var borders := {}                     # line between two tiles -> edges on it: [from, to, height, polygon]
 	for region: NavigationRegion3D in _town.get_node("Navigation").get_children():
 		var mesh := region.navigation_mesh
@@ -224,6 +230,10 @@ func _islands() -> void:
 						borders[key].append([minf(v[a][2 - axis], v[b][2 - axis]), maxf(v[a][2 - axis], v[b][2 - axis]), (v[a].y + v[b].y) * 0.5, me])
 			mids.append(mid)
 			sizes.append(area)
+			var corners := PackedVector3Array()
+			for c in p:
+				corners.append(v[c])
+			shapes.append(corners)
 	for key: Vector2 in borders:
 		var list: Array = borders[key]
 		list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -242,10 +252,102 @@ func _islands() -> void:
 	var biggest := 0.0
 	for t: int in parts:
 		biggest = maxf(biggest, parts[t][0])
+	for i in up.size():
+		if parts[_top(up, i)][0] < biggest:
+			continue
+		var c := shapes[i]
+		for k in range(1, c.size() - 1):
+			var n := ceili(maxf(c[0].distance_to(c[k]), c[0].distance_to(c[k + 1])) / 0.4)
+			var m := ceili(c[k].distance_to(c[k + 1]) / 0.4)
+			for a in n + 1:
+				for b in m + 1:
+					_open[_cell(c[0].lerp(c[k].lerp(c[k + 1], float(b) / m), float(a) / n))] = true
 	print("walkable: %d polygons in %d parts, the biggest has %.0f square metres" % [up.size(), parts.size(), biggest])
 	for t: int in parts:
 		if parts[t][0] < biggest and parts[t][0] > 0.6:
 			_note("cut off ground" if parts[t][1].y < 0.8 else "cut off, higher up", "%.1f square metres" % parts[t][0], parts[t][1])
+
+
+static func _cell(p: Vector3) -> Vector3i:
+	return Vector3i(floori(p.x * 2.0), roundi(p.y), floori(p.z * 2.0))
+
+
+## Stands somebody of a player's size next to everything solid and lets them walk, step up, jump and drop until they
+## are back on the big part of the walking map. Where that never happens, a player could get stuck.
+func _traps() -> void:
+	var man := CapsuleShape3D.new()
+	man.radius = 0.3
+	man.height = 1.75
+	_figure.shape = man
+	_figure.collision_mask = Layers.WORLD | Layers.PANE
+	var asked := 0
+	var known := {}                        # cells already looked at -> can one get away from there?
+	for cs: CollisionShape3D in _town.find_children("*", "CollisionShape3D", true, false):
+		var box := cs.shape as BoxShape3D
+		var body := cs.get_parent() as CollisionObject3D
+		if box == null or body == null or not body.collision_layer & _figure.collision_mask or box.size.x > 60.0 or box.size.z > 60.0:
+			continue
+		var tr := cs.global_transform
+		for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var from := tr * (side * (box.size * 0.5 + Vector3.ONE * 0.36))
+			for y: float in [0.05, 1.0, 3.0]:
+				var feet := _drop(Vector3(from.x, tr.origin.y - box.size.y * 0.5 + y, from.z))
+				if feet == Vector3.INF or absf(feet.x) > 197.4 or absf(feet.z) > 197.4 or known.has(_spot(feet)):
+					continue
+				asked += 1
+				var seen := {}
+				var out := _gets_away(feet, seen, known)
+				for cell: Vector3i in seen:
+					known[cell] = out
+				if not out:
+					_note("no way out", "%d steps" % seen.size(), feet, String(body.name))
+	print("tight spots tried: %d" % asked)
+
+
+static func _spot(p: Vector3) -> Vector3i:
+	return Vector3i(roundi(p.x / 0.17), roundi(p.y / 0.3), roundi(p.z / 0.17))
+
+
+func _gets_away(from: Vector3, seen: Dictionary, known: Dictionary) -> bool:
+	var next: Array[Vector3] = [from]
+	seen[_spot(from)] = true
+	while not next.is_empty() and seen.size() < FAR:
+		var p: Vector3 = next.pop_back()
+		if _open.has(_cell(p + Vector3.UP * 0.2)):
+			return true
+		for i in 8:
+			var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0) * STRIDE * (1.0 if i % 2 == 0 else 1.414)
+			for up: float in [0.12, 1.05]:           # on foot, or with a jump
+				if up > 1.0 and _move(p + Vector3.UP * 0.05, Vector3.UP * up) < 1.0:
+					continue
+				if _move(p + Vector3.UP * up, way) < 1.0:
+					continue
+				var feet := _drop(p + way + Vector3.UP * up)
+				if feet == Vector3.INF or seen.has(_spot(feet)):
+					break
+				if known.get(_spot(feet), false):
+					return true
+				seen[_spot(feet)] = true
+				next.append(feet)
+				break
+	return not next.is_empty()
+
+
+## How much of the way is free, 0 to 1.
+func _move(feet: Vector3, way: Vector3) -> float:
+	_figure.transform.origin = feet + Vector3.UP * 0.89
+	_figure.motion = way
+	return _space.cast_motion(_figure)[0]
+
+
+## Where somebody lands who is let go here, or INF if there is no room for them or nothing below.
+func _drop(feet: Vector3) -> Vector3:
+	_figure.transform.origin = feet + Vector3.UP * 0.89
+	_figure.motion = Vector3.ZERO
+	if not _space.intersect_shape(_figure, 1).is_empty():
+		return Vector3.INF
+	var part := _move(feet, Vector3.DOWN * 12.0)
+	return feet + Vector3.DOWN * 12.0 * part if part < 1.0 else Vector3.INF
 
 
 static func _top(up: Array[int], i: int) -> int:

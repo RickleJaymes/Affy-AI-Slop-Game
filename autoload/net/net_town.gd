@@ -1,11 +1,10 @@
-## Things in the town everybody shares: buildings, cars and the gas pumps.
+## Things in the town everybody shares: buildings and the gas pumps.
 ## The host keeps the books. It looks a few times a second at what changed and tells the others; they
-## ask when they want to build, open or load something. A car belongs to whoever drives it.
+## ask when they want to build, open or load something.
 class_name NetTown
 extends Node
 
 const POLL := 12                      ## physics ticks between two looks around
-const CAR_EVERY := 3
 const SONGS_EVERY := 25               ## looks around between two words on what the jukeboxes play
 
 var _tick := 0
@@ -14,14 +13,13 @@ var _known := {}                      # net id -> Structure
 var _sent := {}                       # net id -> last state told
 var _broken := {}                     # net id -> it was destroyed, not taken down
 var _away := {}                       # guest: net ids taken down here already
-var _cars_sent := {}                  # car index -> last state told
 var _gas_sent := -1.0
 var _songs_in := 0
 
 
 ## A new game scene: nothing from the last one counts any more.
 func clear() -> void:
-	for d: Dictionary in [_known, _sent, _broken, _away, _cars_sent]:
+	for d: Dictionary in [_known, _sent, _broken, _away]:
 		d.clear()
 	_gas_sent = -1.0
 
@@ -30,8 +28,6 @@ func _physics_process(_delta: float) -> void:
 	if not Net.active or multiplayer.get_peers().is_empty():
 		return
 	_tick += 1
-	if _tick % CAR_EVERY == 0:
-		_report_cars()
 	if not Net.guest and _tick % POLL == 0:
 		_look_around()
 
@@ -57,18 +53,10 @@ func _look_around() -> void:
 			_known.erase(id)
 	if not news.is_empty() or not gone.is_empty():
 		_structures.rpc(news, gone)
-	var pool := MotorPool.of(get_tree())
-	if pool == null:
-		return
-	var cars := []
-	for i in pool.cars.size():
-		var now := pool.cars[i].net_state()
-		if _cars_sent.get(i) != now:
-			_cars_sent[i] = now
-			cars.append([i, now])
-	if not cars.is_empty() or pool.left != _gas_sent:
-		_gas_sent = pool.left
-		_cars.rpc(cars, pool.left)
+	var pumps := GasPumps.of(get_tree())
+	if pumps and pumps.left != _gas_sent:
+		_gas_sent = pumps.left
+		_gas.rpc(pumps.left)
 
 
 func _register(s: Structure) -> void:
@@ -96,17 +84,8 @@ func greet(id: int) -> void:
 		if shelter.is_open:
 			_shelter_door.rpc_id(id, shelter.index, true)
 	_songs_in = 0
-	var pool := MotorPool.of(get_tree())
-	if pool == null:
-		return
-	var cars := []
-	for i in pool.cars.size():
-		cars.append([i, pool.cars[i].net_state()])
-	_cars.rpc_id(id, cars, pool.left)
-	for i in pool.cars.size():
-		var car := pool.cars[i]
-		for who in car.inside():
-			_sit.rpc_id(id, i, _peer_of(who), who == car.driver)
+	if GasPumps.of(get_tree()):
+		_gas.rpc_id(id, GasPumps.of(get_tree()).left)
 
 
 func person(peer: int) -> Player:
@@ -264,131 +243,13 @@ func _songs(states: Array) -> void:
 				j.follow(s[1], s[2], s[3])
 
 
-# ---------------------------------------------------------------- cars
-
-func _car(index: int) -> Vehicle:
-	var pool := MotorPool.of(get_tree())
-	return pool.cars[index] if pool and index >= 0 and index < pool.cars.size() else null
-
-
-func _index(car: Vehicle) -> int:
-	return MotorPool.of(get_tree()).cars.find(car)
-
+# ---------------------------------------------------------------- gas
 
 @rpc("authority", "reliable")
-func _cars(news: Array, gas: float) -> void:
-	var pool := MotorPool.of(get_tree())
-	if pool == null:
-		return
-	pool.set_left(gas)
-	for entry: Array in news:
-		_car(entry[0]).show_state(entry[1])
-
-
-func _report_cars() -> void:
-	var pool := MotorPool.of(get_tree())
-	if pool == null:
-		return
-	for i in pool.cars.size():
-		var c := pool.cars[i]
-		if c.mine() and c.is_physics_processing() and not c.wrecked:
-			_drives.rpc(i, c.global_position, c.global_basis.get_rotation_quaternion(), c.velocity, c.controls(), c.hull, c.fuel)
-
-
-@rpc("any_peer", "unreliable_ordered", "call_remote", 4)
-func _drives(index: int, at: Vector3, turn: Quaternion, speed: Vector3, controls: Vector3i, hull: float, fuel: float) -> void:
-	var c := _car(index)
-	if c and not c.mine() and _peer_in_charge(c) == multiplayer.get_remote_sender_id():
-		c.hear(at, turn, speed, controls, hull, fuel)
-
-
-func _peer_in_charge(c: Vehicle) -> int:
-	return _peer_of(c.driver) if c.driver else 1
-
-
-## Somebody at this computer wants in.
-func ask_seat(car: Vehicle) -> void:
-	if Net.guest:
-		_seat_please.rpc_id(1, _index(car))
-	else:
-		_give_seat(_index(car), 1)
-
-
-@rpc("any_peer", "reliable")
-func _seat_please(index: int) -> void:
-	if not Net.guest:
-		_give_seat(index, multiplayer.get_remote_sender_id())
-
-
-func _give_seat(index: int, peer: int) -> void:
-	var c := _car(index)
-	if c == null or c.wrecked or person(peer) == null or not c.has_seat():
-		return
-	var at_wheel := c.driver == null
-	_sit.rpc(index, peer, at_wheel)
-	_sit(index, peer, at_wheel)
-
-
-@rpc("authority", "reliable")
-func _sit(index: int, peer: int, at_wheel: bool) -> void:
-	var c := _car(index)
-	var who := person(peer)
-	if c and who and who.vehicle == null:
-		c.take_in(who, at_wheel)
-
-
-func got_out(car: Vehicle, at: Vector3, speed: Vector3) -> void:
-	_got_out.rpc(_index(car), at, speed)
-
-
-@rpc("any_peer", "reliable")
-func _got_out(index: int, at: Vector3, speed: Vector3) -> void:
-	var c := _car(index)
-	var who := person(multiplayer.get_remote_sender_id())
-	if c and who and who.vehicle == c:
-		c.let_out(who, at, speed)
-
-
-## Whoever left the game doesn't sit in a car any more.
-func empty_seat(mate: Teammate) -> void:
-	if mate.vehicle:
-		mate.vehicle.let_out(mate, mate.global_position, Vector3.ZERO)
-
-
-## Guest: does something to a parked car, or dents one somebody else drives.
-func ask_car(car: Vehicle, what: StringName, amount := 0.0) -> void:
-	_car_asked.rpc_id(_peer_in_charge(car) if what == &"dent" else 1, _index(car), what, amount)
-
-
-@rpc("any_peer", "reliable")
-func _car_asked(index: int, what: StringName, amount: float) -> void:
-	var c := _car(index)
-	if c and not c.wrecked and (not Net.guest or what == &"dent"):
-		c.do_for_friend(what, amount)
-
-
-func honk(car: Vehicle) -> void:
-	if Net.active:
-		_honk.rpc(_index(car))
-
-
-@rpc("any_peer", "reliable")
-func _honk(index: int) -> void:
-	var c := _car(index)
-	if c:
-		c.sound_horn()
-
-
-func bang(car: Vehicle) -> void:
-	if Net.active:
-		_bang.rpc(_index(car))
-
-
-@rpc("any_peer", "reliable")
-func _bang(index: int) -> void:
-	var c := _car(index)
-	if c and not c.wrecked:
-		c.go_up(false)
+func _gas(left: float) -> void:
+	var pumps := GasPumps.of(get_tree())
+	if pumps:
+		pumps.set_left(left)
 
 
 ## Guest: cranks a pump.
@@ -398,16 +259,13 @@ func crank(pump: int) -> void:
 
 @rpc("any_peer", "reliable")
 func _crank(pump: int) -> void:
-	var pool := MotorPool.of(get_tree())
-	if Net.guest or pool == null:
-		return
-	var id := multiplayer.get_remote_sender_id()
-	_cranked.rpc_id(id, pool.crank_for_friend(pump))
+	var pumps := GasPumps.of(get_tree())
+	if pumps and not Net.guest:
+		_cranked.rpc_id(multiplayer.get_remote_sender_id(), pumps.crank(pump))
 
 
-## What came out of it: "" nothing, "can", or a line about the car.
 @rpc("authority", "reliable")
-func _cranked(what: String) -> void:
-	var pool := MotorPool.of(get_tree())
-	if pool:
-		pool.cranked(what)
+func _cranked(can: bool) -> void:
+	var pumps := GasPumps.of(get_tree())
+	if pumps:
+		pumps.cranked(can)

@@ -225,6 +225,9 @@ func ammo_pile(x: float, z: float, deg := 0.0) -> void:
 ## Buckets of paint on a shelf, in every colour there is.
 func paint_shelf(x: float, z: float, w: float, deg := 0.0) -> void:
 	var r := Basis(Vector3.UP, b.yaw(deg))
+	for s: float in [-1.0, 1.0]:
+		for d: float in [-0.18, 0.18]:
+			b.k.box(Vector3(0.04, 1.95, 0.04), b.p(x, z, 0.975) + r * Vector3(s * (w * 0.5 - 0.02), 0, d), "metal", STEEL * 0.7, {"rot": r, "soft": true})
 	for i in 4:
 		var y := 0.2 + i * 0.5
 		b.k.box(Vector3(w, 0.03, 0.4), b.p(x, z, y), "planks", Color(0.7, 0.6, 0.48), {"rot": r})

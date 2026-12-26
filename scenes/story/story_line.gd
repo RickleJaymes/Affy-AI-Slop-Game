@@ -504,8 +504,6 @@ func _apply_effects(live: bool) -> void:
 
 ## Up, and over. Those who aren't close by come along as well.
 func _leave() -> void:
-	if _player.vehicle:
-		_player.vehicle.leave(true)
 	_player.health.damage_scale = 0.0
 	_player.menu_open = true
 	AudioManager.play_2d(START_SOUND, 0.0)

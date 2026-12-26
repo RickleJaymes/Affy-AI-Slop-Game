@@ -300,11 +300,6 @@ func _test_infection() -> void:
 
 
 func _test_roof() -> void:
-	var pool := MotorPool.of(get_tree())
-	var car: Node3D = null
-	for n in get_tree().get_nodes_in_group("vehicle"):
-		car = n
-		break
 	var top := StaticBody3D.new()               # any car: a box as high as one
 	top.collision_layer = Layers.WORLD
 	top.set_meta(&"vehicle", true)

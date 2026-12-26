@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://scenes/ui/interact_prompt.gd" id="interact_prompt"]
 [ext_resource type="Script" path="res://scenes/ui/vitals_panel.gd" id="vitals_panel"]
 [ext_resource type="Script" path="res://scenes/ui/weapon_card.gd" id="weapon_card"]
-[ext_resource type="Script" path="res://scenes/ui/dash.gd" id="dash"]
 [ext_resource type="Script" path="res://scenes/ui/hotbar.gd" id="hotbar"]
 [ext_resource type="Script" path="res://scenes/ui/compass.gd" id="compass"]
 [ext_resource type="Script" path="res://scenes/ui/banner.gd" id="banner"]
@@ -152,20 +151,6 @@ offset_right = -30.0
 offset_bottom = -30.0
 mouse_filter = 2
 script = ExtResource("weapon_card")
-
-[node name="Dash" type="Control" parent="."]
-visible = false
-anchors_preset = -1
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -372.0
-offset_top = -126.0
-offset_right = -30.0
-offset_bottom = -30.0
-mouse_filter = 2
-script = ExtResource("dash")
 
 [node name="Hotbar" type="HBoxContainer" parent="."]
 anchors_preset = -1

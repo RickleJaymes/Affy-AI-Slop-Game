@@ -16,7 +16,6 @@ const OCCASIONS := {
 	&"idle": [1.0, 0.0, 5.0], &"heal": [0.4, 70.0, 2.0], &"build": [0.4, 90.0, 3.0], &"level": [0.7, 90.0, 8.0], &"self": [1.0, 0.0, 8.0],
 	&"throw": [0.55, 30.0, 1.0], &"swarm": [1.0, 75.0, 3.0], &"loot": [0.12, 120.0, 2.0], &"music": [1.0, 150.0, 6.0], &"hungry": [0.8, 240.0, 8.0],
 	&"joined": [1.0, 20.0, 15.0], &"friend_down": [1.0, 25.0, 4.0], &"saved": [1.0, 20.0, 6.0],
-	&"car": [0.7, 70.0, 3.0], &"roadkill": [0.35, 28.0, 1.2], &"wreck": [1.0, 20.0, 5.0],
 }
 
 var radio: Radio
@@ -82,14 +81,6 @@ func _ready() -> void:
 		if item.is_weapon() and _time > 5.0:
 			wish(&"gun", 0.6))
 	Events.structure_built.connect(func(_s: Structure) -> void: wish(&"build", 0.4))
-	Events.run_over.connect(func(_z: ZombieData) -> void: wish(&"roadkill", 0.2))
-	Events.car_burning.connect(func(car: Vehicle) -> void:
-		if car.gap_to(_player.global_position) < 6.0:
-			wish(&"wreck", 0.6))
-	for car: Vehicle in get_tree().get_nodes_in_group("vehicle"):
-		car.driver_changed.connect(func() -> void:
-			if car.driver:
-				wish(&"car", 1.6))
 	Events.container_searched.connect(wish.bind(&"loot", 1.0))
 	_player.item_use.thrown.connect(func(_item: StringName, _from: Vector3, _speed: Vector3) -> void: wish(&"throw", 0.1))
 	Events.player_died.connect(hush)

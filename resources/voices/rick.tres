@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Look at that. A face with somebody in it. Get in here."],
 &"friend_down": ["Hey! Eyes on me! I don't do funerals!", "I'm coming! Don't you dare!"],
 &"saved": ["You came back for me. I'm not going to make a joke. Thank you."],
-&"car": ["Leather or not, I'll take it."],
-&"roadkill": ["Don't look at the windshield."],
-&"wreck": ["It's burning! Out, get out!"],
 &"throw": ["Catch."]
 }
 replies = {

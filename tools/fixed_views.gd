@@ -19,6 +19,15 @@ const VIEWS := {
 	"6_farm": [Vector3(-40, 2.0, 62), Vector3(-66, 2.6, 80), 50.0],
 }
 
+## Only on request: things Milestone 1 mended.
+const MENDED := {
+	"cell": [Vector3(51.0, 1.7, -16.2), Vector3(53.4, 1.1, -19.6), 60.0],
+	"tent": [Vector3(188, 1.7, 36.2), Vector3(188, 1.0, 43), 55.0],
+	"booth": [Vector3(79.0, 1.8, 71.0), Vector3(75, 1.1, 73.4), 55.0],
+	"wreck": [Vector3(-9.0, 2.2, -8.5), Vector3(4, 0.8, -3), 60.0],
+	"tower_foot": [Vector3(158, 2.6, 4.0), Vector3(199, 6, 3), 40.0],
+}
+
 var argument := ""
 
 
@@ -59,7 +68,7 @@ func _run() -> void:
 	var view := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
 	for id in wanted:
-		var v: Array = VIEWS[id]
+		var v: Array = VIEWS[id] if VIEWS.has(id) else MENDED[id]
 		camera.fov = v[2]
 		camera.look_at_from_position(v[0], v[1])
 		player.visible = id == "1_main_street"

@@ -32,9 +32,6 @@ lines = {
 &"joined": ["You made it. Okay. That's one more than yesterday. Get in."],
 &"friend_down": ["Man down! I'm on it, I'm on it!", "Stay with me! That's not a request!"],
 &"saved": ["I owe you. I'm going to write that down so I don't lose it."],
-&"car": ["Fuel, exits, noise. In that order. Go."],
-&"roadkill": ["Keep going. Don't stop. Keep going."],
-&"wreck": ["Critical! Out of the car! Out!"],
 &"throw": ["Out!"]
 }
 replies = {

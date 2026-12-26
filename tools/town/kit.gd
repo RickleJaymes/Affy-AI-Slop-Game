@@ -22,8 +22,10 @@ var _groups := {}           # Vector2i chunk, or key of a layer -> material -> a
 var _bodies := {}           # "name|surface" -> StaticBody3D
 var _body_name := "World"
 var _shapes := {}
+var _panes: StaticBody3D
 var stand_ins: StaticBody3D          ## for what can be broken up; gone after baking
 var _occluders: Array[Array] = []
+var _loose: Array[Array] = []        ## what was drawn without a collider: [where, size, material, who asked for it], see harden()
 
 
 func begin(id: String, xform: Transform3D) -> void:
@@ -34,7 +36,7 @@ func begin(id: String, xform: Transform3D) -> void:
 # ---------------------------------------------------------------- geometry
 
 ## Box centred on `pos` in the current building's space. `tint` multiplies the texture.
-## Options: rot (Basis), solid (collider), foot (darken near the ground), shade (0..1), skip (faces "x+", "y-"...), uv (Vector2 offset)
+## Options: rot (Basis), solid (collider), soft (never one, see harden()), foot (darken near the ground), shade (0..1), skip (faces "x+", "y-"...), uv (Vector2 offset)
 func box(size: Vector3, pos: Vector3, mat: String, tint := Color.WHITE, o := {}) -> void:
 	var basis: Basis = o.get("rot", Basis.IDENTITY)
 	var h := size * 0.5
@@ -54,6 +56,8 @@ func box(size: Vector3, pos: Vector3, mat: String, tint := Color.WHITE, o := {})
 		_face(c, basis * u, basis * v, f[3], f[4], mat, tint, uv0, o)
 	if o.get("solid", false):
 		collide(size, pos, SOUND.get(mat, &"concrete"), basis, o.get("overhead", false))
+	elif not o.get("soft", false):
+		_drawn(size, pos, basis, mat)
 
 
 func _face(c: Vector3, u: Vector3, v: Vector3, hu: float, hv: float, mat: String, tint: Color, uv0: Vector2, o: Dictionary) -> void:
@@ -134,6 +138,7 @@ func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHIT
 	var x := axis.cross(Vector3.BACK if absf(axis.z) < 0.8 else Vector3.RIGHT).normalized()
 	var z := x.cross(axis)
 	var length := a.distance_to(b)
+	_drawn(Vector3(maxf(radius, radius_b) * 1.8, length, maxf(radius, radius_b) * 1.8), (a + b) * 0.5, Basis(x, axis, x.cross(axis)), mat)
 	for i in sides:
 		var g0 := TAU * i / sides
 		var g1 := TAU * (i + 1) / sides
@@ -174,6 +179,21 @@ func collide(size: Vector3, pos: Vector3, surface := &"concrete", basis := Basis
 	cs.shape = _shapes[skey]
 	cs.transform = at * Transform3D(basis, pos)
 	add(_bodies[key], cs)
+
+
+## Whole glass: stops bodies, but neither eyes nor bullets.
+func pane(size: Vector3, pos: Vector3, basis := Basis.IDENTITY) -> void:
+	if _panes == null:
+		_panes = StaticBody3D.new()
+		_panes.name = "Panes"
+		_panes.collision_layer = Layers.PANE
+		_panes.collision_mask = 0
+		add(geo, _panes)
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = size
+	cs.transform = at * Transform3D(basis, pos)
+	add(_panes, cs)
 
 
 ## Solid wall pieces also hide what is behind them from the renderer.
@@ -244,6 +264,71 @@ func breakable(kind: StringName, pos: Vector3, yaw: float, parent: Node3D, tint 
 func add(parent: Node, child: Node) -> void:
 	parent.add_child(child, true)
 	child.owner = root
+
+
+# ---------------------------------------------------------------- solid
+
+const SEE_THROUGH := ["glass", "paint", "stain", "water", "neon", "litter"]
+const STEP := 0.35                 ## what ends below that is stepped over
+const HEAD := 1.75                 ## and what starts above that is walked under
+
+
+func _drawn(size: Vector3, pos: Vector3, basis: Basis, mat: String) -> void:
+	var by_length := [size.x, size.y, size.z]
+	by_length.sort()
+	if layer != "" or mat in SEE_THROUGH or by_length[2] < 0.6 or by_length[1] < 0.05 or by_length[0] < 0.012:
+		return
+	var who := ""
+	for call: Dictionary in get_stack():
+		if not String(call.source).ends_with("kit.gd"):
+			who = "%s:%d %s" % [String(call.source).get_file(), call.line, call.function]
+			break
+	_loose.append([at * Transform3D(basis, pos), size, mat, who, _body_name])
+
+
+## Whatever stands in the way and was drawn without a collider gets one, so that nobody walks through a post, a rail or
+## a table. Needs the colliders made so far to be in the physics space already.
+func harden(space: PhysicsDirectSpaceState3D) -> Dictionary:
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	(ball.shape as SphereShape3D).radius = 0.12
+	ball.collision_mask = 1
+	var made := {}
+	var home := at
+	var body := _body_name
+	at = Transform3D.IDENTITY
+	for l: Array in _loose:
+		var xf: Transform3D = l[0]
+		var size: Vector3 = l[1]
+		var box_ := xf * AABB(-size * 0.5, size)
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xf.origin.x, box_.position.y + 0.05, xf.origin.z), Vector3(xf.origin.x, box_.position.y - 3.0, xf.origin.z), 1))
+		var floor_: float = down.position.y if down else minf(box_.position.y, 0.0)
+		if box_.end.y < floor_ + STEP or box_.position.y > floor_ + HEAD or (size[size.min_axis_index()] < 0.035 and box_.position.y > floor_ + 0.8):
+			continue
+		# Along its longest side: is there something solid already?
+		var long := size.max_axis_index()
+		var steps := maxi(ceili(size[long] / 0.4), 3)
+		var open := 0
+		var asked := 0
+		for i in steps:
+			var p := Vector3.ZERO
+			p[long] = ((i + 0.5) / steps - 0.5) * size[long]
+			ball.transform.origin = xf * p
+			if ball.transform.origin.y > floor_ + HEAD or ball.transform.origin.y < floor_ + 0.15:
+				continue
+			asked += 1
+			if space.intersect_shape(ball, 1).is_empty():
+				open += 1
+		if asked == 0 or open * 3 <= asked:
+			continue
+		_body_name = l[4]
+		collide(size, xf.origin, SOUND.get(l[2], &"concrete"), xf.basis, box_.position.y > 2.4)
+		if not made.has(l[3]):
+			made[l[3]] = [0, xf.origin, size]
+		made[l[3]][0] += 1
+	at = home
+	_body_name = body
+	return made
 
 
 # ---------------------------------------------------------------- output

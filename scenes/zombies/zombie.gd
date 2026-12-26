@@ -569,8 +569,6 @@ func eye_position() -> Vector3:
 func has_clear_line() -> bool:
 	var q := PhysicsRayQueryParameters3D.create(eye_position(), player().get_shoulder_position(),
 			Layers.WORLD | Layers.STRUCTURE)
-	if player().vehicle:
-		q.exclude = [player().vehicle.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -675,21 +673,15 @@ func _note_obstacle() -> void:
 		var hit := get_slide_collision(i)
 		var s := hit.get_collider() as CollisionObject3D
 		# Only what is ahead counts, not a wall it is brushing along.
-		if (s is Structure or s is Vehicle) and hit.get_normal().y < 0.6 and hit.get_normal().dot(_move_dir) < -0.35:
+		if s is Structure and hit.get_normal().y < 0.6 and hit.get_normal().dot(_move_dir) < -0.35:
 			_blocked_by = s
 			target_point = Vector3(hit.get_position().x, global_position.y, hit.get_position().z)
 
 
-## Bumped into something that isn't on its map. A car: walk around it. Something the player built: the same
-## if there is a gap, else break it.
+## Bumped into something that isn't on its map, because the player built it: around it if there is a gap, else break it.
 func _handle_blocked() -> void:
 	if not is_instance_valid(_blocked_by):         # fell to pieces meanwhile
 		_blocked_by = null
-		return
-	if _blocked_by is Vehicle:
-		_blocked_by = null
-		if player().vehicle == null and _detour_cooldown <= 0.0 and _find_detour([1.8, 2.6, 3.4]):
-			_detour_cooldown = 5.0
 		return
 	var s := _blocked_by as Structure
 	_blocked_by = null

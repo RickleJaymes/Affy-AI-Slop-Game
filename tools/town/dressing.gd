@@ -130,7 +130,7 @@ func _walls(f: Dictionary) -> void:
 func _crossing() -> void:
 	for q: Array in [[5.3, 5.3, 0.0], [-5.3, -5.3, PI], [5.3, -5.3, PI * 0.5], [-5.3, 5.3, -PI * 0.5]]:
 		_signal(Vector3(q[0], 0.1, q[1]), q[2])
-	for q: Array in [[5.9, 4.9, "MAIN ST", "MILL RD"], [-5.9, -4.9, "MAIN ST", "MILL RD"], [5.6, -45.6, "ELM ST", "MILL RD"], [-5.6, -54.6, "ELM ST", "MILL RD"]]:
+	for q: Array in [[-7.4, 5.2, "MAIN ST", "MILL RD"], [-5.9, -4.9, "MAIN ST", "MILL RD"], [5.6, -45.6, "ELM ST", "MILL RD"], [-5.6, -54.6, "ELM ST", "MILL RD"]]:
 		var p := Vector3(q[0], 0, q[1])
 		k.pipe(p, p + Vector3.UP * 3.0, 0.035, "metal", GREY, 6)
 		for s in 2:

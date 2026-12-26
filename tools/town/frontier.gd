@@ -559,7 +559,8 @@ func _flight(c: Vector3) -> void:
 		var t0 := i / 7.0
 		var t1 := (i + 1) / 7.0
 		k.pipe(Vector3(4.5 + 6.0 * t0, 1.45 + 0.9 * t0, 0), Vector3(4.5 + 6.0 * t1, 1.45 + 0.9 * t1, 0), lerpf(2.0, 0.5, t0), "painted", WHITE if i < 4 else teal, 18, lerpf(2.0, 0.5, t1))
-	k.collide(Vector3(5.6, 2.4, 2.6), Vector3(7.2, 1.6, 0), &"metal")
+	for q: Array in [[5.5, 2.0, 3.4], [7.5, 2.0, 2.5], [9.4, 1.8, 1.4]]:
+		k.collide(Vector3(q[1], 2.6, q[2]), Vector3(q[0], 1.6, 0), &"metal")
 	_fin([Vector2(6.0, 3.0), Vector2(9.6, 8.6), Vector2(11.3, 8.6), Vector2(10.9, 2.7)], 0.13, teal)
 	_fin([Vector2(9.75, 8.0), Vector2(9.95, 8.75), Vector2(11.4, 8.75), Vector2(11.3, 8.0)], 0.15, WHITE)
 	_text("9", Vector3(9.6, 5.4, 0.16), 0.0, 1.9, Color(0.85, 0.82, 0.72), 140.0)
@@ -689,7 +690,8 @@ func _nose(x: float) -> void:
 		for i in 2:
 			k.box(Vector3(0.7, 0.5, 0.05), Vector3(x - 1.5 - i * 0.7, 2.45 - i * 0.18, s * (1.42 - i * 0.28)), "glass", WHITE, {"rot": Basis(Vector3.UP, s * (0.25 + i * 0.35)) * Basis(Vector3.RIGHT, -s * 0.5)})
 	k.box(Vector3(0.1, 2.9, 3.4), Vector3(x, 1.8, 0), "plaster", Color(0.5, 0.48, 0.44), {"solid": true})
-	k.collide(Vector3(3.6, 2.6, 3.0), Vector3(x - 1.8, 1.4, 0), &"metal")
+	k.collide(Vector3(1.8, 2.6, 3.7), Vector3(x - 0.9, 1.4, 0), &"metal")
+	k.collide(Vector3(2.0, 2.4, 2.8), Vector3(x - 2.8, 1.3, 0), &"metal")
 
 
 func _cabin_rows(xs: Array) -> void:
@@ -982,7 +984,7 @@ func _head(p: Vector3, s: float) -> void:
 func _caches() -> void:
 	k.begin("Caches", Transform3D.IDENTITY)
 	for q: Array in [
-			[7.6, 0.06, -8.0, 0], [-31.0, 0, 6.6, 180], [44.0, 0, -27.8, 180], [62.0, 0.0, 9.6, 90],            # main street, back alley
+			[7.6, 0.06, -8.0, 0], [-31.0, 0, 6.6, 180], [44.0, 0, -27.8, 180], [62.0, 0.0, 10.4, 0],            # main street, back alley
 			[-53.0, 0, -44.6, 90], [31.6, 0, -57.6, 90], [-6.6, 0.06, -30.0, 90], [-8.6, 0, 58.0, 0],          # elm street, jam
 			[98.4, 0, 9.0, -90], [28.0, 0, 51.0, 180], [-77.6, 0, 62.0, 90], [45.0, 0, 70.0, 30],            # checkpoint, freight, barn, trailers
 			[-103.0, 0, -5.6, 180], [-26.0, 0, 142.6, 90], [52.0, 0, 141.0, -90], [-99.0, 0, 118.0, 60],      # motel, school, clinic, drive-in

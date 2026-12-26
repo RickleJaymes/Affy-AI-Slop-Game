@@ -32,9 +32,6 @@ lines = {
 &"joined": ["Come in, come in! You eaten? Nobody's eaten. Come in!"],
 &"friend_down": ["Stay with me! I've got soup on! Stay with me!", "I'm coming, I'm coming!"],
 &"saved": ["You pulled me off the fire. I won't forget that."],
-&"car": ["Hold on to something."],
-&"roadkill": ["Lord have mercy."],
-&"wreck": ["Grease fire! Out, out, out!"],
 &"throw": ["Hot! Coming through!"]
 }
 replies = {

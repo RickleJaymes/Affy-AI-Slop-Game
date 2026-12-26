@@ -42,7 +42,7 @@ func active() -> bool:
 
 func _on_damaged(info: DamageInfo) -> void:
 	var z := info.source as Zombie
-	if z == null or info.type != DamageInfo.Type.ZOMBIE or active() or _pause > 0.0 or _player.vehicle or _player.health.is_dead() \
+	if z == null or info.type != DamageInfo.Type.ZOMBIE or active() or _pause > 0.0 or _player.health.is_dead() \
 			or z.data.boss or z.data.special or z.global_position.distance_to(_player.global_position) > NEAR:
 		return
 	if randf() < _player.role.mult(&"grab_chance"):
@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	_pause -= delta
 	if not active():
 		return
-	if not is_instance_valid(zombie) or not zombie.is_alive() or zombie.generation != _which or _player.health.is_dead() or _player.vehicle:
+	if not is_instance_valid(zombie) or not zombie.is_alive() or zombie.generation != _which or _player.health.is_dead():
 		_finish(false)
 		return
 	if zombie.health.health < _health - FREED:          # somebody helped

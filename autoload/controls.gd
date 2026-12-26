@@ -43,7 +43,6 @@ const DEFAULT_BINDINGS := {
 	"flashlight": ["key:T"],
 	"heal": ["key:Z"],
 	"point": ["key:B"],
-	"horn": ["key:H"],
 	"map": ["key:M"],
 	"journal": ["key:J"],
 	"help": ["key:F1"],

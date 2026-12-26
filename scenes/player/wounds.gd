@@ -58,7 +58,7 @@ func stage_name() -> String:
 
 
 func _on_damaged(info: DamageInfo) -> void:
-	if info.amount <= 0.0 or _player.vehicle:
+	if info.amount <= 0.0:
 		return
 	match info.type:
 		DamageInfo.Type.FIRE:
