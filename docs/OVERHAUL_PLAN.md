@@ -213,12 +213,44 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - Sound in the world: jukeboxes, wind chimes, flies, dogs, rats, car alarms, now and then something creaks. Most rooms are silent.
 
 **To do**
-- [ ] Blocked streets, debris, fences with holes, alleys and collapsed houses, so that no free line is longer than about 40 metres; always two ways
-- [ ] Loud ground on the short ways (needs Milestone 3), quiet ones that take longer
-- [ ] What happened here: every building tells one thing, without new story
-- [ ] Sound from places (`AudioStreamPlayer3D`): creaking, dripping, loose sheet metal, humming lights
-- [ ] Bake again; the campaign must still be possible to finish (`--story-test`), no shelter cut off, bricked doors still find another way
-- [ ] The map doesn't grow
+- [x] Blocked streets, debris, fences with holes, alleys and collapsed houses, so that no free line is longer than about 40 metres; always two ways
+- [x] Loud ground on the short ways (needs Milestone 3), quiet ones that take longer
+- [x] What happened here: every building tells one thing, without new story
+- [x] Sound from places (`AudioStreamPlayer3D`): creaking, dripping, loose sheet metal, humming lights
+- [x] Bake again; the campaign must still be possible to finish (`--story-test`), no shelter cut off, bricked doors still find another way
+- [x] The map doesn't grow
+
+**Done**
+- `tools/run_audit.gd` measures how far one can run straight on, from every fourth metre in 24 directions. The share of open ground that lies on a run
+  of more than 40 metres, and the longest run (it was up to 280 m before):
+
+| Part | Before | Now | Longest before | Longest now |
+|---|---|---|---|---|
+| Main Street | 67% | 6% | 189 m | 69 m |
+| The Airfield | 97% | 6% | 258 m | 53 m |
+| South Side | 94% | 7% | 236 m | 82 m |
+| The Farms | 96% | 4% | 225 m | 65 m |
+| Motel and Swamp | 97% | 10% | 189 m | 58 m |
+| Elm Street | 63% | 9% | 130 m | 56 m |
+| Fort Maybe | 68% | 23% | 149 m | 55 m |
+| The North Ridge | 91% | 4% | 280 m | 58 m |
+| The Railway | 94% | 6% | 280 m | 60 m |
+
+- `tools/town/barricades.gd` builds it, with its own dice, after everything else: an uneven net of stone walls, hedges, board and sheet metal fences,
+  dead trees, bales, sleepers, barriers, furniture and rubble over every part of the town. Each side of a mesh has a gap, each middle something in it.
+  Then it looks for the runs that are left and puts something across each.
+- By hand: Main Street is closed twice (by the gun store and by the police station, where fronts came down), so one goes round the back, by a loud way or a
+  slow one. Wrecks, fallen poles and trees, containers and barriers on the crossing, on Elm Street and behind every gate.
+- Eleven houses have come down. One corner of each still stands, with something to find, and often somebody in it.
+- About two gaps in five are loud: broken glass, sheet metal, dry boards. 68 fences have a hole that only somebody crouching fits through; the dead don't.
+- `tools/town/tales.gd`: one scene in every building, without words and without new story. Twelve kinds: packed and never left, dragged out, a
+  sickbed, a table still laid, a body with candles, rain through the roof, a last stand, shut in, waited, ransacked, burnt, slept in.
+- `scenes/world/place_sounds.gd`: about 130 places that creak, drip, rattle, hum, buzz, clink or flap (`AudioStreamPlayer3D`, the eight nearest at most). The
+  sounds are generated (`tools/art/sounds.py places`).
+- Navigation baked again. `--town-test=ways` closes 70 routes in three places each and always finds another, and crouches through the holes.
+- The map has the same size, the same wall, the same gates. `tools/check.sh`: all passed, 1,473 checks.
+- What it costs (High, the six places above): 0 to 23% more draw calls (Main Street 490 to 540), 6 to 15% more triangles. 24 zombies: 2.96 ms per frame
+  on the processor (3.44 after Milestone 3).
 
 ## Milestone 5: Rework Rick
 

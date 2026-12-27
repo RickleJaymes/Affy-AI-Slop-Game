@@ -199,6 +199,8 @@ func _forest(layout: RefCounted) -> void:
 		if _blocked(x, z) or rng.randf() > (0.8 if maxf(absf(x), absf(z)) > 78 else 0.25):
 			continue
 		place.call("bush", x, z, rng.randf_range(0.7, 1.5), 0.0)
+	for q: Array in layout.barricades.bushes:         # hedges
+		place.call("bush", q[0], q[1], q[2], 0.0)
 	var tallest := {"bush": 45.0}
 	for key: Array in groups:
 		var list: Array = groups[key]

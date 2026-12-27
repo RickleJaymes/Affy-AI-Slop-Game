@@ -10,6 +10,7 @@ const TILE := {"stain": 1.0, "painted": 2.0, "brick": 2.0, "siding": 2.0, "trim"
 const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal", "painted": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
+var by_hand := false         ## whoever builds sees to the colliders, see harden()
 var geo: Node3D             ## parent of colliders; the navmesh is baked from it
 var visuals: Node3D
 var roofs: Node3D           ## colliders the navmesh must ignore
@@ -317,7 +318,7 @@ const HEAD := 1.75                 ## and what starts above that is walked under
 func _drawn(size: Vector3, pos: Vector3, basis: Basis, mat: String) -> void:
 	var by_length := [size.x, size.y, size.z]
 	by_length.sort()
-	if layer != "" or mat in SEE_THROUGH or by_length[2] < 0.6 or by_length[1] < 0.05 or by_length[0] < 0.012:
+	if by_hand or layer != "" or mat in SEE_THROUGH or by_length[2] < 0.6 or by_length[1] < 0.05 or by_length[0] < 0.012:
 		return
 	var who := ""
 	for call: Dictionary in get_stack():

@@ -275,7 +275,100 @@ def stings():
     write_clip("dawn_breaks", d * 0.4 + wet * 0.6, 0.55)
 
 
-JOBS = [wind, birds, crickets, fire, footsteps, voices, stings]
+# ---------------------------------------------------------------- what the town itself does, heard from where it stands
+
+def places():
+    """Loops for AudioStreamPlayer3D, see scenes/world/place_sounds.gd. Quiet, uneven, with long pauses."""
+    def ring(rng, freqs, length, decay):                    # something struck
+        t = np.arange(int(length * R)) / R
+        return sum(a * np.sin(2 * np.pi * f * t + rng.random() * 6) * np.exp(-t * decay * (0.6 + 0.4 * f / freqs[0][0])) for f, a in freqs)
+
+    def groan(rng, f0, f1, length, rough):                  # wood or iron giving way a little: stick and slip
+        n = int(length * R)
+        u = np.arange(n) / n
+        f = f0 + (f1 - f0) * u + rough * np.interp(u, np.linspace(0, 1, 9), rng.normal(size=9))
+        ph = np.cumsum(f) / R
+        ticks = np.exp(-((ph % 1) * 9))
+        body = band(ticks * (0.7 + 0.3 * rng.random(n)), 260, 2100) + 0.4 * band(ticks, 90, 420)
+        return body * np.sin(np.pi * u) ** 0.8
+
+    rng = np.random.default_rng(41)                          # old timber
+    x = np.zeros(17 * R)
+    for at, f0, f1, d in ((0.7, 38, 61, 1.1), (2.1, 58, 33, 0.8), (6.4, 30, 44, 1.6), (11.2, 70, 96, 0.5), (11.9, 92, 60, 0.7), (14.6, 26, 35, 1.2)):
+        add(x, at, norm(groan(rng, f0, f1, d, 5), 1.0), rng.uniform(0.35, 1.0))
+    x = loop_reverb(x, 0.7, 0.35, rng, 2600)
+    write_loop("place_creak", x, x, 0.05)
+
+    rng = np.random.default_rng(42)                          # water into a bucket, then into what is on the floor
+    x = np.zeros(11 * R)
+    at = 0.3
+    while at < 10.6:
+        f = rng.uniform(760, 1300)
+        t = np.arange(int(0.16 * R)) / R
+        drop = np.sin(2 * np.pi * (f * t + f * 1.8 * t ** 2)) * np.exp(-t * 34) + 0.25 * band(rng.normal(size=len(t)), 2500, 7000) * np.exp(-t * 160)
+        add(x, at, drop, rng.uniform(0.3, 1.0))
+        at += rng.choice([0.74, 0.92, 1.35, 0.4]) * rng.uniform(0.9, 1.1)
+    x = loop_reverb(x, 0.9, 0.4, rng, 4200)
+    write_loop("place_drip", x, x, 0.035)
+
+    rng = np.random.default_rng(43)                          # a loose sheet of iron in the wind
+    n = 19 * R
+    x = band(loop_noise(n, lambda f: np.exp(-((f - 900) / 500) ** 2), rng), None, 3000) * (lfo(n, 2) * lfo(n, 5, 0.3)) ** 2 * 0.12
+    for start in (1.2, 7.0, 7.9, 13.4):
+        at = start
+        for k in range(rng.integers(2, 7)):
+            hit = ring(rng, [(rng.uniform(170, 210), 1.0), (433, 0.7), (691, 0.55), (1130, 0.4), (1870, 0.22), (2740, 0.12)], 0.7, 9)
+            add(x, at, hit + 0.5 * np.pad(band(rng.normal(size=900), 800, 5000), (0, len(hit) - 900)), rng.uniform(0.15, 0.75))
+            at += rng.uniform(0.09, 0.42)
+    x = loop_reverb(x, 0.8, 0.3, rng, 3600)
+    write_loop("place_sheet", x, x, 0.045)
+
+    rng = np.random.default_rng(44)                          # a tube that is about to give up
+    n = 9 * R
+    t = np.arange(n) / R
+    hum = sum(a * np.sin(2 * np.pi * f * t + p) for f, a, p in ((120, 1.0, 0), (240, 0.55, 1), (360, 0.4, 2), (600, 0.22, 0.4), (840, 0.14, 1.7), (1560, 0.05, 1.2)))
+    gate = np.ones(n)
+    for at, d in ((1.7, 0.05), (1.83, 0.11), (5.2, 0.32), (5.6, 0.04), (7.9, 0.07)):
+        gate[int(at * R):int((at + d) * R)] = 0.08
+        add(hum, at + d, band(rng.normal(size=500), 1800, 8000) * np.exp(-np.arange(500) / 90), 1.6)
+    gate = np.convolve(gate, np.ones(160) / 160, "same")
+    x = hum * gate + loop_noise(n, lambda f: np.exp(-((f - 4200) / 1500) ** 2), rng) * 0.1 * gate
+    x[:200] *= np.linspace(0, 1, 200); x[-200:] *= np.linspace(1, 0, 200)
+    write_loop("place_hum", x, x, 0.05)
+
+    rng = np.random.default_rng(45)                          # flies
+    n = 12 * R
+    t = np.arange(n) / R
+    x = np.zeros(n)
+    for i in range(6):
+        f = rng.uniform(165, 235)
+        way = np.interp(t, np.linspace(0, 12, 41), np.r_[(v := rng.normal(size=40)), v[0]])
+        near = np.clip(np.interp(t, np.linspace(0, 12, 31), np.r_[(w := rng.uniform(-0.5, 1, 30)), w[0]]), 0, 1) ** 1.5
+        ph = np.cumsum(f + way * 14) / R
+        ph *= round(ph[-1]) / ph[-1]
+        x += band(2 * (ph % 1) - 1, 150, 3200) * near
+    write_loop("place_flies", x, x, 0.04)
+
+    rng = np.random.default_rng(46)                          # a rope that hits its pole
+    x = np.zeros(15 * R)
+    for start in (0.8, 5.1, 6.3, 11.0):
+        at = start
+        for k in range(rng.integers(2, 6)):
+            add(x, at, ring(rng, [(1210 * rng.uniform(0.98, 1.02), 1.0), (2890, 0.5), (4710, 0.22)], 0.9, 7), rng.uniform(0.2, 0.9))
+            at += rng.uniform(0.3, 0.85)
+    x = loop_reverb(x, 1.0, 0.3, rng, 5200)
+    write_loop("place_rope", x, x, 0.035)
+
+    rng = np.random.default_rng(47)                          # cloth and plastic that the wind gets into
+    n = 14 * R
+    gust = np.clip(lfo(n, 2, 0.2) * lfo(n, 3, 0.7) * 1.6, 0, 1) ** 2
+    flap = np.abs(np.sin(2 * np.pi * np.cumsum(3.5 + 7 * gust) / R)) ** 6
+    x = band(loop_noise(n, lambda f: 1 / (1 + (f / 1500) ** 2) * (f > 180), rng), 220, 5200) * gust * (0.15 + flap)
+    x[:400] *= np.linspace(0, 1, 400); x[-400:] *= np.linspace(1, 0, 400)
+    write_loop("place_tarp", x, x, 0.045)
+
+
+JOBS = [wind, birds, crickets, fire, footsteps, voices, stings, places]
 
 if __name__ == "__main__":
     wanted = [j for j in JOBS if len(sys.argv) < 2 or j.__name__ in sys.argv[1:]]

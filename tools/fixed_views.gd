@@ -1,6 +1,7 @@
 ## Takes the same pictures from the same six places every time, to compare the look of the town before and after a change.
 ## Nobody walks through them, and the clouds stand still. Also counts what the renderer has to draw there.
 ## Run (needs a display): godot --path . --resolution 1920x1080 -- --fixed-views=<dir>[:name,name...]
+## A name can also be a place, x/y/z/x/y/z: from where, and at what.
 ## FIXED_VIEWS_QUALITY=0..3 picks the preset (Low .. Ultra); without it, High.
 extends Node
 
@@ -29,6 +30,14 @@ const MENDED := {
 	"ladder_south": [Vector3(45.0, 1.7, 162.0), Vector3(40.5, 2.6, 155.5), 60.0],
 	"shards": [Vector3(0, 1.6, 0), Vector3(0, 0, 0), 60.0],                              # Milestone 3, stands before the first broken window
 	"tower_foot": [Vector3(158, 2.6, 4.0), Vector3(199, 6, 3), 40.0],
+	"heap_west": [Vector3(-47.0, 1.8, 1.0), Vector3(-60, 1.2, 0), 60.0],                 # Milestone 4
+	"heap_east": [Vector3(55.0, 1.8, -1.5), Vector3(68, 1.2, -1), 60.0],
+	"fields": [Vector3(-150, 2.2, 150), Vector3(-120, 1.0, 172), 60.0],
+	"ridge": [Vector3(20, 2.2, -108), Vector3(-20, 1.0, -112), 60.0],
+	"junk": [Vector3(-16.0, 1.8, -47.5), Vector3(-9.8, 1.0, -51.2), 60.0],
+	"south": [Vector3(66, 2.2, 96), Vector3(100, 1.0, 112), 60.0],
+	"rails": [Vector3(20, 2.2, -180), Vector3(60, 1.0, -178), 60.0],
+	"ruin": [Vector3(83, 2.0, -6), Vector3(71, 1.0, -16), 60.0],
 }
 
 var argument := ""
@@ -71,7 +80,10 @@ func _run() -> void:
 	var view := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
 	for id in wanted:
-		var v: Array = VIEWS[id] if VIEWS.has(id) else MENDED[id]
+		var v: Array = VIEWS.get(id, MENDED.get(id, []))
+		if v.is_empty():                       # any place: x/y/z/x/y/z, from where and at what
+			var n := id.split_floats("/")
+			v = [Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]), 70.0]
 		camera.fov = v[2]
 		camera.look_at_from_position(v[0], v[1])
 		if id == "shards":
@@ -80,7 +92,7 @@ func _run() -> void:
 			camera.look_at_from_position(m.global_position + m.global_basis * Vector3(1.0, 1.5, 2.4), m.global_position)
 		player.visible = id == "1_main_street"
 		await _frames(SETTLE)
-		get_viewport().get_texture().get_image().save_png(dir.path_join(id + ".png"))
+		get_viewport().get_texture().get_image().save_png(dir.path_join(id.replace("/", "_") + ".png"))
 		var shade := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
 		print("%s: %d draw calls, %d triangles; shadows %d draw calls, %d triangles; %.1f ms on %s; %d MB textures, %d MB meshes" % [id,
 				RenderingServer.viewport_get_render_info(view, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),

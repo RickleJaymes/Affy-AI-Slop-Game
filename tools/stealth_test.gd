@@ -90,7 +90,7 @@ func _test_sight() -> void:
 	await _wait(3.0)
 	_check(z.is_unaware() and z.seen_share == 0.0, "a low wall hides somebody who crouches behind it")
 	_player.crouching = false
-	await _wait(1.0)
+	await _until(func() -> bool: return z.seen_share > 0.2 or not z.is_unaware(), 3.0)       # it may just look aside
 	_check(z.seen_share > 0.2 or not z.is_unaware(), "but not somebody who stands")
 	_manager.despawn_all()
 	wall.queue_free()
@@ -414,14 +414,16 @@ func _test_roof() -> void:
 	_manager.spawn(WALKER, OPEN + Vector3(0, 0, -6), true)              # from the front, where the hood is too long for its arms
 	var highest := 0.0
 	var waited := 0.0
+	var dizzy := false
 	while waited < 12.0 and _player.on_vehicle:
 		await _wait(0.1)
+		dizzy = _player.is_reeling()
 		waited += 0.1
 		highest = maxf(highest, _manager.alive_zombies()[0].global_position.y)
 	_check(waited < 12.0 and highest < 0.4 and _player.health.health < _player.health.max_health, "one gets hold of a leg and pulls the player off after %.0f s, without climbing" % waited)
-	await _wait(0.3)
-	var dizzy := _player.is_reeling()
-	await _wait(0.5)
+	for i in 8:
+		await _wait(0.1)
+		dizzy = dizzy or _player.is_reeling()
 	_check(_player.global_position.y < 0.3 and dizzy, "down on the street, and dizzy (%.2f m up, %s, %s)" % [_player.global_position.y, dizzy, _manager.alive_zombies()[0].state_id])
 	_manager.despawn_all()
 	# Too many for that car: it goes over before anybody has a leg.

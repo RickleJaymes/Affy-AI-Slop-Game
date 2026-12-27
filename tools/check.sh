@@ -60,6 +60,7 @@ wait
 run town_routes -- --town-test=routes &
 run camera -- --camera-test &
 run town_ladders -- --town-test=ladders &
+run town_ways -- --town-test=ways &
 wait
 run fight_one -- --fight-test=1 &
 run fight_two -- --fight-test=2 &
@@ -97,7 +98,7 @@ wait
 # Two instances per game with friends are left over when the program ends (known since 4.0, cause not found, nothing that grows while playing).
 # When a host closes the game, the engine tells friends about each other who have already gone.
 expected="Couldn't create an ENet host|Unable to send packet on channel 0, max channels: 0|Couldn't find any UPNPDevices|Couldn't (add|delete) port mapping|RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked"
-for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_data people_one people_two people_three people_four stealth weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns town_ladders fight_one fight_two fight_three story_open story_leave story_words story_night story_odd story_seals menu_flow menu_state menu_death menu_keys power town_cars net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds net_story net_odd net_relay net_shut-shared net_shut-sloppy net_shut-shifty net_shut-open; do
+for name in scripts movement_combat zombies survival building stairs_build stairs_zombies people_data people_one people_two people_three people_four stealth weapons_guns specials weapons_gear hands camera town_map town_walk town_routes town_night town_haunts town_life town_spawns town_ladders town_ways fight_one fight_two fight_three story_open story_leave story_words story_night story_odd story_seals menu_flow menu_state menu_death menu_keys power town_cars net_people net_horde net_world net_plot net_three net_cost net_door net_homes net_finds net_story net_odd net_relay net_shut-shared net_shut-sloppy net_shut-shifty net_shut-open; do
   echo "== $name"
   grep -E "^  (ok|FAIL|info)|SMOKE|script_check|SCRIPT FAILED" "$LOGS/$name"
   if grep -qE "SCRIPT ERROR|Parse Error|^ERROR" <(grep -vE "$expected" "$LOGS/$name"); then

@@ -1,6 +1,6 @@
 ## Automated test of the town: every place can be reached, the day turns into night and back, the
 ## horde arrives, and light, sound and maps follow.
-## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|cars|walk|routes|night|haunts|life|spawns]   (exit code 0 = pass)
+## Run: godot --headless --fixed-fps 60 --path . -- --town-test[=map|cars|walk|routes|night|haunts|life|spawns|ways]   (exit code 0 = pass)
 extends "res://tools/test_base.gd"
 
 const REACH := 1.3
@@ -37,6 +37,11 @@ func _run() -> void:
 	if argument in ["", "cars"]:
 		_test_cars()
 		_test_pumps()
+	if argument in ["", "ways"]:
+		_test_long_runs()
+		_test_two_ways()
+		await _test_holes()
+		await _test_place_sounds()
 	if argument in ["", "ladders"]:
 		await _test_ladders()
 	if argument in ["", "walk"]:
@@ -273,7 +278,7 @@ func _test_walks() -> void:
 			back += path[i].distance_to(path[i - 1])
 			i -= 1
 		await _put(path[i] + Vector3.UP * 0.1)
-		var off := await _walk_to(g, 14.0)
+		var off := await _walk_to(g, 26.0)
 		if off > 1.2:
 			failed.append("%s stopped at %s" % [g.snapped(Vector3.ONE * 0.1), _player.global_position.snapped(Vector3.ONE * 0.1)])
 	_check(goals.size() >= 12 and failed.is_empty(), "the player can walk into %d buildings %s" % [goals.size(), failed.slice(0, 6)])
@@ -749,3 +754,153 @@ func _test_ladders() -> void:
 		_check(_player.health.health < _player.health.max_health or _player.struggle.active(), "and coming down among them is a mistake (%.1f m)" % _player.global_position.y)
 	_manager.despawn_all()
 	_player.health.reset()
+
+
+# ---------------------------------------------------------------- choosing a way (Milestone 4)
+
+## Nowhere can one just run on and on. The same measure as tools/run_audit.gd, from fewer places.
+func _test_long_runs() -> void:
+	var space := _player.get_world_3d().direct_space_state
+	var body := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.38
+	body.shape = ball
+	body.collision_mask = Layers.WORLD
+	var grid := _grid()
+	var places := 0
+	var open := 0
+	var longest := 0.0
+	for i in 34:
+		for j in 34:
+			var at := Vector3(-192.0 + i * 11.6, 0.75, -192.0 + j * 11.6)
+			if grid.is_point_solid(Vector2i(roundi(at.x), roundi(at.z))):
+				continue
+			places += 1
+			var best := 0.0
+			for a in 12:
+				var way := Vector3.RIGHT.rotated(Vector3.UP, a * PI / 12.0) * 300.0
+				var run := 0.0
+				for s: float in [-1.0, 1.0]:
+					body.transform = Transform3D(Basis.IDENTITY, at)
+					body.motion = way * s
+					run += space.cast_motion(body)[0] * 300.0
+				best = maxf(best, run)
+			open += int(best > 45.0)
+			longest = maxf(longest, best)
+	_check(places > 400 and float(open) / places < 0.15 and longest < 85.0, "from %d of %d places one can run straight on for more than 45 m, %.0f m at most" % [open, places, longest])
+
+
+## Every whole metre somebody can stand on, on the ground.
+func _grid() -> AStarGrid2D:
+	var grid := AStarGrid2D.new()
+	grid.region = Rect2i(-198, -198, 397, 397)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	grid.fill_solid_region(grid.region)
+	for region: NavigationRegion3D in get_tree().root.find_children("Tile*", "NavigationRegion3D", true, false):
+		var v := region.navigation_mesh.get_vertices()
+		for i in region.navigation_mesh.get_polygon_count():
+			var outline := PackedVector2Array()
+			var low := Vector2.INF
+			var high := -Vector2.INF
+			for c in region.navigation_mesh.get_polygon(i):
+				if v[c].y > 0.6:
+					break
+				outline.append(Vector2(v[c].x, v[c].z))
+				low = low.min(outline[-1])
+				high = high.max(outline[-1])
+			if outline.size() < region.navigation_mesh.get_polygon(i).size():
+				continue
+			for x in range(ceili(low.x), floori(high.x) + 1):
+				for z in range(ceili(low.y), floori(high.y) + 1):
+					if grid.is_in_bounds(x, z) and Geometry2D.is_point_in_polygon(Vector2(x, z), outline):
+						grid.set_point_solid(Vector2i(x, z), false)
+	return grid
+
+
+## Whatever is closed or watched on the way: there is another one, everywhere in the same part of town.
+func _test_two_ways() -> void:
+	var grid := _grid()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	var asked := 0
+	var one_way: Array[String] = []
+	for part in range(1, 10):
+		var tries := 0
+		var here := 0
+		while here < 8 and tries < 6000:
+			tries += 1
+			var a := Vector2i(dice.randi_range(-196, 195), dice.randi_range(-196, 195))
+			var b := a + Vector2i(dice.randi_range(-60, 60), dice.randi_range(-60, 60))
+			if not grid.is_in_boundsv(b) or grid.is_point_solid(a) or grid.is_point_solid(b) or a.distance_to(b) < 30.0 or Sectors.of(Vector3(a.x, 0, a.y)) != part or Sectors.of(Vector3(b.x, 0, b.y)) != part:
+				continue
+			var way := grid.get_id_path(a, b)
+			if way.size() < 20 or way.any(func(c: Vector2i) -> bool: return Sectors.of(Vector3(c.x, 0, c.y)) != part):
+				continue
+			here += 1
+			asked += 1
+			for q: float in [0.35, 0.5, 0.65]:         # close it there, 5 metres wide
+				var mid: Vector2i = way[int(way.size() * q)]
+				var closed: Array[Vector2i] = []
+				for x in range(-2, 3):
+					for z in range(-2, 3):
+						var c := mid + Vector2i(x, z)
+						if grid.is_in_boundsv(c) and not grid.is_point_solid(c):
+							closed.append(c)
+							grid.set_point_solid(c)
+				if a not in closed and b not in closed and grid.get_id_path(a, b).is_empty():
+					one_way.append("%s to %s at %s" % [a, b, mid])
+				for c in closed:
+					grid.set_point_solid(c, false)
+	_check(asked >= 60 and one_way.is_empty(), "%d ways closed in three places each: there is always another one %s" % [asked, one_way.slice(0, 5)])
+
+
+## Holes in the fences: only somebody who crouches gets through.
+func _test_holes() -> void:
+	var holes := get_tree().get_nodes_in_group("crouch_hole")
+	var upright := 0
+	var shut: Array[Vector3] = []
+	for m: Node3D in holes:
+		var from := m.global_position + m.global_basis * Vector3(0, 0.02, 0.9)
+		var through := m.global_basis * Vector3(0, 0, -1.8)
+		if _player.test_move(Transform3D(Basis.IDENTITY, from), Vector3.ZERO) or _player.test_move(Transform3D(Basis.IDENTITY, from + through), Vector3.ZERO):
+			continue                                 # something else stands there
+		upright += int(not _player.test_move(Transform3D(Basis.IDENTITY, from), through))
+	var used := 0
+	for m: Node3D in holes:
+		if used == 5:
+			break
+		var from := m.global_position + m.global_basis * Vector3(0, 0.05, 1.1)
+		var to := m.global_position + m.global_basis * Vector3(0, 0.05, -1.1)
+		if _player.test_move(Transform3D(Basis.IDENTITY, from), Vector3.ZERO) or _player.test_move(Transform3D(Basis.IDENTITY, to), Vector3.ZERO):
+			continue
+		used += 1
+		await _put(from)
+		_player.crouching = true
+		await _wait(0.6)
+		_player.camera_rig.yaw = atan2(from.x - to.x, from.z - to.z)
+		Input.action_press("move_forward")
+		await _wait(2.2)
+		Input.action_release("move_forward")
+		if (m.global_basis.inverse() * (_player.global_position - m.global_position)).z > -0.4:
+			shut.append(m.global_position.snapped(Vector3.ONE * 0.1))
+		_player.crouching = false
+	_check(holes.size() > 20 and upright == 0 and used == 5 and shut.is_empty(), "%d holes in fences let people through who crouch, and nobody else (upright %d, shut %s)" % [holes.size(), upright, shut])
+
+
+func _test_place_sounds() -> void:
+	var sounds: PlaceSounds = get_tree().root.find_children("*", "PlaceSounds", true, false)[0]
+	var kinds := {}
+	for m: Node3D in get_tree().get_nodes_in_group("place_sound"):
+		kinds[m.get_meta("sound")] = kinds.get(m.get_meta("sound"), 0) + 1
+	_check(kinds.size() == PlaceSounds.KINDS.size() and get_tree().get_nodes_in_group("place_sound").size() > 60, "the town makes its own noises %s" % kinds)
+	sounds.set_process(false)
+	var most := 0
+	var good := true
+	for m: Node3D in get_tree().get_nodes_in_group("place_sound"):
+		sounds.listen(m.global_position + Vector3(1, 0, 0))
+		most = maxi(most, sounds.playing.size())
+		good = good and sounds.playing.has(m) and sounds.playing[m].global_position.is_equal_approx(m.global_position)
+	sounds.listen(Vector3(0, 900, 0))
+	_check(good and most <= PlaceSounds.MOST and sounds.playing.is_empty(), "each is heard where it is made, %d at once at most, and none from far away" % most)
+	sounds.set_process(true)
