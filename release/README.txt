@@ -151,6 +151,7 @@ HANDY FOR LATER
 
 IF IT DOESN'T RUN WELL
 - Choppy: Settings > Graphics, pick a lower quality or a smaller render scale.
+- Ultra lights the whole town with global illumination and needs a strong graphics card. High is meant for most.
 - There is no limit on the frame rate. If the picture tears, switch on vertical sync there.
 - Black window or a crash at the start: update the graphics driver. If that doesn't help, start the game
   with DirectX 12 instead: make a shortcut to the .exe and add  --rendering-driver d3d12  to its target.

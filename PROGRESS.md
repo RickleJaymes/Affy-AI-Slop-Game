@@ -739,3 +739,4 @@ From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, wha
   Fixed on the way: when the walking map was put together before all of its tiles were there, the dead came in while some buildings were still
   off limits. `ZombieManager.is_ready_to_spawn()` now waits for the whole map.
 - **Milestone 7**: natural light. The orange cast is gone: a low, pale sun behind torn grey-blue cloud, cool shade, one thin haze, softer shadows, darker rooms one can still find one's way in. High passes light on between things (SSIL), Ultra has global illumination (SDFGI). Pictures in `docs/screenshots/milestone_7/`.
+- **4.4.0** is a test build after Milestone 7, for seeing the new light on Windows.
