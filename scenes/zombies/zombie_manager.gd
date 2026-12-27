@@ -46,6 +46,9 @@ static var fury := 1.0           ## what everything they do to people and walls 
 var player: Player
 var people: Array[Player] = []       ## everybody on their feet, looked up once per tick
 var nav_map: RID
+var _map_build := -1                  # the last one looked at
+var _map_complete := false
+var _doubtful: Array[RID] = []          # tiles that may be missing from it
 var light := {}              ## player -> how much light falls on them, 0..1 (see Exposure)
 var tucked := {}             ## player -> whether they press up against something
 var marked := false          ## a Marked Day: they all know where everybody is (see OddTown)
@@ -103,9 +106,34 @@ func danger_to(who: Player) -> float:
 
 ## True once the navigation map can answer path queries (the map's
 ## regions arrive a few frames after loading).
+## The walking map is put together on other threads, sometimes before every tile of it is there. Then it is built
+## once more, and until that is done whole buildings would be out of their reach.
 func is_ready_to_spawn() -> bool:
-	return NavigationServer3D.map_get_iteration_id(nav_map) > 0 \
-			and NavigationServer3D.map_get_closest_point_owner(nav_map, player.global_position).is_valid()
+	if _map_complete:
+		return true
+	var build := NavigationServer3D.map_get_iteration_id(nav_map)
+	if build != _map_build:
+		_map_build = build
+		# Whatever joins on to another tile is in. The rest gets a look, one a frame: it takes a moment each.
+		_doubtful = NavigationServer3D.map_get_regions(nav_map).filter(func(r: RID) -> bool: return NavigationServer3D.region_get_connections_count(r) == 0)
+	if build == 0:
+		return false
+	if not _doubtful.is_empty() and _is_on_the_map(_doubtful[-1]):
+		_doubtful.pop_back()
+	_map_complete = _doubtful.is_empty()
+	return _map_complete
+
+
+func _is_on_the_map(region: RID) -> bool:
+	var tile := instance_from_id(NavigationServer3D.region_get_owner_id(region)) as NavigationRegion3D
+	if tile == null or not tile.enabled or tile.navigation_mesh.get_polygon_count() == 0:
+		return true
+	var points := tile.navigation_mesh.get_vertices()
+	var middle := Vector3.ZERO
+	var poly := tile.navigation_mesh.get_polygon(0)
+	for p in poly:
+		middle += points[p] / poly.size()
+	return NavigationServer3D.map_get_closest_point_owner(nav_map, tile.global_transform * middle) == region
 
 
 ## Spawns from the pool. Returns null only if every zombie is alive already.

@@ -67,7 +67,7 @@ Q (hold, let go) ... throw something, and they go and look there
 Hold C or Ctrl ..... at a bed: hide under it. Bins have E
 Z .................. patch yourself up    B ................. mark a spot (friends see it)
 T .................. flashlight           M ................. map
-J .................. journal              X while aiming .... swap shoulder
+J .................. journal              H ................. swap shoulder
 Hold E at furniture  take it apart        Esc ............... menu
 F1 ................. show the keys        F11 ............... full screen
 Building: R turns the piece, left mouse places it, right mouse cancels.
@@ -79,7 +79,7 @@ Cars are wrecks: cover, and most trunks can be searched. The pumps at GAS still 
 
 WHO YOU ARE
 Affy takes things apart and tapes them up. BD isn't seen and isn't heard. Big Bunny Bar breaks free and stands. TDOG
-makes food and medicine count. Rick slips away and shoots fast. This Old Man builds what holds. Lapper knows where
+makes food and medicine count. Rick finds more, creeps faster and opens things silently. This Old Man builds what holds. Lapper knows where
 they are. The eighth is on the other side of the wall: get over it once, and he can come along.
 
 
@@ -88,7 +88,7 @@ HANDY
 - Backpack: SORT tidies it, Shift+click moves things to and from the quick bar, and "Store matching" puts away
   whatever the open container already has some of.
 - TRACK in the crafting menu keeps what is still missing for a recipe on your screen.
-- Settings > Camera: field of view (FOV), mouse and aim sensitivity.
+- Settings > Camera: over the right shoulder, over the left one or centered, field of view (FOV), mouse and aim sensitivity.
 - Settings > Game: aim and sprint by pressing the key once instead of holding it.
 - The game saves at dusk, at dawn, every two minutes and when you leave. Whoever dies goes on from the last morning.
 
@@ -108,6 +108,9 @@ HOW TO STAY ALIVE
 - One that turns its head has noticed something. Get out of its sight now, and it comes to look and gives up.
 - Seen? Break the line of sight, go round a corner or two, or climb into a bin or under a bed while nobody is watching.
 - Throw something (Q) to send them somewhere else.
+- Going through a cupboard, a trunk or a locker is heard a few metres away. Look who is near first.
+- Streets are blocked, but there is always a way round. Some fences have a hole: crouch through it, and they can't follow. A short cut
+  over glass or sheet metal is a loud one.
 - Quiet kill: get close behind one that suspects nothing and press F. Press F again when the hand is on the mark. A blade needs one such
   press, bare hands two. Too early or too late, and it is loose and knows. Crouched and straight behind it you have the most time.
 - Or press E there and drag it round a corner first: whoever sees one of their own go comes over. You walk backwards and slowly, F begins the kill,
@@ -143,7 +146,7 @@ HANDY FOR LATER
 - Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
 - The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.
 - People speak in text boxes. If you want to hear voices as well: Settings > Sound > Spoken voices.
-- Saves from 4.0 and later still work. Older ones don't, it is a different story.
+- Saves from 4.0 and later still load, but the town has changed since: start a new run to see it as it is meant. Older ones don't, it is a different story.
 
 
 IF IT DOESN'T RUN WELL

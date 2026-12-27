@@ -1557,6 +1557,12 @@ func _test_cost() -> void:
 	await _ask("t.place(p, Vector3(-1.2, 0.1, 25.5))")
 	me.health.invulnerable = true
 	await _ask("p.health.set('invulnerable', true)")
+	# Not while the walking map is still being put together on another thread: that is one time only.
+	var patient := patience
+	patience = 60.0
+	await _until(_game().get_node("Zombies").is_ready_to_spawn, "the walking map")
+	patience = patient
+	await _ask_until("t._game().get_node('Zombies').is_ready_to_spawn()", "the host's walking map", 60.0)
 	var most := 22.0                          # milliseconds a frame may take, and
 	var least := 54.0                         # how many a second there have to be
 	for horde in [0, 45, 46]:               # 46: the same crowd, but both fight

@@ -735,3 +735,6 @@ From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, wha
 - **Milestone 5**: Rick is the scavenger and sneaker. He finds more and better things, moves 60% faster crouched and opens everything without a sound; his skills show what hasn't been searched, silence his steps, find something in a container that was already searched, and get him out. For everybody else, opening a container can now be heard 3 to 9 metres away.
 - **After playing Milestone 5**: Rick's skills are ready in 40, 20, 30 and 40 seconds, and Smooth Exit goes 10 m and hides him for 8 seconds.
 - **Milestone 6**: the camera goes over the right shoulder, over the left one or behind the middle (Settings > CAMERA), `H` swaps shoulders at any time, and the choice is remembered.
+- **4.3.0** is a test build after Milestone 6, for playing milestones 4 to 6 on Windows.
+  Fixed on the way: when the walking map was put together before all of its tiles were there, the dead came in while some buildings were still
+  off limits. `ZombieManager.is_ready_to_spawn()` now waits for the whole map.
