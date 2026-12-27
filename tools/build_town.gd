@@ -7,6 +7,7 @@ extends SceneTree
 const Kit := preload("res://tools/town/kit.gd")
 const Layout := preload("res://tools/town/layout.gd")
 const Land := preload("res://tools/town/land.gd")
+const Overgrowth := preload("res://tools/town/overgrowth.gd")
 const OUT := "res://scenes/world/town.tscn"
 const NAV_TILES := 10
 const HALF := 200.0          ## playable half size
@@ -50,6 +51,7 @@ func _initialize() -> void:
 		if "--solid" in OS.get_cmdline_user_args():
 			print("%4d  %-44s at %s, %s" % [made[who][0], who, made[who][1].snapped(Vector3.ONE * 0.1), made[who][2].snapped(Vector3.ONE * 0.01)])
 	print("made solid: %d pieces" % pieces)
+	Overgrowth.new().build(kit, land, layout, town.get_world_3d().direct_space_state)
 	kit.commit()
 	print("geometry %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
 	await _bake_navigation()
@@ -142,10 +144,22 @@ func _nav_settings(box: AABB) -> NavigationMesh:
 	return m
 
 
+## What years outside did to each material, see surface.gdshader.
+const WEATHER := {
+	"metal": {"rust": 0.55, "edge_wear": 0.5, "core": Color(0.42, 0.41, 0.39), "runs": 0.4},
+	"corrugated": {"rust": 0.5, "runs": 0.5},
+	"trim": {"edge_wear": 0.5, "core": Color(0.4, 0.33, 0.26), "runs": 0.45},
+	"planks": {"edge_wear": 0.6, "core": Color(0.5, 0.42, 0.34), "runs": 0.3},
+	"concrete": {"edge_wear": 0.5, "core": Color(0.5, 0.48, 0.44)}, "cast": {"edge_wear": 1.0, "core": Color(0.56, 0.54, 0.5), "runs": 0.75},
+	"plaster": {"runs": 0.65}, "brick": {"runs": 0.45}, "siding": {"runs": 0.6},
+	"asphalt": {"gain": 1.35, "repairs": 0.22},
+}
+
+
 func _make_materials() -> void:
 	var clouds := "res://assets/textures/detail.png"
 	for e: Array in [["brick", 1.0, 0.6], ["siding", 0.9, 0.55], ["trim", 0.7, 0.4], ["plaster", 0.7, 0.4], ["planks", 1.0, 0.5], ["corrugated", 1.0, 0.6],
-			["metal", 0.6, 0.45], ["shingles", 1.2, 0.4], ["tiles", 0.7, 0.5], ["concrete", 0.9, 0.5], ["asphalt", 1.0, 0.25], ["bark", 1.0, 0.0]]:
+			["metal", 0.6, 0.45], ["shingles", 1.2, 0.4], ["tiles", 0.7, 0.5], ["concrete", 0.9, 0.5], ["cast", 0.9, 0.5], ["asphalt", 1.0, 0.25], ["bark", 1.0, 0.0]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/surface.gdshader")
 		m.set_shader_parameter("albedo_map", load("res://assets/textures/%s_albedo.jpg" % e[0]))
@@ -154,18 +168,20 @@ func _make_materials() -> void:
 		m.set_shader_parameter("clouds", load(clouds))
 		m.set_shader_parameter("normal_depth", e[1])
 		m.set_shader_parameter("grime", e[2])
-		m.set_shader_parameter("patchwork", 1.0 if e[0] in ["plaster", "concrete", "asphalt", "metal"] else 0.0)
+		m.set_shader_parameter("patchwork", 1.0 if e[0] in ["plaster", "concrete", "cast", "asphalt", "metal"] else 0.0)
 		m.set_shader_parameter("wetness", 1.0 if e[0] == "asphalt" else 0.0)
-		if e[0] == "asphalt":
-			m.set_shader_parameter("gain", 1.35)
+		m.set_shader_parameter("tile", Kit.TILE[e[0]])
+		for p: String in WEATHER.get(e[0], {}):
+			m.set_shader_parameter(p, WEATHER[e[0]][p])
 		ResourceSaver.save(m, "res://assets/materials/town_%s.tres" % e[0])
 		if e[0] == "metal":              # the same, looked after a little longer
 			m.set_shader_parameter("wear", 0.45)
+			m.set_shader_parameter("rust", 0.32)
 			ResourceSaver.save(m, "res://assets/materials/town_painted.tres")
 	var wall := ShaderMaterial.new()
 	wall.shader = load("res://assets/shaders/wall.gdshader")
-	wall.set_shader_parameter("albedo_map", load("res://assets/textures/concrete_albedo.jpg"))
-	wall.set_shader_parameter("normal_map", load("res://assets/textures/concrete_normal.jpg"))
+	wall.set_shader_parameter("albedo_map", load("res://assets/textures/cast_albedo.jpg"))
+	wall.set_shader_parameter("normal_map", load("res://assets/textures/cast_normal.jpg"))
 	wall.set_shader_parameter("clouds", load(clouds))
 	ResourceSaver.save(wall, "res://assets/materials/town_bigwall.tres")
 	var paint := ShaderMaterial.new()
@@ -177,12 +193,25 @@ func _make_materials() -> void:
 	stain.set_shader_parameter("splats", load("res://assets/textures/blood.png"))
 	stain.set_shader_parameter("clouds", load(clouds))
 	ResourceSaver.save(stain, "res://assets/materials/town_stain.tres")
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.32, 0.38, 0.38, 0.32)
-	glass.roughness = 0.08
-	glass.metallic_specular = 0.7
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var marks := ShaderMaterial.new()
+	marks.shader = load("res://assets/shaders/marks.gdshader")
+	marks.set_shader_parameter("pictures", load("res://assets/textures/marks.png"))
+	ResourceSaver.save(marks, "res://assets/materials/town_marks.tres")
+	var goods := StandardMaterial3D.new()
+	goods.vertex_color_use_as_albedo = true
+	goods.albedo_texture = load("res://assets/textures/goods.png")
+	goods.roughness = 0.75
+	ResourceSaver.save(goods, "res://assets/materials/town_goods.tres")
+	for q: Array in [["weeds", 0.0, 1.0], ["ivy", 4.0, 0.25]]:
+		var weeds := ShaderMaterial.new()
+		weeds.shader = load("res://assets/shaders/weeds.gdshader")
+		weeds.set_shader_parameter("plants", load("res://assets/textures/weeds.png"))
+		weeds.set_shader_parameter("row", q[1])
+		weeds.set_shader_parameter("sway", q[2])
+		ResourceSaver.save(weeds, "res://assets/materials/town_%s.tres" % q[0])
+	var glass := ShaderMaterial.new()
+	glass.shader = load("res://assets/shaders/glass.gdshader")
+	glass.set_shader_parameter("clouds", load(clouds))
 	ResourceSaver.save(glass, "res://assets/materials/town_glass.tres")
 	var neon := StandardMaterial3D.new()
 	neon.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

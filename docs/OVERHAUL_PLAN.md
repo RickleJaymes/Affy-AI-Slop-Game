@@ -392,12 +392,38 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - Grass is good up close, but one colour of straw, and stops abruptly at paths.
 
 **To do**
-- [ ] Shaders: rust from edges and below, dirt from rain, worn edges, puddles only where water would stand
-- [ ] Wall: panels, buttresses, stains, ivy, edge with rebar and watchtowers as in the reference, same size and collision
-- [ ] Asphalt, concrete, wood, sheet metal, cloth, glass with dirt; scale checked everywhere
-- [ ] Weeds, leaves, paper, debris, decals
-- [ ] The poorest models again in Blender: goods, shelves, pumps, doors; same size, shape, collision
-- [ ] Where each outside asset is from, with its licence, in `ASSETS_LICENSES.md`
+- [x] Shaders: rust from edges and below, dirt from rain, worn edges, puddles only where water would stand
+- [x] Wall: panels, buttresses, stains, ivy, edge with rebar and watchtowers as in the reference, same size and collision
+- [x] Asphalt, concrete, wood, sheet metal, cloth, glass with dirt; scale checked everywhere
+- [x] Weeds, leaves, paper, debris, decals
+- [x] The poorest models again: pump, hydrant, dumpster and sofa in Blender; goods, tins and shelves in the town builder; same size, shape, collision. Doors keep their shape and got the new wear
+- [x] Where each outside asset is from, with its licence, in `ASSETS_LICENSES.md`
+
+**Done**
+- `surface.gdshader`: every box now knows where its edges are (second UV, written by `kit.gd`). Rust starts at edges and low down and stains what is
+  under it, paint comes off at corners, rain runs down from the top, roads have squares that were dug up and filled. What each material does is one table,
+  `WEATHER` in `tools/build_town.gd`. Nothing of it is reckoned beyond 55 m.
+- `prop.gdshader` (cars, props): small bites of rust from below and from the seams with a stain around them, instead of large blots. Mud on the townspeople's clothes.
+- Textures redrawn: asphalt, paving, trim, boards, corrugated sheet, metal, brick (less red). New: `cast`, poured concrete for barriers and pillars, which used
+  to wear a paving pattern (that was the wrong scale). New `glass.gdshader`: dust in the corners and dried runs, still clear enough to be seen through.
+- The wall: calm large panels, long dark runs, damp and ivy from below and above, heads on the buttresses, eight watchtowers, bare iron on the lip, all out of
+  reach and without collision. Same size.
+- `tools/town/overgrowth.gd` comes last and feels its way with rays: 13,195 weeds and ivy leaves in 134 MultiMesh groups (gone beyond 58 m), 1,454 patches
+  of moss, 752 runs of rain under eaves, cracks, potholes, oil, skid marks, leaves in the gutters. Own dice, so the map is the same to the last piece:
+  `map_audit` gives the same numbers as before.
+- Goods: labelled boxes and tins (`goods.png`, plain words). Pump, hydrant, dumpster, sofa: `tools/art/blender/props.py` to `.glb`, then `tools/bake_glb.gd`.
+- Grass is green in places. Leaves on the sidewalks no longer float 7 cm above them.
+- No outside assets. The font used to draw the labels is named in `ASSETS_LICENSES.md`.
+- New check in `town_test` (`_test_wear`).
+- Cost, High, software rendering, before (4.4.0) and after, two or three runs each; the same build differs by up to 20% from run to run. Main Street
+  459, 516, 585, 474 before, 588, 589, 500, 523 after; farm 519, 445 before, 508, 511 after; Elm Street 571, 457 before, 509, 516 after; hardware store
+  427, 403 before, 505, 445 after. So outside about level, inside, where everything is close, some 10 to 15% more. Weeds, marks and the wall made no
+  difference one could measure. Draw calls on Main Street 597, triangles 757,000 (490 and 597,000 at Milestone 0). Milestone 9 looks at it on real numbers.
+- Puddles were left as they are: only on level ground and only when it is wet.
+- `tools/check.sh`: 1,523 checks fine, but two of the two-player groups (`world`, `plot`) ran out of time in that run, so the run as a whole did not pass.
+  Repeated at the same load, both passed 3 times out of 3. With more load on the machine different steps time out each time, in 4.4.0 just the same
+  (2 of 3 runs), so it is the test machine and not this milestone. Milestone 10 should make these tests wait more patiently.
+- Pictures: `docs/screenshots/milestone_8/`.
 
 ## Milestone 9: Graphics 3, image quality and performance
 

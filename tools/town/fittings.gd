@@ -235,8 +235,8 @@ func paint_shelf(x: float, z: float, w: float, deg := 0.0) -> void:
 			if b.k.rng.randf() < 0.25:
 				continue
 			var c: Vector3 = b.p(x, z, y + 0.02) + r * Vector3(-w * 0.5 + 0.16 + j * 0.28, 0, 0)
-			b.k.pipe(c, c + Vector3.UP * 0.24, 0.1, "metal", STEEL, 10)
-			b.k.pipe(c + Vector3.UP * 0.05, c + Vector3.UP * 0.19, 0.103, "plaster", Color.from_hsv(j * 0.13 + i * 0.07, 0.65, 0.6), 10)
+			var tone := Color.from_hsv(fposmod(j * 0.13 + i * 0.07, 1.0), 0.32, 0.72)
+			b.k.tin(c, 0.1, 0.22, 14, tone, (j * 7 + i * 3) % 10, 10)
 	b.k.collide(Vector3(w, 1.9, 0.4), b.p(x, z, 0.95), &"wood", r)
 
 

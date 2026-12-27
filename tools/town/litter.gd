@@ -41,7 +41,7 @@ func build(l: RefCounted) -> void:
 static func ground(at: Vector3) -> float:
 	var side := absf(at.z) > 4.05 and absf(at.z) < 7.2 and absf(at.x) > 5.0 and absf(at.x) < 73.0
 	var cross := absf(at.x) > 4.05 and absf(at.x) < 7.2 and absf(at.z) > 7.2 and at.z > -46.0 and at.z < 41.0
-	return 0.135 if side or cross else 0.032
+	return 0.068 if side or cross else 0.032
 
 
 func _heap(at: Vector3, spread: Vector2, count: int) -> void:

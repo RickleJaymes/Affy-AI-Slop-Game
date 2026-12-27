@@ -19,6 +19,9 @@ characters wear the drawings of their own reference sheets, which belong to the 
 | App icon | `icon.png`, `icon.ico` | `tools/make_app_icon.sh`: photographed from the game's own zombie |
 | Affy, Big Moist, Rick, TDOG, BD, Big Bunny Bar, Lapper, This Old Man | `assets/models/npc_*.res`, `assets/textures/characters/` | `tools/art/figures/`, modelled in Blender by script: bodies shaped from the MakeHuman base (see above), clothes sewn and draped, hair grown lock by lock. The faces come from the reference sheets supplied by the owner of the game (`tools/art/heroes/sheets/`), the clothes are painted after them; This Old Man has no sheet. The sheets themselves are not in the game |
 | Other characters, weapons, vehicles, furniture, trees | `assets/models/*.res` | `tools/art/characters.py`, `props.py`, `foliage.py` (signed distance sculpting), packed by `tools/bake_models.gd` |
+| Gas pump, hydrant, dumpster, sofa | `assets/models/{gas_pump,hydrant,dumpster,sofa}.res`, `tools/art/blender/*.glb` | `tools/art/blender/props.py`, modelled in Blender by script, packed by `tools/bake_glb.gd` |
+| Labels on tins and boxes | `assets/textures/goods.png` | `tools/art/textures.py`; plain words, no brands. The letters are drawn with DejaVu Sans Bold (free licence, Bitstream Vera), only the picture is in the game |
+| Weeds, ivy, cracks, leaves, stains | `assets/textures/weeds.png`, `marks.png` | `tools/art/textures.py`, placed by `tools/town/overgrowth.gd` |
 | Surface, foliage and blood textures | `assets/textures/*` | `tools/art/textures.py` |
 | Shaders and materials | `assets/shaders/`, `assets/materials/` | Hand-written |
 | Town, navmesh, ground mask, map picture | `scenes/world/town.scn`, `assets/town/*` | `tools/build_town.gd`, `tools/town/` |

@@ -13,6 +13,7 @@ var probes: Node3D
 var spots: Node3D                     ## parent of loot and zombie markers
 var theme := ""                       ## loot table for everything searchable in this building
 var lining := "plaster"               ## what the walls look like from inside
+var labels := RandomNumberGenerator.new()     ## its own dice, so that the town stays as it is
 var goods: Array[Color] = []          ## colours of what stands on its shelves
 var footprints: Array[Dictionary] = []
 
@@ -314,6 +315,9 @@ func shelf(x: float, z: float, w: float, turned := false, h := 1.8, depth := 0.5
 	for i in rows:
 		var y := 0.12 + i * (h - 0.16) / (rows - 1)
 		k.box(Vector3(w - 0.06, 0.03, depth), p(x, z, y) + b * Vector3.ZERO, mat, tint, {"rot": b})
+		if metal:                                     # the lip the price tags sat in
+			for s: float in [-1.0, 1.0]:
+				k.box(Vector3(w - 0.07, 0.055, 0.012), p(x, z, y) + b * Vector3(0, 0, s * depth * 0.5), "metal", tint * Color(0.75, 0.72, 0.62), {"rot": b, "soft": true})
 		if i == rows - 1:
 			continue
 		var cursor := -w * 0.5 + 0.12
@@ -325,9 +329,22 @@ func shelf(x: float, z: float, w: float, turned := false, h := 1.8, depth := 0.5
 				var tone := Color.from_hsv(k.rng.randf(), k.rng.randf_range(0.15, 0.6), k.rng.randf_range(0.35, 0.8))
 				if not goods.is_empty():
 					tone = goods[k.rng.randi() % goods.size()] * k.rng.randf_range(0.7, 1.1)
-				k.box(Vector3(bw - 0.03, bh, depth * 0.55), c, "plaster", tone, {"rot": b * Basis(Vector3.UP, k.rng.randf_range(-0.2, 0.2)), "skip": ["y-"]})
+				_goods(Vector3(bw - 0.03, bh, depth * 0.55), c, tone, b * Basis(Vector3.UP, k.rng.randf_range(-0.2, 0.2)))
 			cursor += bw
 	k.collide(Vector3(w, h, depth), p(x, z, h * 0.5), &"metal" if metal else &"wood", b)
+
+
+## What is left on a shelf: tins, or a package. Fills the same room as `size` either way.
+func _goods(size: Vector3, c: Vector3, tone: Color, r: Basis) -> void:
+	var from: int = {"pharmacy": 8, "hardware": 12, "garage": 12}.get(theme, 0)
+	var label := from + labels.randi() % 4 + (4 if from == 0 and labels.randf() < 0.5 else 0)
+	tone = tone.lerp(Color(tone.get_luminance(), tone.get_luminance(), tone.get_luminance()) * 1.15, 0.35).lightened(0.18)
+	if size.x < 0.15 and size.y < 0.2:
+		var radius := minf(size.x, 0.1) * 0.5
+		for i in labels.randi_range(1, 3):
+			k.tin(c + r * Vector3(labels.randf_range(-0.01, 0.01), -size.y * 0.5, (i - 1) * radius * 2.2), radius, minf(size.y, radius * 2.9), label, tone, labels.randi() % 8, 8)
+	else:
+		k.package(size, c, label, tone, r)
 
 
 ## Ceramics: a toilet and a basin from simple blocks.

@@ -49,6 +49,8 @@ func material(own: bool) -> Material:
 		m.set_shader_parameter(&"albedo_map", albedo)
 		m.set_shader_parameter(&"normal_map", normal_map)
 		m.set_shader_parameter(&"surface_map", surface_map)
+		m.set_shader_parameter(&"clouds", load("res://assets/textures/detail.png"))
+		m.set_shader_parameter(&"dirt", 0.6)
 		_materials[own] = m
 	return _materials[own]
 

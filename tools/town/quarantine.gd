@@ -138,6 +138,7 @@ func _big_wall() -> void:
 		for i in 9:
 			var x := -160.0 + i * 40.0 + rng.randf_range(-9, 9)
 			parts._text(ON_THE_WALL[(i * 3 + side * 5) % ON_THE_WALL.size()], foot + r * Vector3(x, rng.randf_range(1.8, 2.3), 0.04), r.get_euler().y, rng.randf_range(0.45, 0.7), [Places.SPRAY_WHITE, Places.SPRAY_RED, Color(0.09, 0.08, 0.08)][rng.randi() % 3], 55.0, rng.randf_range(-0.05, 0.05))
+		_crown(side, r, foot)
 		var slab := MeshInstance3D.new()              # what throws the shadow
 		slab.name = "WallShade"
 		slab.mesh = BoxMesh.new()
@@ -150,6 +151,49 @@ func _big_wall() -> void:
 	for s: Array in SCAFFOLDS:
 		var r := Basis(Vector3.UP, [0.0, PI, PI * 0.5, -PI * 0.5][s[1]])
 		_scaffold(Transform3D(r, r * Vector3(s[0], 0, -(Areas.WALL - 0.45))), 3, rng.randi_range(1, 3), true)
+
+
+## What stands on top: the heads of the buttresses, watchtowers nobody sits in, a rail, and bare iron where the lip
+## has crumbled. Far too high to touch, so none of it is solid. Has its own dice.
+func _crown(side: int, r: Basis, foot: Vector3) -> void:
+	const GREY := Color(0.62, 0.61, 0.59)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 960 + side
+	var h := Areas.WALL_HEIGHT
+	var part := func(x: float) -> void: k.layer_number = side * 4 + clampi(floori((x + Areas.WALL) / (Areas.WALL * 0.5)), 0, 3)
+	for i in 10:
+		var x := -180.0 + i * 40.0
+		part.call(x)
+		k.box(Vector3(4.2, 2.6, 3.4), foot + r * Vector3(x, h + 0.9, 0.9), "bigwall", GREY * dice.randf_range(0.9, 1.05), {"rot": r, "skip": ["y-"]})
+		k.box(Vector3(4.8, 0.4, 4.0), foot + r * Vector3(x, h + 2.4, 0.9), "bigwall", GREY * 0.8, {"rot": r})
+	for x: float in [-140.0, -60.0, 60.0, 140.0]:
+		part.call(x)
+		var at := foot + r * Vector3(x + dice.randf_range(-6, 6), h, -1.4)
+		var steel := Color(0.34, 0.35, 0.35)
+		for sx: float in [-1.7, 1.7]:
+			for sz: float in [-1.7, 1.7]:
+				k.pipe(at + r * Vector3(sx, 0, sz), at + r * Vector3(sx * 0.92, 5.2, sz * 0.92), 0.14, "metal", steel, 6)
+		for s: float in [-1.0, 1.0]:
+			k.pipe(at + r * Vector3(-1.7 * s, 0.4, 1.7), at + r * Vector3(1.6 * s, 4.9, 1.6), 0.07, "metal", steel * 0.9, 5)
+		k.box(Vector3(5.0, 0.3, 5.0), at + r * Vector3(0, 5.3, 0), "metal", steel * 0.8, {"rot": r})
+		k.box(Vector3(4.0, 1.2, 4.0), at + r * Vector3(0, 6.0, 0), "metal", Color(0.42, 0.43, 0.41), {"rot": r})
+		k.box(Vector3(3.8, 1.2, 3.8), at + r * Vector3(0, 7.2, 0), "metal", Color(0.05, 0.06, 0.065), {"rot": r})
+		for sx: float in [-1.9, 1.9]:
+			for sz: float in [-1.9, 1.9]:
+				k.pipe(at + r * Vector3(sx, 6.6, sz), at + r * Vector3(sx, 7.8, sz), 0.08, "metal", steel, 5)
+		k.box(Vector3(5.2, 0.35, 5.2), at + r * Vector3(0, 7.95, 0), "metal", Color(0.36, 0.36, 0.35), {"rot": r})
+		k.pipe(at + r * Vector3(1.2, 8.1, 0.6), at + r * Vector3(1.2, 12.2, 0.6), 0.05, "metal", steel, 5)
+		for s: float in [-2.45, 2.45]:                # rail
+			k.pipe(at + r * Vector3(-2.45, 6.4, s), at + r * Vector3(2.45, 6.4, s), 0.04, "metal", steel, 4)
+			k.pipe(at + r * Vector3(s, 6.4, -2.45), at + r * Vector3(s, 6.4, 2.45), 0.04, "metal", steel, 4)
+	for i in 14:                                      # iron where the lip has crumbled
+		var x := dice.randf_range(-190, 190)
+		if side == 3 and absf(x) < 24.0:
+			continue
+		part.call(x)
+		for q in dice.randi_range(4, 8):
+			var from := foot + r * Vector3(x + dice.randf_range(-1.6, 1.6), h - dice.randf_range(0.0, 0.5), dice.randf_range(0.4, 2.5))
+			k.pipe(from, from + r * Vector3(dice.randf_range(-0.4, 0.4), dice.randf_range(0.6, 1.7), dice.randf_range(-0.2, 0.5)), 0.04, "metal", Color(0.36, 0.2, 0.12), 4)
 
 
 # ---------------------------------------------------------------- the tower

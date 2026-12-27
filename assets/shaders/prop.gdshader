@@ -37,9 +37,16 @@ void fragment() {
 	vec3 base = pow(paint.rgb, vec3(1.55));
 	vec3 col = base * mix(vec3(1.0), tint.rgb * 2.0, bake.w);
 	float painted = bake.w * paint.a * 3.0;
-	float rust = smoothstep(0.62, 0.72, d.g * 0.6 + f.g * 0.4 + (1.0 - bake.x) * 0.16 + (wear - 0.5) * 0.5) * clamp(painted + paint.a, 0.0, 1.0) * wear * 1.6;
-	rust = clamp(rust, 0.0, 1.0);
-	col = mix(col * mix(0.82, 1.1, f.g), mix(vec3(0.16, 0.06, 0.025), vec3(0.055, 0.03, 0.02), f.a), rust);
+	// Rust starts low down and in the seams, creeps out in small bites, and stains the paint around it.
+	vec4 g = texture(detail_map, (p.xy + p.zz * 0.71) * 9.1);
+	float low = 1.0 - smoothstep(0.1, 0.75, bind_pos.y);
+	float eats = d.g * 0.42 + f.g * 0.36 + g.g * 0.22 + (1.0 - bake.x) * 0.22 + low * 0.07 + (wear - 0.5) * 0.5;
+	float can = clamp(painted + paint.a, 0.0, 1.0);
+	float rust = smoothstep(0.69, 0.735, eats) * can * min(wear * 1.8, 1.0);
+	col = mix(col * mix(0.82, 1.1, f.g), col * vec3(0.8, 0.56, 0.4), smoothstep(0.58, 0.70, eats) * can * 0.7);
+	col = mix(col, mix(vec3(0.036, 0.019, 0.013), vec3(0.115, 0.05, 0.025), smoothstep(0.3, 0.75, f.a * 0.5 + g.g * 0.5)), rust * 0.95);
+	// Paint that has gone dull in the sun, mostly on top
+	col = mix(col, vec3(dot(col, vec3(0.33))) * 1.12, max(up.y, 0.0) * 0.35 * can);
 	float grime = clamp(smoothstep(0.35, 0.95, d.a + max(up.y, 0.0) * 0.3 + (1.0 - bake.x) * 0.35) * dust, 0.0, 0.85);
 	grime *= 1.0 - 0.75 * step(0.2, bake.z);
 	col = mix(col, vec3(0.17, 0.145, 0.11), grime * 0.75);

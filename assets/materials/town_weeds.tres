@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/weeds.gdshader" id="1_33q33"]
+[ext_resource type="Texture2D" path="res://assets/textures/weeds.png" id="2_vp8kp"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_33q33")
+shader_parameter/plants = ExtResource("2_vp8kp")
+shader_parameter/row = 0.0
+shader_parameter/sway = 1.0
+shader_parameter/fade_start = null
+shader_parameter/fade_end = null

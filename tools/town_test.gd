@@ -35,6 +35,7 @@ func _run() -> void:
 		await _test_hud()
 		_test_automatic_quality()
 		await _test_light()
+		_test_wear()
 	if argument in ["", "cars"]:
 		_test_cars()
 		_test_pumps()
@@ -546,6 +547,30 @@ func _test_light() -> void:
 	Settings.set_value("quality", had, false)
 	_check(fills == [0, 0, 0, rooms.size()], "with global illumination every room gets a fill light, else none %s" % [fills])
 	_check(on == [[false, false, false], [true, false, false], [true, true, false], [true, true, true]], "each preset brings its effects: contact shade, bounced light, global illumination %s" % [on])
+
+
+## Weeds, marks and materials: they are there, they cost little, and they are in nobody's way.
+func _test_wear() -> void:
+	var patches := get_tree().get_nodes_in_group("weeds")
+	var plants := 0
+	for p: PlantPatch in patches:
+		plants += p.multimesh.instance_count
+	_check(plants > 9000 and plants < 20000, "weeds and ivy all over town (%d in %d groups)" % [plants, patches.size()])
+	_check(patches.all(func(p: PlantPatch) -> bool: return p.visibility_range_end > 0.0 and p.visibility_range_end < 100.0 and p.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and p.find_children("*", "CollisionObject3D", true, false).is_empty()), "drawn only near by, without shadows, and nothing to bump into")
+	var dull := []
+	for id in ["brick", "siding", "trim", "plaster", "planks", "corrugated", "metal", "concrete", "cast", "asphalt", "painted"]:
+		var m: ShaderMaterial = load("res://assets/materials/town_%s.tres" % id)
+		for map in ["albedo_map", "normal_map", "orm_map"]:
+			var t: Texture2D = m.get_shader_parameter(map)
+			if t == null or not t.get_image().has_mipmaps():
+				dull.append("%s %s" % [id, map])
+	_check(dull.is_empty(), "every material has colour, relief and roughness, all with mipmaps %s" % [dull])
+	# Remade in Blender, but exactly as large as before: what one bumps into has not moved.
+	var sizes := {"gas_pump": Vector3(0.84, 1.86, 0.64), "hydrant": Vector3(0.38, 0.79, 0.36), "dumpster": Vector3(2.1, 1.344, 1.393), "sofa": Vector3(2.162, 0.876, 0.93)}
+	for id: String in sizes:
+		var mesh: ArrayMesh = load("res://assets/models/%s.res" % id)
+		var off: Vector3 = (mesh.get_aabb().size - sizes[id]).abs()
+		_check(maxf(off.x, maxf(off.y, off.z)) < 0.05 and mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR, "the %s is as large as it was (%s)" % [id, mesh.get_aabb().size])
 
 
 # ---------------------------------------------------------------- what moves by itself

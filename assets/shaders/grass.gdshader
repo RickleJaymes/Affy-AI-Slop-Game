@@ -35,6 +35,8 @@ void vertex() {
 	// Lit like the ground it grows from, so fields read as one surface.
 	NORMAL = normalize(vec3(NORMAL.x * 0.4, 1.0, NORMAL.z * 0.4));
 	vec3 dry = mix(COLOR.rgb, vec3(0.17, 0.135, 0.055), clamp((patches - 0.45) * 1.6 + rnd * 0.3, 0.0, 0.75));
+	float fresh = smoothstep(0.5, 0.72, textureLod(clouds, root.xz * 0.023 + 0.4, 0.0).a + (rnd - 0.5) * 0.25);
+	dry = mix(dry, vec3(0.085, 0.105, 0.036), fresh * 0.8);              // some of it is still green
 	blade = mix(dry * 0.35, dry * (0.85 + rnd * 0.4), h);
 }
 

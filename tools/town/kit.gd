@@ -6,7 +6,7 @@ const Litter := preload("res://tools/town/litter.gd")
 const CHUNK := 40.0
 ## Texture tile size in metres.
 const TILE := {"stain": 1.0, "painted": 2.0, "brick": 2.0, "siding": 2.0, "trim": 1.6, "plaster": 3.0, "planks": 1.5, "corrugated": 2.4, "metal": 2.0, "shingles": 2.2,
-		"tiles": 2.4, "concrete": 3.0, "bigwall": 1.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0}
+		"tiles": 2.4, "concrete": 3.0, "cast": 2.6, "bigwall": 1.0, "asphalt": 5.0, "bark": 1.0, "paint": 1.0, "glass": 1.0, "neon": 1.0, "litter": 1.0, "marks": 1.0, "goods": 1.0}
 const SOUND := {"planks": &"wood", "siding": &"wood", "trim": &"wood", "bark": &"wood", "corrugated": &"metal", "metal": &"metal", "painted": &"metal"}
 
 var root: Node3D            ## scene being built, owner of everything
@@ -51,11 +51,14 @@ func box(size: Vector3, pos: Vector3, mat: String, tint := Color.WHITE, o := {})
 			continue
 		var n: Vector3 = f[1]
 		var u: Vector3 = f[2]
+		var made := mat
+		if mat == "concrete" and (absf((basis * n).y) < 0.7 or minf(f[3], f[4]) < 1.2):
+			made = "cast"                            # paving is only what lies there and is large
 		var v := n.cross(u)
 		var c: Vector3 = pos + basis * (n * f[5])
 		# Texture coordinates follow the building, so neighbouring pieces line up.
 		var uv0 := Vector2((basis.inverse() * pos).dot(u) - f[3], -(basis.inverse() * pos).dot(v) - f[4]) + offset
-		_face(c, basis * u, basis * v, f[3], f[4], mat, tint, uv0, o)
+		_face(c, basis * u, basis * v, f[3], f[4], made, tint, uv0, o)
 	if o.get("solid", false):
 		collide(size, pos, SOUND.get(mat, &"concrete"), basis, o.get("overhead", false))
 	elif not o.get("soft", false):
@@ -75,11 +78,12 @@ func _face(c: Vector3, u: Vector3, v: Vector3, hu: float, hv: float, mat: String
 		var quad: Array[Vector3] = [c - u * hu + v * a * hv, c + u * hu + v * a * hv, c + u * hu + v * b * hv, c - u * hu + v * b * hv]
 		var uvs: Array[Vector2] = [uv0 + Vector2(0, (1 - a) * hv), uv0 + Vector2(hu * 2, (1 - a) * hv), uv0 + Vector2(hu * 2, (1 - b) * hv), uv0 + Vector2(0, (1 - b) * hv)]
 		var low: float = shade * (o.foot if rows.size() == 3 and i == 0 else 1.0)
-		polygon(quad, uvs, mat, tint, [low, low, shade, shade], n, u)
+		polygon(quad, uvs, mat, tint, [low, low, shade, shade], n, u, [Vector2(-1, a), Vector2(1, a), Vector2(1, b), Vector2(-1, b)])
 
 
-## Convex polygon, counter-clockwise seen from the front. UVs in metres.
-func polygon(points: Array[Vector3], uvs: Array[Vector2], mat: String, tint: Color, shades: Array, n := Vector3.ZERO, tangent := Vector3.ZERO) -> void:
+## Convex polygon, counter-clockwise seen from the front. UVs in metres. `edges`: -1 to 1 from one side of the piece to
+## the other, so that the material wears where a hand, a foot or the rain gets at it; left out, it has no edges.
+func polygon(points: Array[Vector3], uvs: Array[Vector2], mat: String, tint: Color, shades: Array, n := Vector3.ZERO, tangent := Vector3.ZERO, edges := []) -> void:
 	if n == Vector3.ZERO:
 		n = (points[1] - points[0]).cross(points[2] - points[0]).normalized()
 	if tangent == Vector3.ZERO:
@@ -98,6 +102,7 @@ func polygon(points: Array[Vector3], uvs: Array[Vector2], mat: String, tint: Col
 		g.tangents.append_array([tangent.x, tangent.y, tangent.z, 1.0])
 		g.colors.append(Color(tint.r, tint.g, tint.b, shades[i]))
 		g.uvs.append(uvs[i] / tile)
+		g.edges.append(edges[i] if edges else Vector2.ZERO)
 	for i in range(1, points.size() - 1):
 		g.indices.append_array([base, base + i + 1, base + i])   # Godot: clockwise front
 
@@ -132,6 +137,63 @@ func stain(pos: Vector3, size: Vector2, yaw: float, cell: int, tint: Color, basi
 	polygon(pts, uvs, "stain", Color(tint, 1.0), [tint.a, tint.a, tint.a, tint.a], r.y, r.x)
 
 
+## One of the eight pictures in marks.png: 0 crazed road, 1 long crack, 2 skid marks, 3 blown leaves, 4 what rain runs
+## down a wall, 5 moss and mud at a wall's foot, 6 oil, 7 a pothole. Lies flat, or stands up with `basis`.
+func mark(pos: Vector3, size: Vector2, yaw: float, cell: int, tint := Color.WHITE, basis := Basis.IDENTITY) -> void:
+	var r := basis * Basis(Vector3.UP, yaw)
+	var pts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for c: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0)]:
+		pts.append(pos + r * Vector3((c.x - 0.5) * size.x, 0, (c.y - 0.5) * size.y))
+		uvs.append((Vector2(cell % 4, cell / 4) + c * 0.98 + Vector2(0.01, 0.01)) * Vector2(0.25, 0.5))
+	polygon(pts, uvs, "marks", Color(tint, 1.0), [tint.a, tint.a, tint.a, tint.a], r.y, r.x)
+
+
+## A package with one of the sixteen labels of goods.png on all sides. Counts as a box of that size.
+func package(size: Vector3, pos: Vector3, label: int, tint: Color, rot := Basis.IDENTITY) -> void:
+	var h := size * 0.5
+	var at := Vector2(label % 4, label / 4)
+	for f: Array in [[Vector3.RIGHT, Vector3.FORWARD, h.z, h.y, h.x], [Vector3.LEFT, Vector3.BACK, h.z, h.y, h.x], [Vector3.BACK, Vector3.RIGHT, h.x, h.y, h.z],
+			[Vector3.FORWARD, Vector3.LEFT, h.x, h.y, h.z], [Vector3.UP, Vector3.RIGHT, h.x, h.z, h.y]]:
+		var n: Vector3 = rot * f[0]
+		var u: Vector3 = rot * f[1]
+		var v: Vector3 = n.cross(u)
+		var c: Vector3 = pos + n * f[4]
+		var pts: Array[Vector3] = [c - u * f[2] - v * f[3], c + u * f[2] - v * f[3], c + u * f[2] + v * f[3], c - u * f[2] + v * f[3]]
+		var uvs: Array[Vector2] = []
+		for q: Vector2 in [Vector2(0.02, 0.98), Vector2(0.98, 0.98), Vector2(0.98, 0.02), Vector2(0.02, 0.02)]:
+			if f[0] == Vector3.UP:                       # the lid is plain card
+				q = Vector2(0.06, 0.88) + q * 0.05
+			uvs.append((at + q) * 0.25)
+		polygon(pts, uvs, "goods", tint, [0.62, 0.62, 1.0, 1.0], n, u)
+	_drawn(size, pos, rot, "plaster")
+
+
+## A tin with a label right round it, twice.
+func tin(foot: Vector3, radius: float, height: float, label: int, tint: Color, turn := 0, sides := 10) -> void:
+	pipe(foot, foot + Vector3.UP * height, radius, "metal", Color(0.62, 0.63, 0.63), sides)
+	var lid: Array[Vector3] = []
+	var flat: Array[Vector2] = []
+	for i in sides:
+		var a := -TAU * i / sides
+		lid.append(foot + Vector3(cos(a) * radius, height * 0.985, sin(a) * radius))
+		flat.append(Vector2(cos(a), sin(a)) * radius)
+	polygon(lid, flat, "metal", Color(0.5, 0.51, 0.51), flat.map(func(_p: Vector2) -> float: return 0.8), Vector3.UP, Vector3.RIGHT)
+	var at := Vector2(label % 4, label / 4)
+	for i in sides:
+		var pts: Array[Vector3] = []
+		var uvs: Array[Vector2] = []
+		var middle := TAU * (i + 0.5) / sides
+		for q: Vector2 in [Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var a := TAU * (i + q.x) / sides
+			pts.append(foot + Vector3(cos(a) * radius * 1.03, height * (0.1 + 0.8 * q.y), sin(a) * radius * 1.03))
+			uvs.append((at + Vector2(1.0 - fposmod((i + turn + q.x) * 2.0 / sides - 0.0001, 1.0) * 0.96 - 0.02, 0.98 - 0.96 * q.y)) * 0.25)
+		if absf(uvs[0].x - uvs[1].x) > 0.125:             # the seam falls inside this side
+			uvs[1].x = uvs[0].x + 0.24 * 2.0 / sides
+			uvs[2].x = uvs[1].x
+		polygon(pts, uvs, "goods", tint, [0.75, 0.75, 1.0, 1.0], Vector3(cos(middle), 0, sin(middle)), Vector3.UP)
+
+
 ## Round post or pipe from a to b.
 func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHITE, sides := 8, radius_b := -1.0) -> void:
 	if radius_b < 0.0:
@@ -141,6 +203,8 @@ func pipe(a: Vector3, b: Vector3, radius: float, mat: String, tint := Color.WHIT
 	var z := x.cross(axis)
 	var length := a.distance_to(b)
 	_drawn(Vector3(maxf(radius, radius_b) * 1.8, length, maxf(radius, radius_b) * 1.8), (a + b) * 0.5, Basis(x, axis, x.cross(axis)), mat)
+	if mat == "concrete":
+		mat = "cast"
 	for i in sides:
 		var g0 := TAU * i / sides
 		var g1 := TAU * (i + 1) / sides
@@ -310,7 +374,7 @@ func add(parent: Node, child: Node) -> void:
 
 # ---------------------------------------------------------------- solid
 
-const SEE_THROUGH := ["glass", "paint", "stain", "water", "neon", "litter"]
+const SEE_THROUGH := ["glass", "paint", "stain", "water", "neon", "litter", "marks", "goods"]
 const STEP := 0.35                 ## what ends below that is stepped over
 const HEAD := 1.75                 ## and what starts above that is walked under
 
@@ -384,7 +448,7 @@ func _group(world: Vector3, mat: String) -> Dictionary:
 		_groups[c] = {}
 	if not _groups[c].has(mat):
 		_groups[c][mat] = {"verts": PackedVector3Array(), "normals": PackedVector3Array(), "tangents": PackedFloat32Array(),
-				"colors": PackedColorArray(), "uvs": PackedVector2Array(), "indices": PackedInt32Array()}
+				"colors": PackedColorArray(), "uvs": PackedVector2Array(), "edges": PackedVector2Array(), "indices": PackedInt32Array()}
 	return _groups[c][mat]
 
 
@@ -395,7 +459,7 @@ func _shadow_mesh(by_material: Dictionary) -> ArrayMesh:
 	var indices := PackedInt32Array()
 	var known := {}
 	for mat: String in by_material:
-		if mat in ["glass", "paint", "stain", "water", "neon", "litter"]:
+		if mat in ["glass", "paint", "stain", "water", "neon", "litter", "marks", "goods"]:
 			continue
 		var g: Dictionary = by_material[mat]
 		for i in range(0, g.indices.size(), 3):
@@ -437,9 +501,10 @@ func commit() -> void:
 			a[Mesh.ARRAY_TANGENT] = g.tangents
 			a[Mesh.ARRAY_COLOR] = g.colors
 			a[Mesh.ARRAY_TEX_UV] = g.uvs
+			a[Mesh.ARRAY_TEX_UV2] = g.edges
 			a[Mesh.ARRAY_INDEX] = g.indices
 			tris += g.indices.size() / 3
-			var target := litter if mat == "litter" else glass if mat in ["glass", "paint", "stain", "water", "neon"] else mesh
+			var target := litter if mat in ["litter", "goods"] else glass if mat in ["glass", "paint", "stain", "water", "neon", "marks"] else mesh
 			target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 			target.surface_set_material(target.get_surface_count() - 1, load("res://assets/materials/town_%s.tres" % mat))
 		for m: ArrayMesh in [mesh, glass, litter]:

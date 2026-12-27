@@ -740,3 +740,4 @@ From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, wha
   off limits. `ZombieManager.is_ready_to_spawn()` now waits for the whole map.
 - **Milestone 7**: natural light. The orange cast is gone: a low, pale sun behind torn grey-blue cloud, cool shade, one thin haze, softer shadows, darker rooms one can still find one's way in. High passes light on between things (SSIL), Ultra has global illumination (SDFGI). Pictures in `docs/screenshots/milestone_7/`.
 - **4.4.0** is a test build after Milestone 7, for seeing the new light on Windows.
+- **Milestone 8**: materials and detail. Rust, chipped paint and rain where they would really be, new asphalt, concrete, wood, metal and glass, a weathered wall with ivy, watchtowers and bare iron, weeds, cracks, potholes and leaves all over town, labelled goods, and pump, hydrant, dumpster and sofa remade in Blender. The layout is the same to the last piece. Pictures in `docs/screenshots/milestone_8/`.
