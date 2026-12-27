@@ -124,6 +124,8 @@ script = ExtResource("4_rig")
 
 [node name="Pitch" type="Node3D" parent="CameraRig"]
 
+[node name="Arm" type="SpringArm3D" parent="CameraRig/Pitch"]
+
 [node name="CameraMount" type="Node3D" parent="CameraRig/Pitch"]
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch/CameraMount"]

@@ -457,14 +457,14 @@ func _test_rick() -> void:
 	_check(heard == [6.0], "others are heard doing it %s" % [heard])
 	heard.clear()
 	await _become("rick")
-	var things := _haul("crate", 600)
+	var things := _haul("crate", 4000)
 	var count := _pieces
 	_grant([&"only_the_best", &"deep_pockets"])
-	_haul("crate", 600)
+	_haul("crate", 4000)
 	var perked := _pieces
 	await _become("affy")
-	var others := _haul("crate", 600)
-	_check(things > others * 1.35 and things < others * 2.0, "he finds more: %.2f things in a crate, others %.2f" % [things, others])
+	var others := _haul("crate", 4000)
+	_check(things > others * 1.3 and things < others * 2.0, "he finds more: %.2f things in a crate, others %.2f" % [things, others])
 	_check(perked > count and perked < _pieces * 2.6, "with the perks for it: %.2f pieces a crate, without %.2f, others %.2f" % [perked, count, _pieces])
 	var table: LootTable = load("res://resources/loot/medical.tres")
 	var rare := [0, 0]

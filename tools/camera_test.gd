@@ -18,6 +18,7 @@ var _yaw := 0.0
 
 func _run() -> void:
 	seed(9)
+	Settings.set_value("camera_side", 1.0, false)
 	_manager = get_parent().get_node("Zombies")
 	while not _manager.is_ready_to_spawn():
 		await get_tree().physics_frame
@@ -31,6 +32,8 @@ func _run() -> void:
 	await _test_turning()
 	await _test_corner()
 	await _test_steady()
+	await _test_sides()
+	_test_file()
 
 
 ## Builds walls around the player. Directions are as seen by somebody looking along `_yaw`.
@@ -109,20 +112,20 @@ func _test_turning() -> void:
 	await _wait(0.3)
 	var rig := _player.camera_rig
 	var inside := 0
-	var last := rig.mount.position
+	var last := _from_head()
 	var leap := 0.0
 	for i in 360:
 		rig.yaw = _yaw + TAU * i / 180.0
 		await get_tree().process_frame
 		inside += int(_in_wall())
-		leap = maxf(leap, rig.mount.position.length() - last.length())
-		last = rig.mount.position
+		leap = maxf(leap, _from_head().length() - last.length())
+		last = _from_head()
 	_check(inside == 0 and leap < 0.35, "turning on the spot in a corner: %d frames in a wall, never leaps out (%.2f m at most)" % [inside, leap])
 	for wall in _walls:
 		wall.queue_free()
 	rig.pitch = 0.0
 	await _wait(1.5)
-	_check(absf(rig.mount.position.x - rig.shoulder_offset) < 0.02 and absf(rig.mount.position.y) < 0.03 and absf(rig.mount.position.z - rig.arm_length) < 0.02, "out in the open it is back over the right shoulder, level with the head")
+	_check(_from_head().distance_to(Vector3(rig.shoulder_offset, 0, rig.arm_length)) < 0.04, "out in the open it is back over the right shoulder, level with the head")
 
 
 ## Behind the edge of a wall that only covers the body, the camera sees past it: so does the gun.
@@ -168,6 +171,59 @@ func _test_steady() -> void:
 	_check(least > 0.02 and most < 0.2 and gap < 0.6, "between physics ticks the gun glides with the body (%.3f to %.3f m per frame, %.2f m off)" % [least, most, gap])
 
 
+## Left and centred: the same rooms, the same free view.
+func _test_sides() -> void:
+	var rig := _player.camera_rig
+	_player.global_position = _spot
+	rig.yaw = _yaw
+	rig.pitch = 0.0
+	await _tap("shoulder_swap")
+	_check(rig.shoulder_side == -1.0 and Settings.get_value("camera_side") == -1.0, "the key goes to the other shoulder, and the settings know")
+	await _wait(1.5)
+	_check(_from_head().distance_to(Vector3(-rig.shoulder_offset, 0, rig.arm_length)) < 0.04, "over the left shoulder %s" % _from_head())
+	for id: String in ["wall left", "corner left", "alley"]:
+		await _test_room(id)
+	Settings.set_value("camera_side", 0.0, false)
+	rig.yaw = _yaw
+	rig.pitch = 0.0
+	await _wait(1.5)
+	_check(_from_head().distance_to(Vector3(0, rig.centred_height, rig.arm_length)) < 0.04 and rig._see_through < 0.05, "centred: straight behind, over the head, the body is solid %s" % _from_head())
+	for id: String in ["wall behind", "alley", "low room"]:
+		await _test_room(id)
+	rig.pitch = 0.0
+	await _wait(1.0)
+	var wall := build(get_parent(), _spot + Basis(Vector3.UP, _yaw) * Vector3(0, 0, 1.0), _yaw, ["back"])
+	await _wait(0.5)
+	_check(rig.arm.get_hit_length() < 1.6 and _from_head().z < 1.6, "the spring arm feels the wall behind (%.2f of %.2f m)" % [rig.arm.get_hit_length(), rig.arm.spring_length])
+	for w in wall:
+		w.queue_free()
+	await _tap("shoulder_swap")
+	_check(rig.shoulder_side == 1.0, "from the middle the key goes to the right shoulder")
+	Input.action_press("aim")
+	await _wait(0.2)
+	await _tap("aim_shoulder")
+	Input.action_release("aim")
+	_check(rig.shoulder_side == -1.0, "aiming, the other key does it, too")
+	Settings.set_value("camera_side", 1.0, false)
+
+
+## What is chosen is still there after a restart.
+func _test_file() -> void:
+	var before: Dictionary = Settings._values.duplicate()
+	Settings.set_value("camera_side", -1.0)
+	Settings._values = Settings.DEFAULTS.duplicate()
+	Settings.load_settings()
+	_check(Settings.get_value("camera_side") == -1.0, "the choice is saved in a file")
+	Settings._values = before
+	Settings.save_settings()
+
+
+## Where the camera hangs, as seen from the head along the view.
+func _from_head() -> Vector3:
+	var rig := _player.camera_rig
+	return rig.pitch_node.to_local(rig.mount.global_position)
+
+
 func _in_wall() -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var shape := SphereShape3D.new()
@@ -183,9 +239,13 @@ func _blocked() -> bool:
 	var rig := _player.camera_rig
 	var aim := rig.get_aim_ray()
 	var feet := _player.global_position
-	var near := Geometry3D.get_closest_points_between_segments(aim.origin, aim.origin + aim.direction * 5.0, feet, feet + Vector3.UP * 1.8)
-	if near[0].distance_to(near[1]) < 0.3 and rig._see_through < 0.6 and near[0].distance_to(aim.origin) > 0.5:
-		return true
+	var parts := [[0.0, 1.8, 0.3]]                     # from, to, how thick
+	if rig.shoulder_side == 0.0:                       # over the head: that is narrower than the shoulders
+		parts = [[0.0, 1.45, 0.3], [1.45, 1.68, 0.18]]
+	for part: Array in parts:
+		var near := Geometry3D.get_closest_points_between_segments(aim.origin, aim.origin + aim.direction * 5.0, feet + Vector3.UP * part[0], feet + Vector3.UP * part[1])
+		if near[0].distance_to(near[1]) < part[2] and rig._see_through < 0.6 and near[0].distance_to(aim.origin) > 0.5:
+			return true
 	var hit := WeaponTrace.ray(_player.get_world_3d().direct_space_state, aim.origin, aim.origin + aim.direction * 0.8, [_player.get_rid()] as Array[RID])
 	if hit.is_empty() or hit.collider is Hitbox:
 		return false

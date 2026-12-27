@@ -16,6 +16,7 @@ const TABS := {
 		{"key": "show_hints", "label": "Hints", "type": "toggle"},
 	],
 	"CAMERA": [
+		{"key": "camera_side", "label": "Camera position", "type": "choice", "choices": {1.0: "Over the right shoulder", -1.0: "Over the left shoulder", 0.0: "Centered"}},
 		{"key": "camera_fov", "label": "Field of view (FOV)", "type": "slider", "min": 70.0, "max": 120.0, "step": 1.0},
 		{"key": "mouse_sensitivity", "label": "Mouse sensitivity", "type": "slider", "min": 0.05, "max": 1.0, "step": 0.01},
 		{"key": "ads_sensitivity", "label": "Aim sensitivity", "type": "slider", "min": 0.2, "max": 1.5, "step": 0.05},

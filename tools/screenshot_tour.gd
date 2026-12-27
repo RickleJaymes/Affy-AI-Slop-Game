@@ -15,6 +15,9 @@ const SHOTS := {
 	"drag_side": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:lapper", "hud", "still:1:1.2", "drag", "wait:40", "cam:70:3.2:1.5", "wait:1"]],
 	"cam_hip": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "wait:20"]],
 	"cam_aim": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "give:pistol", "aim", "still:1:7", "wait:20"]],
+	"cam_left": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:-1", "wait:40"]],
+	"cam_mid": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:0", "wait:40"]],
+	"cam_mid_aim": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:0", "give:pistol", "aim", "still:1:7", "wait:30"]],
 	"cam_settings": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["settings:CAMERA"]],
 	"behind": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:rick", "story:crate", "still:1:1.3", "wait:10"]],
 	"health": [16.0, Vector3(5, 0.1, 0.4), -90.0, 0.0, ["as:affy", "hud", "health"]],
@@ -427,6 +430,8 @@ func _do(what: String) -> void:
 			_player.role.level = 15
 			_player.role.legends.assign([&"nurses_hands", &"walts_whistle"])
 			_player.role.equip(_player.role.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
+		"camera":              # which side of the player it hangs on
+			Settings.set_value("camera_side", float(parts[1]), false)
 		"learn_perk":
 			_player.role.owned.append(StringName(parts[1]))
 			_player.role.refresh()

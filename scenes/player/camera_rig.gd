@@ -1,8 +1,10 @@
 ## Third-person camera over the right shoulder, level with the head: the player stands a little left of the
-## middle and the crosshair is right beside the head. Aiming brings it closer.
-## Tree: CameraRig (yaw) → Pitch → CameraMount (moved by the arm) → Camera3D (bob/roll applied locally).
-## Every frame a small ball is swept from the head to the shoulder, up, and back, so the camera
-## never enters a wall. Where the shoulder has no room the view rises and looks over the head
+## middle and the crosshair is right beside the head. Aiming brings it closer. The settings can put it over the left
+## shoulder, or behind the middle, and then a little above the head (Settings, camera_side).
+## Tree: CameraRig (yaw) → Pitch → Arm (SpringArm3D) and CameraMount → Camera3D (bob/roll applied locally).
+## Every frame a small ball is swept from the head to the shoulder and up, that is where the arm starts. The arm keeps
+## the camera in front of whatever is behind the player. It only looks when the physics do, so the rig looks once more
+## for every picture in between, and lets the camera out again gently. That is why the camera hangs beside the arm and not on it. Where the shoulder has no room the view rises and looks over the head
 ## instead, and the body dissolves when it stands in the way: the crosshair is always free.
 class_name CameraRig
 extends Node3D
@@ -22,6 +24,8 @@ extends Node3D
 @export var shoulder_offset_aim := 0.52
 @export var arm_sharpness := 10.0
 @export var over_head := 0.45         ## how far the view rises where a wall takes the shoulder's room, and only there
+@export var centred_height := 0.7    ## how far the centred view looks over the head
+@export var centred_height_aim := 0.45
 @export var ball := 0.2               ## size of the ball that feels for walls
 
 @export_group("FOV")
@@ -38,12 +42,13 @@ extends Node3D
 @export var land_kick := 0.03       ## camera dip per m/s of landing speed
 
 @onready var pitch_node: Node3D = $Pitch
+@onready var arm: SpringArm3D = $Pitch/Arm
 @onready var mount: Node3D = $Pitch/CameraMount
 @onready var camera: Camera3D = $Pitch/CameraMount/Camera3D
 
 var yaw := 0.0
 var pitch := 0.0
-var shoulder_side := 1.0   ## +1 right shoulder, -1 left
+var shoulder_side := 1.0   ## +1 right shoulder, -1 left, 0 centred
 var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
@@ -52,6 +57,7 @@ var _back := 3.0           ## the same for the distance behind
 var _side_share := 1.0     ## how much of that the walls leave, smoothed
 var _back_share := 1.0
 var _rise := 0.0
+var _middle := 0.0         ## 1 = centred, smoothed
 var _see_through := 0.0
 var _feeler := PhysicsShapeQueryParameters3D.new()
 var _bob_phase := 0.0
@@ -78,11 +84,18 @@ func _ready() -> void:
 	_feeler.shape = shape
 	_feeler.collision_mask = Layers.WORLD | Layers.STRUCTURE
 	_feeler.exclude = [_player.get_rid()]
+	arm.shape = shape
+	arm.collision_mask = _feeler.collision_mask
+	arm.margin = 0.0
+	arm.add_excluded_object(_player.get_rid())
 	if _player is Teammate:
 		return
 	yaw = _player.global_rotation.y
 	global_position = _player.global_position + Vector3.UP * height_standing
-	_shoulder = shoulder_offset
+	shoulder_side = Settings.get_value("camera_side")
+	Settings.changed.connect(_on_setting)
+	_shoulder = shoulder_offset * shoulder_side
+	_middle = 1.0 - absf(shoulder_side)
 	camera.fov = Settings.vertical_fov()
 	Events.player_landed.connect(_on_player_landed)
 
@@ -103,7 +116,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_recoil_to_recover = maxf(_recoil_to_recover + pitch_delta, 0.0)
 		_look_delta += event.relative
 	elif event.is_action_pressed("shoulder_swap") or (_player.is_aiming and event.is_action_pressed("aim_shoulder")):
-		shoulder_side = -shoulder_side
+		swap_shoulder()
+
+
+## From one shoulder to the other, and from the middle to the right one. Remembered like the choice in the settings.
+func swap_shoulder() -> void:
+	Settings.set_value("camera_side", -shoulder_side if shoulder_side != 0.0 else 1.0)
+
+
+func _on_setting(key: String, value: Variant) -> void:
+	if key == "camera_side":
+		shoulder_side = value
 
 
 func _process(delta: float) -> void:
@@ -199,6 +222,7 @@ func _update_arm(delta: float) -> void:
 		_shoulder = 0.0
 		_back = 0.0
 		_back_share = 0.0
+		arm.spring_length = 0.0
 		mount.global_position = _player.global_position + Vector3.UP * _player.hidden_in.eyes - Vector3(sin(yaw), 0, cos(yaw)) * 0.1
 		return
 
@@ -210,9 +234,14 @@ func _update_arm(delta: float) -> void:
 	_side_share = _ease_out(_side_share, _free(start, axes.x * _shoulder), delta)
 	var at := start + axes.x * _shoulder * _side_share
 	var tight := (1.0 - smoothstep(0.15, 0.42, wide * _side_share)) * (1.0 - scope)
-	_rise = lerpf(_rise, over_head * tight, 1.0 - exp(-9.0 * delta))
+	_middle = lerpf(_middle, 1.0 - absf(shoulder_side), t)
+	var above := lerpf(over_head * tight, (centred_height_aim if aiming else centred_height) * (1.0 - scope), _middle)
+	_rise = lerpf(_rise, above, 1.0 - exp(-9.0 * delta))
 	at += Vector3.UP * _rise * _free(at, Vector3.UP * _rise)
-	_back_share = _ease_out(_back_share, _free(at, axes.z * _back), delta)
+	var share := minf(_free(at, axes.z * _back), arm.get_hit_length() / arm.spring_length if arm.spring_length > 0.0 else 1.0)
+	_back_share = _ease_out(_back_share, share, delta)
+	arm.global_position = at
+	arm.spring_length = _back
 	mount.global_position = at + axes.z * _back * _back_share
 
 
@@ -237,7 +266,7 @@ func _clear_view(delta: float) -> void:
 	var tall := lerpf(1.8, 1.25, _player.crouch_amount)
 	var near := Geometry3D.get_closest_points_between_segments(eye, eye - camera.global_basis.z * 5.0, feet, feet + Vector3.UP * tall)
 	var gap := near[0].distance_to(near[1])
-	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(0.35, 0.6, gap))
+	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(lerpf(0.35, 0.0, _middle), lerpf(0.6, 0.18, _middle), gap))
 	_see_through = lerpf(_see_through, target, 1.0 - exp(-12.0 * delta))
 	_player.model.see_through(_see_through if _see_through > 0.01 else 0.0)
 

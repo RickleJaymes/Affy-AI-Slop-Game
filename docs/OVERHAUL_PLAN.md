@@ -15,7 +15,7 @@ without a tick, read its findings, go on.
 - [x] **3** Skill-based stealth
 - [x] **4** Slow the pace and bring the map to life
 - [x] **5** Rework Rick
-- [ ] **6** Camera settings
+- [x] **6** Camera settings
 - [ ] **7** Graphics 1: lighting and atmosphere
 - [ ] **8** Graphics 2: materials, textures and detail
 - [ ] **9** Graphics 3: image quality and performance
@@ -310,9 +310,19 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - Settings are saved with `ConfigFile` already (`user://settings.cfg`).
 
 **To do**
-- [ ] Settings > CAMERA: right shoulder, left shoulder, centered; saved
-- [ ] One key to swap at any time, shown in the controls
-- [ ] `SpringArm3D` for the distance, without losing what the test checks
+- [x] Settings > CAMERA: right shoulder, left shoulder, centered; saved
+- [x] One key to swap at any time, shown in the controls
+- [x] `SpringArm3D` for the distance, without losing what the test checks
+
+**Done**
+- `camera_side` in the settings: 1 right, -1 left, 0 centred. Saved in `user://settings.cfg` (`ConfigFile`), also when it is changed with the key.
+- `H` swaps the shoulder at any time (`O` still does, and `X` while aiming). From the centred view it goes to the right shoulder.
+- Centred, the camera hangs 0.7 m above the head (0.45 m aiming), otherwise the head would be in front of the crosshair. Over the shoulder nothing has moved.
+- `CameraRig/Pitch/Arm` is a `SpringArm3D` with the same ball the rig feels with. The camera hangs beside it and not on it: as its child it jumped back and forth
+  between two pictures (0.36 m at a corner, 0.15 m now), because the arm only looks 60 times a second.
+- `--camera-test`: 42 checks (was 23), with walls on both sides, centred, the keys and the file.
+- `tools/check.sh`: two of about 1,500 checks failed, both by how they measured (too few crates in the loot test, a head as wide as the shoulders in the
+  centred camera test). Corrected, and those two parts passed four and three times in a row.
 
 ## Milestone 7: Graphics 1, lighting and atmosphere
 

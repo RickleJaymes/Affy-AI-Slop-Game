@@ -54,7 +54,7 @@ Kills, quiet kills, searches and steps of the story give levels, and levels give
 ## Controls
 WASD move · Shift sprint · C/Ctrl crouch · Space jump · LMB fire/swing · RMB aim · R reload · F shove (behind one: take hold, F again on the mark: quiet kill, E: drag it away) · Q throw something · Z patch yourself up · B mark a spot ·
 1-8 quick use · E interact/search (hold at furniture: take it apart) · Tab backpack, crafting and health · G / V skills · K level and perks ·
-T flashlight · M map · J journal · X while aiming (or O) swap shoulder ·
+T flashlight · M map · J journal · H (or X while aiming) swap shoulder ·
 Esc pause · F1 show controls · F11 full screen. All keys can be changed in Settings > Controls.
 
 The game saves every morning, at dusk, every two minutes and when you leave. Whoever dies goes on from the last morning.

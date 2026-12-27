@@ -12,6 +12,7 @@ const DEFAULTS := {
 	"ads_sensitivity": 0.6,      # multiplier while aiming down sights
 	"invert_y": false,
 	"camera_fov": 85.0,          # degrees from left to right on a 16:9 screen, as other shooters count it
+	"camera_side": 1.0,          # over the right shoulder 1, the left one -1, centred 0; the key for it changes this as well
 	"head_bob": true,
 	"damage_numbers": true,
 	"fullscreen": false,
