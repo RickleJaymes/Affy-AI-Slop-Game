@@ -2,6 +2,7 @@
 class_name LootTable
 extends Resource
 
+const RARE := 0.5                  ## of what the entries weigh on average: anything below is a rare find
 const PARTS_PER_FRIEND := 0.35     ## everybody wants a gun of their own
 
 @export var entries: Array[LootEntry] = []
@@ -14,23 +15,36 @@ const PARTS_PER_FRIEND := 0.35     ## everybody wants a gun of their own
 @export_range(0, 1) var parts_chance := 0.0
 
 
-func roll() -> Array[ItemStack]:
+## With luck (0.5 = half as much again) rare things turn up more often, and so do guns and their parts.
+func roll(luck := 0.0) -> Array[ItemStack]:
 	var result: Array[ItemStack] = []
 	var total := nothing_weight
+	var rare := _rare_below()
 	for e in entries:
-		total += e.weight
+		total += _weight(e, rare, luck)
 	for i in randi_range(min_rolls, max_rolls):
 		var pick := randf() * total
 		for e in entries:
-			pick -= e.weight
+			pick -= _weight(e, rare, luck)
 			if pick <= 0.0:
 				_put(result, e)
 				break
-	if guns and randf() < gun_chance:
-		result.append_array(guns.roll())
-	if parts and randf() < parts_chance * (1.0 + PARTS_PER_FRIEND * (Net.headcount() - 1)):
-		result.append_array(parts.roll())
+	if guns and randf() < gun_chance * (1.0 + luck):
+		result.append_array(guns.roll(luck))
+	if parts and randf() < parts_chance * (1.0 + luck) * (1.0 + PARTS_PER_FRIEND * (Net.headcount() - 1)):
+		result.append_array(parts.roll(luck))
 	return result
+
+
+func _rare_below() -> float:
+	var sum := 0.0
+	for e in entries:
+		sum += e.weight
+	return RARE * sum / maxi(entries.size(), 1)
+
+
+func _weight(e: LootEntry, rare: float, luck: float) -> float:
+	return e.weight * (1.0 + luck) if e.weight < rare else e.weight
 
 
 func _put(result: Array[ItemStack], e: LootEntry) -> void:

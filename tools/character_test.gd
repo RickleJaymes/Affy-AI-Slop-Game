@@ -5,6 +5,7 @@ extends "res://tools/test_base.gd"
 const WALKER := preload("res://resources/zombies/walker.tres")
 const TANK := preload("res://resources/zombies/tank.tres")
 
+var _pieces := 0.0
 var _manager: ZombieManager
 var _role: PlayerRole
 var _people: Array[CharacterData]
@@ -434,36 +435,140 @@ func _test_tdog() -> void:
 
 
 func _test_rick() -> void:
+	await _become("affy")
+	var plain := await _creep()
 	await _become("rick")
-	_check(is_equal_approx(_role.mult(&"draw_speed"), 1.4) and is_equal_approx(_role.bonus(&"dodge"), 0.1), "Rick draws faster and is hard to hit")
-	var list := _crowd(3, 14.0, 1.6)
-	await _wait(0.3)
-	_check(_use("money_shot"), "Money Shot finds somebody")
-	await _wait(1.0)
-	_check(_dead(list) == 1, "and drops exactly one (%d)" % _dead(list))
-	_manager.despawn_all()
-	await _wait(0.1)
-	_check(not _use("money_shot"), "it isn't wasted when nobody is there")
+	var his := await _creep()
+	_check(absf(his / plain - 1.6) < 0.05, "Rick is 60%% faster crouched (%.2f m/s, others %.2f)" % [his, plain])
+	_player.crouch_amount = 1.0
+	_check(absf(_player.step_noise(&"wood", his) - _player.step_noise(&"wood", plain)) < 0.05, "and no louder for it")
+	_player.crouch_amount = 0.0
+	var box := _container("crate", Vector3(0, 0, -1.4))
+	var heard: Array[float] = []
+	var listen := func(_at: Vector3, radius: float, source: Node) -> void:
+		if source == _player:
+			heard.append(radius)
+	Events.noise_emitted.connect(listen)
+	box.make_noise(_player)
+	_check(heard.is_empty(), "nothing he opens makes a sound")
+	_role.data = CharacterData.find(&"affy")
+	_role.refresh()
+	box.make_noise(_player)
+	_check(heard == [6.0], "others are heard doing it %s" % [heard])
+	heard.clear()
+	await _become("rick")
+	var things := _haul("crate", 600)
+	var count := _pieces
+	_grant([&"only_the_best", &"deep_pockets"])
+	_haul("crate", 600)
+	var perked := _pieces
+	await _become("affy")
+	var others := _haul("crate", 600)
+	_check(things > others * 1.35 and things < others * 2.0, "he finds more: %.2f things in a crate, others %.2f" % [things, others])
+	_check(perked > count and perked < _pieces * 2.6, "with the perks for it: %.2f pieces a crate, without %.2f, others %.2f" % [perked, count, _pieces])
+	var table: LootTable = load("res://resources/loot/medical.tres")
+	var rare := [0, 0]
+	for i in 6000:
+		for lucky in 2:
+			rare[lucky] += table.roll(lucky * 0.5).filter(func(s: ItemStack) -> bool: return s.item.id == &"medkit" or s.item.id == &"antibiotics").size()
+	_check(rare[1] > rare[0] * 1.2, "and rare things more often (%d medkits and doses, others %d)" % [rare[1], rare[0]])
+
+	await _become("rick")
+	_check(_use("case_joint"), "Cases the Joint")
+	var marks := LootSight.marks(get_tree(), _player.global_position, 6.0)
+	_check(marks.any(func(m: Array) -> bool: return m[2]), "shows the crate")
+	box.fill(_player)
+	marks = LootSight.marks(get_tree(), _player.global_position, 6.0)
+	_check(not marks.any(func(m: Array) -> bool: return m[2]), "but not once it has been searched")
+	_check(_player.get_parent().get_children().any(func(n: Node) -> bool: return n is LootSight), "for a while")
+
+	await _become("rick")
+	box.global_position = _spot + Vector3(-1.4, 0, 0)        # out of the way
+	await _walk_a_bit()
+	_check(not heard.is_empty(), "his steps are heard like anybody's %s" % [heard.slice(0, 2)])
+	_player.global_position = _spot
+	_check(_use("soft_shoe") and _role.mult(&"step_noise") == 0.0, "Soft Shoe")
+	heard.clear()
+	await _walk_a_bit()
+	_check(heard.is_empty(), "no step of his is heard %s" % [heard])
+	Input.action_press("sprint")
+	await _walk_a_bit()
+	Input.action_release("sprint")
+	_check(not heard.is_empty(), "until he runs")
+	Events.noise_emitted.disconnect(listen)
+
+	await _become("rick")
+	box.inventory.clear()
+	_check(_use("second_look") and not box.inventory.is_empty() and box.picked_over, "Second Look finds something in an empty crate")
+	get_parent().get_node("InventoryScreen").close()
+	_check(not _use("second_look") and _role.cooldown_left(0) <= 0.0, "once, and it isn't wasted on the same one")
+	var state := box.save_state(get_parent())
+	box.picked_over = false
+	box.load_state(state)
+	_check(box.picked_over, "a saved game remembers")
+
+	await _become("rick")
+	box.searched = false
+	_grant([&"glint"])
+	_check(_role.bonus(&"loot_sight") == 20.0, "An Eye for It")
+	box.global_position = _spot + Vector3(0.6, 0, -9.0)
+	await _wait(0.6)
+	var eye := _player.get_node("KeenEye") as KeenEye
+	_check(eye.seen.any(func(at: Vector3) -> bool: return at.distance_to(box.global_position) < 1.0), "notices a crate 9 metres away")
+	box.global_position = _spot + Vector3(0.6, 0, -24.0)
+	await _wait(0.6)
+	_check(not eye.seen.any(func(at: Vector3) -> bool: return at.distance_to(box.global_position) < 1.0), "but not at 24")
+	box.free()
+
 	await _become("rick")
 	_check(_use("slide") and _role.hidden, "Smooth Exit: out of sight")
 	await _wait(0.9)
 	_check(_player.global_position.distance_to(_spot) > 4.5, "and out of there (%.1f m)" % _player.global_position.distance_to(_spot))
-	await _wait(2.2)
+	await _wait(3.7)
 	_check(not _role.hidden, "for a moment")
-	await _become("rick")
-	list = _crowd(3, 4.0, 0.7)
-	await _wait(0.2)
-	_use("jam")
+
+
+func _walk_a_bit() -> void:
 	Input.action_press("move_forward")
-	Input.action_press("sprint")
-	await _wait(2.5)
+	await _wait(1.0)
 	Input.action_release("move_forward")
-	Input.action_release("sprint")
-	_check(_player.global_position.distance_to(_spot) > 9.0 and list.all(func(z: Zombie) -> bool: return z.health.health < z.health.max_health), "Get Out the Jam goes right through them (%.1f m)" % _player.global_position.distance_to(_spot))
-	await _become("rick")
-	_check(_use("not_the_suit") and _role.mult(&"bleed_chance") == 0.0, "Not on the Suit")
-	_player.wounds.infect(30.0)
-	_check(_player.wounds.infection == 0.0, "nothing gets through")
+
+
+## How fast the player gets along crouched.
+func _creep() -> float:
+	_player.crouching = true
+	Input.action_press("move_forward")
+	await _wait(1.0)
+	var speed := _player.get_horizontal_speed()
+	Input.action_release("move_forward")
+	_player.crouching = false
+	await _wait(0.4)
+	return speed
+
+
+func _container(kind: String, offset: Vector3) -> LootContainer:
+	var box := LootContainer.new()
+	box.data = load("res://resources/containers/%s.tres" % kind)
+	_player.get_parent().add_child(box)
+	box.global_position = _spot + offset
+	return box
+
+
+## Things in a container of that kind, on average (and in _pieces every nail of them), when the player is the one who opens it.
+func _haul(kind: String, times: int) -> float:
+	var box := _container(kind, Vector3(0, 0, -30.0))
+	var things := 0
+	var pieces := 0
+	for i in times:
+		box.searched = false
+		box.inventory.clear()
+		box.fill(_player)
+		things += box.inventory.slots.filter(func(s: ItemStack) -> bool: return s != null).size()
+		for s in box.inventory.slots:
+			pieces += s.count if s else 0
+	_pieces = pieces / float(times)
+	box.free()
+	return things / float(times)
 
 
 func _test_bd() -> void:

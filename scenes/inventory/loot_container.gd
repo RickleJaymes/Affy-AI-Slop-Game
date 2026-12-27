@@ -6,6 +6,8 @@ extends StaticBody3D
 
 const DOOR := 0.045      ## door thickness
 const FRIEND_SHARE := 0.6      ## chance of another helping for every friend in the game
+const AGAIN := 0.4             ## of the noise, when it has been searched before
+const TRIES := 12              ## rolls until a second look has found something
 const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
 @export var data: ContainerData
@@ -13,12 +15,14 @@ const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
 var inventory: Inventory
 var searched := false
+var picked_over := false               ## somebody has gone through it a second time
 var visitors := 0                      ## host: friends who are looking into it
 var home: Structure                    ## the chest it belongs to, if a player built it: never filled or restocked
 
 var _interactable: Interactable
 var _hinge: Node3D
 var _is_open := false
+var _heard := true
 
 static var _meshes := {}      # ContainerData -> [body, moving part]
 
@@ -61,12 +65,14 @@ func try_restock() -> bool:
 	if not searched or _is_open or visitors > 0 or not inventory.is_empty() or randf() > data.restock_chance:
 		return false
 	searched = false
+	picked_over = false
 	_update_prompt()
 	Net.loot.touched(self)
 	return true
 
 
 func open_for(player: Player) -> void:
+	make_noise(player)
 	if Net.guest:
 		Net.loot.open(self)
 		return
@@ -81,10 +87,28 @@ func fill(player: Player) -> void:
 	if searched:
 		return
 	searched = true
-	var found := _table().roll() + _role_finds(player.role)
+	var luck := player.role.bonus(&"loot_luck")
+	var found := _table().roll(luck) + _role_finds(player.role)
 	for i in Net.headcount() - 1:
 		if randf() < FRIEND_SHARE:
-			found += _table().roll()
+			found += _table().roll(luck)
+	_put_in(found, player)
+
+
+## Somebody goes through it once more, and there is always something.
+func look_again(player: Player) -> void:
+	if not searched or picked_over:
+		return
+	picked_over = true
+	var found: Array[ItemStack] = []
+	for i in TRIES:
+		found = _table().roll(player.role.bonus(&"loot_luck"))
+		if not found.is_empty():
+			break
+	_put_in(found, player)
+
+
+func _put_in(found: Array[ItemStack], player: Player) -> void:
 	var had_gun := false
 	for stack in found:
 		AmmoLuck.fit(stack, player, 0.0 if had_gun else AmmoLuck.CHANCE)
@@ -97,8 +121,9 @@ func fill(player: Player) -> void:
 
 
 ## Guest: the host's word on what is in it.
-func show_contents(p_searched: bool, items: Array) -> void:
+func show_contents(p_searched: bool, items: Array, p_picked_over := false) -> void:
 	searched = p_searched
+	picked_over = p_picked_over
 	inventory.load_state(items)
 
 
@@ -106,8 +131,21 @@ func look_inside() -> void:
 	_is_open = true
 	_update_prompt()
 	swing(true)
-	AudioManager.play_3d(OPEN_SOUND, global_position, -4.0, 0.08, 5.0, 30.0)
+	AudioManager.play_3d(OPEN_SOUND, global_position, -4.0 if _heard else -20.0, 0.08, 5.0, 30.0)
 	Events.container_opened.emit(self)
+
+
+## A lid, a lock, a rusty hinge: whoever is near hears it. Some people have the hands for it.
+func make_noise(player: Player) -> void:
+	var radius := data.open_noise * (AGAIN if searched else 1.0) * player.role.mult(&"noise") * player.role.mult(&"open_noise")
+	_heard = player.role.mult(&"open_noise") > 0.0
+	if radius > 0.8 and home == null:
+		Events.noise_emitted.emit(global_position, radius, player)
+
+
+## May hold a gun or parts of one.
+func is_promising() -> bool:
+	return _table().gun_chance > 0.0 or _table().parts_chance > 0.0
 
 
 func _table() -> LootTable:
@@ -118,7 +156,7 @@ func _table() -> LootTable:
 func _role_finds(role: PlayerRole) -> Array[ItemStack]:
 	var extra: Array[ItemStack] = []
 	if randf() < role.bonus(&"loot_chance"):
-		extra = _table().roll()
+		extra = _table().roll(role.bonus(&"loot_luck"))
 	if role.bonus(&"salvage") > 0.0:
 		extra.append(Items.stack(&"scrap", randi_range(4, 8)))
 		extra.append(Items.stack(&"wood", randi_range(3, 6)))
@@ -151,7 +189,7 @@ func place() -> Vector3i:
 
 
 func save_state(world: Node) -> Dictionary:
-	var s := {"place": place(), "items": inventory.save_state()}
+	var s := {"place": place(), "items": inventory.save_state(), "picked_over": picked_over}
 	if not world.is_ancestor_of(self):         # came down by parachute
 		s.dropped = data.resource_path
 		s.at = global_transform
@@ -161,6 +199,7 @@ func save_state(world: Node) -> Dictionary:
 
 func load_state(s: Dictionary) -> void:
 	searched = true
+	picked_over = s.get("picked_over", false)
 	inventory.load_state(s.items)
 
 

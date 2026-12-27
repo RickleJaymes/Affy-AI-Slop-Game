@@ -417,7 +417,7 @@ func _test_roof() -> void:
 	var dizzy := false
 	while waited < 12.0 and _player.on_vehicle:
 		await _wait(0.1)
-		dizzy = _player.is_reeling()
+		dizzy = dizzy or _player.is_reeling()       # it may land on the hood first
 		waited += 0.1
 		highest = maxf(highest, _manager.alive_zombies()[0].global_position.y)
 	_check(waited < 12.0 and highest < 0.4 and _player.health.health < _player.health.max_health, "one gets hold of a leg and pulls the player off after %.0f s, without climbing" % waited)

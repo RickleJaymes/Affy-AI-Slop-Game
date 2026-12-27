@@ -29,7 +29,8 @@ func _ready() -> void:
 
 
 func _on_footfall() -> void:
-	_step(-20.0 if _player.crouching else (-5.0 if _player.is_sprinting else -11.0))
+	var soft := -10.0 if _player.role.mult(&"step_noise") < 0.5 and not _player.is_sprinting else 0.0
+	_step((-20.0 if _player.crouching else (-5.0 if _player.is_sprinting else -11.0)) + soft)
 
 
 func _step(volume_db: float) -> void:

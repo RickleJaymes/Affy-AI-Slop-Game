@@ -43,7 +43,7 @@ func _physics_process(_delta: float) -> void:
 		_news = []
 	for box: Variant in _touched:
 		if is_instance_valid(box):
-			_contents.rpc(key(box), box.searched, box.inventory.save_state())
+			_contents.rpc(key(box), box.searched, box.inventory.save_state(), box.picked_over)
 	_touched.clear()
 
 
@@ -58,7 +58,7 @@ func greet(id: int) -> void:
 	var known := []
 	for box in _all():
 		if box.searched:
-			known.append([key(box), box.inventory.save_state()])
+			known.append([key(box), box.inventory.save_state(), box.picked_over])
 	_all_contents.rpc_id(id, known)
 
 
@@ -192,45 +192,53 @@ func touched(box: LootContainer) -> void:
 
 
 @rpc("authority", "reliable")
-func _contents(id: Variant, searched: bool, items: Array) -> void:
+func _contents(id: Variant, searched: bool, items: Array, picked_over: bool) -> void:
 	var box := _box(id)
 	if box:
-		box.show_contents(searched, items)
+		box.show_contents(searched, items, picked_over)
 
 
 @rpc("authority", "reliable")
 func _all_contents(known: Array) -> void:
 	for entry: Array in known:
-		_contents(entry[0], true, entry[1])
+		_contents(entry[0], true, entry[1], entry[2])
 
 
 ## Guest: the player wants to look into it.
 func open(box: LootContainer) -> void:
 	_asked = box
-	_open.rpc_id(1, key(box))
+	_open.rpc_id(1, key(box), false)
+
+
+## Guest: goes through one that has been searched, and finds what was missed.
+func look_again(box: LootContainer) -> void:
+	_asked = box
+	_open.rpc_id(1, key(box), true)
 
 
 @rpc("any_peer", "reliable")
-func _open(id: Variant) -> void:
+func _open(id: Variant, again: bool) -> void:
 	var box := _box(id)
 	var peer := multiplayer.get_remote_sender_id()
 	if Net.guest or box == null:
 		return
 	var first := not box.searched
 	box.fill(Net.town.person(peer))
+	if again:
+		box.look_again(Net.town.person(peer))
 	_visitors[peer] = box
 	box.visitors += 1
 	box.swing(true)
-	_opened.rpc_id(peer, id, box.inventory.save_state(), first)
+	_opened.rpc_id(peer, id, box.inventory.save_state(), first, box.picked_over)
 	touched(box)
 
 
 @rpc("authority", "reliable")
-func _opened(id: Variant, items: Array, first: bool) -> void:
+func _opened(id: Variant, items: Array, first: bool, picked_over: bool) -> void:
 	var box := _box(id)
 	if box == null:
 		return
-	box.show_contents(true, items)
+	box.show_contents(true, items, picked_over)
 	if first:
 		Events.container_searched.emit()
 	if box == _asked and Party.me(get_tree()).has_control():

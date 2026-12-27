@@ -6,6 +6,7 @@ extends Resource
 @export var loot: LootTable
 @export var slots := 12
 @export var search_time := 0.7        ## seconds holding Interact the first time
+@export var open_noise := 5.0         ## metres it is heard when somebody goes through it
 @export var restock_chance := 0.5     ## chance to refill after each cleared wave
 
 @export_group("Looks")

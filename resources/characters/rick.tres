@@ -5,107 +5,100 @@
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="skill"]
 [ext_resource type="Resource" path="res://resources/npcs/rick.tres" id="looks"]
 [ext_resource type="Texture2D" path="res://assets/ui/characters/rick.jpg" id="portrait"]
+[ext_resource type="Script" path="res://scenes/skills/case_effect.gd" id="e_case"]
 [ext_resource type="Script" path="res://scenes/skills/dash_effect.gd" id="e_dash"]
-[ext_resource type="Script" path="res://scenes/skills/dead_eye_effect.gd" id="e_dead_eye"]
-[ext_resource type="Script" path="res://scenes/skills/jam_effect.gd" id="e_jam"]
-[ext_resource type="Script" path="res://scenes/skills/surge_effect.gd" id="e_surge"]
+[ext_resource type="Script" path="res://scenes/skills/second_look_effect.gd" id="e_second_look"]
+[ext_resource type="Script" path="res://scenes/skills/soft_shoe_effect.gd" id="e_soft_shoe"]
 
-[sub_resource type="Resource" id="too_smooth"]
+[sub_resource type="Resource" id="finders_keepers"]
 script = ExtResource("perk")
-id = &"too_smooth"
-display_name = "Too Smooth"
-description = "One attack in ten slides right off him, and they get a hold of him 25% less often."
-icon = &"curl"
-modifiers = {&"dodge": 0.1, &"grab_chance": -0.25}
+id = &"finders_keepers"
+display_name = "Finders Keepers"
+description = "Every second container holds something extra, and rare things turn up half again as often. He searches 40% faster."
+icon = &"clover"
+modifiers = {&"loot_chance": 0.5, &"loot_luck": 0.5, &"interact_speed": 0.4}
 
-[sub_resource type="Resource" id="pinky_ring"]
+[sub_resource type="Resource" id="smooth_operator"]
 script = ExtResource("perk")
-id = &"pinky_ring"
-display_name = "Pinky Rings"
-description = "Draws 40% faster, reloads 25% faster, and guns do 10% more."
-icon = &"ring"
-modifiers = {&"draw_speed": 0.4, &"reload_speed": 0.25, &"gun_damage": 0.1}
+id = &"smooth_operator"
+display_name = "Smooth Operator"
+description = "Crouched he moves 60% faster. Nothing he opens makes a sound."
+icon = &"boot"
+modifiers = {&"crouch_speed": 0.6, &"open_noise": -1.0}
 
-[sub_resource type="Resource" id="money_shot"]
+[sub_resource type="Resource" id="case_joint"]
 script = ExtResource("skill")
-id = &"money_shot"
-display_name = "Money Shot"
-description = "The round he always saves. Goes through the head of the nearest one in sight. It is not a quiet round."
-icon = &"target"
-effect = ExtResource("e_dead_eye")
-cooldown = 110.0
-fastest = 44.0
+id = &"case_joint"
+display_name = "Cases the Joint"
+description = "For 14 seconds everybody sees what hasn't been searched within 35 metres, walls or not. Gold ones may hold a gun."
+icon = &"eye"
+effect = ExtResource("e_case")
+cooldown = 90.0
+fastest = 36.0
 level = 1
-power = 700.0
-reach = 38.0
-count = 1
-noise = 50.0
+duration = 14.0
+reach = 35.0
+
+[sub_resource type="Resource" id="soft_shoe"]
+script = ExtResource("skill")
+id = &"soft_shoe"
+display_name = "Soft Shoe"
+description = "For 12 seconds none of his steps make a sound, not even on glass. Running still does."
+icon = &"mute"
+effect = ExtResource("e_soft_shoe")
+cooldown = 85.0
+fastest = 34.0
+level = 1
+duration = 12.0
+modifiers = {&"step_noise": -1.0}
+
+[sub_resource type="Resource" id="second_look"]
+script = ExtResource("skill")
+id = &"second_look"
+display_name = "Second Look"
+description = "Goes through a container that has been searched and finds what they missed. Works once on each."
+icon = &"crate"
+effect = ExtResource("e_second_look")
+cooldown = 200.0
+fastest = 80.0
+level = 4
 
 [sub_resource type="Resource" id="slide"]
 script = ExtResource("skill")
 id = &"slide"
 display_name = "Smooth Exit"
-description = "Slides 6 metres out of there. For 2.5 seconds they've lost him."
+description = "Slides 6 metres out of there. For 4 seconds they've lost him."
 icon = &"rush"
 effect = ExtResource("e_dash")
-cooldown = 55.0
-fastest = 22.0
-level = 1
-reach = 6.0
-duration = 2.5
-
-[sub_resource type="Resource" id="jam"]
-script = ExtResource("skill")
-id = &"jam"
-display_name = "Get Out the Jam"
-description = "Runs flat out for 6 seconds, right through them. Whoever is in the way stumbles. The whole street hears it."
-icon = &"boot"
-effect = ExtResource("e_jam")
-cooldown = 130.0
-fastest = 52.0
-level = 4
-duration = 6.0
-power = 20.0
-shout = true
-noise = 35.0
-modifiers = {&"sprint_cost": -1.0, &"move_speed": 0.25, &"grab_chance": -1.0}
-
-[sub_resource type="Resource" id="not_the_suit"]
-script = ExtResource("skill")
-id = &"not_the_suit"
-display_name = "Not on the Suit"
-description = "For 15 seconds bites and claws don't get through: no bleeding, no infection."
-icon = &"suit"
-effect = ExtResource("e_surge")
-cooldown = 160.0
-fastest = 64.0
+cooldown = 95.0
+fastest = 38.0
 level = 8
-duration = 15.0
-modifiers = {&"bleed_chance": -1.0, &"infection": -1.0, &"damage_taken": -0.2}
+reach = 6.0
+duration = 4.0
 
-[sub_resource type="Resource" id="gold_tips"]
+[sub_resource type="Resource" id="glint"]
 script = ExtResource("perk")
-id = &"gold_tips"
-display_name = "Gold Tips"
-description = "Guns do 15% more damage."
-icon = &"bullet"
-modifiers = {&"gun_damage": 0.15}
+id = &"glint"
+display_name = "An Eye for It"
+description = "What nobody has searched catches the light, up to 20 metres away and in plain sight."
+icon = &"star5"
+modifiers = {&"loot_sight": 20.0}
 
 [sub_resource type="Resource" id="soles"]
 script = ExtResource("perk")
 id = &"soles"
 display_name = "Leather Soles"
-description = "Moves 25% quieter."
+description = "Another 20% quieter."
 icon = &"boot"
-modifiers = {&"noise": -0.25}
+modifiers = {&"noise": -0.2}
 
-[sub_resource type="Resource" id="activator"]
+[sub_resource type="Resource" id="light_fingers"]
 script = ExtResource("perk")
-id = &"activator"
-display_name = "Extra Activator"
-description = "Another attack in sixteen slides off."
-icon = &"drop"
-modifiers = {&"dodge": 0.06}
+id = &"light_fingers"
+display_name = "Light Fingers"
+description = "Searches and opens things another 30% faster."
+icon = &"hand"
+modifiers = {&"interact_speed": 0.3}
 
 [sub_resource type="Resource" id="trunk_space"]
 script = ExtResource("perk")
@@ -115,14 +108,6 @@ description = "Carry 9 kg more."
 icon = &"backpack"
 modifiers = {&"carry": 9.0}
 
-[sub_resource type="Resource" id="between_the_eyes"]
-script = ExtResource("perk")
-id = &"between_the_eyes"
-display_name = "Right Between the Eyes"
-description = "Hits to the head do 25% more."
-icon = &"crosshead"
-modifiers = {&"headshot": 0.25}
-
 [sub_resource type="Resource" id="cardio_rick"]
 script = ExtResource("perk")
 id = &"cardio_rick"
@@ -131,67 +116,75 @@ description = "Sprinting costs 25% less, and stamina comes back 15% faster."
 icon = &"bolt"
 modifiers = {&"sprint_cost": -0.25, &"stamina_regen": 0.15}
 
-[sub_resource type="Resource" id="two_left"]
+[sub_resource type="Resource" id="pinky_ring"]
 script = ExtResource("perk")
-id = &"two_left"
-display_name = "Two Left, Actually"
-description = "Money Shot takes the two nearest."
-icon = &"target"
-modifiers = {&"money_shot_count": 1.0}
+id = &"pinky_ring"
+display_name = "Pinky Rings"
+description = "Draws 35% faster, and reloads 15% faster."
+icon = &"ring"
+modifiers = {&"draw_speed": 0.35, &"reload_speed": 0.15}
+
+[sub_resource type="Resource" id="whole_block"]
+script = ExtResource("perk")
+id = &"whole_block"
+display_name = "Knows the Whole Block"
+description = "Cases the Joint reaches 40% further and lasts 40% longer."
+icon = &"eye"
+modifiers = {&"case_joint_reach": 0.4, &"case_joint_time": 0.4}
 needs = 1
 
-[sub_resource type="Resource" id="friends"]
+[sub_resource type="Resource" id="deep_pockets"]
 script = ExtResource("perk")
-id = &"friends"
-display_name = "Friends Everywhere"
-description = "One container in four holds something extra."
+id = &"deep_pockets"
+display_name = "By the Handful"
+description = "What he finds comes in bigger handfuls: a third more of everything that stacks."
+icon = &"recycle"
+modifiers = {&"haul": 0.34}
+needs = 1
+
+[sub_resource type="Resource" id="fitted"]
+script = ExtResource("perk")
+id = &"fitted"
+display_name = "Tailored"
+description = "They see him 15% later."
+icon = &"suit"
+modifiers = {&"visibility": -0.15}
+needs = 1
+
+[sub_resource type="Resource" id="only_the_best"]
+script = ExtResource("perk")
+id = &"only_the_best"
+display_name = "Only the Best"
+description = "Rare things turn up another 50% more often."
 icon = &"clover"
-modifiers = {&"loot_chance": 0.25}
-needs = 1
+modifiers = {&"loot_luck": 0.5}
+needs = 3
 
-[sub_resource type="Resource" id="long_jam"]
+[sub_resource type="Resource" id="third_look"]
 script = ExtResource("perk")
-id = &"long_jam"
-display_name = "Open Road"
-description = "Get Out the Jam lasts 50% longer."
-icon = &"clock"
-modifiers = {&"jam_time": 0.5}
-needs = 1
+id = &"third_look"
+display_name = "Third Time's the Charm"
+description = "Second Look is ready 35% sooner."
+icon = &"crate"
+modifiers = {&"second_look_rest": -0.35}
+needs = 3
 
 [sub_resource type="Resource" id="silk"]
 script = ExtResource("perk")
 id = &"silk"
 display_name = "Silk Lining"
-description = "They draw blood 35% less often."
+description = "They get a hold of him 25% less often, and draw blood 25% less often."
 icon = &"suit"
-modifiers = {&"bleed_chance": -0.35}
+modifiers = {&"grab_chance": -0.25, &"bleed_chance": -0.25}
 needs = 3
 
-[sub_resource type="Resource" id="saved_round"]
+[sub_resource type="Resource" id="dance_floor"]
 script = ExtResource("perk")
-id = &"saved_round"
-display_name = "Saves One More"
-description = "A kill through the head puts a round back."
-icon = &"reload"
-modifiers = {&"refund_rounds": 1.0}
-needs = 3
-
-[sub_resource type="Resource" id="quick_exit"]
-script = ExtResource("perk")
-id = &"quick_exit"
-display_name = "Knows the Back Door"
-description = "Smooth Exit is ready 35% sooner."
-icon = &"rush"
-modifiers = {&"slide_rest": -0.35}
-needs = 3
-
-[sub_resource type="Resource" id="lucky_shot"]
-script = ExtResource("perk")
-id = &"lucky_shot"
-display_name = "Sweet Spot"
-description = "One hit in ten does double damage."
-icon = &"star5"
-modifiers = {&"crit": 0.1}
+id = &"dance_floor"
+display_name = "Owns the Floor"
+description = "Soft Shoe lasts 60% longer."
+icon = &"mute"
+modifiers = {&"soft_shoe_time": 0.6}
 needs = 5
 
 [sub_resource type="Resource" id="not_like_this"]
@@ -207,12 +200,12 @@ needs = 6
 script = ExtResource("character")
 id = &"rick"
 display_name = "RICK"
-tagline = "Best dressed man at the end of the world. Always has one round left."
+tagline = "Best dressed man at the end of the world. Knows where folks hide things."
 color = Color(0.98, 0.32, 0.6, 1)
 order = 4
-passives = Array[ExtResource("perk")]([SubResource("too_smooth"), SubResource("pinky_ring")])
-skills = Array[ExtResource("skill")]([SubResource("money_shot"), SubResource("slide"), SubResource("jam"), SubResource("not_the_suit")])
-perks = Array[ExtResource("perk")]([SubResource("gold_tips"), SubResource("soles"), SubResource("activator"), SubResource("trunk_space"), SubResource("between_the_eyes"), SubResource("cardio_rick"), SubResource("two_left"), SubResource("friends"), SubResource("long_jam"), SubResource("silk"), SubResource("saved_round"), SubResource("quick_exit"), SubResource("lucky_shot"), SubResource("not_like_this")])
+passives = Array[ExtResource("perk")]([SubResource("finders_keepers"), SubResource("smooth_operator")])
+skills = Array[ExtResource("skill")]([SubResource("case_joint"), SubResource("soft_shoe"), SubResource("second_look"), SubResource("slide")])
+perks = Array[ExtResource("perk")]([SubResource("glint"), SubResource("soles"), SubResource("light_fingers"), SubResource("trunk_space"), SubResource("cardio_rick"), SubResource("pinky_ring"), SubResource("whole_block"), SubResource("deep_pockets"), SubResource("fitted"), SubResource("only_the_best"), SubResource("third_look"), SubResource("silk"), SubResource("dance_floor"), SubResource("not_like_this")])
 kit = {&"bandage": 1}
 looks = ExtResource("looks")
 portrait = ExtResource("portrait")

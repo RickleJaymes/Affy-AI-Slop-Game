@@ -1006,6 +1006,14 @@ func fill_box(x: int, y: int, z: int) -> void:
 	b.inventory.add(Items.stack(&"medkit", 1))
 
 
+func empty_box(x: int, y: int, z: int) -> void:
+	boxes(Vector3i(x, y, z)).inventory.clear()
+
+
+func take_scrap(x: int, y: int, z: int) -> void:
+	boxes(Vector3i(x, y, z)).inventory.take(&"scrap", 9)
+
+
 func grab(x: int, y: int, z: int, id: StringName) -> void:
 	var b := boxes(Vector3i(x, y, z))
 	b.open_for(_game().player)
@@ -1044,6 +1052,16 @@ func _test_loot() -> void:
 	_check(me.inventory.count(&"medkit") == 0 and (await _ask("t.box_state(%s, 'medkit')" % where))[2] == had, "stored here for the friend")
 	screen.close()
 	await _wait(0.3)
+	await _ask("t.empty_box(%s)" % where)
+	await _until(func() -> bool: return box.inventory.is_empty(), "an empty box")
+	Net.loot.look_again(box)                   # Rick's Second Look, by a guest
+	await _until(func() -> bool: return screen.container == box and not box.inventory.is_empty(), "something in it after all")
+	_check(box.picked_over and not box.inventory.is_empty() and await _ask("t.boxes(Vector3i(%s)).picked_over" % where), "a second look finds something, and the host knows")
+	screen.close()
+	await _wait(0.3)
+	await _ask("t.fill_box(%s)" % where)
+	await _until(func() -> bool: return box.inventory.count(&"medkit") == 1, "the medkit back")
+	await _ask("t.take_scrap(%s)" % where)
 	await _ask("t.grab(%s, 'medkit')" % where)
 	await _until(func() -> bool: return box.inventory.is_empty(), "the empty box")
 	_check(box.inventory.is_empty(), "who takes it out: empty here, too")
@@ -1305,7 +1323,7 @@ func _test_clock() -> void:
 	await _ask("t.set_clock(2, 5.99)")
 	await _until(func() -> bool: return not clock.is_night, "dawn")
 	_check("day 2" in heard, "and the sun comes up")
-	await _wait(0.8)
+	await _until(func() -> bool: return GameState.wave == 1, "the count of nights")
 	_check(GameState.wave == 1 and await _ask("state.wave") == 1, "one night survived, for both")
 	await _ask("t.let_run(false)")
 	await _ask("t.quiet()")

@@ -42,7 +42,7 @@ Kills, quiet kills, searches and steps of the story give levels, and levels give
 | **BD** | Seen later, heard less, kills quietly and fast |
 | **Big Bunny Bar** | Breaks free of a grip, shoves harder, and doesn't go down |
 | **TDOG** | Food and medicine do more in his hands; infection takes longer |
-| **Rick** | Slips out of attacks, draws and reloads fast, and always has one round left |
+| **Rick** | Finds more and better things, creeps 60% faster, and opens everything without a sound |
 | **This Old Man** | What he builds holds; foot snares, and he shores up walls |
 | **Lapper** | Knows where they are and tells everybody; friends around him are quieter |
 | **Big Moist** | Steady hands, saves ammunition. Can be played once somebody has been over the wall |

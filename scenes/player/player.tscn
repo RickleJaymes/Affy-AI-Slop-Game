@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scenes/player/shove.gd" id="shove"]
 [ext_resource type="Script" path="res://scenes/player/pointer.gd" id="pointer"]
 [ext_resource type="Script" path="res://scenes/player/gleaner.gd" id="gleaner"]
+[ext_resource type="Script" path="res://scenes/player/keen_eye.gd" id="keen_eye"]
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scenes/player/survivor_model.gd" id="2_model"]
 [ext_resource type="Script" path="res://scenes/player/player_stats.gd" id="3_stats"]
@@ -105,6 +106,9 @@ script = ExtResource("pointer")
 
 [node name="Gleaner" type="Node" parent="."]
 script = ExtResource("gleaner")
+
+[node name="KeenEye" type="CanvasLayer" parent="."]
+script = ExtResource("keen_eye")
 
 [node name="Shove" type="Node" parent="."]
 script = ExtResource("shove")

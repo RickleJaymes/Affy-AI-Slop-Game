@@ -15,12 +15,12 @@ const STATS: Array[StringName] = [
 	&"gun_damage", &"headshot", &"fire_rate", &"reload_speed", &"draw_speed", &"spread", &"recoil", &"aim_move",
 	&"melee_damage", &"melee_speed", &"melee_stamina", &"ambush", &"last_stand", &"skill_rest", &"xp_gain",
 	&"damage_taken", &"stamina_regen", &"sprint_cost", &"move_speed", &"nourish", &"hunger",
-	&"noise", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
+	&"noise", &"step_noise", &"open_noise", &"crouch_speed", &"visibility", &"interact_speed", &"craft_speed", &"repair_cost",
 	&"structure_health", &"turret_damage", &"stacks", &"haul", &"trap_damage", &"trap_wear",
 	&"bleed_chance", &"infection", &"grab_chance", &"grab_time", &"grab_strength", &"takedown_speed", &"wear", &"scrap_yield", &"scrap_speed",
 	# plain amounts
 	&"quiet_heal", &"quiet_stamina", &"max_health", &"max_stamina", &"carry", &"free_shots", &"refund_rounds", &"cleave", &"melee_reach", &"melee_leech",
-	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"decoy_blast",
+	&"melee_kill_heal", &"cheat_death", &"free_craft", &"salvage", &"loot_chance", &"loot_luck", &"loot_sight", &"decoy_blast",
 	&"pierce", &"thorns", &"regen", &"gun_kill_heal", &"kill_stamina", &"kill_cooldown", &"spare_life", &"crew_size", &"smoker_blast",
 	# chances
 	&"shove_damage", &"shove_reach",

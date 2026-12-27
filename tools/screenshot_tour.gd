@@ -65,6 +65,8 @@ const SHOTS := {
 	"dread": [16.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:bd", "zombies:2:3.2", "wait:40"]],
 	"grabbed": [17.0, Vector3(-60, 0, 66), 130.0, -6.0, ["as:lapper", "zombies:3:2", "grab", "wait:12"]],
 	"breakables": [13.0, Vector3(-61.2, 0.05, -33.0), 200.0, -18.0, ["as:old_man", "wait:6"]],
+	"case": [16.0, Vector3(5, 0.1, 0.4), 90.0, -4.0, ["as:rick", "hud", "skill:0", "wait:50"]],
+	"glint": [16.0, Vector3(5, 0.1, 0.4), 90.0, -4.0, ["as:rick", "learn_perk:glint", "wait:46"]],
 	"ping": [21.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:lapper", "learn:ping", "zombies:9:14", "skill:0", "wait:14"]],
 	"bitten": [15.0, Vector3(-60, 0, 66), 130.0, -4.0, ["as:tdog", "sick", "wait:10"]],
 	"start": [9.0, Vector3(3.6, 0.1, 12.5), 20.0, -6.0, []],
@@ -425,6 +427,9 @@ func _do(what: String) -> void:
 			_player.role.level = 15
 			_player.role.legends.assign([&"nurses_hands", &"walts_whistle"])
 			_player.role.equip(_player.role.skills.filter(func(k: SkillData) -> bool: return k.id == parts[1])[0], 0)
+		"learn_perk":
+			_player.role.owned.append(StringName(parts[1]))
+			_player.role.refresh()
 		"skill":
 			_player.role.use(int(parts[1]))
 		"power":

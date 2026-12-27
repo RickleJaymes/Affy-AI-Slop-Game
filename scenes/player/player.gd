@@ -397,7 +397,7 @@ func _apply_movement(delta: float) -> void:
 		return
 	var speed := walk_speed
 	if crouch_amount > 0.5:
-		speed = crouch_speed
+		speed = crouch_speed * role.mult(&"crouch_speed")
 	elif is_aiming:
 		speed = aim_speed * role.mult(&"aim_move") * (weapons.current.aim_move_speed_mult if weapons.current else 1.0)
 	elif is_sprinting:
@@ -464,7 +464,7 @@ func _emit_footstep_noise(delta: float) -> void:
 	if _noise_timer > 0.0 or not is_on_floor() or takedown.dragging or get_horizontal_speed() < 0.6:
 		return
 	_noise_timer = 0.4
-	var radius := step_noise(Town.surface_below(self), get_horizontal_speed()) * role.mult(&"noise")
+	var radius := step_noise(Town.surface_below(self), get_horizontal_speed()) * role.mult(&"noise") * (1.0 if is_sprinting else role.mult(&"step_noise"))
 	if radius > 0.8:
 		Events.noise_emitted.emit(global_position, radius, self)
 

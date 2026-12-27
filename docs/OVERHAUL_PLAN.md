@@ -13,8 +13,8 @@ without a tick, read its findings, go on.
 - [x] **1** Remove cars and fix broken items
 - [x] **2** Make zombies a real threat
 - [x] **3** Skill-based stealth
-- [ ] **4** Slow the pace and bring the map to life
-- [ ] **5** Rework Rick
+- [x] **4** Slow the pace and bring the map to life
+- [x] **5** Rework Rick
 - [ ] **6** Camera settings
 - [ ] **7** Graphics 1: lighting and atmosphere
 - [ ] **8** Graphics 2: materials, textures and detail
@@ -261,10 +261,46 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
   for zombies at all, so "silent" means nothing yet.
 
 **To do**
-- [ ] The missing numbers, and noise for opening things
-- [ ] New passives, four skills and 14 perks: crates with more and better in them, faster searching, 60% faster crouched, quieter, seeing crates from further away
-- [ ] In co-op the opener's luck counts, once per crate; the host decides
-- [ ] Compare all eight in one table; portrait, page and tests
+- [x] The missing numbers, and noise for opening things
+- [x] New passives, four skills and 14 perks: crates with more and better in them, faster searching, 60% faster crouched, quieter, seeing crates from further away
+- [x] In co-op the opener's luck counts, once per crate; the host decides
+- [x] Compare all eight in one table; portrait, page and tests
+
+**Done**
+- Numbers anybody can be given now (`PlayerRole.STATS`): `crouch_speed`, `step_noise`, `open_noise`, `loot_luck`, `loot_sight`.
+- Going through a container is heard: 3 m (cabinet, medical box) to 9 m (supply drop), `ContainerData.open_noise`. 40% of that once it has been searched.
+  Chests people build stay silent.
+- Luck: entries of a loot table that weigh less than half the average are rare and turn up more often, and so do guns and their parts.
+- Rick is written in `tools/story/people.py`; `resources/characters/rick.tres` comes from there. His old skills are gone with their numbers. The script behind
+  Get Out the Jam is deleted; Money Shot's stays, since Lapper's Root Access uses it.
+
+| Rick | What it does |
+|---|---|
+| Finders Keepers (passive) | Every second container holds something extra, rare things 50% more often, searches 40% faster |
+| Smooth Operator (passive) | 60% faster crouched (3.04 m/s, others 1.9), opens everything without a sound |
+| Cases the Joint (90 s) | 14 s: everybody sees what hasn't been searched within 35 m, through walls |
+| Soft Shoe (85 s) | 12 s: no step makes a sound, on any ground. Running does |
+| Second Look (level 4, 200 s) | A searched container gives something once more, once each |
+| Smooth Exit (level 8, 95 s) | Slides 6 m, unseen for 4 s |
+| Perks | An Eye for It, Leather Soles, Light Fingers, Trunk Space, Doesn't Sweat, Pinky Rings, Knows the Whole Block, By the Handful, Tailored, Only the Best, Third Time's the Charm, Silk Lining, Owns the Floor, Not Like This |
+
+**Against the others** (before perks)
+
+| | Extra find | Rare | Search | Noise | Seen | Crouched | Good at |
+|---|---|---|---|---|---|---|---|
+| Rick | 50% | +50% | +40% | opens silently | - | +60% | loot, getting around unnoticed |
+| BD | - | - | - | -30% | -30% | - | quiet kills, not being noticed |
+| Lapper | - | - | +35% | -15%, friends too | - | - | knowing where they are, crafting |
+| Affy | - | - | takes apart +40%, a third more | - | - | - | scrap, repairs |
+| Big Moist | - | - | - | - | - | - | guns and bows |
+| This Old Man | - | - | - | - | - | - | building |
+| Big Bunny Bar | - | - | - | - | - | - | health, breaking free |
+| TDOG | - | - | - | - | - | - | food, blades |
+
+- Measured over 600 crates: 1.3 to 1.4 things in each for Rick, 0.9 for the others. In pieces 3.6 against 2.5, with his two loot perks 4.4. Medkits and
+  doses in medical boxes: 60% more.
+- `tools/check.sh`: 1,486 checks. Two failed by timing and are steady now (the fall from a car roof in the stealth test, the count of nights in the co-op test).
+- What he pays for it: no more damage, health or strength from anything. His pistols are down to one perk that draws and reloads faster.
 
 ## Milestone 6: Camera settings
 
