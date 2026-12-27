@@ -133,7 +133,7 @@ func _test_data() -> void:
 			skill_stats[StringName("%s_%s" % [s.id, end])] = true
 		if ids.has(s.id) or s.description == "" or s.effect == null or not ResourceLoader.exists("res://assets/ui/glyphs/%s.png" % s.icon):
 			problems.append("skill %s" % s.id)
-		if s.cooldown < 45.0 or s.cooldown > PlayerRole.LONGEST_REST:
+		if s.cooldown < 20.0 or s.cooldown > PlayerRole.LONGEST_REST:
 			problems.append("%s comes back after %.0f s" % [s.id, s.cooldown])
 		ids[s.id] = true
 	var everything: Array = (PlayerRole.BASICS.perks as Array) + (PlayerRole.LEGENDS.perks as Array)
@@ -523,9 +523,11 @@ func _test_rick() -> void:
 	await _become("rick")
 	_check(_use("slide") and _role.hidden, "Smooth Exit: out of sight")
 	await _wait(0.9)
-	_check(_player.global_position.distance_to(_spot) > 4.5, "and out of there (%.1f m)" % _player.global_position.distance_to(_spot))
-	await _wait(3.7)
-	_check(not _role.hidden, "for a moment")
+	_check(_player.global_position.distance_to(_spot) > 8.5, "and out of there (%.1f m)" % _player.global_position.distance_to(_spot))
+	await _wait(6.4)
+	_check(_role.hidden, "still")
+	await _wait(1.4)
+	_check(not _role.hidden, "for 8 seconds")
 
 
 func _walk_a_bit() -> void:

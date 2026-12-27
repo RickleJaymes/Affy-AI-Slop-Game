@@ -278,10 +278,10 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 |---|---|
 | Finders Keepers (passive) | Every second container holds something extra, rare things 50% more often, searches 40% faster |
 | Smooth Operator (passive) | 60% faster crouched (3.04 m/s, others 1.9), opens everything without a sound |
-| Cases the Joint (90 s) | 14 s: everybody sees what hasn't been searched within 35 m, through walls |
-| Soft Shoe (85 s) | 12 s: no step makes a sound, on any ground. Running does |
-| Second Look (level 4, 200 s) | A searched container gives something once more, once each |
-| Smooth Exit (level 8, 95 s) | Slides 6 m, unseen for 4 s |
+| Cases the Joint (40 s) | 14 s: everybody sees what hasn't been searched within 35 m, through walls |
+| Soft Shoe (20 s) | 12 s: no step makes a sound, on any ground. Running does |
+| Second Look (level 4, 30 s) | A searched container gives something once more, once each |
+| Smooth Exit (level 8, 40 s) | Slides 10 m, unseen for 8 s |
 | Perks | An Eye for It, Leather Soles, Light Fingers, Trunk Space, Doesn't Sweat, Pinky Rings, Knows the Whole Block, By the Handful, Tailored, Only the Best, Third Time's the Charm, Silk Lining, Owns the Floor, Not Like This |
 
 **Against the others** (before perks)

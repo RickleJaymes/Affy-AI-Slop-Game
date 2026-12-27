@@ -133,10 +133,10 @@ CHARACTERS = {
         ("finders_keepers", "Finders Keepers", "Every second container holds something extra, and rare things turn up half again as often. He searches 40% faster.", "clover", dict(loot_chance=.5, loot_luck=.5, interact_speed=.4)),
         ("smooth_operator", "Smooth Operator", "Crouched he moves 60% faster. Nothing he opens makes a sound.", "boot", dict(crouch_speed=.6, open_noise=-1)),
     ], skills=[
-        ("case_joint", "Cases the Joint", "For 14 seconds everybody sees what hasn't been searched within 35 metres, walls or not. Gold ones may hold a gun.", "eye", "case", 1, 90, dict(duration=14, reach=35)),
-        ("soft_shoe", "Soft Shoe", "For 12 seconds none of his steps make a sound, not even on glass. Running still does.", "mute", "soft_shoe", 1, 85, dict(duration=12, modifiers=dict(step_noise=-1))),
-        ("second_look", "Second Look", "Goes through a container that has been searched and finds what they missed. Works once on each.", "crate", "second_look", 4, 200, {}),
-        ("slide", "Smooth Exit", "Slides 6 metres out of there. For 4 seconds they've lost him.", "rush", "dash", 8, 95, dict(reach=6, duration=4)),
+        ("case_joint", "Cases the Joint", "For 14 seconds everybody sees what hasn't been searched within 35 metres, walls or not. Gold ones may hold a gun.", "eye", "case", 1, 40, dict(duration=14, reach=35)),
+        ("soft_shoe", "Soft Shoe", "For 12 seconds none of his steps make a sound, not even on glass. Running still does.", "mute", "soft_shoe", 1, 20, dict(duration=12, modifiers=dict(step_noise=-1))),
+        ("second_look", "Second Look", "Goes through a container that has been searched and finds what they missed. Works once on each.", "crate", "second_look", 4, 30, {}),
+        ("slide", "Smooth Exit", "Slides 10 metres out of there. For 8 seconds they've lost him.", "rush", "dash", 8, 40, dict(reach=10, duration=8)),
     ], perks=[
         ("glint", "An Eye for It", "What nobody has searched catches the light, up to 20 metres away and in plain sight.", "star5", dict(loot_sight=20), 0),
         ("soles", "Leather Soles", "Another 20% quieter.", "boot", dict(noise=-.2), 0),
