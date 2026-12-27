@@ -16,7 +16,7 @@ without a tick, read its findings, go on.
 - [x] **4** Slow the pace and bring the map to life
 - [x] **5** Rework Rick
 - [x] **6** Camera settings
-- [ ] **7** Graphics 1: lighting and atmosphere
+- [x] **7** Graphics 1: lighting and atmosphere
 - [ ] **8** Graphics 2: materials, textures and detail
 - [ ] **9** Graphics 3: image quality and performance
 - [ ] **10** Quality of life and health pass
@@ -344,12 +344,41 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - Colours for a night that never comes are still in there.
 
 **To do**
-- [ ] A low sun from behind broken grey-blue cloud, neutral light, cool shade; sky with depth, clouds that are lit from the side
-- [ ] One fog, thin, cool, more with distance; the wall stays visible from Main Street
-- [ ] Soft shadows, contact shadows, SSAO, SSIL; SDFGI where the card can do it, compared with what the probes give
-- [ ] Exposure and grading from scratch, no effects on the list of things to avoid
-- [ ] Rooms: darker than outside, readable; stealth values (Milestone 3) match what one sees
-- [ ] Same six pictures, same measurements
+- [x] A low sun from behind broken grey-blue cloud, neutral light, cool shade; sky with depth, clouds that are lit from the side
+- [x] One fog, thin, cool, more with distance; the wall stays visible from Main Street
+- [x] Soft shadows, contact shadows, SSAO, SSIL; SDFGI where the card can do it, compared with what the probes give
+- [x] Exposure and grading from scratch, no effects on the list of things to avoid
+- [x] Rooms: darker than outside, readable; stealth values (Milestone 3) match what one sees
+- [x] Same six pictures, same measurements
+
+**Done** (pictures: `screenshots/milestone_7/`, same places, quality High)
+
+| Picture | Before: red, green, blue | Now | Warm before | Now |
+|---|---|---|---|---|
+| Reference | 102, 100, 100 | | 29% | |
+| 1 Main Street | 129, 100, 73 | 112, 106, 100 | 94% | 48% |
+| 2 Gas station | 102, 78, 55 | 61, 59, 57 | 97% | 23% |
+| 3 Elm Street | 154, 120, 84 | 83, 82, 78 | 99% | 35% |
+| 4 Hardware store | 48, 34, 23 | 50, 43, 37 | 94% | 54% |
+| 5 The wall (sunny side) | 140, 106, 74 | 120, 110, 98 | 99% | 95% |
+| 6 Farm | 163, 125, 83 | 77, 75, 64 | 100% | 40% |
+
+- `DayNight`: one light instead of a table for a day and a night that never come. The sun stands where it stood (stealth counts on that), pale warm
+  instead of orange; the shade is cool. Only clouds, rain and lightning change anything.
+- `sky.gdshader`: heavy grey-blue cloud with a body, torn open and lit through in front of the sun. No stars, no moon.
+- One thin, cool haze. Nothing within 15 metres, 0% at 40, about a quarter on the wall at 200. Volumetric fog is gone.
+- Exposure, contrast and saturation from scratch, no grading ramp. Nothing from the list of effects to avoid; glow only on real lamps.
+- Shadows: sharp at the foot, softer further out. **Godot has no switch for contact shadows** on a sun; the seam where things meet the ground comes
+  from SSAO with a small radius (Medium and up) and SSIL (High and up).
+- SDFGI only on Ultra. It switches off the base light of the rooms (hardware store: average 20 instead of 43, 40% of the picture black), so on Ultra each
+  room gets a soft lamp without shadow (`DayNight._fill_rooms`).
+- Rooms: base light half of that outside, shop lamps less orange. Stealth values from Milestone 3 fit: sun, shade and room are told apart by eye.
+- Wall: greyer concrete, and light that the town throws back, so the shaded side keeps its drawing. The rest of it is Milestone 8.
+- Found on the way: the player's body was 10% see-through all the time over the shoulder (small specks on the coat). Solid now, with a check.
+- The full check found two old faults: loners were put anywhere 40 metres off without asking whether somebody was looking (`WaveSpawner.spawn_ambient`),
+  and after starting over the zombies asked for tiles of the last town (`ZombieManager._is_on_the_map`). Both fixed. `tools/check.sh`: all passed, 1,518 checks.
+- Cost, software rendering without a graphics card, so only good for comparing. High: Main Street 463 to 444 ms, Elm Street 430 to 455, hardware store
+  385 to 457. Medium: 646 to 641, 601 to 679, 565 to 592 (two at a time, so noisier). Real frame rates need a real card (Milestone 9).
 
 ## Milestone 8: Graphics 2, materials, textures and detail
 

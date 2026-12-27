@@ -5,7 +5,7 @@
 ## FIXED_VIEWS_QUALITY=0..3 picks the preset (Low .. Ultra); without it, High.
 extends Node
 
-const CLOUDS := 0.36
+const CLOUDS := 0.36                  ## the middle of what the weather picks
 const DRIFT := 500.0
 const SETTLE := 24                    ## frames until shadows, fog and probes are done
 const RICK := Vector3(5.4, 0.05, 0.4)

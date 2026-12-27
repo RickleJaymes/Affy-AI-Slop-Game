@@ -22,9 +22,7 @@ func _ready() -> void:
 	_lamp = _beam(34.0, 22.0, FAR)
 	_lamp.shadow_enabled = not _player is Teammate       # one more shadow for every friend would cost too much
 	_lamp.shadow_blur = 1.5
-	_lamp.light_volumetric_fog_energy = 0.7
 	_spill = _beam(13.0, 52.0, 5.0)
-	_spill.light_volumetric_fog_energy = 0.0
 	# Light coming back from walls and ground, so the surroundings aren't pitch black.
 	var bounce := OmniLight3D.new()
 	bounce.light_color = Color(1.0, 0.93, 0.82)
@@ -32,7 +30,6 @@ func _ready() -> void:
 	bounce.omni_range = 9.0
 	bounce.omni_attenuation = 0.7
 	bounce.light_specular = 0.0
-	bounce.light_volumetric_fog_energy = 0.0
 	bounce.position = Vector3(0, 0.9, 1.2)
 	add_child(bounce)
 	visible = false

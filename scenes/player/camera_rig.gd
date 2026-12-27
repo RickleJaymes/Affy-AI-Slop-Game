@@ -266,7 +266,7 @@ func _clear_view(delta: float) -> void:
 	var tall := lerpf(1.8, 1.25, _player.crouch_amount)
 	var near := Geometry3D.get_closest_points_between_segments(eye, eye - camera.global_basis.z * 5.0, feet, feet + Vector3.UP * tall)
 	var gap := near[0].distance_to(near[1])
-	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(lerpf(0.35, 0.0, _middle), lerpf(0.6, 0.18, _middle), gap))
+	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(lerpf(0.33, 0.0, _middle), lerpf(0.5, 0.18, _middle), gap))
 	_see_through = lerpf(_see_through, target, 1.0 - exp(-12.0 * delta))
 	_player.model.see_through(_see_through if _see_through > 0.01 else 0.0)
 

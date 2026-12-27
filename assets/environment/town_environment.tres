@@ -3,14 +3,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="1_v0opr"]
 [ext_resource type="Texture2D" path="res://assets/textures/detail.png" id="2_cyqmu"]
 
-[sub_resource type="Gradient" id="Gradient_v0opr"]
-offsets = PackedFloat32Array(0, 0.12, 0.45, 0.8, 1)
-colors = PackedColorArray(0.012, 0.018, 0.024, 1, 0.112, 0.127, 0.138, 1, 0.45, 0.455, 0.45, 1, 0.82, 0.8, 0.765, 1, 1, 0.985, 0.94, 1)
-
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_cyqmu"]
-gradient = SubResource("Gradient_v0opr")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_xxoat"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_v0opr"]
 shader = ExtResource("1_v0opr")
 shader_parameter/zenith = null
 shader_parameter/horizon = null
@@ -20,38 +13,46 @@ shader_parameter/cloud_dark = null
 shader_parameter/sun_dir = null
 shader_parameter/sun_color = null
 shader_parameter/sun_glow = null
-shader_parameter/night = null
 shader_parameter/cover = null
 shader_parameter/drift = null
 shader_parameter/noise_map = ExtResource("2_cyqmu")
 
-[sub_resource type="Sky" id="Sky_ac34g"]
-sky_material = SubResource("ShaderMaterial_xxoat")
+[sub_resource type="Sky" id="Sky_cyqmu"]
+sky_material = SubResource("ShaderMaterial_v0opr")
 process_mode = 2
 radiance_size = 2
 
 [resource]
 background_mode = 2
-sky = SubResource("Sky_ac34g")
+sky = SubResource("Sky_cyqmu")
 ambient_light_source = 3
+ambient_light_energy = 4.0
 reflected_light_source = 2
 tonemap_mode = 4
-tonemap_exposure = 1.12
-ssao_intensity = 2.4
-ssao_light_affect = 0.15
-ssil_intensity = 0.8
-glow_intensity = 0.4
+tonemap_exposure = 1.64
+tonemap_agx_contrast = 1.08
+ssao_radius = 1.2
+ssao_intensity = 2.2
+ssao_light_affect = 0.2
+ssil_radius = 4.0
+ssil_intensity = 0.9
+sdfgi_use_occlusion = true
+sdfgi_bounce_feedback = 0.4
+sdfgi_min_cell_size = 0.25
+sdfgi_energy = 1.2
+glow_intensity = 0.25
 glow_blend_mode = 2
-glow_hdr_threshold = 1.7
+glow_hdr_threshold = 1.8
 glow_hdr_luminance_cap = 4.0
 fog_enabled = true
-fog_sun_scatter = 0.15
-fog_aerial_perspective = 0.5
+fog_mode = 1
+fog_light_color = Color(0.4, 0.44, 0.485, 1)
+fog_sun_scatter = 0.02
+fog_density = 1.0
+fog_aerial_perspective = 0.15
 fog_sky_affect = 0.0
-volumetric_fog_anisotropy = 0.35
-volumetric_fog_ambient_inject = 0.3
-volumetric_fog_sky_affect = 0.0
+fog_depth_begin = 15.0
+fog_depth_end = 330.0
 adjustment_enabled = true
-adjustment_contrast = 1.12
-adjustment_saturation = 0.86
-adjustment_color_correction = SubResource("GradientTexture1D_cyqmu")
+adjustment_contrast = 1.03
+adjustment_saturation = 0.94

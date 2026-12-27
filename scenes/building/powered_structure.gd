@@ -32,7 +32,6 @@ func _ready() -> void:
 		_lamp.spot_angle_attenuation = 0.7
 		_lamp.spot_attenuation = 0.7
 		_lamp.light_specular = 0.12
-		_lamp.light_volumetric_fog_energy = 0.7
 		_lamp.distance_fade_enabled = true
 		_lamp.distance_fade_begin = 70.0
 		_lamp.distance_fade_length = 20.0

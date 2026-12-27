@@ -7,13 +7,13 @@ signal changed
 const NAMES: Array[String] = ["Low", "Medium", "High", "Ultra"]
 const PRESETS: Array[Dictionary] = [
 	{"msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 2048, "shadow_distance": 45.0, "splits": 2, "shadow_filter": RenderingServer.SHADOW_QUALITY_HARD,
-			"ssao": false, "ssil": false, "volumetric": false, "glow": true, "ssr": false, "grass_distance": 18.0, "grass_density": 0.45, "tree_shadows": false, "lod": 2.5, "lamps": 5},
+			"ssao": false, "ssil": false, "gi": false, "glow": true, "ssr": false, "grass_distance": 18.0, "grass_density": 0.45, "tree_shadows": false, "lod": 2.5, "lamps": 5},
 	{"msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 4096, "shadow_distance": 65.0, "splits": 2, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-			"ssao": true, "ssil": false, "volumetric": false, "glow": true, "ssr": false, "grass_distance": 28.0, "grass_density": 0.7, "tree_shadows": true, "lod": 1.5, "lamps": 9},
+			"ssao": true, "ssil": false, "gi": false, "glow": true, "ssr": false, "grass_distance": 28.0, "grass_density": 0.7, "tree_shadows": true, "lod": 1.5, "lamps": 9},
 	{"msaa": Viewport.MSAA_2X, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 4096, "shadow_distance": 90.0, "splits": 4, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-			"ssao": true, "ssil": false, "volumetric": true, "glow": true, "ssr": false, "grass_distance": 40.0, "grass_density": 1.0, "tree_shadows": true, "lod": 1.0, "lamps": 16},
+			"ssao": true, "ssil": true, "gi": false, "glow": true, "ssr": false, "grass_distance": 40.0, "grass_density": 1.0, "tree_shadows": true, "lod": 1.0, "lamps": 16},
 	{"msaa": Viewport.MSAA_4X, "aa": Viewport.SCREEN_SPACE_AA_DISABLED, "shadow_size": 8192, "shadow_distance": 120.0, "splits": 4, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
-			"ssao": true, "ssil": true, "volumetric": true, "glow": true, "ssr": true, "grass_distance": 55.0, "grass_density": 1.0, "tree_shadows": true, "lod": 0.7, "lamps": 24},
+			"ssao": true, "ssil": true, "gi": true, "glow": true, "ssr": true, "grass_distance": 55.0, "grass_density": 1.0, "tree_shadows": true, "lod": 0.7, "lamps": 24},
 ]
 
 const SLOW_FPS := 48.0       ## below this for a while, automatic quality steps down
@@ -103,6 +103,8 @@ func apply() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(preset.shadow_size, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(preset.shadow_filter)
 	RenderingServer.positional_soft_shadow_filter_set_quality(preset.shadow_filter)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if preset.gi else RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 2, 50.0, 120.0)
+	RenderingServer.gi_set_use_half_resolution(true)
 	view.positional_shadow_atlas_size = 2048 if preset.shadow_size <= 4096 else 4096
 	changed.emit()
 
@@ -114,7 +116,7 @@ func apply_environment(env: Environment) -> void:
 	env.glow_enabled = preset.glow
 	env.ssr_enabled = preset.ssr          # wet streets mirror the lamps
 	env.ssr_max_steps = 40
-	env.volumetric_fog_enabled = preset.volumetric
+	env.sdfgi_enabled = preset.gi
 
 
 func apply_sun(sun: DirectionalLight3D) -> void:

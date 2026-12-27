@@ -51,7 +51,7 @@ See `ARCHITECTURE.md` for the full plan (folders, scene tree, autoloads, resourc
   brick house with rooms, warehouse with loading dock and ramp, corner shop, shed, roads, cars,
   barriers, crates, barrels, climbable container, fences, forest edge, street lamps.
   Procedural world-space triplanar noise materials.
-- WorldEnvironment: procedural sky, AgX tonemapping, SSAO, glow, depth + volumetric fog, color grading;
+- WorldEnvironment: procedural sky, AgX tonemapping, SSAO, glow, one thin depth haze;
   sun with soft shadows.
 - Pause menu (Esc) with Settings: mouse sensitivity, aim sensitivity, FOV, invert Y, camera bob,
   damage numbers (used in M2). Saved to `user://settings.cfg`. Mouse capture handled automatically;
@@ -738,3 +738,4 @@ From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, wha
 - **4.3.0** is a test build after Milestone 6, for playing milestones 4 to 6 on Windows.
   Fixed on the way: when the walking map was put together before all of its tiles were there, the dead came in while some buildings were still
   off limits. `ZombieManager.is_ready_to_spawn()` now waits for the whole map.
+- **Milestone 7**: natural light. The orange cast is gone: a low, pale sun behind torn grey-blue cloud, cool shade, one thin haze, softer shadows, darker rooms one can still find one's way in. High passes light on between things (SSIL), Ultra has global illumination (SDFGI). Pictures in `docs/screenshots/milestone_7/`.

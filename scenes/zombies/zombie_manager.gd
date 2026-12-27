@@ -125,6 +125,8 @@ func is_ready_to_spawn() -> bool:
 
 
 func _is_on_the_map(region: RID) -> bool:
+	if not region in NavigationServer3D.map_get_regions(nav_map):
+		return true                 # a tile of the last town, which has gone by now
 	var tile := instance_from_id(NavigationServer3D.region_get_owner_id(region)) as NavigationRegion3D
 	if tile == null or not tile.enabled or tile.navigation_mesh.get_polygon_count() == 0:
 		return true

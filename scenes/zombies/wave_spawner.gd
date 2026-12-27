@@ -206,7 +206,7 @@ func spawn_ambient(count: int) -> void:
 		if count <= 0:
 			return
 		var p := NavigationServer3D.map_get_random_point(manager.nav_map, 1, true)
-		if p.y < 0.5 and p.distance_to(manager.player.global_position) > LONER_DISTANCE:
+		if p.y < 0.5 and SpawnScout.hidden(manager.player, p, LONER_DISTANCE):
 			manager.spawn(config.pick(1), p)
 			count -= 1
 

@@ -126,6 +126,7 @@ func _test_turning() -> void:
 	rig.pitch = 0.0
 	await _wait(1.5)
 	_check(_from_head().distance_to(Vector3(rig.shoulder_offset, 0, rig.arm_length)) < 0.04, "out in the open it is back over the right shoulder, level with the head")
+	_check(rig._see_through < 0.02, "and the body is solid there, no see-through specks (%.3f)" % rig._see_through)
 
 
 ## Behind the edge of a wall that only covers the body, the camera sees past it: so does the gun.

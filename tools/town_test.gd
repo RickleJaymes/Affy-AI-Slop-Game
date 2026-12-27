@@ -34,6 +34,7 @@ func _run() -> void:
 		_test_loot_spots()
 		await _test_hud()
 		_test_automatic_quality()
+		await _test_light()
 	if argument in ["", "cars"]:
 		_test_cars()
 		_test_pumps()
@@ -518,6 +519,33 @@ func _test_probes() -> void:
 	var probes := get_tree().get_nodes_in_group("interior_probe").size()
 	var room := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count"))
 	_check(probes > 0 and probes <= room - 16, "room for every reflection probe (%d of %d)" % [probes, room])
+
+
+## Late afternoon without the orange cast, one thin haze, and rooms that are darker than the street but not black.
+func _test_light() -> void:
+	var sun := _clock._sun
+	var env := _clock.environment
+	var up := rad_to_deg(asin(sun.global_basis.z.y))
+	_check(up > 15.0 and up < 40.0 and sun.light_color.r > sun.light_color.b and sun.light_color.r - sun.light_color.b < 0.35, "a low sun, warm but not orange (%d degrees up, %s)" % [up, sun.light_color])
+	_check(sun.shadow_enabled and sun.light_angular_distance > 0.5, "its shadows are soft")
+	_check(not env.volumetric_fog_enabled and env.fog_enabled and env.fog_light_color.b >= env.fog_light_color.r, "one haze, and it is cool")
+	var near := smoothstep(env.fog_depth_begin, env.fog_depth_end, 40.0) * env.fog_density
+	var far := smoothstep(env.fog_depth_begin, env.fog_depth_end, 200.0) * env.fog_density
+	_check(near < 0.03 and far > 0.1 and far < 0.4, "it hides nobody at 40 m (%d%%), and the wall stands in it (%d%%)" % [near * 100.0, far * 100.0])
+	var rooms := get_tree().get_nodes_in_group("interior_probe")
+	_check(rooms.all(func(p: ReflectionProbe) -> bool: return p.ambient_color_energy > 1.0 and p.ambient_color_energy < env.ambient_light_energy), "rooms are darker than outside, not black (%.1f of %.1f)" % [rooms[0].ambient_color_energy, env.ambient_light_energy])
+	_check(not (env.glow_bloom > 0.0 or env.adjustment_saturation > 1.05 or env.adjustment_contrast > 1.1) and _player.camera_rig.camera.attributes == null, "nothing on top of it: no bloom, no blur, no heavy grading")
+	var had: Variant = Settings.get_value("quality")
+	var on := []
+	var fills := []
+	for q in 4:
+		Settings.set_value("quality", float(q), false)
+		on.append([env.ssao_enabled, env.ssil_enabled, env.sdfgi_enabled])
+		await get_tree().process_frame
+		fills.append(get_tree().get_nodes_in_group("room_fill").size())
+	Settings.set_value("quality", had, false)
+	_check(fills == [0, 0, 0, rooms.size()], "with global illumination every room gets a fill light, else none %s" % [fills])
+	_check(on == [[false, false, false], [true, false, false], [true, true, false], [true, true, true]], "each preset brings its effects: contact shade, bounced light, global illumination %s" % [on])
 
 
 # ---------------------------------------------------------------- what moves by itself

@@ -1,8 +1,7 @@
-## What goes on behind the main menu: the town at dusk, a slow camera and a few of its residents.
+## What goes on behind the main menu: the town, a slow camera and a few of its residents.
 class_name MenuBackdrop
 extends Node3D
 
-const HOUR := 19.05
 const WALKERS := 7
 const SHOT_TIME := 26.0
 ## Camera flights: from, to, looking at.
@@ -31,7 +30,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	clock.set_time(1, HOUR)
+	clock.set_time(1, 16.0)
 	var weather := Weather.new()
 	weather.clock = clock
 	add_child(weather)

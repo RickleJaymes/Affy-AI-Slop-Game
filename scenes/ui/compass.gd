@@ -117,12 +117,8 @@ func _known() -> bool:
 	return _spawner != null and _spawner.manager.marked
 
 
-## A little sun or moon between day and clock.
+## A little sun between day and clock.
 func _draw_orb(c: Vector2) -> void:
-	if _clock.is_night and not _clock.stuck:
-		draw_circle(c, 7.0, Color(0.72, 0.8, 0.95))
-		draw_circle(c + Vector2(3.4, -2.0), 6.0, Color(0.09, 0.11, 0.16))
-		return
 	draw_circle(c, 5.0, HudDraw.AMBER)
 	for i in 8:
 		var d := Vector2.from_angle(TAU * i / 8.0)

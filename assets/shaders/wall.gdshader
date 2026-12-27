@@ -5,6 +5,7 @@ shader_type spatial;
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D clouds : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 town_light : source_color = vec3(0.5, 0.53, 0.56);       // what the ground in front of it throws back
 uniform vec2 panel = vec2(5.0, 6.0);
 
 varying vec3 wpos;
@@ -30,7 +31,7 @@ void fragment() {
 	vec4 big = texture(clouds, p * 0.011 + side);
 	vec4 mid = texture(clouds, p * 0.047 + side);
 	vec3 col = mix(texture(albedo_map, p / 3.0).rgb, texture(albedo_map, p.yx / 7.7 + 0.31).rgb, 0.35 + 0.4 * mid.a);
-	col = mix(vec3(dot(col, vec3(0.33))), col, 0.7);
+	col = mix(vec3(dot(col, vec3(0.33))) * vec3(0.98, 1.0, 1.02), col, 0.35);
 	vec2 cell = floor(p / panel);
 	float luck = fract(sin(dot(cell + side * 40.0, vec2(12.99, 78.23))) * 43758.5);
 	col *= mix(0.84, 1.08, luck) * mix(0.72, 1.2, big.a) * mix(0.88, 1.1, mid.g);
@@ -53,6 +54,7 @@ void fragment() {
 		col *= 1.0 - 0.7 * near * (1.0 - smoothstep(0.05, 0.08, length(h)));
 	}
 	ALBEDO = col * paint.rgb * mix(0.5, 1.0, paint.a) * 1.25;
+	EMISSION = ALBEDO * town_light;
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.25;
 	NORMAL_MAP = texture(normal_map, p / 3.0).rgb;

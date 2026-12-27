@@ -1,15 +1,15 @@
 ## The few street lamps that still work, a camp fire, and drifting motes around the camera.
 ## Lamps come on at dusk; some flicker. Only the closest ones cost anything. Once the substation is
-## mended all of them burn day and night, brighter and wider, and the whole town gets a little lighter.
+## mended all of them burn day and night, brighter and wider.
 class_name StreetLights
 extends Node3D
 
 const WORKING := 0.55
 const ENERGY := 5.0
 const SWEEP := 45.0             ## metres per second at which the light spreads through town
-## What mains power does for a lamp, and for the town as a whole.
+## What mains power does for a lamp.
 const POWERED := {"energy": 42.0, "reach": 30.0, "angle": 76.0, "attenuation": 0.7, "fade": 95.0}
-const TOWN_GLOW := 3.0
+const GLOW := Color(1.0, 0.84, 0.64)          ## warm next to the daylight, not orange
 const HAZE := preload("res://assets/shaders/lamp_glow.gdshader")
 
 ## True once the substation works.
@@ -31,7 +31,7 @@ func _ready() -> void:
 	_clock = get_tree().get_first_node_in_group("day_night") as DayNight
 	_bulb = StandardMaterial3D.new()
 	_bulb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_bulb.albedo_color = Color(1.0, 0.72, 0.4) * 1.6
+	_bulb.albedo_color = GLOW * 1.6
 	_haze = _make_haze()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
@@ -64,8 +64,6 @@ func restore_power(source := Vector3.INF) -> void:
 		if source.is_finite():
 			black_out(l, 0.3 + l.position.distance_to(source) / SWEEP)
 	_apply_quality()
-	if _clock:
-		create_tween().tween_property(_clock, "town_glow", TOWN_GLOW, 4.0 if source.is_finite() else 0.01)
 
 
 func lit_lamps() -> Array[SpotLight3D]:
@@ -107,12 +105,11 @@ func _add_lamp(at: Node3D, flickers: bool) -> void:
 	var l := SpotLight3D.new()
 	l.rotation.x = -PI * 0.5
 	l.position = at.global_position
-	l.light_color = Color(1.0, 0.7, 0.4)
+	l.light_color = GLOW
 	l.light_energy = ENERGY
 	l.spot_range = 11.0
 	l.spot_angle = 58.0
 	l.spot_attenuation = 0.8
-	l.light_volumetric_fog_energy = 2.5
 	l.light_specular = 0.08
 	l.shadow_enabled = false
 	l.distance_fade_enabled = true
@@ -203,8 +200,7 @@ func _add_fire(at: Node3D) -> void:
 
 
 func _apply_quality() -> void:
-	(_haze as CylinderMesh).material.set_shader_parameter("strength", 0.03 if Graphics.preset.volumetric else 0.055)
+	(_haze as CylinderMesh).material.set_shader_parameter("strength", 0.04)
 	for i in _lamps.size():
-		_lamps[i].light_volumetric_fog_energy = (0.6 if powered else 2.5) if Graphics.preset.volumetric else 0.0
 		if powered:
 			_lamps[i].distance_fade_begin = POWERED.fade * (0.55 if Graphics.level() == 0 else 1.0)
