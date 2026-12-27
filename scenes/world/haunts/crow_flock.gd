@@ -3,8 +3,6 @@
 class_name CrowFlock
 extends Node3D
 
-const WINGS := preload("res://assets/audio/generated/wings.wav")
-const CAW := preload("res://assets/audio/generated/crow.wav")
 const FLIGHT := 6.0
 const FAR := 75.0
 
@@ -81,9 +79,6 @@ func scatter() -> void:
 	flying = true
 	_time = 0.0
 	_birds.multimesh.mesh = winged()
-	if _player and _player.global_position.distance_to(global_position) < 40.0:
-		AudioManager.play_3d(WINGS, global_position + Vector3.UP, 0.0, 0.05, 9.0, 60.0)
-		AudioManager.play_3d(CAW, global_position + Vector3.UP * 3.0, 0.0, 0.1, 12.0, 90.0)
 
 
 func _fly(delta: float) -> void:

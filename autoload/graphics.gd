@@ -5,16 +5,24 @@ extends Node
 signal changed
 
 const NAMES: Array[String] = ["Low", "Medium", "High", "Ultra"]
+## What a preset is made of. Each of these is a setting of its own as well (Settings "gfx_...", -1 = as the preset says).
 const PRESETS: Array[Dictionary] = [
-	{"msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 2048, "shadow_distance": 45.0, "splits": 2, "shadow_filter": RenderingServer.SHADOW_QUALITY_HARD,
-			"ssao": false, "ssil": false, "gi": false, "glow": true, "ssr": false, "grass_distance": 18.0, "grass_density": 0.45, "tree_shadows": false, "lod": 2.5, "lamps": 5},
-	{"msaa": Viewport.MSAA_DISABLED, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 4096, "shadow_distance": 65.0, "splits": 2, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-			"ssao": true, "ssil": false, "gi": false, "glow": true, "ssr": false, "grass_distance": 28.0, "grass_density": 0.7, "tree_shadows": true, "lod": 1.5, "lamps": 9},
-	{"msaa": Viewport.MSAA_2X, "aa": Viewport.SCREEN_SPACE_AA_FXAA, "shadow_size": 4096, "shadow_distance": 90.0, "splits": 4, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM,
-			"ssao": true, "ssil": true, "gi": false, "glow": true, "ssr": false, "grass_distance": 40.0, "grass_density": 1.0, "tree_shadows": true, "lod": 1.0, "lamps": 16},
-	{"msaa": Viewport.MSAA_4X, "aa": Viewport.SCREEN_SPACE_AA_DISABLED, "shadow_size": 8192, "shadow_distance": 120.0, "splits": 4, "shadow_filter": RenderingServer.SHADOW_QUALITY_SOFT_HIGH,
-			"ssao": true, "ssil": true, "gi": true, "glow": true, "ssr": true, "grass_distance": 55.0, "grass_density": 1.0, "tree_shadows": true, "lod": 0.7, "lamps": 24},
+	{"aa": 1, "shadows": 0, "ssao": 0, "ssil": 0, "gi": 0, "ssr": 0, "glow": 1, "grass": 0, "detail": 0, "filter": 1},
+	{"aa": 3, "shadows": 1, "ssao": 1, "ssil": 0, "gi": 0, "ssr": 0, "glow": 1, "grass": 1, "detail": 1, "filter": 2},
+	{"aa": 3, "shadows": 2, "ssao": 1, "ssil": 0, "gi": 0, "ssr": 0, "glow": 1, "grass": 2, "detail": 2, "filter": 3},
+	{"aa": 3, "shadows": 3, "ssao": 1, "ssil": 1, "gi": 0, "ssr": 1, "glow": 1, "grass": 3, "detail": 3, "filter": 4},
 ]
+enum AA {OFF, FXAA, SMAA, TAA, FSR2, MSAA2, MSAA4}
+const SHADOWS: Array[Dictionary] = [
+	{"size": 2048, "distance": 45.0, "splits": 2, "filter": RenderingServer.SHADOW_QUALITY_HARD, "trees": false},
+	{"size": 4096, "distance": 65.0, "splits": 2, "filter": RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, "trees": true},
+	{"size": 4096, "distance": 90.0, "splits": 4, "filter": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "trees": true},
+	{"size": 4096, "distance": 110.0, "splits": 4, "filter": RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, "trees": true},
+]
+const GRASS: Array[Dictionary] = [{"distance": 18.0, "density": 0.45}, {"distance": 28.0, "density": 0.7}, {"distance": 40.0, "density": 1.0}, {"distance": 55.0, "density": 1.0}]
+const DETAIL: Array[Dictionary] = [{"lod": 2.5}, {"lod": 1.5}, {"lod": 1.0}, {"lod": 0.7}]
+const TAA_SHARE := 0.95      ## smoothing over several pictures makes it soft; at a little below full size FSR 1 sharpens it again
+const PREFIX := "gfx_"
 
 const SLOW_FPS := 48.0       ## below this for a while, automatic quality steps down
 const PATIENCE := 6.0        ## seconds of low frame rate before that happens
@@ -22,9 +30,10 @@ const SETTLE := 8.0          ## seconds to ignore after loading or changing qual
 const SHARE := 0.85          ## first a slightly smaller, sharpened 3D picture, and only then the next preset
 
 ## Render layer of what stands under a roof. The sun leaves it out of its shadows: it can't reach it anyway.
+const SUN_SIZE := 1.2        ## degrees, with thin cloud in front of it: shadows sharp at the foot, soft further out
 const INDOORS := 1 << 1
 
-var preset: Dictionary = PRESETS[1]
+var _clearing := false
 
 var _eased := 0              # presets automatic quality has come down this session
 var _share := 1.0            # of the 3D resolution, while automatic quality is short of time
@@ -34,7 +43,13 @@ var _settle := SETTLE
 
 func _ready() -> void:
 	Settings.changed.connect(func(key: String, _value: Variant) -> void:
-		if key in ["quality", "render_scale", "resolution", "fullscreen"]:
+		if key == "quality":             # a preset sets everything, also what was chosen one by one before
+			_clearing = true
+			var keep := not Settings.temporary
+			for effect: String in PRESETS[0]:
+				Settings.set_value(PREFIX + effect, -1.0, keep)
+			_clearing = false
+		if not _clearing and (key in ["quality", "render_scale", "resolution", "fullscreen"] or key.begins_with(PREFIX)):
 			apply())
 	apply()
 
@@ -91,35 +106,71 @@ func recommended() -> int:
 	return 1
 
 
+## How far an effect is turned up: what the player chose for it, or else what the preset says.
+func strength(effect: String) -> int:
+	var chosen := int(Settings.get_value(PREFIX + effect))
+	return chosen if chosen >= 0 else int(PRESETS[clampi(level(), 0, PRESETS.size() - 1)][effect])
+
+
+func has(effect: String) -> bool:
+	return strength(effect) > 0
+
+
+## Whether something differs from the preset.
+func is_mixed() -> bool:
+	return PRESETS[0].keys().any(func(effect: String) -> bool:
+		return strength(effect) != int(PRESETS[clampi(level(), 0, PRESETS.size() - 1)][effect]))
+
+
+func shadows() -> Dictionary:
+	return SHADOWS[strength("shadows")]
+
+
+func grass() -> Dictionary:
+	return GRASS[strength("grass")]
+
+
+func detail() -> Dictionary:
+	return DETAIL[strength("detail")]
+
+
 func apply() -> void:
 	settle()
-	preset = PRESETS[clampi(level(), 0, PRESETS.size() - 1)]
 	var view := get_viewport()
-	view.msaa_3d = preset.msaa
-	view.screen_space_aa = preset.aa
-	view.mesh_lod_threshold = preset.lod
-	view.scaling_3d_scale = Settings.get_value("render_scale") * Display.render_share() * (_share if int(Settings.get_value("quality")) < 0 else 1.0)
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if view.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-	RenderingServer.directional_shadow_atlas_set_size(preset.shadow_size, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(preset.shadow_filter)
-	RenderingServer.positional_soft_shadow_filter_set_quality(preset.shadow_filter)
-	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM if preset.gi else RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 2, 50.0, 120.0)
+	var aa := strength("aa")
+	view.msaa_3d = Viewport.MSAA_4X if aa == AA.MSAA4 else Viewport.MSAA_2X if aa == AA.MSAA2 else Viewport.MSAA_DISABLED
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == AA.FXAA else Viewport.SCREEN_SPACE_AA_SMAA if aa in [AA.SMAA, AA.MSAA2] else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.use_taa = aa == AA.TAA
+	view.mesh_lod_threshold = detail().lod
+	view.anisotropic_filtering_level = strength("filter") as Viewport.AnisotropicFiltering
+	view.scaling_3d_scale = Settings.get_value("render_scale") * Display.render_share() * (_share if int(Settings.get_value("quality")) < 0 else 1.0) * (TAA_SHARE if aa == AA.TAA else 1.0)
+	view.texture_mipmap_bias = -0.5 if aa == AA.TAA else 0.0
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if aa == AA.FSR2 else Viewport.SCALING_3D_MODE_FSR if view.scaling_3d_scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	var shade := shadows()
+	RenderingServer.directional_shadow_atlas_set_size(shade.size, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(shade.filter)
+	RenderingServer.positional_soft_shadow_filter_set_quality(shade.filter)
+	view.positional_shadow_atlas_size = 2048
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if level() < 2 else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 120.0)
+	RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 2, 50.0, 120.0)
 	RenderingServer.gi_set_use_half_resolution(true)
-	view.positional_shadow_atlas_size = 2048 if preset.shadow_size <= 4096 else 4096
 	changed.emit()
 
 
 ## Screen effects that live in the world's Environment.
 func apply_environment(env: Environment) -> void:
-	env.ssao_enabled = preset.ssao
-	env.ssil_enabled = preset.ssil
-	env.glow_enabled = preset.glow
-	env.ssr_enabled = preset.ssr          # wet streets mirror the lamps
+	env.ssao_enabled = has("ssao")
+	env.ssil_enabled = has("ssil")
+	env.glow_enabled = has("glow")
+	env.ssr_enabled = has("ssr")
 	env.ssr_max_steps = 40
-	env.sdfgi_enabled = preset.gi
+	env.sdfgi_enabled = has("gi")
 
 
 func apply_sun(sun: DirectionalLight3D) -> void:
+	var shade := shadows()
+	# Soft edges are made of noise. Only an anti-aliasing that looks at several pictures irons that out.
+	sun.light_angular_distance = SUN_SIZE if strength("aa") in [AA.TAA, AA.FSR2] else 0.0
 	sun.shadow_caster_mask = 0xFFFFF & ~INDOORS
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if preset.splits == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = preset.shadow_distance
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if shade.splits == 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = shade.distance

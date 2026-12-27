@@ -78,7 +78,7 @@ func _light_beacon(at: Node3D) -> void:
 func _apply_quality() -> void:
 	for tree: GeometryInstance3D in get_tree().get_nodes_in_group("tree"):
 		if tree.has_meta("shade"):
-			tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Graphics.preset.tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Graphics.shadows().trees else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ---------------------------------------------------------------- what is underfoot

@@ -11,14 +11,7 @@ const SETTLE := 24                    ## frames until shadows, fog and probes ar
 const RICK := Vector3(5.4, 0.05, 0.4)
 
 ## name -> [camera, what it looks at, field of view from top to bottom]
-const VIEWS := {
-	"1_main_street": [Vector3(0.2, 1.95, 0.4), Vector3(30, 3.6, 0.4), 50.0],
-	"2_gas_station": [Vector3(-17.5, 1.9, 5.4), Vector3(-31, 2.3, 20), 55.0],
-	"3_elm_street": [Vector3(-2, 1.9, -50), Vector3(-45, 2.4, -53), 50.0],
-	"4_hardware_store": [Vector3(-44.6, 1.75, -8.4), Vector3(-51, 1.3, -13.5), 55.0],
-	"5_big_wall": [Vector3(156, 1.9, 6), Vector3(199, 20, -6), 60.0],
-	"6_farm": [Vector3(-40, 2.0, 62), Vector3(-66, 2.6, 80), 50.0],
-}
+const VIEWS := Benchmark.SPOTS
 
 ## Only on request: things Milestone 1 mended.
 const MENDED := {

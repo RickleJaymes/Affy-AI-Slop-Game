@@ -11,9 +11,9 @@ func _ready() -> void:
 		if key in ["fullscreen", "resolution"]:
 			_apply_window()
 		elif key in ["wait_for_screen", "fps_limit"]:
-			_apply_timing())
+			apply_timing())
 	_apply_window()
-	_apply_timing()
+	apply_timing()
 
 
 func _input(event: InputEvent) -> void:
@@ -50,7 +50,7 @@ func _apply_window() -> void:
 	window.position = area.position + (area.size - window.size) / 2
 
 
-func _apply_timing() -> void:
+func apply_timing() -> void:
 	if _controlled:
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if Settings.get_value("wait_for_screen") else DisplayServer.VSYNC_DISABLED)

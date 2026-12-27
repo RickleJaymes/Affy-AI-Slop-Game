@@ -40,6 +40,7 @@ var flash := 0.0
 var _sun: DirectionalLight3D
 var _sky: ShaderMaterial
 var _tick := 0.0
+var _tinted := {}                                # what the sky was last told
 var _drift := 0.0
 var _cover := 0.34
 var _ambient := 1.0
@@ -62,7 +63,6 @@ func _ready() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.shadow_enabled = true
 	_sun.shadow_blur = 1.0
-	_sun.light_angular_distance = 1.2          # thin cloud in front of it: sharp at the foot, soft further out
 	_sun.light_specular = 0.4
 	_sun.light_color = SUN_LIGHT
 	_sun.basis = Basis.looking_at(-SUN_AT_FOUR.normalized())
@@ -85,10 +85,10 @@ func _light_rooms() -> void:
 	_fill_rooms()
 
 
-## Global illumination (Ultra) leaves the light of the rooms out and makes them pitch black. There a soft lamp
+## Global illumination leaves the light of the rooms out and makes them pitch black. There a soft lamp
 ## without shadow gives it back.
 func _fill_rooms() -> void:
-	if not Graphics.preset.gi:
+	if not Graphics.has("gi"):
 		get_tree().call_group("room_fill", "queue_free")
 		return
 	if get_tree().get_first_node_in_group("room_fill") != null:
@@ -213,12 +213,19 @@ func _apply_quality() -> void:
 func refresh() -> void:
 	_sun.light_energy = SUN_ENERGY * lerpf(1.0, 0.45, rain) + flash * 2.2
 	_sun.light_color = SUN_LIGHT.lerp(Color(0.8, 0.88, 1.0), flash)
-	_sky.set_shader_parameter("sun_glow", lerpf(1.0, 0.3, rain))
-	_sky.set_shader_parameter("cover", minf(_cover + OVERCAST, 1.0))
-	_sky.set_shader_parameter("drift", _drift)
+	_tint_sky("sun_glow", lerpf(1.0, 0.3, rain))
+	_tint_sky("cover", minf(_cover + OVERCAST, 1.0))
+	RenderingServer.global_shader_parameter_set("sky_drift", _drift)
 	environment.ambient_light_energy = _ambient * (1.0 + flash * 2.0)
 	environment.fog_density = lerpf(HAZE, 0.7, rain)
 	RenderingServer.global_shader_parameter_set("wet", smoothstep(0.05, 0.7, rain))
+
+
+## Every change makes the graphics card work out the light of the whole sky again, so only when one could see it.
+func _tint_sky(what: String, value: float) -> void:
+	if absf(_tinted.get(what, -9.0) - value) > 0.004:
+		_tinted[what] = value
+		_sky.set_shader_parameter(what, value)
 
 
 func save_state() -> Dictionary:

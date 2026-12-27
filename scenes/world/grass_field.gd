@@ -63,10 +63,10 @@ func _rebuild() -> void:
 	for t in _tiles:
 		t.queue_free()
 	_tiles.clear()
-	_distance = Graphics.preset.grass_distance
+	_distance = Graphics.grass().distance
 	_material.set_shader_parameter("fade_start", _distance * 0.62)
 	_material.set_shader_parameter("fade_end", _distance)
-	var count := int(TUFTS * Graphics.preset.grass_density)
+	var count := int(TUFTS * Graphics.grass().density)
 	_near = _make_tile(_make_tuft(8, 2), count)
 	_far = _make_tile(_make_tuft(4, 1), count)
 	var reach := ceili(_distance / TILE)

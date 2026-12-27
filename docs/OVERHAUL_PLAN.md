@@ -444,11 +444,44 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - `MultiMesh` for grass and litter, ranges of visibility, occluders and 65 reflection probes are in place.
 
 **To do**
-- [ ] Anti-aliasing (TAA or FSR 2 against MSAA), filtering, shadow edges
-- [ ] Every costly effect a setting of its own, the presets fill them in
-- [ ] Probes and screen-space reflections where something reflects; ranges, LODs, occluders for what Milestones 4 and 8 added
-- [ ] A benchmark in the game that walks the six spots and writes down frames per second, for the owner's computer; goal 60 at 1920 x 1080
-- [ ] After pictures in `screenshots/after/`
+- [x] Anti-aliasing (TAA or FSR 2 against MSAA), filtering, shadow edges
+- [x] Every costly effect a setting of its own, the presets fill them in
+- [x] Probes and screen-space reflections where something reflects; ranges, LODs, occluders for what Milestones 4 and 8 added
+- [x] A benchmark in the game that walks the six spots and writes down frames per second, for the owner's computer; goal 60 at 1920 x 1080
+- [x] After pictures in `screenshots/after/`
+
+**Asked for on the way**: no phone rings any more (one can still pick them up), crows fly off without a sound, and there is no music in town except what
+somebody puts on at a jukebox. The title screen keeps its song.
+
+**What it costs** (Main Street, 960 x 540, software rendering, one process, one thing changed at a time; a frame of the new High with SMAA is 600 ms)
+
+| Change | ms | Change | ms |
+|---|---|---|---|
+| **All that Ultra used to switch on** | **1,749** | Shadows Low / Medium / Ultra | 570 / 551 / 641 |
+| MSAA 4x | 1,544 | Contact shade (SSAO) off | 499 |
+| Global illumination (SDFGI) | 766 | Grass Medium / Ultra | 610 / 631 |
+| FSR 2 at full size | 755 | Distant detail Medium | 577 |
+| TAA | 623 | Texture filter 2x / 16x | 548 / 631 |
+| FXAA / none | 586 / 581 | Bounced light (SSIL), reflections (SSR) | 595 / 613 |
+
+**Done**
+- `autoload/graphics.gd`: a preset is now a list of effects, and each effect is a setting of its own (`gfx_aa`, `gfx_shadows`, `gfx_ssao`, `gfx_ssil`,
+  `gfx_ssr`, `gfx_gi`, `gfx_glow`, `gfx_grass`, `gfx_detail`, `gfx_filter`; -1 = as the preset says). Choosing a preset sets them all again.
+- High no longer has MSAA 2x and SSIL, Ultra no longer MSAA 4x, global illumination and an 8192 shadow map. They can still be switched on one by one.
+- Anti-aliasing: TAA from Medium up, at 95% size and sharpened with FSR 1. Compared on moving pictures against one with four times the pixels: flicker 1.9 before the sharpening
+  (SMAA 3.3, FSR 2 3.4), wires stay whole. FSR 2 leaves holes in moving people, so it is only a choice.
+- Shadow grain: soft shadows are made of noise. Only TAA and FSR 2 smooth it, so without them the edge is a crisp one.
+- Texture filter 2x to 16x by preset, sharper mip levels with TAA.
+- The clouds move through a global shader value. Before, every step of theirs (ten a second) made the light of the whole sky be worked out again.
+- Ranges and LODs looked through: whatever is smaller than 12 m already disappears between 14 and 95 m, grass, weeds and litter are `MultiMesh` or merged,
+  65 probes and the occluders stay as they were. SSR is part of Ultra, for wet ground and glass.
+- `scenes/main/benchmark.gd`: Settings > Graphics > MEASURE FRAME RATE (title screen). Six places, four qualities, ten effects, with ten of the dead in the
+  street; frames per second, the worst hundredth, graphics card and processor in ms, and which quality keeps 60. Written to `user://benchmark.txt`.
+- Values that are only tried out are never written to the settings file (`Settings.set_value(..., false)`).
+- **Not measured: frames per second on a real graphics card.** There is none here. The goal of 60 at 1920 x 1080 is open until the benchmark has run on the
+  owner's computer. The game itself (no drawing, ten of the dead) stays below 7 ms a frame on a 2.3 GHz server processor.
+- `tools/check.sh`: all 1,534 checks passed, with a new one for the benchmark (`--menu-test=measure`).
+- Pictures: `docs/screenshots/after/`, same six places as `before/`.
 
 ## Milestone 10: Quality of life and health pass
 

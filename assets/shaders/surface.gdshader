@@ -124,8 +124,11 @@ void fragment() {
 	float splash = (1.0 - smoothstep(0.0, 0.55, wpos.y - big.g * 0.5)) * step(abs(wnormal.y), 0.5) * grime;
 	col = mix(col, col * vec3(0.42, 0.38, 0.32), max(dirt, splash * 0.8));
 	float open = wetness * step(0.6, wnormal.y);
-	float pool = texture(clouds, wpos.xz * 0.021).a + (big.g - 0.5) * 0.12;
-	float puddle = smoothstep(0.62 - wet * 0.13, 0.7 - wet * 0.1, pool) * open;
+	float puddle = 0.0;
+	if (open > 0.0) {
+		float pool = texture(clouds, wpos.xz * 0.021).a + (big.g - 0.5) * 0.12;
+		puddle = smoothstep(0.62 - wet * 0.13, 0.7 - wet * 0.1, pool) * open;
+	}
 	float damp = wet * open;
 	ALBEDO = col * mix(1.0, 0.45, puddle) * mix(1.0, 0.68, damp) * mix(0.55, 1.0, paint.a);
 	METALLIC = orm.b * mix(0.35, 1.0, wear) * (1.0 - max(eaten, bare));

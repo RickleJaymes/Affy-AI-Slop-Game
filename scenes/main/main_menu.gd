@@ -295,6 +295,7 @@ func _build_records() -> void:
 func _build_settings() -> void:
 	var box := _add_page("settings", "")
 	var panel := SettingsPanel.new()
+	panel.can_measure = true
 	panel.custom_minimum_size.x = 740
 	panel.back_pressed.connect(show_page.bind("main"))
 	box.add_child(panel)

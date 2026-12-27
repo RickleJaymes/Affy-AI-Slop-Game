@@ -21,6 +21,16 @@ const DEFAULTS := {
 	"fps_limit": 0.0,            # 0 = none
 	"quality": -1.0,             # Graphics preset 0..3, -1 = pick one for this graphics card
 	"render_scale": 1.0,
+	"gfx_aa": -1.0,              # effects chosen one by one, -1 = as the preset has it (see Graphics.PRESETS)
+	"gfx_shadows": -1.0,
+	"gfx_ssao": -1.0,
+	"gfx_ssil": -1.0,
+	"gfx_gi": -1.0,
+	"gfx_ssr": -1.0,
+	"gfx_glow": -1.0,
+	"gfx_grass": -1.0,
+	"gfx_detail": -1.0,
+	"gfx_filter": -1.0,
 	"show_fps": false,
 	"show_hints": true,          # a line about what can be done, the first time it is of use
 	"full_hud": false,           # compass, minimap, quick bar and so on all the time
@@ -39,7 +49,9 @@ const DEFAULTS := {
 	"volume_music": 0.7,
 }
 
+var temporary := false           ## while `changed` goes out: the new value is not going to be kept
 var _values := {}
+var _kept := {}                  # what the file goes on saying about values that were only set for the moment
 
 
 func _ready() -> void:
@@ -58,9 +70,18 @@ func vertical_fov() -> float:
 
 func set_value(key: String, value: Variant, save := true) -> void:
 	if _values.get(key) == value:
+		if save and _kept.has(key):          # was only meant for the moment, now it stays
+			_kept.erase(key)
+			save_settings()
 		return
+	if not save and not _kept.has(key):
+		_kept[key] = _values.get(key)
+	elif save:
+		_kept.erase(key)
 	_values[key] = value
+	temporary = not save
 	changed.emit(key, value)
+	temporary = false
 	if save:
 		save_settings()
 
@@ -76,5 +97,5 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in _values:
-		cfg.set_value(SECTION, key, _values[key])
+		cfg.set_value(SECTION, key, _kept.get(key, _values[key]))
 	cfg.save(PATH)

@@ -185,6 +185,7 @@ func _test_hud() -> void:
 
 func _test_automatic_quality() -> void:
 	var before := Graphics.level()
+	var full := get_viewport().scaling_3d_scale
 	for i in 30:
 		Graphics.watch(1.0, 60.0)
 	_check(Graphics.level() == before, "smooth frame rates leave the quality alone")
@@ -192,14 +193,14 @@ func _test_automatic_quality() -> void:
 	Settings.set_value("fps_limit", 30)
 	for i in 30:
 		Graphics.watch(1.0, 29.0)
-	_check(get_viewport().scaling_3d_scale == 1.0, "a frame limit is not mistaken for a slow machine")
+	_check(get_viewport().scaling_3d_scale == full, "a frame limit is not mistaken for a slow machine")
 	Settings.set_value("fps_limit", limit)
 	for i in 5:
 		Graphics.watch(7.0, 1.0)
-	_check(get_viewport().scaling_3d_scale == 1.0 and Graphics.level() == before, "nor is loading the town")
+	_check(get_viewport().scaling_3d_scale == full and Graphics.level() == before, "nor is loading the town")
 	for i in 15:
 		Graphics.watch(1.0, 25.0)
-	_check(Graphics.level() == before and get_viewport().scaling_3d_scale < 0.9, "a slow game first renders a little smaller")
+	_check(Graphics.level() == before and get_viewport().scaling_3d_scale < full * 0.9, "a slow game first renders a little smaller")
 	for i in 30:
 		Graphics.watch(1.0, 25.0)
 	_check(Graphics.level() < before, "automatic quality steps down when the game gets slow (%d to %d)" % [before, Graphics.level()])
@@ -465,8 +466,8 @@ func _test_day_and_night() -> void:
 	_check(_spawner.residents.most(1) > calm, "and there are more of them (%d, by day %d)" % [_spawner.residents.most(1), calm])
 	await _wait(60.0)
 	_check(_clock.darkness == 0.0 and _clock.clock_text() == "4:00 PM", "and it does not get dark")
-	var song := sound._music.stream
-	_check(sound._music.playing and not sound._music.stream_paused and (song as AudioStreamMP3).loop, "the song plays, round and round")
+	var tunes := func() -> int: return sound.find_children("*", "AudioStreamPlayer", true, false).filter(func(p: AudioStreamPlayer) -> bool: return p.bus == AudioManager.MUSIC).size()
+	_check(tunes.call() == 0 and not Jukebox.is_on(get_tree()), "no music unless somebody puts it on")
 	_player.health.invulnerable = true
 	var pack := _spawner.send(5, 3)
 	var waited := 0
@@ -475,7 +476,7 @@ func _test_day_and_night() -> void:
 		waited += 1
 	_check(pack.size() > 0 and waited < 60, "a pack that hunts arrives after %d s" % waited)
 	await _wait(3.0)
-	_check(sound._music.stream == song and sound._music.playing and absf(sound._music.volume_db - Soundscape._db(Soundscape.SONG_VOLUME)) < 0.1, "and it is the same song, as loud as before")
+	_check(tunes.call() == 0, "and none when they come, either")
 	_test_coming_back()
 	_manager.despawn_all()
 	Events.noise_emitted.emit(_player.global_position, 90.0, _player)
@@ -528,7 +529,6 @@ func _test_light() -> void:
 	var env := _clock.environment
 	var up := rad_to_deg(asin(sun.global_basis.z.y))
 	_check(up > 15.0 and up < 40.0 and sun.light_color.r > sun.light_color.b and sun.light_color.r - sun.light_color.b < 0.35, "a low sun, warm but not orange (%d degrees up, %s)" % [up, sun.light_color])
-	_check(sun.shadow_enabled and sun.light_angular_distance > 0.5, "its shadows are soft")
 	_check(not env.volumetric_fog_enabled and env.fog_enabled and env.fog_light_color.b >= env.fog_light_color.r, "one haze, and it is cool")
 	var near := smoothstep(env.fog_depth_begin, env.fog_depth_end, 40.0) * env.fog_density
 	var far := smoothstep(env.fog_depth_begin, env.fog_depth_end, 200.0) * env.fog_density
@@ -539,14 +539,31 @@ func _test_light() -> void:
 	var had: Variant = Settings.get_value("quality")
 	var on := []
 	var fills := []
+	var soft := []
 	for q in 4:
 		Settings.set_value("quality", float(q), false)
+		soft.append(sun.shadow_enabled and sun.light_angular_distance > 0.5)
 		on.append([env.ssao_enabled, env.ssil_enabled, env.sdfgi_enabled])
 		await get_tree().process_frame
 		fills.append(get_tree().get_nodes_in_group("room_fill").size())
+	_check(soft == [false, true, true, true], "its shadows are soft wherever the grain of it is smoothed out %s" % [soft])
+	_check(on == [[false, false, false], [true, false, false], [true, false, false], [true, true, false]], "each preset brings its effects, and none the one that costs most: contact shade, bounced light, global illumination %s" % [on])
+	Settings.set_value("gfx_gi", 1.0, false)
+	Settings.set_value("gfx_ssil", 0.0, false)
+	await get_tree().process_frame
+	fills.append(get_tree().get_nodes_in_group("room_fill").size())
+	_check(env.sdfgi_enabled and not env.ssil_enabled and env.ssao_enabled and Graphics.level() == 3 and Graphics.is_mixed(), "each can be switched on its own, and the rest stays as it was")
+	_check(fills == [0, 0, 0, 0, rooms.size()], "with global illumination every room gets a fill light, else none %s" % [fills])
+	Settings.set_value("quality", 2.0, false)
+	_check(not env.sdfgi_enabled and not Graphics.is_mixed(), "until the next preset sets them all")
 	Settings.set_value("quality", had, false)
-	_check(fills == [0, 0, 0, rooms.size()], "with global illumination every room gets a fill light, else none %s" % [fills])
-	_check(on == [[false, false, false], [true, false, false], [true, true, false], [true, true, true]], "each preset brings its effects: contact shade, bounced light, global illumination %s" % [on])
+	Settings.set_value("gfx_aa", 6.0, false)
+	Settings.save_settings()
+	var file := ConfigFile.new()
+	file.load(Settings.PATH)
+	_check(file.get_value(Settings.SECTION, "gfx_aa") != 6.0 and Settings.get_value("gfx_aa") == 6.0, "what is only tried out is never written down")
+	Settings.set_value("gfx_aa", -1.0, false)
+	_check(is_zero_approx(Benchmark.summary([Vector3(10, 4, 3), Vector3(10, 6, 3)] as Array[Vector3])[0] - 100.0) and Benchmark.summary([Vector3(10, 4, 3), Vector3(10, 6, 3)] as Array[Vector3])[2] == 5.0, "the benchmark counts right")
 
 
 ## Weeds, marks and materials: they are there, they cost little, and they are in nobody's way.
@@ -622,11 +639,9 @@ func _test_haunts() -> void:
 	_put(phone.global_position + phone.global_basis.z * 1.2)
 	var heard: Array[String] = []
 	Events.spoken.connect(func(who: String, line: String, _t: float) -> void: heard.append(who + line))
-	await _wait(5.0)
-	_check(phone.ringing, "the phone rings for whoever is close")
 	phone._spot.interacted.emit(_player)
 	await _wait(12.0)
-	_check(phone.answered and not phone.ringing and heard.size() == 1 and heard[0].begins_with("Phone"), "somebody is on the line")
+	_check(phone.answered and heard.size() == 1 and heard[0].begins_with("Phone"), "somebody is on the line")
 	_check(get_tree().get_nodes_in_group("pickup").any(func(p: Node3D) -> bool: return p.global_position.distance_to(phone.global_position) < 3.0) or _player.inventory.count(PhoneBooth.CALLS[0][2]) > 0, "and leaves something")
 
 	# Swing

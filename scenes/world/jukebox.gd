@@ -1,4 +1,4 @@
-## A jukebox with a single song in it. The song takes the place of the game's own music, wherever the
+## A jukebox with a single song in it. The song is heard wherever the
 ## player goes, from its first note to its last. They take turns: a song asked for while another
 ## one is on comes next. Two stand in the Big Bunny Bar, one next to Affy. The town map says where (markers jukebox).
 class_name Jukebox

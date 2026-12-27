@@ -21,7 +21,7 @@ affy-ai-slop-game/
 │  ├─ controls.gd            # Controls: default input map + rebinding persistence
 │  ├─ game_state.gd          # GameState: day, wave, kills, run stats          (M3+)
 │  ├─ audio_manager.gd       # AudioManager: mixer buses, pooled 2D/3D one-shots
-│  ├─ graphics.gd            # Graphics: quality presets, automatic quality
+│  ├─ graphics.gd            # Graphics: quality presets, single effects, automatic quality
 │  ├─ fx.gd / items.gd       # Fx: pooled effects and decals; Items: item registry
 │  ├─ display.gd             # Display: full screen, resolution, vsync, frame limit
 │  ├─ records.gd             # Records: statistics over all runs
@@ -91,7 +91,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 | `Controls` | Single source of default key bindings, applies saved overrides, rebinding API |
 | `GameState` | Run stats (kills, days, wave), pause state helper |
 | `AudioManager` | Mixer buses with volume settings, pooled one-shot players |
-| `Graphics` | Quality presets, automatic quality |
+| `Graphics` | Quality presets, the effects they are made of (each a setting `gfx_...`), automatic quality. `Benchmark` (`scenes/main/benchmark.gd`) measures them |
 | `Display` | Full screen, resolution, vsync, frame limit |
 | `Records` | Lifetime statistics in `user://records.cfg` |
 | `Net` | Playing together: hosting, joining, who is there. Its children keep things the same everywhere: `crew` (players), `horde` (zombies), `town` (buildings, dropped items, gas), `plot` (clock, waves, story, the odd things) |

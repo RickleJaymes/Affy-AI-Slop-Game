@@ -28,6 +28,7 @@ const TOOLS := {
 	"--roam-test": ["res://tools/roam_test.gd", TOWN],
 	"--screenshots": ["res://tools/screenshot_tour.gd", TOWN],
 	"--fixed-views": ["res://tools/fixed_views.gd", TOWN],
+	"--benchmark": ["res://scenes/main/benchmark.gd", TOWN],
 	"--zombie-bench": ["res://tools/zombie_bench.gd", TOWN],
 }
 
@@ -64,6 +65,9 @@ func _enter_tree() -> void:
 			_tool_argument = arg.get_slice("=", 1) if "=" in arg else ""
 			map = TOOLS[flag][1]
 			$WaveSpawner.autostart = _tool == UNSCRIPTED
+	if Benchmark.wanted:                    # asked for in the menu
+		_tool = TOOLS["--benchmark"][0]
+		$WaveSpawner.autostart = false
 	if map == TOWN:
 		clock = DayNight.new()
 		clock.name = "DayNight"

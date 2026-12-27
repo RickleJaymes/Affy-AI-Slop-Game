@@ -34,6 +34,12 @@ static func continue_run(tree: SceneTree, state: Dictionary) -> void:
 	await _change(tree, GAME)
 
 
+## Measures how fast the game runs here. The saved run stays as it is.
+static func benchmark(tree: SceneTree) -> void:
+	Benchmark.wanted = true
+	await new_run(tree)
+
+
 static func to_menu(tree: SceneTree) -> void:
 	if Net.guest:                # a visited town has nobody left to run it
 		tree.paused = true

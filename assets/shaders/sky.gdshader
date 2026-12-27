@@ -11,16 +11,16 @@ uniform vec3 sun_dir = vec3(0.3, 0.6, 0.2);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.84, 0.62);
 uniform float sun_glow = 1.0;
 uniform float cover : hint_range(0, 1) = 0.8;
-uniform float drift = 0.0;
+global uniform float sky_drift;          // not the material's own: the light of the sky would be worked out anew every time
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 
 // Four sizes of billow; the small ones ride along with the big ones and curl around them.
 float billow(vec2 uv) {
-	float a = textureLod(noise_map, uv * 0.055 + drift * 0.0022, 0.0).a;
+	float a = textureLod(noise_map, uv * 0.055 + sky_drift * 0.0022, 0.0).a;
 	vec2 curl = uv + (a - 0.5) * 1.3;
-	float b = textureLod(noise_map, curl * 0.16 + drift * 0.0034, 0.0).a;
-	float c = textureLod(noise_map, curl * 0.31 - drift * 0.003, 0.0).g;
-	float e = textureLod(noise_map, curl * 0.83 + drift * 0.006, 0.0).g;
+	float b = textureLod(noise_map, curl * 0.16 + sky_drift * 0.0034, 0.0).a;
+	float c = textureLod(noise_map, curl * 0.31 - sky_drift * 0.003, 0.0).g;
+	float e = textureLod(noise_map, curl * 0.83 + sky_drift * 0.006, 0.0).g;
 	return a * 0.5 + b * 0.27 + c * 0.15 + e * 0.08;
 }
 
@@ -39,7 +39,7 @@ void sky() {
 			float thick = smoothstep(edge, edge + 0.42, n);
 			vec2 toward = normalize(sun_dir.xz + vec2(0.001)) * 0.3;
 			// The underside: rolls and hollows inside the closed cover, too, not only at its edges.
-			float roll = textureLod(noise_map, uv * 0.13 + vec2(0.37, 0.11) + drift * 0.0026, 0.0).a * 0.6 + textureLod(noise_map, uv * 0.42 + n * 0.5, 0.0).g * 0.4;
+			float roll = textureLod(noise_map, uv * 0.13 + vec2(0.37, 0.11) + sky_drift * 0.0026, 0.0).a * 0.6 + textureLod(noise_map, uv * 0.42 + n * 0.5, 0.0).g * 0.4;
 			float lit = clamp(0.5 + (n - billow(uv + toward)) * 2.0 + (roll - 0.5) * 1.05 - thick * 0.12, 0.0, 1.0);
 			vec3 c = mix(cloud_dark, cloud_lit, lit);
 			// Light comes through where the cloud is thin, and only on that side of the sky.

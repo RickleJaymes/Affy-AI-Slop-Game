@@ -5,6 +5,8 @@ extends VBoxContainer
 
 signal back_pressed
 
+const LEVELS := ["Low", "Medium", "High", "Ultra"]
+const SWITCH := ["Off", "On"]
 const TABS := {
 	"DISPLAY": [
 		{"key": "fullscreen", "label": "Full screen", "type": "toggle"},
@@ -26,6 +28,16 @@ const TABS := {
 	"GRAPHICS": [
 		{"key": "quality", "label": "Quality", "type": "choice", "choices": {-1.0: "Automatic", 0.0: "Low", 1.0: "Medium", 2.0: "High", 3.0: "Ultra"}},
 		{"key": "render_scale", "label": "Render scale", "type": "slider", "min": 0.5, "max": 1.0, "step": 0.05},
+		{"key": "gfx_aa", "label": "Anti-aliasing", "type": "effect", "choices": ["Off", "FXAA (cheapest)", "SMAA (sharp)", "TAA (calmest)", "FSR 2", "MSAA 2x (costly)", "MSAA 4x (very costly)"]},
+		{"key": "gfx_shadows", "label": "Shadows", "type": "effect", "choices": LEVELS},
+		{"key": "gfx_ssao", "label": "Contact shade (SSAO)", "type": "effect", "choices": SWITCH},
+		{"key": "gfx_ssil", "label": "Bounced light (SSIL)", "type": "effect", "choices": SWITCH},
+		{"key": "gfx_ssr", "label": "Reflections (SSR)", "type": "effect", "choices": SWITCH},
+		{"key": "gfx_gi", "label": "Global illumination", "type": "effect", "choices": ["Off", "On (very costly)"]},
+		{"key": "gfx_glow", "label": "Glow of lamps", "type": "effect", "choices": SWITCH},
+		{"key": "gfx_grass", "label": "Grass", "type": "effect", "choices": LEVELS},
+		{"key": "gfx_detail", "label": "Detail far away", "type": "effect", "choices": LEVELS},
+		{"key": "gfx_filter", "label": "Sharp textures at an angle", "type": "effect", "choices": ["Off", "2x", "4x", "8x", "16x"]},
 	],
 	"GAME": [
 		{"key": "toggle_aim", "label": "Aim: press instead of hold", "type": "toggle"},
@@ -44,12 +56,17 @@ const TABS := {
 }
 
 const KEYS := "CONTROLS"
+const HEIGHT := 400.0
+
+var can_measure := false             ## in the main menu, where no run is interrupted by it
 
 var _controls := {}
+var _effects := {}                   # those that show what the preset does as long as nobody chose otherwise
 var _pages := {}
 var _page := ""
 var _keys := KeyList.new()
 var _note: Label
+var _measure := Button.new()
 
 
 func _ready() -> void:
@@ -64,7 +81,7 @@ func _ready() -> void:
 	add_child(tabs)
 	var group := ButtonGroup.new()
 	var body := Control.new()
-	body.custom_minimum_size = Vector2(0, 300)
+	body.custom_minimum_size = Vector2(0, HEIGHT)
 	add_child(body)
 	for id: String in TABS.keys() + [KEYS]:
 		var tab := Button.new()
@@ -82,11 +99,15 @@ func _ready() -> void:
 			continue
 		var grid := GridContainer.new()
 		grid.columns = 3
-		grid.set_anchors_preset(Control.PRESET_FULL_RECT)
 		grid.add_theme_constant_override("h_separation", 18)
 		grid.add_theme_constant_override("v_separation", 12)
-		body.add_child(grid)
-		_pages[id] = grid
+		var scroll := ScrollContainer.new()             # some pages are longer than others
+		scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.follow_focus = true
+		scroll.add_child(grid)
+		body.add_child(scroll)
+		_pages[id] = scroll
 		for row: Dictionary in TABS[id]:
 			_add_row(grid, row)
 	(tabs.get_child(0) as Button).button_pressed = true
@@ -105,6 +126,11 @@ func _ready() -> void:
 	reset.text = "RESET THIS PAGE"
 	reset.pressed.connect(_on_reset)
 	buttons.add_child(reset)
+	_measure.text = "MEASURE FRAME RATE"
+	_measure.tooltip_text = "Takes about a minute and a half"
+	_measure.pressed.connect(func() -> void: App.benchmark(get_tree()))
+	_measure.hide()
+	buttons.add_child(_measure)
 	var back := Button.new()
 	back.text = "BACK"
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,6 +140,7 @@ func _ready() -> void:
 
 func _show_page(id: String) -> void:
 	_page = id
+	_measure.visible = can_measure and id == "GRAPHICS"
 	for page: String in _pages:
 		_pages[page].visible = page == id
 
@@ -159,6 +186,15 @@ func _add_row(grid: GridContainer, row: Dictionary) -> void:
 			grid.add_child(pick)
 			_controls[key] = pick
 			_select_choice(pick, Settings.get_value(key))
+		"effect":
+			var pick := OptionButton.new()
+			for choice: String in row.choices:
+				pick.add_item(choice)
+			pick.item_selected.connect(func(i: int): Settings.set_value(key, float(i)))
+			grid.add_child(pick)
+			_controls[key] = pick
+			_effects[key] = pick
+			pick.select(Graphics.strength(key.trim_prefix(Graphics.PREFIX)))
 	grid.add_child(value_label)
 
 
@@ -182,7 +218,9 @@ func _on_reset() -> void:
 func _refresh() -> void:
 	for key in _controls:
 		var c: Control = _controls[key]
-		if c is HSlider:
+		if _effects.has(key):
+			(c as OptionButton).select(Graphics.strength(key.trim_prefix(Graphics.PREFIX)))
+		elif c is HSlider:
 			c.value = Settings.get_value(key)
 		elif c is CheckButton:
 			c.button_pressed = Settings.get_value(key)

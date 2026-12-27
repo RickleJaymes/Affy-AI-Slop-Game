@@ -144,14 +144,16 @@ HANDY FOR LATER
 - Build a chest (Tab, page BUILD) and keep your things in it. Nothing in it ever gets reset.
 - A generator feeds floodlights and wire fences around it. It needs a little gas, and they can hear it.
 - Level up and press K. There is a page of perks of your own, one for everybody, and one with legends the story hands out.
-- The jukeboxes: press E at one and it plays instead of the game's music, wherever you go, until it ends.
+- The jukeboxes: press E at one and it plays wherever you go, until it ends.
 - People speak in text boxes. If you want to hear voices as well: Settings > Sound > Spoken voices.
 - Saves from 4.0 and later still load, but the town has changed since: start a new run to see it as it is meant. Older ones don't, it is a different story.
 
 
 IF IT DOESN'T RUN WELL
 - Choppy: Settings > Graphics, pick a lower quality or a smaller render scale.
-- Ultra lights the whole town with global illumination and needs a strong graphics card. High is meant for most.
+- MEASURE FRAME RATE there (from the title screen) goes round the town in every quality for a minute and a half, says which one
+  runs with 60 frames per second on your computer, and what each effect costs. The result is kept in benchmark.txt.
+- Every effect can be switched on its own. Global illumination and MSAA cost most and are off in every quality.
 - There is no limit on the frame rate. If the picture tears, switch on vertical sync there.
 - Black window or a crash at the start: update the graphics driver. If that doesn't help, start the game
   with DirectX 12 instead: make a shortcut to the .exe and add  --rendering-driver d3d12  to its target.

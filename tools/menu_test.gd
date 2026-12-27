@@ -1,6 +1,6 @@
 ## Plays through the menus like a player would: new game, save, continue, dying, rebinding keys.
 ## Lives next to the scenes, because those get swapped. Uses its own save folder.
-## Run: godot --path . -- --menu-test[=flow|state|death|keys|shots:<dir>]
+## Run: godot --path . -- --menu-test[=flow|state|death|keys|measure|shots:<dir>]
 extends Node
 
 var argument := ""
@@ -35,6 +35,8 @@ func _run() -> void:
 			await _test_keys()
 		"flow":
 			await _test_flow()
+		"measure":
+			await _test_measure(argument.get_slice(":", 1) if ":" in argument else "")
 		_:
 			await _test_flow()
 			await _test_state()
@@ -79,6 +81,31 @@ func _test_flow() -> void:
 	_check(not SaveSystem.has_run(), "starting over deletes the old run")
 	await _click("BACK", _is_menu)
 	_check(_find("CONTINUE") == null, "and going back leaves nothing to continue")
+
+
+## The benchmark goes round, shows its result, and leaves the saved run and the settings alone.
+func _test_measure(dir: String) -> void:
+	SaveSystem.write(SaveSystem.RUN, {"clock": {"day": 4}, "stats": {"kills": 212}, "player": {"role": {"id": &"gunner", "level": 3}}})
+	await _to_menu()
+	Benchmark.hurry = true
+	Settings.set_value("quality", 1.0, false)
+	Settings.set_value("gfx_ssao", 0.0, false)
+	await _click("SETTINGS")
+	await _click("GRAPHICS")
+	if dir != "":
+		await _shot(dir, "graphics")
+	_check(_find("16x") == null and _find("4x") != null and _find("On (very costly)") == null, "the page shows what the quality in use is made of")
+	await _click("MEASURE FRAME RATE", _is_game)
+	_check(_game() != null, "it goes to town")
+	await _until(func() -> bool: return _find("BACK TO THE MENU") != null, 200.0 if dir == "" else 900.0)
+	if dir != "":
+		await _shot(dir, "measured")
+	_check(_text_shown("One effect at a time") and _text_shown("Ultra") and _find("COPY THE RESULT") != null, "the result is on the screen")
+	_check(Graphics.strength("ssao") == 0 and Graphics.level() == 1 and Graphics.strength("gi") == 0, "the settings are what they were")
+	_check(FileAccess.file_exists(Benchmark.PATH) and "FPS" in FileAccess.get_file_as_string(Benchmark.PATH), "and it is in a file")
+	await _click("BACK TO THE MENU", _is_menu)
+	_check(_find("CONTINUE") != null, "the saved run is still there")
+	Benchmark.hurry = false
 
 
 ## Everything worth keeping survives a trip through the menu.
@@ -243,6 +270,8 @@ func _shots(dir: String) -> void:
 		await _click(id.to_upper())
 		await _shot(dir, id)
 		if id == "settings":
+			await _click("GRAPHICS")
+			await _shot(dir, "graphics")
 			await _click("CONTROLS")
 			await _shot(dir, "keys")
 		await _click("BACK")
