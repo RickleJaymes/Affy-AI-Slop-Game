@@ -17,14 +17,16 @@ without a tick, read its findings, go on.
 - [x] **5** Rework Rick
 - [x] **6** Camera settings
 - [x] **7** Graphics 1: lighting and atmosphere
-- [ ] **8** Graphics 2: materials, textures and detail
-- [ ] **9** Graphics 3: image quality and performance
+- [x] **8** Graphics 2: materials, textures and detail
+- [x] **9** Graphics 3: image quality and performance
 - [ ] **10** Quality of life and health pass
 
 ## How we work
 
 1. One milestone at a time. At its end: the project opens and runs without new errors, one commit "Milestone N: …" pushed to `main` (no pull
    request), tick here, a short summary (what changed, which files, what is unsure, what to playtest), then **stop until the owner says "continue"**.
+   Every milestone, and every change the owner asks for in between, ends with a **portable Windows .exe, without asking**: raise the version in
+   `project.godot` and `export_presets.cfg`, run `bash tools/export_windows.sh`, send `build/AFFY-AI-SLOP-<version>.zip` in the chat.
 2. Change things, don't just recommend them. No story, characters or mechanics that aren't in the brief, unless asked.
 3. Keep signals, autoloads, input actions and co-op working. New actions go into `autoload/controls.gd` (the game registers its input map there, not
    in `project.godot`). Whatever zombies or the world decide, the host decides; friends get it through `autoload/net/`.
@@ -423,6 +425,8 @@ Sixteen fights are too few to tune by: the same rules gave 31 % once and 12 % ov
 - `tools/check.sh`: 1,523 checks fine, but two of the two-player groups (`world`, `plot`) ran out of time in that run, so the run as a whole did not pass.
   Repeated at the same load, both passed 3 times out of 3. With more load on the machine different steps time out each time, in 4.4.0 just the same
   (2 of 3 runs), so it is the test machine and not this milestone. Milestone 10 should make these tests wait more patiently.
+  Found while building 4.6.0: the "what a zombie drops" check was not about timing. It killed 60 zombies, of which one in 23 leaves something, so
+  7 runs in 100 found nothing. It is 400 now.
 - Pictures: `docs/screenshots/milestone_8/`.
 
 ## Milestone 9: Graphics 3, image quality and performance

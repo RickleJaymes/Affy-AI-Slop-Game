@@ -1098,7 +1098,7 @@ func close_inventory() -> void:
 
 func zombie_drop() -> void:
 	var loot := _game().get_node("Loot") as LootDirector
-	for i in 60:
+	for i in 400:                      # one in 23 leaves something: with 60 there was nothing at all in 7 runs of 100
 		loot._on_zombie_killed(load("res://resources/zombies/walker.tres"), false, _game().player.global_position + Vector3(3, 0, 3))
 
 
