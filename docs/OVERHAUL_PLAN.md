@@ -575,4 +575,4 @@ The two were not measured quite alike: before it was the ankle, now it is the ba
 **Hands**
 - A swing hangs for 0.07 s where it hits. A click up to 0.3 s too early still swings. Starting and stopping is quicker; the speeds are the same, because the stealth balance hangs on them.
 
-**Checks**: new `--loop-test`; the camera test is stricter.
+**Checks**: all 1551 checks of `tools/check.sh` passed. New `--loop-test`; the camera test is stricter.
