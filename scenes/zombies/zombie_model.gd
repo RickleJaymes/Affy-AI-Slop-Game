@@ -5,6 +5,18 @@ extends Node3D
 
 enum Lod { FULL, REDUCED, FAR }
 
+## How the dead walk; each has its own way and keeps it. How often it steps, share of a stride a foot is down, how high it
+## lifts, how far the body leans over, how it rocks, how it lurches.
+enum Walk { DRAGS, STIFF, FALLS_FORWARD, SHUFFLES }
+const WALKS := {
+	Walk.DRAGS: [0.88, 0.62, 0.09, 0.2, 0.1, 0.055],
+	Walk.STIFF: [1.05, 0.58, 0.045, 0.02, 0.17, 0.02],
+	Walk.FALLS_FORWARD: [1.18, 0.54, 0.13, 0.42, 0.07, 0.07],
+	Walk.SHUFFLES: [1.3, 0.7, 0.03, 0.24, 0.06, 0.025],
+}
+const ANKLE := 0.09
+const SOLE := 0.13                     ## from the ankle to the ball of the foot
+const REACH := 0.78                    ## most ground a foot covers while it carries
 const BRACED := 0.6                    ## how far up the arms are before the first blow
 const MATERIAL := preload("res://assets/materials/character.tres")
 
@@ -49,6 +61,10 @@ var _held := 0.0
 var _skipped := randi() % 3        # so the horde doesn't pose all at once
 var _lod := Lod.FULL
 var _phase := 0.0
+var _walk := Walk.DRAGS
+var _bad := 1.0                    # the worse leg: -1 left, 1 right
+var _thigh := 0.42                 # lengths of the leg
+var _shin := 0.4
 var _seed := 0.0
 var _scale := 1.0
 var _look := Vector4.ZERO
@@ -93,12 +109,16 @@ func setup(data: ZombieData) -> void:
 	_data = data
 	_phase = randf() * TAU
 	_seed = randf() * 100.0
+	_walk = [Walk.DRAGS, Walk.DRAGS, Walk.STIFF, Walk.FALLS_FORWARD, Walk.SHUFFLES].pick_random()
+	_bad = 1.0 if randf() < 0.5 else -1.0
 	_reach = 0.0
 	_stare = 0.0
 	rotation = Vector3.ZERO
 	position = Vector3.ZERO
 	_scale = data.height_scale * randf_range(0.96, 1.04)
 	_body = data.bodies.pick_random()
+	_thigh = absf(_body.offset("shin_r").y)
+	_shin = _body.joints.hips.y + _body.offset("thigh_r").y - _thigh - ANKLE
 	_ragdoll.stop()
 	_body.apply_rest(_skeleton)
 	_skeleton.set_bone_pose_scale(CharacterBody.BONES.find("head"), Vector3.ONE)
@@ -209,7 +229,9 @@ func set_hitboxes_active(active: bool) -> void:
 
 ## Locomotion pose. `aggression` 0 = shambling, 1 = reaching for prey.
 func animate(delta: float, speed: float, aggression: float) -> void:
-	_phase = fmod(_phase + TAU * (0.5 + 0.2 * speed) * minf(speed * 1.5, 1.0) / _data.height_scale * delta, TAU)
+	var way: Array = WALKS[_walk]
+	var steps := minf((0.42 + 0.44 * speed) * way[0], 1.7) / _data.height_scale        # strides a second
+	_phase = fmod(_phase + TAU * steps * minf(speed * 4.0, 1.0) * delta, TAU)
 	if _lod == Lod.FAR:
 		_far_mesh.position.y = absf(sin(_phase)) * 0.05
 		_far_mesh.rotation.z = sin(_phase) * 0.05
@@ -224,26 +246,87 @@ func animate(delta: float, speed: float, aggression: float) -> void:
 	_skipped = 0
 	_reach = lerpf(_reach, aggression, 1.0 - exp(-6.0 * delta))
 	var t := Time.get_ticks_msec() * 0.001 + _seed
-	var stride := clampf(speed / 3.0, 0.0, 1.0)
-	var swing := sin(_phase) * lerpf(0.0, 0.75, minf(speed * 1.2, 1.0)) * lerpf(0.7, 1.1, stride)
+	var going := minf(speed * 2.5, 1.0)
+	var rush := clampf((speed - 1.6) / 3.0, 0.0, 1.0)
+	var length := speed / maxf(steps, 0.1) / _scale
+	var ground := minf(length * lerpf(way[1], 0.36, rush), REACH)
+	var share := clampf(ground / maxf(length, 0.01), 0.1, 0.8)
+	var mid := PI * share
+	var carries := cos(_phase - mid)                              # 1 on the left leg, -1 on the right one
 	var limp := _data.limp
-	_hips.position.y = _body.joints.hips.y - maxf(0.0, sin(_phase)) * 0.07 * limp * minf(speed, 1.0)
-	_hips.rotation = Vector3(0, sin(_phase) * 0.12, sin(_phase) * 0.1 * limp)
-	_spine.rotation = Vector3(-0.18 - 0.22 * _reach - 0.15 * stride, -sin(_phase) * 0.14 * stride, sin(t * 1.1) * 0.06 + 0.08 * limp)
-	_head.rotation = Vector3(0.15 + 0.15 * _reach, sin(t * 0.7) * 0.25 * (1.0 - _reach), 0.25 * limp * sin(t * 0.5))
-	_thigh_l.rotation = Vector3(swing * (1.0 - 0.45 * limp), 0, 0)
-	_thigh_r.rotation = Vector3(-swing, 0, 0)
-	_shin_l.rotation = Vector3(-maxf(0.0, -sin(_phase)) * 0.8 * (1.0 - 0.6 * limp) * minf(speed, 1.0), 0, 0)
-	_shin_r.rotation = Vector3(-maxf(0.0, sin(_phase)) * 0.8 * minf(speed, 1.0), 0, 0)
+	# The body falls onto the bad leg and is thrown forward by the good one.
+	var sag := maxf(-carries * -_bad, 0.0) * limp * (1.0 if _walk == Walk.DRAGS else 0.35)
+	var lurch: float = sin(_phase * 2.0 - mid * 2.0) * way[5] * going
+	var rock: float = -carries * way[4] * going
+	var feet := [_foot(0, share, ground, going, way), _foot(1, share, ground, going, way)]
+	# As high as the legs allow, so both feet stay on the ground.
+	var high: float = _thigh + _shin - 0.012
+	var top := INF
+	for f: Vector2 in feet:
+		top = minf(top, f.y + sqrt(maxf(high * high - f.x * f.x, 0.05)))
+	var drop := maxf(high - top, 0.0) + sag * 0.05 * going + (0.004 if _walk == Walk.STIFF else 0.014)
+	_hips.position = Vector3(rock * 0.22, _body.joints.hips.y - drop, -lurch * 0.6)
+	_hips.rotation = Vector3(0, -cos(_phase) * (0.1 + 0.12 * rush), rock * 0.5 - sag * 0.05 * _bad)
+	_leg(_thigh_l, _shin_l, feet[0], drop, lurch, -1.0)
+	_leg(_thigh_r, _shin_r, feet[1], drop, lurch, 1.0)
+	var over: float = way[3] * (0.35 + 0.65 * going) * (1.0 - 0.4 * _reach)
+	_spine.rotation = Vector3(-0.08 - over - 0.2 * _reach - 0.18 * rush - lurch * 0.9, cos(_phase - 0.3) * (0.12 + 0.12 * rush) * going,
+			sin(t * 1.1) * 0.05 - rock * 0.9 + _bad * (0.1 * limp + sag * 0.12))
+	# The head hangs and lolls after the body, until there is something to look at.
+	var loll := cos(_phase - mid - 0.9)
+	_head.rotation = Vector3(lerpf(-0.12, 0.12, _reach) + over * 0.75 * maxf(_reach, 0.35) + sin(_phase * 2.0 - 1.2) * 0.05 * going, sin(t * 0.7) * 0.25 * (1.0 - _reach),
+			loll * 0.1 * going + 0.22 * limp * -_bad * (1.0 - 0.5 * _reach))
 	_stare = lerpf(_stare, stare * (1.0 - minf(speed * 2.0, 1.0)), 1.0 - exp(-3.0 * delta))
 	stare = 0.0
 	if _stare > 0.01:
 		_head.rotation = _head.rotation.lerp(Vector3(0.62, sin(t * 0.23) * 0.06, 0.1 * limp), _stare)
 		_spine.rotation = _spine.rotation.lerp(Vector3(0.04, 0, sin(t * 0.6) * 0.035), _stare)
-	var sway := sin(t * 2.3) * 0.08
-	_arm("l", lerpf(-swing * 0.5, 1.35 + sway, _reach), 0.12, lerpf(0.2, 0.15, _reach))
-	_arm("r", lerpf(swing * 0.5, 1.2 - sway, _reach), 0.12, lerpf(0.3, 0.35, _reach))
+	# Dead weight on the way, claws once there is prey: never both at the same height.
+	var sway := sin(t * 2.3) * 0.08 + lurch * 1.2
+	var swing := cos(_phase - 0.75) * 0.22 * going
+	var hang := over * 0.8
+	var one := 1.28 + 0.22 * sin(_seed)
+	var other := 1.18 - 0.3 * sin(_seed * 1.7)
+	var drawn := 0.9 if _walk == Walk.SHUFFLES else 0.0             # one arm held against the chest
+	_arm("l", lerpf(hang - swing + drawn * 0.35 * float(_bad < 0.0), one + sway, _reach), lerpf(-0.06 if _walk != Walk.STIFF else -0.2, 0.12, _reach),
+			lerpf(0.18 + maxf(-swing, 0.0) + drawn * float(_bad < 0.0), 0.2 + 0.2 * absf(sin(_seed)), _reach))
+	_arm("r", lerpf(hang + swing + drawn * 0.35 * float(_bad > 0.0), other - sway, _reach), lerpf(-0.06 if _walk != Walk.STIFF else -0.2, 0.12, _reach),
+			lerpf(0.18 + maxf(swing, 0.0) + drawn * float(_bad > 0.0), 0.45 - 0.25 * absf(sin(_seed)), _reach))
 	_apply_pose()
+
+
+## Where a foot is: x ahead of the hip, y how far the ankle is above its place on the ground.
+func _foot(i: int, share: float, ground: float, going: float, way: Array) -> Vector2:
+	var p := fposmod(_phase / TAU + 0.5 * i, 1.0)
+	var worse := (_bad > 0.0) == (i == 1)
+	var drags := worse and _walk == Walk.DRAGS
+	var front := ground * (0.24 if drags else 0.52)              # the bad leg never gets ahead
+	var back := front - ground
+	var at := Vector2.ZERO
+	if p < share:
+		at.x = lerpf(front, back, p / share)
+	else:
+		var t := (p - share) / (1.0 - share)
+		var v := -ground * (1.0 - share) / share
+		at.x = Gait._hermite(back, front, v * 0.45, v * 0.3, t)
+		at.y = way[2] * (0.12 if drags else 1.0) * (1.0 + clampf(ground - 0.5, 0.0, 0.3) * 4.0) * sin(PI * pow(t, 0.8))
+	at *= going
+	# The foot is stiff: behind the body it stands on its toes, ahead of it on the heel.
+	var tilt := atan2(at.x, _thigh + _shin)
+	at.y += SOLE * sin(maxf(-tilt, 0.0)) * 0.95 + 0.05 * sin(maxf(tilt, 0.0))
+	return at
+
+
+## Bends hip and knee so that the ankle gets there.
+func _leg(thigh: Joint, shin: Joint, foot: Vector2, drop: float, lurch: float, side: float) -> void:
+	var ahead := foot.x - lurch * 0.6
+	var down := _thigh + _shin - drop - foot.y
+	var far := clampf(sqrt(ahead * ahead + down * down), 0.2, (_thigh + _shin) * 0.999)
+	var bend := acos(clampf((_thigh * _thigh + far * far - _shin * _shin) / (2.0 * _thigh * far), -1.0, 1.0))
+	var knee := PI - acos(clampf((_thigh * _thigh + _shin * _shin - far * far) / (2.0 * _thigh * _shin), -1.0, 1.0))
+	var out := -0.32 if _walk == Walk.DRAGS and side == _bad else -0.05         # dragged along with the toes out
+	thigh.rotation = Vector3(atan2(ahead, down) + bend, out * side, side * (0.07 if _walk == Walk.STIFF else 0.02) - _hips.rotation.z)
+	shin.rotation = Vector3(-knee, 0, 0)
 
 
 ## u: 0..1 through the attack, `hit` = the moment the blow lands.

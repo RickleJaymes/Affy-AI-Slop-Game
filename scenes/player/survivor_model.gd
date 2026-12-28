@@ -10,8 +10,6 @@ signal magazine_dropped(magazine: MeshInstance3D, grip: Vector3)
 @export var hip_height := 0.95
 ## Walk cycles (two steps) per second: a slow base that rises gently with speed, so the legs take
 ## longer strides at a run instead of whirling. Everybody's MotionStyle adds a little to it.
-@export var cadence_base := 0.72
-@export var cadence_per_speed := 0.115
 
 const FADED := preload("res://assets/materials/character_faded.tres")
 const DEFAULT := preload("res://assets/models/npc_moist.res")
@@ -32,12 +30,14 @@ var _bones := PackedInt32Array()      # and which ones
 var _skeleton: Skeleton3D
 var _mesh: MeshInstance3D
 var _move_w := 0.0
+var _crouch_w := 0.0
 var _was_falling := 0.0
 var _jolt := Vector4.ZERO             # chest knocked back by a blow: pitch, roll and their speeds
 var _ready_w := 0.0                   # chest and head follow the view
 var _dead := false
 var _fall: Tween
 var _faded := false
+var _left_out := false
 
 
 enum Hold { NONE, KILL, FEND, DRAG }
@@ -83,13 +83,19 @@ func dress(looks: NpcData) -> void:
 ## Ghostly look while hidden from zombies.
 func set_faded(faded: bool) -> void:
 	_faded = faded
-	_mesh.material_override = FADED if faded else _body.material(true)
+	leave_out(false)
+	_mesh.material_override = FADED if faded else _body.material()
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if faded else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-## 0..1, how much of the body gives way to the view behind it.
-func see_through(amount: float) -> void:
-	_mesh.set_instance_shader_parameter(&"see_through", amount)
+## Not in the picture, but it still throws its shadow.
+func leave_out(on: bool) -> void:
+	if on == _left_out:
+		return
+	_left_out = on
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for m in weapon.mounts:
+		m.visible = not on
 
 
 ## Recoil impulse for the held gun.
@@ -187,7 +193,7 @@ func animate(delta: float, p: Player) -> void:
 	_animate_body(p, speed, combat, delta)
 	_swing_arms()
 	var spine := _hips.basis * _spine.basis
-	var bob := Vector2(sin(_gait.phase) * 0.014, sin(_gait.phase * 2.0) * 0.012) * _move_w * (1.0 - weapon.aim_weight() * 0.7)
+	var bob := Vector2(sin(_gait.phase) * 0.014, sin(_gait.phase * 2.0) * 0.014) * _move_w * (1.0 - weapon.aim_weight() * 0.7)
 	_hold_w = move_toward(_hold_w, 1.0 if holds() else 0.0, delta * 6.0)
 	if holds():
 		_held_since += delta
@@ -205,17 +211,18 @@ func _animate_body(p: Player, speed: float, combat: bool, delta: float) -> void:
 	var pitch := p.camera_rig.pitch
 	var aim := weapon.aim_weight()
 	var busy := weapon.busy()
+	_crouch_w = crouch
 	_ready_w = lerpf(_ready_w, 1.0 if combat else 0.0, 1.0 - exp(-13.0 * delta))
 	var on_floor := p.grounded()
 	if on_floor and _was_falling > 2.0:
 		_gait.land(_was_falling)
 	_was_falling = 0.0 if on_floor else -p.velocity.y
-	_gait.advance(delta, p.velocity.rotated(Vector3.UP, -rotation.y), rotation.y, cadence_base + cadence_per_speed * speed, crouch, on_floor,
+	_gait.advance(delta, p.velocity.rotated(Vector3.UP, -rotation.y), rotation.y, Gait.cadence_for(speed, crouch), crouch, on_floor,
 			(1.0 - aim) * (1.0 - busy * 0.8) * (1.0 - _ready_w * 0.6))
 	if _gait.landed:
 		footfall.emit()
 	_jolt = _settled(_jolt, delta)
-	var lean := 0.05 + crouch * 0.35 + (0.22 if p.is_sprinting else 0.03) * _move_w + aim * 0.13 + weapon.bow(p.weapons)
+	var lean := 0.05 + crouch * 0.35 + _gait.jog * 0.06 + _gait.sprint * 0.1 + aim * 0.13 + weapon.bow(p.weapons)
 	# Side-on to the target while aiming; toward the camera while the hands work on the gun.
 	var turn := weapon.chest_yaw(p.weapons)
 	# Standing still the hips turn along; on the move they keep to their path.
@@ -253,12 +260,18 @@ static func _settled(j: Vector4, delta: float) -> Vector4:
 ## Free arm swing, opposite to the legs. Whatever is held takes over from here.
 func _swing_arms() -> void:
 	var style := _gait.style
-	var swing := cos(_gait.phase) * lerpf(0.3, 0.85, _move_w) * minf(_move_w * 5.0, 1.0) * style.arm_swing
-	var out := -0.1 - style.arms_out
+	var jog := _gait.jog
+	var going := minf(_move_w * 5.0, 1.0)
+	var low := _crouch_w
+	# Walking they hang and swing by themselves, running they are folded and driven from the shoulder.
+	var wide := lerpf(lerpf(0.36, 0.46, jog), 0.8, _gait.sprint) * lerpf(1.0, 0.45, low) * going * style.arm_swing
+	var middle := lerpf(0.02, lerpf(-0.24, -0.18, _gait.sprint), jog) + 0.3 * low + style.hunch * 0.6
+	var fold := lerpf(0.2 + 0.12 * going, lerpf(1.4, 1.7, _gait.sprint), jog) + 0.6 * low
 	for i in 2:
-		var ahead := -swing if i == 0 else swing
-		# The elbow folds as the arm comes forward.
-		_arms.swing(i, Vector3(ahead * 0.8 + _move_w * 0.12 + style.hunch * 0.6, out, 0.22 + _move_w * 0.75 + maxf(ahead, 0.0) * 0.5))
+		var ahead := cos(_gait.phase - 0.2) * (-1.0 if i == 0 else 1.0)
+		var late := cos(_gait.phase - 0.65) * (-1.0 if i == 0 else 1.0)       # the forearm trails the elbow
+		var bend := fold + late * lerpf(0.16, 0.24, jog) * going
+		_arms.swing(i, Vector3(middle + ahead * wide, -0.1 - style.arms_out * (1.0 - 0.5 * jog) + maxf(ahead, 0.0) * 0.16 * jog, maxf(bend, 0.08)))
 
 
 # ---------------------------------------------------------------- construction
@@ -286,7 +299,7 @@ func _build() -> void:
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = _body.mesh
 	_mesh.skin = _body.skin
-	_mesh.material_override = _body.material(true)
+	_mesh.material_override = _body.material()
 	_mesh.extra_cull_margin = 0.5
 	_skeleton.add_child(_mesh)
 	_mesh.skeleton = NodePath("..")

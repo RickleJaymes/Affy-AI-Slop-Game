@@ -16,7 +16,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _spawner == null:
 		return
-	_draw_goal(_draw_parts(_draw_story(0.0)))
+	_draw_small(_draw_goal(_draw_parts(_draw_story(0.0))))
 
 
 ## How high the tower is, out of the wall. Shown once people know about it.
@@ -80,11 +80,26 @@ func _draw_way(at: Vector2, way: Waypoint) -> void:
 
 
 ## What the player is saving up for (chosen in the crafting menu).
-func _draw_goal(y: float) -> void:
+## Three small things to do besides.
+func _draw_small(y: float) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null or player.goals.open.is_empty():
+		return
+	var open := player.goals.open
+	HudDraw.plate(self, Rect2(0, y, size.x, 14 + 25 * open.size()), Color(HudDraw.PLATE, 0.6), 8, HudDraw.BONE)
+	for i in open.size():
+		var g := open[i]
+		var line := y + 24 + 25 * i
+		HudDraw.text_fit(self, Vector2(14, line), SmallGoals.text(g), 16, size.x - 84, Color(HudDraw.BONE, 0.9), HudDraw.BODY)
+		HudDraw.text(self, Vector2(size.x - 14, line), "%d / %d" % [g.have, g.need], 15, HudDraw.GOLD if g.have > 0 else HudDraw.MUTED, 1)
+
+
+## Returns where the next one goes.
+func _draw_goal(y: float) -> float:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	var goal := player.crafter.goal if player else null
 	if goal == null:
-		return
+		return y
 	var ready_now := goal.can_craft(player.inventory)
 	var tone := HudDraw.GREEN if ready_now else HudDraw.GOLD
 	HudDraw.plate(self, Rect2(0, y, size.x, 52), Color(HudDraw.PLATE, 0.68), 8, tone)
@@ -94,3 +109,4 @@ func _draw_goal(y: float) -> void:
 	for id: StringName in goal.ingredients:
 		needs.append("%s %d/%d" % [Items.get_item(id).display_name, mini(player.inventory.count(id), goal.ingredients[id]), goal.ingredients[id]])
 	HudDraw.text_fit(self, Vector2(14, y + 40), "Ready to craft" if ready_now else "  ·  ".join(needs), 14, size.x - 24, Color(HudDraw.BONE, 0.85), HudDraw.BODY)
+	return y + 60.0

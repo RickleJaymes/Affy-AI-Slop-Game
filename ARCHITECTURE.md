@@ -28,7 +28,7 @@ affy-ai-slop-game/
 │  └─ save_system.gd         # SaveSystem: writes and reads the run, user://saves/
 ├─ scenes/
 │  ├─ main/                  # game.tscn (gameplay root), main_menu.tscn (start), menu_backdrop
-│  ├─ player/                # player.tscn, player.gd, camera_rig.gd, player_stats.gd; survivor_model (body), gait (legs), arm_rig (hands), weapon_rig + weapon_clips (guns, reloads)
+│  ├─ player/                # player.tscn, player.gd, camera_rig.gd, player_stats.gd; survivor_model (body), gait (legs, `tools/walk_sheet.tscn` films it), unseen (streak), small_goals, arm_rig (hands), weapon_rig + weapon_clips (guns, reloads)
 │  ├─ weapons/               # weapon_holder.gd, hitscan/melee behaviours, fx scenes   (M2)
 │  ├─ skills/                # skill effects, sentry gun, throwables, blasts
 │  ├─ zombies/               # zombie.tscn, zombie.gd, zombie_ai states, spawner        (M3); zombie_awareness (what one sees and hears), residents (who lives where)
@@ -71,7 +71,7 @@ Game (Node3D, game.gd)                 – picks the map, wires systems together
 │  ├─ Model (survivor_model.gd)        – procedural humanoid with procedural animation
 │  ├─ Stats (player_stats.gd)          – stamina
 │  ├─ CameraRig (camera_rig.gd, top_level, yaw)
-│  │  └─ Pitch → CameraMount → Camera3D    – casts its own spheres every frame, rises over the head near walls
+│  │  └─ Pitch → CameraMount → Camera3D    – casts its own spheres every frame, rises over the head with a wall at the shoulder, moves in to the neck with one behind
 │  ├─ WeaponHolder                     – (M2) equips WeaponData, fires via camera ray
 │  ├─ Needs / ItemUse / Interactor     – hunger & thirst, timed item use, E key    (M4)
 │  ├─ Role (player_role.gd)           – character, levels, perks, skills; everyone asks it for mult(stat)

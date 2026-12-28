@@ -2,7 +2,7 @@
 extends Node
 
 const DEFAULTS := {"runs": 0, "escapes": 0, "deaths": 0, "best_night": 0, "best_character": "", "kills": 0, "headshots": 0,
-		"quiet": 0, "built": 0, "seconds": 0.0, "fastest_escape": 0.0,
+		"quiet": 0, "goals": 0, "best_unseen": 0, "built": 0, "seconds": 0.0, "fastest_escape": 0.0,
 		"met_moist": 0}         ## Big Moist can be played once somebody has been over the wall
 
 ## Off while a test tool drives the game.
@@ -37,6 +37,12 @@ func _process(delta: float) -> void:
 func add(key: String, amount: Variant = 1) -> void:
 	if enabled:
 		values[key] += amount
+
+
+## The best there has been.
+func raise(key: String, to: Variant) -> void:
+	if enabled and to > values[key]:
+		values[key] = to
 
 
 func set_flag(key: String) -> void:

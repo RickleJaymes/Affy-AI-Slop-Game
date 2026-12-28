@@ -62,13 +62,17 @@ func _look_around() -> void:
 		if near < 6.0 and say(&"lunge", [], "Arms up means it is about to jump. Step aside, then hit. One is a fight, two are a risk, three are a reason to run"):
 			return
 	elif near < 26.0:
-		if say(&"crouch", [&"crouch"], "Crouch in the shade. The eye shows how well they see you, the waves how far they hear you"):
+		if say(&"crouch", [&"crouch"], "Crouch and keep to the shade. They hear running, and they see whatever moves in the light"):
 			return
 		if near < 17.0 and say(&"throw", [&"throw"], "Hold and let go: throw something, and they go and look there"):
 			return
 		if near < 9.0 and behind and _player.crouching and say(&"behind", [&"shove"], "Get close behind it. Press once to grab it, and again when the hand is on the mark"):
 			return
 	if told.has(&"crouch") and say(&"map", [&"map", &"journal"], "The map, and what you have found out so far"):
+		return
+	if _player.unseen.count > 1 and say(&"unseen", [], "Every quiet thing you do while nobody notices makes the next one worth more. One blow and it is gone"):
+		return
+	if told.has(&"map") and say(&"goals", [&"map"], "Close the map and the small goals stay up for a moment. Three done teach you something"):
 		return
 	if told.has(&"map") and _player.inventory.count(&"wood") + _player.inventory.count(&"scrap") > 0 and say(&"craft", [&"inventory"], "Make something out of what you carry"):
 		return

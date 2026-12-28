@@ -4,9 +4,6 @@ uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, r
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D surface_map : filter_linear_mipmap, repeat_disable;
 
-#ifdef SEE_THROUGH
-#include "res://assets/shaders/see_through.gdshaderinc"
-#endif
 
 uniform sampler2D clouds : filter_linear_mipmap, repeat_enable;
 uniform float dirt : hint_range(0, 1) = 0.0;       // mud from the hem up, and wherever one has leant on something
@@ -18,11 +15,6 @@ void vertex() {
 }
 
 void fragment() {
-#ifdef SEE_THROUGH
-	if (!IN_SHADOW_PASS) {
-		make_way(VERTEX, FRAGCOORD.xy, (SCREEN_UV - 0.5) * vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0));
-	}
-#endif
 	vec3 surface = texture(surface_map, UV).rgb;
 	// The drawings bring their own shadows. Their dark tones are lifted, or everybody is a silhouette in this weather.
 	vec3 drawn = texture(albedo_map, UV).rgb;

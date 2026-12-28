@@ -65,7 +65,7 @@ func _person(id: String, at: Vector3, yaw := 0.0) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = body.mesh
 	mi.skin = body.skin
-	mi.material_override = body.material(false) if living else load("res://assets/materials/character.tres")
+	mi.material_override = body.material() if living else load("res://assets/materials/character.tres")
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
 	var look := [Color(0.36, 0.42, 0.3), Color(0.3, 0.27, 0.22), Color(0.17, 0.18, 0.22), Color(0.5, 0.42, 0.06), 0.3]

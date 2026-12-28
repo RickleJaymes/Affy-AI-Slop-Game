@@ -11,9 +11,6 @@ instance uniform vec4 accent_color : source_color = vec4(0.44, 0.235, 0.19, 1.0)
 instance uniform vec4 look = vec4(0.0, 0.5, 0.0, 0.0);                // seed, blood, hair shade, hit flash
 
 
-#ifdef SEE_THROUGH
-#include "res://assets/shaders/see_through.gdshaderinc"
-#endif
 
 varying vec3 bind_pos;
 varying vec4 bake_raw;   // ambient occlusion, gore, eyes, iris
@@ -30,11 +27,6 @@ vec4 tri(vec3 p, vec3 w) {
 }
 
 void fragment() {
-#ifdef SEE_THROUGH
-	if (!IN_SHADOW_PASS) {
-		make_way(VERTEX, FRAGCOORD.xy, (SCREEN_UV - 0.5) * vec2(VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, 1.0));
-	}
-#endif
 	// With MSAA, edge pixels are evaluated just outside the triangle, where values overshoot.
 	vec4 region = clamp(COLOR, 0.0, 1.0);
 	vec4 bake = clamp(bake_raw, 0.0, 1.0);

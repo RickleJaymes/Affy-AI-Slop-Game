@@ -15,6 +15,7 @@ const SHOTS := {
 	"drag_side": [16.0, Vector3(0, 0.1, 0.4), -90.0, -8.0, ["as:lapper", "hud", "still:1:1.2", "drag", "wait:40", "cam:70:3.2:1.5", "wait:1"]],
 	"cam_hip": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "wait:20"]],
 	"cam_aim": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "give:pistol", "aim", "still:1:7", "wait:20"]],
+	"unseen": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:affy", "wait:20", "streak", "wait:20"]],
 	"cam_left": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:-1", "wait:40"]],
 	"cam_mid": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:0", "wait:40"]],
 	"cam_mid_aim": [16.0, Vector3(0, 0.1, 0.4), -90.0, -2.0, ["as:rick", "camera:0", "give:pistol", "aim", "still:1:7", "wait:30"]],
@@ -443,6 +444,10 @@ func _do(what: String) -> void:
 			await _frames(3)
 		"walls":
 			_extra.append_array(preload("res://tools/camera_test.gd").build(_game, _player.global_position, _player.camera_rig.yaw, parts[1].split("+")))
+		"streak":
+			_player.unseen.add(7)
+			_game.get_node("HUD/Vitals")._streak = 500.0          # these pictures take a while
+			_game.get_node("HUD").show_for(_game.get_node("HUD/Objectives") as Control, 60.0)
 		"wait":
 			await _frames(int(parts[1]))
 		"boom":

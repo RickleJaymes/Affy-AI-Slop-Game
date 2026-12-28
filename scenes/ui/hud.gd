@@ -1,4 +1,4 @@
-## In-game HUD. Usually health, hunger, thirst and noise are all there is (Vitals). Whatever else there is to
+## In-game HUD. Usually health is all there is (Vitals). Whatever else there is to
 ## know shows up for a few seconds when it matters and leaves again; "Everything on the screen" in the settings
 ## keeps it there. Also feeds the crosshair, and shows pain and low health at the edges.
 extends CanvasLayer
@@ -117,8 +117,6 @@ func _hide_behind_menus(delta: float) -> void:
 			show_for(_team, 1.0)
 		for panel: Control in [$WeaponCard, $Hotbar, $SkillBar, $Objectives, $Waypoints, _team]:
 			panel.modulate.a = clampf(_shown.get(panel, 0.0) * 1.6, 0.0, 1.0)
-		$Objectives.modulate.a = maxf($Objectives.modulate.a, 0.85)          # what to do is never a secret
-		$Waypoints.modulate.a = maxf($Waypoints.modulate.a, 0.8)
 		$Compass.modulate.a = 0.0
 		$Minimap.modulate.a = 0.0
 

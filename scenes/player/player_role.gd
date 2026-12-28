@@ -243,7 +243,7 @@ static func points_by(lvl: int) -> int:
 func add_xp(amount: int) -> void:
 	if data == null or level >= MAX_LEVEL or _player.health.is_dead():
 		return
-	xp += roundi(amount * mult(&"xp_gain"))
+	xp += roundi(amount * mult(&"xp_gain") * _player.unseen.factor())
 	while level < MAX_LEVEL and xp >= xp_needed():
 		xp -= xp_needed()
 		level += 1

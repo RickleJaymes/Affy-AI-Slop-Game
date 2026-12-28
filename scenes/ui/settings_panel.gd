@@ -59,7 +59,7 @@ const KEYS := "CONTROLS"
 ## Shown at the bottom while the mouse is over a row or it has the focus.
 const TIPS := {
 	"wait_for_screen": "No torn pictures, but the frame rate never goes above that of the screen.",
-	"full_hud": "Weapon, quick bar, compass and small map stay on the screen all the time.",
+	"full_hud": "Off: your health and nothing else. On: food, water, how well you are seen and heard, weapon, quick bar, compass and small map stay up.",
 	"show_hints": "Tells once about each thing one can do, when it is of use.",
 	"camera_side": "%s changes it while playing.",
 	"quality": "Automatic goes down when it gets choppy. Choosing one sets everything below.",

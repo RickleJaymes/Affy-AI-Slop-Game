@@ -14,6 +14,8 @@ enum State { READY, EQUIPPING, RELOADING, SWINGING }
 ## Seconds the body keeps facing the aim direction after an attack.
 @export var combat_pose_time := 0.9
 ## Shares of the reload time for raising and lowering a gun that is loaded shell by shell.
+const EARLY := 0.3                ## seconds a click for the next swing can come too soon
+const STICKS := 0.07              ## seconds a swing hangs where it hit
 const RAISE := 0.35
 const LOWER := 0.75
 const CHAMBER := 0.9                    ## more for a gun that has been run dry
@@ -58,6 +60,8 @@ var _flashes: Array[MuzzleFlash] = []
 var _melee_hit_done := false
 var _swing_yaw := 0.0            # where the swing was aimed when it began
 var _swing_missed := false
+var _wanted := 0.0               # seconds a click made too early still counts
+var _stuck := 0.0                # the blade stays in for a moment
 var _recover := 0.0              # seconds until the hands are free after a swing
 var _clip_time := 0.0
 var _clip_length := 1.0
@@ -102,7 +106,10 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_recover -= delta
 	combat_timer -= delta
-	_state_time += delta
+	_wanted -= delta
+	_stuck -= delta
+	if _stuck <= 0.0:
+		_state_time += delta
 	_bloom = move_toward(_bloom, 0.0, current.spread_recovery * delta)
 	_run_clip(delta)
 	match state:
@@ -296,13 +303,18 @@ func equip_progress() -> float:
 
 ## Time since the last physics tick, for smooth motion at high frame rates.
 func _between_ticks() -> float:
-	return 0.0 if Engine.is_in_physics_frame() or not is_physics_processing() else Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
+	return 0.0 if _stuck > 0.0 or Engine.is_in_physics_frame() or not is_physics_processing() else Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second
 
 
 # ---------------------------------------------------------------- firing
 
 func _handle_trigger() -> void:
-	if not _player.has_control() or not Input.is_action_pressed("fire") \
+	if not _player.has_control():
+		_wanted = 0.0
+		return
+	if Input.is_action_just_pressed("fire") and current.is_melee():
+		_wanted = EARLY
+	if not Input.is_action_pressed("fire") and _wanted <= 0.0 \
 			or _player.item_use.is_active() or _player.builder.blocks_fire():
 		return
 	var just := Input.is_action_just_pressed("fire")
@@ -442,6 +454,8 @@ func _start_swing() -> void:
 		return
 	state = State.SWINGING
 	_state_time = 0.0
+	_wanted = 0.0
+	_stuck = 0.0
 	_melee_hit_done = false
 	_swing_missed = true
 	_swing_yaw = _player.camera_rig.yaw
@@ -492,8 +506,9 @@ func _melee_hit() -> void:
 	_swing_missed = hits == 0
 	if hits > 0:
 		wear_out(_stack, 1)
-		AudioManager.play_2d(MELEE_HIT_SOUND, -2.0, 0.1)
-		_player.camera_rig.add_recoil(deg_to_rad(-0.6), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
+		_stuck = STICKS
+		AudioManager.play_2d(MELEE_HIT_SOUND, -1.0, 0.1)
+		_player.camera_rig.add_recoil(deg_to_rad(-1.1), deg_to_rad(randf_range(-0.8, 0.8)), 1.0)
 	elif aimed and not aimed.get("miss", false):
 		if aimed.collider is Breakable:
 			aimed.collider.strike(current.damage * role.mult(&"melee_damage"), _player)

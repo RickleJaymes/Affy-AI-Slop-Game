@@ -540,3 +540,39 @@ somebody puts on at a jukebox. The title screen keeps its song.
 - Still open: 60 frames a second at 1920 x 1080 has never been measured on a real graphics card. In the container, without one, the program sometimes
   takes long to end after closing.
 - Everything at a glance: [`OVERHAUL_SUMMARY.md`](OVERHAUL_SUMMARY.md).
+
+## 4.8.0: after playing 4.7.0
+
+Asked for: health only on the screen, a camera that feels like third person and never loses the body at a wall, new walks, more fun, bugs.
+
+**Camera**
+- The cause of the missing head and shoulders was a shader of our own: it dissolved whatever part of the body came within 75 cm of the lens. It is gone, with its two materials.
+- Closer: 2.05 m behind (was 3.0), aiming 1.2 m, running 30 cm further, crouched 25 cm closer. Seen from the knees up, left of the middle.
+- With a wall right behind, the view moves in to the neck and the head and shoulder stay in the picture. With a wall at the shoulder it looks over the head, as before.
+- `--camera-test` turns on the spot next to walls, in corners, alleys, closets and low rooms and fails if the body is missing in a single picture.
+
+**Screen**
+- Health. Food, water, eye, noise and breath only with "Everything on the screen"; otherwise they are on the HEALTH page, and a notice tells when it gets urgent.
+- What to do next and the marks in the world fade as well, and come back after a look at the map or a menu.
+
+**Walks** (`tools/walk_sheet.tscn` films them without the town and measures sliding feet)
+- People: the foot lands on the heel, rolls over the ball and stays where it is; hips and shoulders turn against each other, arms hang while walking and fold while running, bodies lean into turns. Feet go where the body goes: sideways and backwards they used to scissor forwards.
+- The dead have four ways to walk: one leg dragged, stiff, falling forwards, shuffling. The carrying foot stays put. 60 of them cost 4.9 ms a frame on the processor (6.0 after Milestone 1).
+
+| Carrying foot slides, mm a tick | Before | Now |
+|---|---|---|
+| Walk / sprint / sneak | 37 / 79 / 19 | 13 / 18 / 9 |
+| Sideways / backwards | 55 / 25 | 11 / 6 |
+
+The two were not measured quite alike: before it was the ankle, now it is the ball of the foot.
+
+**What keeps one going**
+- Unseen (`scenes/player/unseen.gd`): a quiet kill, a place searched with nobody after one, and getting away (counts twice) make a streak. Each is worth 10% more experience, up to double; every fifth brings something. Being seen only puts it at risk, a blow ends it.
+- Small goals (`scenes/player/small_goals.gd`): three at a time out of eight kinds, a bit harder every third one. Each pays experience and something useful, every third a hand of three lessons.
+- The end of a run and the records show the longest streak and the goals done.
+- Everybody has their own with friends, and both are saved.
+
+**Hands**
+- A swing hangs for 0.07 s where it hits. A click up to 0.3 s too early still swings. Starting and stopping is quicker; the speeds are the same, because the stealth balance hangs on them.
+
+**Checks**: new `--loop-test`; the camera test is stricter.

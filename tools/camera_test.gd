@@ -37,10 +37,10 @@ func _run() -> void:
 
 
 ## Builds walls around the player. Directions are as seen by somebody looking along `_yaw`.
-static func build(parent: Node, at: Vector3, yaw: float, sides: Array) -> Array[Node]:
+static func build(parent: Node, at: Vector3, yaw: float, sides: Array, gap := GAP) -> Array[Node]:
 	var out: Array[Node] = []
-	var places := {"right": [Vector3(GAP + 0.15, 1.5, 0), Vector3(0.3, 3, 8)], "left": [Vector3(-GAP - 0.15, 1.5, 0), Vector3(0.3, 3, 8)],
-			"back": [Vector3(0, 1.5, GAP + 0.15), Vector3(8, 3, 0.3)], "roof": [Vector3(0, 2.75, 0), Vector3(8, 0.3, 8)]}
+	var places := {"right": [Vector3(gap + 0.15, 1.5, 0), Vector3(0.3, 3, 8)], "left": [Vector3(-gap - 0.15, 1.5, 0), Vector3(0.3, 3, 8)],
+			"back": [Vector3(0, 1.5, gap + 0.15), Vector3(8, 3, 0.3)], "roof": [Vector3(0, 2.75, 0), Vector3(8, 0.3, 8)]}
 	for side: String in sides:
 		var body := StaticBody3D.new()
 		body.collision_layer = Layers.WORLD
@@ -67,6 +67,7 @@ func _test_room(id: String) -> void:
 	var rig := _player.camera_rig
 	var inside := 0
 	var blind := 0
+	var gone := 0
 	var frames := 0
 	for aiming in [false, true]:
 		(Input.action_press if aiming else Input.action_release).call("aim")
@@ -79,7 +80,8 @@ func _test_room(id: String) -> void:
 				frames += 1
 				inside += int(_in_wall())
 				blind += int(_blocked())
-	_check(inside == 0 and blind == 0, "%s: a free view, hip and aimed (%d of %d frames in a wall, %d blind)" % [id, inside, frames, blind])
+				gone += int(not _shown())
+	_check(inside == 0 and blind == 0 and gone == 0, "%s: a free view of a whole body, hip and aimed (%d of %d frames in a wall, %d blind, %d without the body)" % [id, inside, frames, blind, gone])
 	# And it can still fight.
 	rig.yaw = _yaw
 	var z := _manager.spawn(WALKER, _spot + Basis(Vector3.UP, _yaw) * Vector3(0, 0, -5), true)
@@ -126,7 +128,7 @@ func _test_turning() -> void:
 	rig.pitch = 0.0
 	await _wait(1.5)
 	_check(_from_head().distance_to(Vector3(rig.shoulder_offset, 0, rig.arm_length)) < 0.04, "out in the open it is back over the right shoulder, level with the head")
-	_check(rig._see_through < 0.02, "and the body is solid there, no see-through specks (%.3f)" % rig._see_through)
+	_check(not rig.inside and _shown(), "and the whole body is there")
 
 
 ## Behind the edge of a wall that only covers the body, the camera sees past it: so does the gun.
@@ -188,7 +190,7 @@ func _test_sides() -> void:
 	rig.yaw = _yaw
 	rig.pitch = 0.0
 	await _wait(1.5)
-	_check(_from_head().distance_to(Vector3(0, rig.centred_height, rig.arm_length)) < 0.04 and rig._see_through < 0.05, "centred: straight behind, over the head, the body is solid %s" % _from_head())
+	_check(_from_head().distance_to(Vector3(0, rig.centred_height, rig.arm_length)) < 0.04 and _shown(), "centred: straight behind, over the head, the body is there %s" % _from_head())
 	for id: String in ["wall behind", "alley", "low room"]:
 		await _test_room(id)
 	rig.pitch = 0.0
@@ -240,12 +242,10 @@ func _blocked() -> bool:
 	var rig := _player.camera_rig
 	var aim := rig.get_aim_ray()
 	var feet := _player.global_position
-	var parts := [[0.0, 1.8, 0.3]]                     # from, to, how thick
-	if rig.shoulder_side == 0.0:                       # over the head: that is narrower than the shoulders
-		parts = [[0.0, 1.45, 0.3], [1.45, 1.68, 0.18]]
+	var parts := [[0.0, 1.45, 0.28], [1.45, 1.68, 0.16]]       # from, to, how thick: the head is narrower than the shoulders
 	for part: Array in parts:
 		var near := Geometry3D.get_closest_points_between_segments(aim.origin, aim.origin + aim.direction * 5.0, feet + Vector3.UP * part[0], feet + Vector3.UP * part[1])
-		if near[0].distance_to(near[1]) < part[2] and rig._see_through < 0.6 and near[0].distance_to(aim.origin) > 0.5:
+		if near[0].distance_to(near[1]) < part[2] and _shown() and near[0].distance_to(aim.origin) > 0.5:
 			return true
 	var hit := WeaponTrace.ray(_player.get_world_3d().direct_space_state, aim.origin, aim.origin + aim.direction * 0.8, [_player.get_rid()] as Array[RID])
 	if hit.is_empty() or hit.collider is Hitbox:
@@ -253,6 +253,12 @@ func _blocked() -> bool:
 	# Unless the player really stands with the face to it.
 	var own := WeaponTrace.ray(_player.get_world_3d().direct_space_state, _player.get_shoulder_position(), _player.get_shoulder_position() + aim.direction * 1.2, [_player.get_rid()] as Array[RID])
 	return own.is_empty()
+
+
+## All of the player's own body is drawn, whatever is near the lens.
+func _shown() -> bool:
+	var m := _player.model
+	return m.visible and m._mesh.is_visible_in_tree() and m._mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Where the player is in the picture, and that the slider in the settings does something.

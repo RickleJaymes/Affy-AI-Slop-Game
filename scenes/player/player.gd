@@ -13,8 +13,8 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @export var aim_speed := 2.5
 
 @export_group("Acceleration")
-@export var ground_accel := 10.0     ## higher = snappier start
-@export var ground_decel := 13.0     ## higher = snappier stop
+@export var ground_accel := 13.0     ## higher = snappier start
+@export var ground_decel := 16.0     ## higher = snappier stop
 @export var air_accel := 2.0
 @export var turn_sharpness := 12.0   ## how fast the body turns to face movement/aim
 
@@ -50,6 +50,8 @@ const DROP_SOUND := preload("res://assets/audio/generated/item_drop.wav")
 @onready var needs: PlayerNeeds = $Needs
 @onready var role: PlayerRole = $Role
 @onready var boons: RunBoons = $Boons
+@onready var unseen: Unseen = $Unseen
+@onready var goals: SmallGoals = $SmallGoals
 @onready var health: HealthComponent = $Health
 @onready var item_use: ItemUse = $ItemUse
 @onready var builder: Builder = $Builder
@@ -483,7 +485,8 @@ func step_noise(surface: StringName, speed: float) -> float:
 # ---------------------------------------------------------------- saving
 
 func save_state() -> Dictionary:
-	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "items": inventory.save_state(),
+	return {"at": global_position, "yaw": camera_rig.yaw, "role": role.save_state(), "boons": boons.save_state(), "unseen": unseen.save_state(), "goals": goals.save_state(),
+			"items": inventory.save_state(),
 			"slot": weapons.active_slot, "health": health.health, "stamina": stats.stamina,
 			"food": needs.food, "water": needs.water, "wounds": wounds.save_state(), "light": flashlight.on, "goal": crafter.save_state()}
 
@@ -495,6 +498,8 @@ func load_state(s: Dictionary) -> void:
 	model.rotation.y = s.yaw
 	role.load_state(s.role)            # resets gear and health, so it goes first
 	boons.load_state(s.get("boons", {}))
+	unseen.load_state(s.get("unseen", {}))
+	goals.load_state(s.get("goals", {}))
 	weapons.unequip()
 	inventory.load_state(s.items)
 	if s.slot >= 0:

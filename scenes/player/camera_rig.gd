@@ -1,32 +1,37 @@
-## Third-person camera over the right shoulder, level with the head: the player stands a little left of the
-## middle and the crosshair is right beside the head. Aiming brings it closer. The settings can put it over the left
-## shoulder, or behind the middle, and then a little above the head (Settings, camera_side).
+## Third-person camera, close behind the right shoulder and level with the head: the player stands a little left of the
+## middle, seen from the knees up, and the crosshair is right beside the head. Aiming brings it closer. The settings can
+## put it over the left shoulder, or behind the middle, and then a little above the head (Settings, camera_side).
 ## Tree: CameraRig (yaw) → Pitch → Arm (SpringArm3D) and CameraMount → Camera3D (bob/roll applied locally).
 ## Every frame a small ball is swept from the head to the shoulder and up, that is where the arm starts. The arm keeps
 ## the camera in front of whatever is behind the player. It only looks when the physics do, so the rig looks once more
-## for every picture in between, and lets the camera out again gently. That is why the camera hangs beside the arm and not on it. Where the shoulder has no room the view rises and looks over the head
-## instead, and the body dissolves when it stands in the way: the crosshair is always free.
+## for every picture in between, and lets the camera out again gently. That is why the camera hangs beside the arm and not
+## on it. Where a wall takes the shoulder's room the view slides in and up and looks over the head. The body is always
+## there and always solid; only when the lens would be inside of it is it left out altogether.
 class_name CameraRig
 extends Node3D
 
 @export_group("Follow")
-@export var height_standing := 1.65
+@export var height_standing := 1.62
 @export var height_crouched := 1.1
-@export var follow_sharpness := 20.0      ## horizontal follow (lower = more lag)
+@export var follow_sharpness := 26.0      ## horizontal follow (lower = more lag)
 @export var follow_sharpness_y := 12.0    ## vertical follow, softer for jumps/landing
 @export var pitch_min_deg := -70.0
 @export var pitch_max_deg := 60.0
 
 @export_group("Arm")
-@export var arm_length := 3.0
-@export var arm_length_aim := 1.6
-@export var shoulder_offset := 0.55
-@export var shoulder_offset_aim := 0.52
+@export var arm_length := 2.05
+@export var arm_length_aim := 1.2
+@export var shoulder_offset := 0.5
+@export var shoulder_offset_aim := 0.46
+@export var arm_sprint := 0.3          ## falls back this much while running
+@export var arm_crouch := 0.25         ## and comes closer low down
 @export var arm_sharpness := 10.0
-@export var over_head := 0.45         ## how far the view rises where a wall takes the shoulder's room, and only there
-@export var centred_height := 0.7    ## how far the centred view looks over the head
-@export var centred_height_aim := 0.45
-@export var ball := 0.2               ## size of the ball that feels for walls
+@export var over_head := 0.42         ## how far the view rises where a wall takes the shoulder's room, and only there
+@export var centred_height := 0.55   ## how far the centred view looks over the head
+@export var centred_height_aim := 0.42
+@export var close_shoulder := 0.5     ## share of the shoulder that stays with the back to a wall
+@export var room_behind := 1.0        ## metres behind from where on nothing changes
+@export var ball := 0.14              ## size of the ball that feels for walls
 
 @export_group("FOV")
 @export var aim_fov_mult := 0.68
@@ -52,13 +57,14 @@ var shoulder_side := 1.0   ## +1 right shoulder, -1 left, 0 centred
 var scope := 0.0           ## 0..1, eye at the scope of a sniper rifle
 
 var _player: Player
-var _shoulder := 0.55      ## signed, smoothed shoulder offset, as if there were no walls
-var _back := 3.0           ## the same for the distance behind
+var _shoulder := 0.5      ## signed, smoothed shoulder offset, as if there were no walls
+var _back := 2.05          ## the same for the distance behind
 var _side_share := 1.0     ## how much of that the walls leave, smoothed
 var _back_share := 1.0
+var _close := 1.0          ## how much of the shoulder is left where there is no room behind, smoothed
 var _rise := 0.0
 var _middle := 0.0         ## 1 = centred, smoothed
-var _see_through := 0.0
+var inside := false        ## the lens is in the body, which is left out until it isn't
 var _feeler := PhysicsShapeQueryParameters3D.new()
 var _bob_phase := 0.0
 var _bob_weight := 0.0
@@ -216,7 +222,8 @@ func _update_arm(delta: float) -> void:
 	var t := 1.0 - exp(-arm_sharpness * (1.0 + scope) * delta)
 	var aiming := _player.is_aiming
 	_shoulder = lerpf(_shoulder, (shoulder_offset_aim if aiming else shoulder_offset) * shoulder_side * lerpf(1.0, 0.25, scope), t)
-	_back = lerpf(_back, (arm_length_aim if aiming else arm_length) * (1.0 - scope), t)
+	var length := arm_length_aim if aiming else arm_length + (arm_sprint if _player.is_sprinting else 0.0) - arm_crouch * _player.crouch_amount
+	_back = lerpf(_back, length * (1.0 - scope), t if aiming or not _player.is_sprinting else 1.0 - exp(-3.0 * delta))
 	var axes := pitch_node.global_basis
 	if _player.hidden_in and not is_instance_valid(_watched):         # one's own eyes, through the gap
 		_shoulder = 0.0
@@ -233,7 +240,14 @@ func _update_arm(delta: float) -> void:
 	var wide := absf(_shoulder)
 	_side_share = _ease_out(_side_share, _free(start, axes.x * _shoulder), delta)
 	var at := start + axes.x * _shoulder * _side_share
-	var tight := (1.0 - smoothstep(0.15, 0.42, wide * _side_share)) * (1.0 - scope)
+	# With hardly any room behind, a lens that far to the side would look past the player: it moves in to the neck.
+	var room := _back * _free(at, axes.z * _back)
+	_close = lerpf(_close, lerpf(close_shoulder, 1.0, smoothstep(0.2, room_behind, room)) if scope <= 0.0 else 1.0, 1.0 - exp(-12.0 * delta))
+	at -= axes.x * signf(_shoulder) * maxf(wide * _side_share - wide * _close, 0.0)
+	var tight := (1.0 - smoothstep(0.2, 0.4, wide * _side_share)) * (1.0 - scope) * smoothstep(0.25, 0.7, room)
+	# Turned into a corner there may be nowhere left but the neck itself. Then it looks over the head as well.
+	var end := at + axes.z * minf(room, _back) - head
+	tight = maxf(tight, (1.0 - smoothstep(0.25, 0.285, Vector2(end.x, end.z).length())) * (1.0 - scope))
 	_middle = lerpf(_middle, 1.0 - absf(shoulder_side), t)
 	var above := lerpf(over_head * tight, (centred_height_aim if aiming else centred_height) * (1.0 - scope), _middle)
 	_rise = lerpf(_rise, above, 1.0 - exp(-9.0 * delta))
@@ -259,16 +273,14 @@ func _ease_out(now: float, share: float, delta: float) -> float:
 	return share if share <= now else minf(move_toward(lerpf(now, share, 1.0 - exp(-7.0 * delta)), 1.0, delta * 0.2), share)
 
 
-## The body gives way while the middle of the picture would only show its back.
-func _clear_view(delta: float) -> void:
-	var eye := camera.global_position
+## Never a hole in the body: it is there, or, with the back in a corner and the lens at the neck, it isn't.
+func _clear_view(_delta: float) -> void:
 	var feet := _player.get_global_transform_interpolated().origin
-	var tall := lerpf(1.8, 1.25, _player.crouch_amount)
-	var near := Geometry3D.get_closest_points_between_segments(eye, eye - camera.global_basis.z * 5.0, feet, feet + Vector3.UP * tall)
-	var gap := near[0].distance_to(near[1])
-	var target := 0.0 if scope > 0.0 else 0.92 * (1.0 - smoothstep(lerpf(0.33, 0.0, _middle), lerpf(0.5, 0.18, _middle), gap))
-	_see_through = lerpf(_see_through, target, 1.0 - exp(-12.0 * delta))
-	_player.model.see_through(_see_through if _see_through > 0.01 else 0.0)
+	var tall := lerpf(1.72, 1.2, _player.crouch_amount)
+	var eye := camera.global_position
+	var near := Geometry3D.get_closest_point_to_segment(eye, feet + Vector3.UP * 0.4, feet + Vector3.UP * tall)
+	inside = eye.distance_to(near) < (0.27 if inside else 0.25) and scope <= 0.0 and _player.hidden_in == null
+	_player.model.leave_out(inside)
 
 
 func _update_fov(delta: float) -> void:

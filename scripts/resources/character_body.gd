@@ -26,7 +26,7 @@ const PARENTS := {"spine": "hips", "head": "spine", "arm_l": "spine", "forearm_l
 @export var normal_map: Texture2D
 @export var surface_map: Texture2D
 
-var _materials := {}
+var _painted: ShaderMaterial
 
 
 func bones() -> Array[String]:
@@ -39,20 +39,20 @@ func offset(bone: String) -> Vector3:
 	return o * Vector3(-1, 1, 1) if bone.ends_with("_l") else o
 
 
-## What to dress the mesh in. The player's own body gives way to the camera, everyone else's doesn't.
-func material(own: bool) -> Material:
+## What to dress the mesh in.
+func material() -> Material:
 	if albedo == null:
-		return load("res://assets/materials/%s.tres" % ("character_player" if own else "character_alive"))
-	if not _materials.has(own):
+		return load("res://assets/materials/character_alive.tres")
+	if _painted == null:
 		var m := ShaderMaterial.new()
-		m.shader = load("res://assets/shaders/%s.gdshader" % ("hero_player" if own else "hero"))
+		m.shader = load("res://assets/shaders/hero.gdshader")
 		m.set_shader_parameter(&"albedo_map", albedo)
 		m.set_shader_parameter(&"normal_map", normal_map)
 		m.set_shader_parameter(&"surface_map", surface_map)
 		m.set_shader_parameter(&"clouds", load("res://assets/textures/detail.png"))
 		m.set_shader_parameter(&"dirt", 0.6)
-		_materials[own] = m
-	return _materials[own]
+		_painted = m
+	return _painted
 
 
 ## Skeleton at rest: limbs hang straight down, which is what the animation code expects.

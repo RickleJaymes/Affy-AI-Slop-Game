@@ -61,6 +61,10 @@ func _show(escaped: bool) -> void:
 		reached = GameState.cause + "\n\n" + reached
 	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
 			GameState.kills, GameState.headshots, secs / 60, secs % 60]
+	var me := get_tree().get_first_node_in_group("player") as Player
+	stats_label.text += "\nSmall goals: %d   ·   Longest unseen: %d  (best ever %d)" % [me.goals.done, me.unseen.best, maxi(Records.values.best_unseen, me.unseen.best)]
+	if not escaped and Records.values.best_night > GameState.wave:
+		stats_label.text += "\nThe most nights so far: %d" % Records.values.best_night
 	if Net.guest:
 		stats_label.text += "\n\n%s decides how it goes on. One moment." % Net.name_of(1)
 	_offer()

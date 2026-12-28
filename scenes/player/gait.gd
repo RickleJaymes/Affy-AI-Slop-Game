@@ -5,7 +5,7 @@ extends RefCounted
 
 const ANKLE := 0.085                 ## height of the ankle above the sole
 const BALL := 0.125                  ## from the ankle forward to the ball of the foot
-const STRIDE := 0.92                 ## most ground a foot covers while it carries weight
+const STRIDE := 0.84                 ## most ground a foot covers while it carries weight; more and the leg is too short for it
 const SINK := 0.06                   ## most the hips go down for it; past that the foot comes off the ground
 const STEP_TURN := 0.75              ## standing: how far the body turns before the feet follow
 
@@ -18,13 +18,20 @@ var knees: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var thighs: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var feet: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var landed := false                  ## a foot touched down in this step
-var leg_yaw := 0.0                   ## legs turned toward the direction of travel
+var leg_yaw := 0.0                   ## hips turned toward the direction of travel
+var jog := 0.0                       ## 0 walking, 1 both feet leave the ground
+var sprint := 0.0
 
 var _joints: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _upper := 0.44
 var _lower := 0.375
 var _time := 0.0
 var _dice := RandomNumberGenerator.new()      # its own, so looks never change how a fight goes
+var _way := 0.0                      # where the feet are going, seen from the body
+var _held_share := 0.6               # of a stride that a foot carries
+var _back := false                   # walking backwards
+var _bank := 0.0                     # leaning into a turn
+var _yaw_before := 0.0
 var _going := 0.0                    # 0 standing, 1 walking or faster
 var _run := 0.0
 var _air := 0.0
@@ -56,10 +63,16 @@ func advance(delta: float, velocity: Vector3, yaw: float, cadence: float, crouch
 	_run = lerpf(_run, clampf(speed / 6.0, 0.0, 1.0), 1.0 - exp(-10.0 * delta))
 	_air = lerpf(_air, 0.0 if floor else 1.0, 1.0 - exp((-13.0 if not floor else -22.0) * delta))
 	_dip = Spring.step(_dip.x, _dip.y, 210.0, 19.0, delta)
+	jog = lerpf(jog, smoothstep(1.9, 3.0, speed) * (1.0 - crouch), 1.0 - exp(-9.0 * delta))
+	sprint = lerpf(sprint, smoothstep(3.5, 5.6, speed) * (1.0 - crouch), 1.0 - exp(-7.0 * delta))
+	var round_the_corner := clampf(wrapf(yaw - _yaw_before, -PI, PI) / maxf(delta, 0.001), -4.0, 4.0) * speed * 0.012
+	_yaw_before = yaw
+	_bank = lerpf(_bank, round_the_corner if floor else 0.0, 1.0 - exp(-7.0 * delta))
 	_step(delta, velocity, speed, cadence * style.cadence, floor)
 	_lean(delta, velocity)
 	_fidget(delta, calm)
 	var both := _stand(delta, yaw, speed, crouch)
+	_held_share = _contact(maxf(speed, 0.3), cadence * style.cadence, crouch).x
 	for i in 2:
 		both[i] = _blend(both[i], _stride(i, speed, cadence * style.cadence, crouch), _going)
 		both[i] = _blend(both[i], _flight(i, velocity.y), _air)
@@ -71,6 +84,12 @@ func land(speed: float) -> void:
 	_dip.y -= clampf(speed, 0.0, 12.0) * 0.32
 
 
+## Strides a second (left and right are one) somebody takes at that speed. Longer steps first, then quicker ones.
+static func cadence_for(speed: float, crouch := 0.0) -> float:
+	var easy := lerpf(0.52 + 0.3 * speed, 1.2 + 0.055 * speed, smoothstep(1.6, 3.0, speed))
+	return lerpf(easy, 0.62 + 0.36 * speed, crouch)
+
+
 func stride_length(speed: float, cadence: float) -> float:
 	return speed / maxf(cadence, 0.1)
 
@@ -79,44 +98,71 @@ func stride_length(speed: float, cadence: float) -> float:
 
 func _step(delta: float, velocity: Vector3, speed: float, cadence: float, floor: bool) -> void:
 	var turn := atan2(-velocity.x, -velocity.z) if speed > 0.4 else 0.0
-	var direction := 1.0
-	if absf(turn) > PI * 0.55:                       # rather walk backwards than turn the legs around
+	_back = absf(turn) > PI * (0.5 if _back else 0.64)      # rather walk backwards than turn the legs around
+	if _back:
 		turn = wrapf(turn - PI, -PI, PI)
-		direction = -1.0
-	leg_yaw = lerp_angle(leg_yaw, clampf(turn, -1.0, 1.0), 1.0 - exp(-9.0 * delta))
+	_way = lerp_angle(_way, turn, 1.0 - exp(-11.0 * delta))
+	leg_yaw = lerp_angle(leg_yaw, clampf(turn * 0.62, -0.9, 0.9), 1.0 - exp(-9.0 * delta))
+	if _going < 0.08 and speed > 0.4:                # whoever sets off lifts a foot at once
+		phase = PI * 1.3 if phase > PI else PI * 0.3
 	var before := phase
-	phase = wrapf(phase + direction * TAU * cadence * minf(speed, 1.0) * delta, 0.0, TAU)
+	phase = wrapf(phase + (-1.0 if _back else 1.0) * TAU * cadence * minf(speed, 1.0) * delta, 0.0, TAU)
 	landed = speed > 0.5 and floor and (before < PI) != (phase < PI)
 
 
-## One foot of the walk cycle: on the ground, moving back under the body, then swinging forward again.
+## Share of a stride one foot is on the ground, and how much ground that is.
+func _contact(speed: float, cadence: float, crouch: float) -> Vector2:
+	var length := stride_length(speed, cadence)
+	var ground := minf(STRIDE * lerpf(1.0, 0.74, crouch), length * lerpf(0.6, 0.38, jog))
+	return Vector2(clampf(ground / maxf(length, 0.01), 0.05, 0.75), ground)
+
+
+## One foot of the stride: on the ground, moving back under the body at the speed of the ground, then peeled off,
+## folded up behind (the faster the higher), and reaching ahead again.
 func _stride(i: int, speed: float, cadence: float, crouch: float) -> Array:
 	var p := wrapf(phase / TAU + (0.0 if i == 0 else 0.5), 0.0, 1.0)
 	var spare := 1.0 - style.limp * float(i == 1)
-	var length := stride_length(speed, cadence)
-	var ground := minf(STRIDE * lerpf(1.0, 0.72, crouch), length * 0.62)
-	var share := ground / maxf(length, 0.01)
-	var front := ground * lerpf(lerpf(0.46, 0.36, _run), 0.7, crouch) * spare       # low down the feet stay ahead, or the knee hits the ground
+	var contact := _contact(speed, cadence, crouch)
+	var share := contact.x
+	var ground := contact.y
+	var front := ground * lerpf(lerpf(0.5, 0.4, jog), 0.62, crouch) * lerpf(1.0, spare, 0.5)
 	var back := front - ground
-	var toe_up := 0.3 * (1.0 - _run * 0.45) * minf(style.lift, 1.0)
-	var toe_off := lerpf(0.75, 1.15, _run) * minf(style.lift, 1.1) * (1.0 - crouch * 0.35)
+	# The heel first when walking, the middle of the foot when running, the toes when creeping.
+	var touch := lerpf(lerpf(0.34, 0.06, jog), -0.22, crouch) * minf(style.lift, 1.0)
+	var toe_off := lerpf(lerpf(0.72, 0.95, jog), 0.6, crouch) * minf(style.lift, 1.1)
 	var z: float
 	var y := 0.0
 	var pitch: float
 	if p < share:
 		var t := p / share
 		z = lerpf(front, back, t)
-		var peel := smoothstep(0.52, 1.0, t)
-		pitch = toe_up * (1.0 - smoothstep(0.0, 0.2, t)) - toe_off * peel
+		var peel := smoothstep(lerpf(0.55, 0.45, jog), 1.0, t)
+		pitch = touch * (1.0 - smoothstep(0.0, 0.22, t)) - toe_off * peel
 		y = _heel(pitch)
+		z += _rolled(pitch)
 	else:
 		var t := (p - share) / (1.0 - share)
-		z = lerpf(back, front, smoothstep(0.0, 1.0, t) * 0.75 + t * 0.25)
-		pitch = lerpf(-toe_off, toe_up, smoothstep(0.0, 0.85, t))
-		var kick := lerpf(0.075, 0.36, _run * _run) * style.lift * spare
-		y = _heel(pitch) * (1.0 - smoothstep(0.0, 0.7, t)) + kick * pow(sin(PI * pow(t, 0.8)), 1.3)
+		# Leaves and lands at the speed of the ground, so nothing jerks.
+		var drag := -ground * (1.0 - share) / share
+		z = _hermite(back + _rolled(-toe_off), front, drag * 0.55, drag * 0.4, t)
+		var whip := lerpf(0.1, 0.75, jog)                       # the sole shows behind a runner
+		pitch = -toe_off - whip * sin(PI * minf(t * 1.7, 1.0)) if t < 0.3 else lerpf(-toe_off - whip * sin(PI * 0.51), touch, smoothstep(0.3, 0.9, t))
+		var kick := (lerpf(lerpf(0.07, 0.2, jog), 0.36, sprint) + crouch * 0.05) * style.lift * spare
+		y = lerpf(_heel(-toe_off), _heel(touch), smoothstep(0.0, 0.8, t)) + kick * pow(sin(PI * pow(t, 0.72)), 1.25)
 	var side := -1.0 if i == 0 else 1.0
-	return [Vector3(side * lerpf(style.track, style.track * 0.75, _run), y, -z), pitch, leg_yaw - side * style.toes_out * 0.5]
+	var beside := Basis(Vector3.UP, leg_yaw) * Vector3(side * lerpf(style.track, style.track * 0.6, jog) * (1.0 + crouch * 0.5), 0, 0)
+	return [beside + Basis(Vector3.UP, _way) * Vector3(0, 0, -z) + Vector3(0, y, 0), pitch, leg_yaw - side * style.toes_out * lerpf(0.6, 0.3, jog)]
+
+
+## How far the ankle gets ahead while the heel comes up: the ball of the foot is what stays put.
+static func _rolled(pitch: float) -> float:
+	return BALL * (1.0 - cos(pitch)) if pitch < 0.0 else 0.0
+
+
+static func _hermite(a: float, b: float, va: float, vb: float, t: float) -> float:
+	var t2 := t * t
+	var t3 := t2 * t
+	return (2.0 * t3 - 3.0 * t2 + 1.0) * a + (t3 - 2.0 * t2 + t) * va + (3.0 * t2 - 2.0 * t3) * b + (t3 - t2) * vb
 
 
 ## Height of the ankle over its lowest point while the foot stands on its ball or heel.
@@ -175,15 +221,18 @@ func _carry(foot: Array, crouch: float, calm: float) -> void:
 	var idle := (1.0 - _going) * (1.0 - _air) * (1.0 - crouch)
 	var loose := lerpf(0.35, 1.0, calm)
 	var breathe := sin(_time * 1.7 * style.breath)
-	var step := cos(phase - 0.6)                            # 1 = left foot carries the weight
-	var beat := cos(phase * 2.0 - 1.5)                      # 1 = middle of a step
-	var roll := -step * style.sway * move * loose + _weight * style.shift * 1.6 * idle
-	var yaw := -cos(phase) * style.twist * move * loose
-	var pos := Vector3(-step * 0.022 * move + _weight * style.shift * idle, 0, 0)
-	pos.y = -style.knees - crouch * lerpf(0.38, 0.27, _going) - beat * lerpf(-0.008, 0.034, _run) * style.bounce * move + _dip.x + breathe * 0.004 - 0.012 * _run
+	# The middle of the time a foot carries: a walker is highest there, a runner lowest.
+	var mid := PI * _held_share
+	var step := cos(phase - mid)                            # 1 = left foot carries the weight
+	var beat := cos((phase - mid) * 2.0)
+	var roll := -step * style.sway * lerpf(1.0, 0.75, jog) * move * loose + _weight * style.shift * 1.6 * idle - _bank * 0.5
+	var yaw := -cos(phase) * style.twist * lerpf(0.9, 1.35, jog) * move * loose
+	var pos := Vector3(-step * lerpf(0.024, 0.01, jog) * move + _weight * style.shift * idle - _bank * 0.35, 0, 0)
+	pos.y = -style.knees - crouch * lerpf(0.38, 0.3, _going) + beat * lerpf(0.016, -0.034 - 0.012 * sprint, jog) * style.bounce * move * (1.0 - crouch * 0.6) \
+			+ _dip.x + breathe * 0.004 - (0.03 * jog + 0.012 * sprint) * move
 	pos.y -= absf(step) * style.limp * 0.05 * move * float(step < 0.0)
-	pos.z = crouch * 0.03
-	hips = Transform3D(Basis.from_euler(Vector3(0, leg_yaw + yaw, roll)), pos)
+	pos.z = crouch * 0.03 - _push.y * 0.03
+	hips = Transform3D(Basis.from_euler(Vector3(-0.05 * jog - 0.06 * sprint, leg_yaw + yaw, roll)), pos)
 	# Down far enough for both feet.
 	var low := 0.0
 	for i in 2:
@@ -197,11 +246,13 @@ func _carry(foot: Array, crouch: float, calm: float) -> void:
 	for i in 2:
 		_leg(i, foot[i])
 	# Chest: turns against the hips, rolls with a swagger, breathes.
-	chest = Vector3(breathe * 0.012 * (1.0 + style.nerves) - style.hunch * (1.0 - 0.5 * _run), -yaw * 1.7, -roll * 0.85 - step * style.swagger * move)
-	chest.y += cos(phase) * style.swagger * 0.7 * move
-	chest += Vector3(_push.y * 0.05, 0, -_push.x * 0.035)
+	# The shoulders follow the arms a little late, and the back gives with every landing.
+	chest = Vector3(breathe * 0.012 * (1.0 + style.nerves) - style.hunch * (1.0 - 0.5 * _run) + beat * lerpf(0.008, 0.028, jog) * move, 0, -roll * 0.85 - step * style.swagger * move - _bank * 0.7)
+	chest.y = -yaw + cos(phase - 0.25) * (lerpf(0.09, 0.2, jog) + style.swagger * 0.7) * move
+	chest += Vector3(_push.y * 0.09, 0, -_push.x * 0.05)
 	chest *= Vector3(1, loose, loose)
-	head = Vector3(style.hunch * 0.75 - style.chin + _dart.y, _dart.x - chest.y * 0.8, style.tilt * idle - chest.z * 0.7) * calm
+	# Whatever the body does, the eyes stay level.
+	head = Vector3(style.hunch * 0.75 - style.chin + _dart.y - beat * lerpf(0.006, 0.022, jog) * move, _dart.x - chest.y * 0.8, style.tilt * idle - chest.z * 0.7) * calm
 
 
 func _ankle(foot: Array) -> Vector3:

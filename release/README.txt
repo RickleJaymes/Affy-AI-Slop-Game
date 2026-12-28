@@ -95,16 +95,18 @@ HANDY
 
 
 HOW TO STAY ALIVE
-- You start with a bandage. The box at the top left always says what to do next, which way and how far. J shows all of it.
+- You start with a bandage. Look at the map (M) or at J, and on the way back what to do next stays up at the top left for a moment.
+- Stay unseen: a quiet kill, a place searched, getting away from whatever was after you. Each adds to your streak, and the longer it is the
+  faster you learn (up to twice as fast), with something extra at every fifth. Being spotted only puts it at risk. A blow ends it.
+- Three small goals are open all the time, under what to do next. Each one pays, and every third lets you pick one of three lessons.
 - The way out is the tower at the end of Main Street. Every time you bring it wood and scrap it grows, and the hammering brings company.
 - Don't fall off it. A fall from the first landing hurts. From higher up it kills.
 - They walk slowly, until they are close: then they lunge faster than you can sprint. One is a fight, two are a risk, three are a reason
   to run. They stand in small groups where the loot is, and noise brings the ones nearby.
 - They see with their eyes: from the front, in the light, standing up. Crouch behind a car or a counter and they don't. In the shade
   and under a roof it takes them much longer.
-- The eye at the bottom left shows how well they can see you: shade, dark rooms, crouching and pressing up against something close it, sun,
-  lamps, standing up and moving fast open it.
-- They hear: running, shots, hammering, breaking glass and wood. The waves next to the eye show how loud you are. Grass is quiet, boards
+- Shade, dark rooms, crouching and pressing up against something hide you. Sun, lamps, standing up and moving fast give you away.
+- They hear: running, shots, hammering, breaking glass and wood. Grass is quiet, boards
   creak, metal rings, and broken glass crunches even when you creep. Walls swallow small sounds.
 - One that turns its head has noticed something. Get out of its sight now, and it comes to look and gives up.
 - Seen? Break the line of sight, go round a corner or two, or climb into a bin or under a bed while nobody is watching.
@@ -128,8 +130,8 @@ HOW TO STAY ALIVE
 - New recipes come with the story, better ones with every part of town.
 - The gates are loud. Clear the street first, and know where you will run.
 - It is always four o'clock. "Night" is when more of them walk.
-- The screen shows health, hunger, thirst, how well you are seen and heard, and what to do next, and the rest only when it matters. Settings > Game > Everything on the screen brings back the map in
-  the corner, the compass and everything else.
+- The screen shows your health, nothing else. What matters right now comes up for a moment and goes again. How hungry, thirsty and sick you are:
+  Tab, page HEALTH. Settings > Game > Everything on the screen brings back the rest.
 
 
 THINGS THAT HAPPEN

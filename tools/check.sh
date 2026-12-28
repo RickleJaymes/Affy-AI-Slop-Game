@@ -51,6 +51,7 @@ run menu_state -- --menu-test=state &
 run menu_death -- --menu-test=death &
 run menu_keys -- --menu-test=keys &
 run power -- --power-test &
+run loop -- --loop-test &
 run town_cars -- --town-test=cars &
 wait
 run stairs_build -- --stairs-test=build &

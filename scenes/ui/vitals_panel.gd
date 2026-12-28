@@ -1,8 +1,10 @@
-## All there is on the screen most of the time, bottom-left: health, hunger, thirst, and how well the player can be
-## seen and heard. Five thin rings. Stamina is a line that only shows while it is being used up.
+## All there is on the screen, bottom-left: health. Food, water, being seen and heard, and breath join it only with
+## "Everything on the screen" in the settings; without it they are in the backpack (Health) and tell by themselves:
+## a notice when it gets urgent, footsteps, marks that point at whoever is about to find the player.
 extends Control
 
 const SENSE := 23.0                   ## radius of the two rings that tell about eyes and ears
+const STREAK_SHOWN := 2.6
 const EAR := 45.0                     ## metres that fill the noise ring
 
 var _health := 1.0
@@ -18,6 +20,9 @@ var _seen := 0.0
 var _manager: ZombieManager
 var _tired := 0.0
 var _player: Player
+var _streak := 0.0                    # seconds it is still shown
+var _streak_gained := true
+var _streak_was := 0
 
 
 func _ready() -> void:
@@ -40,6 +45,12 @@ func _process(delta: float) -> void:
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player") as Player
 		_manager = get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
+		if _player:
+			_player.unseen.changed.connect(func(gained: bool) -> void:
+				_streak = STREAK_SHOWN
+				_streak_gained = gained
+				_streak_was = maxi(_player.unseen.count, _streak_was if _player.unseen.count == 0 else 0))
+	_streak = maxf(_streak - delta, 0.0)
 	_trail_wait -= delta
 	_trail = maxf(_trail, _health) if _trail_wait > 0.0 else move_toward(_trail, _health, delta * 0.6)
 	_shake = move_toward(_shake, 0.0, delta * 4.0)
@@ -57,6 +68,9 @@ func _draw() -> void:
 	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	var y := size.y - 26.0
 	_draw_heart(Vector2(26, y), beat)
+	_draw_streak()
+	if not Settings.get_value("full_hud"):
+		return
 	_need(Vector2(80, y), _food, true, beat)
 	_need(Vector2(122, y), _water, false, beat)
 	_draw_eye(Vector2(178, y - 4))
@@ -65,6 +79,22 @@ func _draw() -> void:
 		var line := Rect2(4, y - 38, 176, 2.5)
 		draw_rect(line.grow(1.0), Color(0, 0, 0, 0.4 * _tired))
 		draw_rect(Rect2(line.position, Vector2(line.size.x * _stamina, line.size.y)), Color(HudDraw.RED if _stamina < 0.25 else HudDraw.BONE, 0.8 * _tired))
+
+
+## For a moment, over the health: how long nobody has noticed them, that it is at risk, or that it is over.
+func _draw_streak() -> void:
+	if _streak <= 0.0 or _player == null:
+		return
+	var a := clampf(_streak * 2.0, 0.0, 1.0)
+	var pop := clampf((_streak - STREAK_SHOWN) / 0.18 + 1.0, 0.0, 1.0)
+	var at := Vector2(6, size.y - 64.0)
+	var lost := _player.unseen.count == 0
+	var tone := HudDraw.RED if lost else HudDraw.BONE if _streak_gained else HudDraw.AMBER
+	var number := str(_streak_was if lost else _player.unseen.count)
+	var big := roundi(30 + 8 * pop)
+	HudDraw.text(self, at, number, big, Color(tone, a))
+	var x := at.x + HudDraw.HEAD.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x + 9.0
+	HudDraw.text(self, Vector2(x, at.y), "LOST" if lost else "UNSEEN" if _streak_gained else "SEEN  ·  GET AWAY", 15, Color(tone, 0.85 * a))
 
 
 func _backing(c: Vector2, r: float) -> void:

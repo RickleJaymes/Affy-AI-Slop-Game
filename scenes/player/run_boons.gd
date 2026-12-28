@@ -51,6 +51,12 @@ func learn(night: int) -> void:
 	_deal()
 
 
+## Small goals pay in these too.
+func earn() -> void:
+	pending.append(1)
+	_deal()
+
+
 func _deal() -> void:
 	if hand.is_empty() and not pending.is_empty():
 		rerolled = false

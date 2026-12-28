@@ -37,7 +37,7 @@ func setup(data: NpcData) -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = data.body.mesh
 	mesh.skin = data.body.skin
-	mesh.material_override = data.body.material(false)
+	mesh.material_override = data.body.material()
 	mesh.visibility_range_end = 90.0
 	data.paint(mesh)
 	_skeleton.add_child(mesh)

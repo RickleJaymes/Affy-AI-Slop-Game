@@ -28,6 +28,8 @@ signal item_gained(item: ItemData, count: int)
 signal container_opened(container: LootContainer)
 ## A container was opened for the first time.
 signal container_searched
+## Somebody was after the player and isn't any more.
+signal slipped_away
 
 # --- Combat ---
 ## `weapon` is null when the hands are empty.
