@@ -744,3 +744,5 @@ From here on the working list is `docs/OVERHAUL_PLAN.md`: eleven milestones, wha
 - **4.5.0** is a test build after Milestone 8, for seeing the new materials, the wall and the overgrown town on Windows, and for a first look at the frame rate.
 - **Milestone 9**: High and Ultra without what cost most (MSAA, global illumination, an 8K shadow map), TAA that is sharpened, every effect a setting of its own, and a benchmark in the graphics settings. Phones don't ring, crows leave silently, and there is no music in town but the jukeboxes. Pictures in `docs/screenshots/after/`.
 - **4.6.0** is the build after Milestone 9, for measuring the frame rate on Windows (Settings > Graphics > MEASURE FRAME RATE).
+- **Milestone 10**: bugs, balance and handling. A scratch no longer kills whoever eats and drinks, clean water is findable, medicine and fever do what they say, the game over screen names the cause. Clearer prompts, keys for the item under the mouse, tips in the settings. No memory left behind by friends any more. All of the overhaul in `docs/OVERHAUL_SUMMARY.md`.
+- **4.7.0** is the build after Milestone 10, the end of the overhaul.

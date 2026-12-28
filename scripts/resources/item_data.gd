@@ -69,5 +69,5 @@ func effect_text() -> String:
 	if cures > 0.0:
 		parts.append("-%d infection" % cures)
 	if infects > 0.0:
-		parts.append("may be dirty")
+		parts.append("%d%% risk of infection" % roundi(infects * 100.0))
 	return ", ".join(parts)

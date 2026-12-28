@@ -38,6 +38,9 @@ func _ready() -> void:
 	_interactable = Interactable.create(Vector3(0.7, 0.5, 0.7), Vector3.UP * 0.2, "")
 	_interactable.interacted.connect(_on_interacted)
 	add_child(_interactable)
+	_interactable.focus_changed.connect(func(on: bool) -> void:
+		if on:
+			_update_prompt())
 	_update_prompt()
 	if lifetime > 0.0:
 		get_tree().create_timer(lifetime, false, true).timeout.connect(queue_free)
@@ -72,7 +75,11 @@ func take(player: Player) -> void:
 
 func _update_prompt() -> void:
 	var amount := " x%d" % stack.count if stack.count > 1 else ""
-	_interactable.prompt = "Take %s%s" % [stack.item.display_name, amount]
+	var why := ""
+	var me := Party.me(get_tree())
+	if me and me.inventory.room_for(stack) <= 0:
+		why = "  ·  too heavy" if me.inventory.weight_room(stack.item) <= 0 else "  ·  no room"
+	_interactable.prompt = "Take %s%s%s" % [stack.item.display_name, amount, why]
 
 
 func _build() -> void:

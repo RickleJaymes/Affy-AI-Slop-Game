@@ -57,6 +57,8 @@ func _show(escaped: bool) -> void:
 		reached = "%s, level %d\n" % [role.data.display_name, role.level] + reached
 	if story:
 		reached = (ending[1] + "\n\n" if escaped else "") + reached + "\nStory: %d of %d steps, %d of %d pages" % [mini(story.step, story.chapters.size()), story.chapters.size(), story.found.size(), NoteData.ORDER.size()]
+	if not escaped and GameState.cause != "":
+		reached = GameState.cause + "\n\n" + reached
 	stats_label.text = reached + "\nZombies killed: %d  (%d headshots)\nTime survived: %d:%02d" % [
 			GameState.kills, GameState.headshots, secs / 60, secs % 60]
 	if Net.guest:

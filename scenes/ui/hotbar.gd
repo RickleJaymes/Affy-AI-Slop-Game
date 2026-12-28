@@ -12,7 +12,7 @@ func _process(_delta: float) -> void:
 		for i in _player.inventory.hotbar_size:
 			var slot := ItemSlot.new()
 			slot.interactive = false
-			add_child(slot.setup(_player.inventory, i, 54.0, str(i + 1)))
+			add_child(slot.setup(_player.inventory, i, 54.0, StringName("hotbar_%d" % (i + 1))))
 	for slot: ItemSlot in get_children():
 		slot.highlighted = slot.index == _player.weapons.active_slot
 

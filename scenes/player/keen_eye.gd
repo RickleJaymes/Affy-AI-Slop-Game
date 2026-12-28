@@ -10,7 +10,7 @@ const LASTS := 0.5
 
 var seen: Array[Vector3] = []         ## in plain sight right now
 
-var _view := Control.new()
+var _view: Control
 var _time := 0.0
 
 @onready var _player := get_parent() as Player
@@ -18,9 +18,12 @@ var _time := 0.0
 
 func _ready() -> void:
 	if _player is Teammate:
+		set_process(false)
+		set_physics_process(false)
 		queue_free()
 		return
 	layer = 1
+	_view = Control.new()
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.draw.connect(_paint)

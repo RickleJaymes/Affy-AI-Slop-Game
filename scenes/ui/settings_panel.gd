@@ -56,6 +56,27 @@ const TABS := {
 }
 
 const KEYS := "CONTROLS"
+## Shown at the bottom while the mouse is over a row or it has the focus.
+const TIPS := {
+	"wait_for_screen": "No torn pictures, but the frame rate never goes above that of the screen.",
+	"full_hud": "Weapon, quick bar, compass and small map stay on the screen all the time.",
+	"show_hints": "Tells once about each thing one can do, when it is of use.",
+	"camera_side": "%s changes it while playing.",
+	"quality": "Automatic goes down when it gets choppy. Choosing one sets everything below.",
+	"render_scale": "Draws a smaller picture and enlarges it. Helps most when it is choppy.",
+	"gfx_aa": "Smooth edges. TAA is the calmest. MSAA 4x can cost half the frame rate.",
+	"gfx_shadows": "How sharp and how far. Low saves a little.",
+	"gfx_ssao": "Darker corners and under things. One of the costlier ones.",
+	"gfx_ssil": "Colour that walls and floors throw on each other. Cheap to leave out.",
+	"gfx_ssr": "Wet ground and glass mirror what is around them.",
+	"gfx_gi": "Light that finds its way round corners. Costs a lot.",
+	"gfx_grass": "How much of it and how far away.",
+	"gfx_detail": "How far away small things are still drawn.",
+	"gfx_filter": "Streets and walls stay clear far away. Costs next to nothing on a graphics card.",
+	"toggle_aim": "Press once to aim, again to stop.",
+	"toggle_sprint": "Press once to run, until you stop.",
+	"voices": "Spoken lines as well as the text.",
+}
 const HEIGHT := 400.0
 
 var can_measure := false             ## in the main menu, where no run is interrupted by it
@@ -141,6 +162,8 @@ func _ready() -> void:
 func _show_page(id: String) -> void:
 	_page = id
 	_measure.visible = can_measure and id == "GRAPHICS"
+	if _note:
+		_note.text = ""
 	for page: String in _pages:
 		_pages[page].visible = page == id
 
@@ -196,6 +219,17 @@ func _add_row(grid: GridContainer, row: Dictionary) -> void:
 			_effects[key] = pick
 			pick.select(Graphics.strength(key.trim_prefix(Graphics.PREFIX)))
 	grid.add_child(value_label)
+	if TIPS.has(key):
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		for c: Control in [label, _controls[key]]:
+			c.mouse_entered.connect(_tell.bind(key))
+			c.mouse_exited.connect(_tell.bind(""))
+		(_controls[key] as Control).focus_entered.connect(_tell.bind(key))
+
+
+func _tell(key: String) -> void:
+	if _note and _page != KEYS:
+		_note.text = "" if key == "" else TIPS[key] % Controls.key_name(&"shoulder_swap") if "%s" in TIPS[key] else TIPS[key]
 
 
 static func _select_choice(pick: OptionButton, value: float) -> void:

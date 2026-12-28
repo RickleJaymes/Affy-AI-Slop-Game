@@ -4,13 +4,14 @@ class_name ItemSlot
 extends Control
 
 signal pressed(slot: ItemSlot, button: MouseButton, double: bool)
+signal hovered(slot: ItemSlot, on: bool)
 
 const RARITY := {ItemData.Category.WEAPON: Color(0.96, 0.67, 0.27), ItemData.Category.AMMO: Color(0.8, 0.66, 0.4), ItemData.Category.MEDICAL: Color(0.87, 0.28, 0.22),
 		ItemData.Category.FOOD: Color(0.93, 0.62, 0.28), ItemData.Category.DRINK: Color(0.38, 0.69, 0.9), ItemData.Category.MATERIAL: Color(0.62, 0.62, 0.6), ItemData.Category.STRUCTURE: Color(0.62, 0.78, 0.42)}
 
 var inventory: Inventory
 var index := 0
-var key_label := ""
+var key_action: StringName            ## its key is shown in the corner
 var interactive := true
 var highlighted := false:
 	set(value):
@@ -21,10 +22,10 @@ var highlighted := false:
 var _hover := false
 
 
-func setup(p_inventory: Inventory, p_index: int, side: float, p_key := "") -> ItemSlot:
+func setup(p_inventory: Inventory, p_index: int, side: float, p_action := &"") -> ItemSlot:
 	inventory = p_inventory
 	index = p_index
-	key_label = p_key
+	key_action = p_action
 	custom_minimum_size = Vector2(side, side)
 	inventory.changed.connect(queue_redraw)
 	return self
@@ -42,6 +43,7 @@ func stack() -> ItemStack:
 
 func _set_hover(on: bool) -> void:
 	_hover = on
+	hovered.emit(self, on)
 	queue_redraw()
 
 
@@ -65,8 +67,8 @@ func _draw() -> void:
 			HudDraw.text(self, size - Vector2(7, 7), str(s.count), 16, HudDraw.BONE, 1)
 		elif s.item.is_weapon() and not s.item.weapon.is_melee():
 			HudDraw.text(self, size - Vector2(7, 7), str(s.rounds), 16, HudDraw.AMBER, 1)
-	if key_label != "":
-		HudDraw.text(self, Vector2(6, 18), key_label, 14, HudDraw.AMBER if highlighted else HudDraw.MUTED)
+	if key_action != &"":
+		HudDraw.text(self, Vector2(6, 18), Controls.key_name(key_action), 14, HudDraw.AMBER if highlighted else HudDraw.MUTED)
 
 
 func _gui_input(event: InputEvent) -> void:

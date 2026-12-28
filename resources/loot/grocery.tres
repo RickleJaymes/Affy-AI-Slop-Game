@@ -43,7 +43,7 @@ max_count = 1
 [sub_resource type="Resource" id="e4"]
 script = ExtResource("2")
 item = ExtResource("i4")
-weight = 0.25
+weight = 0.6
 min_count = 1
 max_count = 1
 

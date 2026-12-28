@@ -1,6 +1,6 @@
 ## What a zombie leaves behind besides pain: a wound that bleeds until somebody ties it off, and the
-## infection. That one never heals by itself. It creeps up, faster once it is bad, and at the end of it
-## the player gets up again as one of them. Only medicine pushes it back.
+## infection. It creeps up, faster once it is bad, and at the end of it the player gets up again as one of
+## them. Only medicine pushes it back. The body gets over a small one by itself if it is fed, but never over a bite.
 class_name Wounds
 extends Node
 
@@ -16,10 +16,14 @@ const SCRATCH := 3.0                  ## infection from a blow that breaks the s
 const BITE := 40.0
 const CREEP := 0.03                   ## infection per second at the start
 const CREEP_LATE := 0.08              ## and with a fever: about twelve minutes from a bite to the end
+const SMALL := 10.0                   ## a scratch or a bad sip: whoever is fed and has drunk gets over it
+const FIGHTS := 0.02                  ## per second: some three minutes for one of those
 const LEVELS: Array[float] = [0.0, 0.01, 25.0, 55.0, 80.0]
 const NAMES: Array[String] = ["", "INFECTED", "FEVER", "SICK", "TURNING"]
 const WORDS: Array[String] = ["", "It got into the wound. You are infected.", "You are burning up. Find medicine.",
 		"Your hands shake. You cough, and they can hear it.", "You keep forgetting words. There isn't much time."]
+const SICK_COSTS := -15.0             ## of the most health there can be
+const TURNING_COSTS := -35.0
 const COUGH := preload("res://assets/audio/generated/cough.wav")
 
 const HEALS := 200.0                  ## seconds until a wound that was seen to is gone, twice that for one that wasn't
@@ -51,6 +55,12 @@ func stage() -> Stage:
 		if infection >= LEVELS[i]:
 			s = i as Stage
 	return s
+
+
+## Little enough of it, and enough in the stomach.
+func fights() -> bool:
+	return infection > 0.0 and infection < SMALL and minf(_player.needs.food, _player.needs.water) > PlayerNeeds.LOW \
+			and not marks.any(func(m: Dictionary) -> bool: return m.what == "Bite")
 
 
 func stage_name() -> String:
@@ -124,9 +134,9 @@ func modifiers() -> Dictionary:
 		Stage.FEVER:
 			return {&"stamina_regen": -0.15, &"hunger": 0.25}
 		Stage.SICK:
-			return {&"stamina_regen": -0.3, &"hunger": 0.4, &"spread": 0.3, &"max_health": -15.0}
+			return {&"stamina_regen": -0.3, &"hunger": 0.4, &"spread": 0.3, &"max_health": SICK_COSTS}
 		Stage.TURNING:
-			return {&"stamina_regen": -0.45, &"hunger": 0.5, &"spread": 0.6, &"max_health": -35.0, &"move_speed": -0.08}
+			return {&"stamina_regen": -0.45, &"hunger": 0.5, &"spread": 0.6, &"max_health": TURNING_COSTS, &"move_speed": -0.08}
 	return {}
 
 
@@ -149,7 +159,7 @@ func _turn() -> void:
 	var manager := get_tree().get_first_node_in_group("zombie_manager") as ZombieManager
 	if manager and not Net.guest:
 		manager.spawn(preload("res://resources/zombies/fresh.tres"), _player.global_position + _player.model.global_basis.z, true)
-	_player.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+	_player.health.take_damage(DamageInfo.create(9999.0, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null).because("The infection took you"))
 
 
 func _physics_process(delta: float) -> void:
@@ -159,12 +169,17 @@ func _physics_process(delta: float) -> void:
 		m.age += delta * (2.0 if m.tended else 1.0)
 	marks = marks.filter(func(m: Dictionary) -> bool: return infection > 0.0 if m.what == "Bite" else m.age < HEALS * 2.0)
 	if bleeding:
-		_player.health.take_damage(DamageInfo.create(BLOOD * delta, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+		_player.health.take_damage(DamageInfo.create(BLOOD * delta, DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null).because("You bled out"))
 		_smell -= delta
 		if _smell <= 0.0:
 			_smell = SMELL_EVERY
 			Events.noise_emitted.emit(_player.global_position, SMELL, _player)
-	if infection > 0.0:
+	if fights():
+		infection = maxf(infection - FIGHTS * delta, 0.0)
+		if infection <= 0.0:
+			Events.notice.emit("You are over it", Events.NOTICE_INFO)
+			_check()
+	elif infection > 0.0:
 		infection = minf(infection + (CREEP_LATE if infection > LEVELS[Stage.FEVER] else CREEP) * _player.role.mult(&"infection") * delta, 100.0)
 		if Engine.get_physics_frames() % 20 == 0:
 			_check()

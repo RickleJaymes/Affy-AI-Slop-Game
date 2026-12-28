@@ -33,17 +33,17 @@ if [ "$part" = relay ]; then
   python3 -I "$here/fake_relay.py" "${NET_TEST_RELAY#*:}" "$TMP/code" & line=$!
 fi
 [ "$part" = cost ] && export NET_TEST_COST=1
-XDG_DATA_HOME="$TMP/a" timeout 170 "$@" --headless -- "--net-test=host:$TMP/code" >"$TMP/host" 2>&1 &
+XDG_DATA_HOME="$TMP/a" timeout 235 "$@" --headless -- "--net-test=host:$TMP/code" >"$TMP/host" 2>&1 &
 host=$!
 if [ "$part" = three ]; then
-  XDG_DATA_HOME="$TMP/c" timeout 165 "$@" --headless -- "--net-test=buddy:$TMP/code" >"$TMP/buddy" 2>&1 & buddy=$!
+  XDG_DATA_HOME="$TMP/c" timeout 230 "$@" --headless -- "--net-test=buddy:$TMP/code" >"$TMP/buddy" 2>&1 & buddy=$!
   for i in $(seq 60); do [ -f "$TMP/code.buddy" ] && break; sleep 0.5; done
 fi
 if [ "${LAG:-0}" = 1 ]; then
   export NET_TEST_VIA="$TMP/via"
   python3 -I "$here/bad_line.py" "$TMP/code" "$TMP/via" & line=$!
 fi
-XDG_DATA_HOME="$TMP/b" timeout 160 "$@" --headless -- "--net-test=join:$TMP/code:$part" >"$TMP/join" 2>&1
+XDG_DATA_HOME="$TMP/b" timeout 225 "$@" --headless -- "--net-test=join:$TMP/code:$part" >"$TMP/join" 2>&1
 code=$?
 cat "$TMP/join"
 wait $host

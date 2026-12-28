@@ -7,6 +7,7 @@ extends StaticBody3D
 const DOOR := 0.045      ## door thickness
 const FRIEND_SHARE := 0.6      ## chance of another helping for every friend in the game
 const AGAIN := 0.4             ## of the noise, when it has been searched before
+const LOUD := 6.5               ## metres from which on it says so
 const TRIES := 12              ## rolls until a second look has found something
 const OPEN_SOUND := preload("res://assets/audio/generated/container_open.wav")
 
@@ -48,6 +49,9 @@ func _ready() -> void:
 		return
 	_interactable = Interactable.create(data.size + Vector3.ONE * 0.15, Vector3.UP * data.size.y * 0.5, "", self)
 	_interactable.interacted.connect(open_for)
+	_interactable.focus_changed.connect(func(on: bool) -> void:
+		if on:
+			_update_prompt())
 	add_child(_interactable)
 	_update_prompt()
 
@@ -137,10 +141,14 @@ func look_inside() -> void:
 
 ## A lid, a lock, a rusty hinge: whoever is near hears it. Some people have the hands for it.
 func make_noise(player: Player) -> void:
-	var radius := data.open_noise * (AGAIN if searched else 1.0) * player.role.mult(&"noise") * player.role.mult(&"open_noise")
+	var radius := _heard_at(player)
 	_heard = player.role.mult(&"open_noise") > 0.0
 	if radius > 0.8 and home == null:
 		Events.noise_emitted.emit(global_position, radius, player)
+
+
+func _heard_at(player: Player) -> float:
+	return data.open_noise * (AGAIN if searched else 1.0) * player.role.mult(&"noise") * player.role.mult(&"open_noise")
 
 
 ## May hold a gun or parts of one.
@@ -168,7 +176,8 @@ func _update_prompt() -> void:
 		return
 	_interactable.hold_time = 0.0 if searched else data.search_time
 	if not searched:
-		_interactable.prompt = "Search " + data.display_name
+		var me := Party.me(get_tree())
+		_interactable.prompt = "Search " + data.display_name + ("  ·  loud" if me and _heard_at(me) >= LOUD else "")
 	else:
 		_interactable.prompt = "Open %s%s" % [data.display_name, " (empty)" if inventory.is_empty() else ""]
 

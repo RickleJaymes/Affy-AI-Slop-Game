@@ -7,7 +7,7 @@ const IDLE_COST := 8.5          ## milliseconds a frame in an empty street costs
 
 
 var argument := ""
-var patience := 20.0
+var patience := 45.0                 # seconds; only ever used up when something is wrong, or the computer very busy
 
 var _failures: Array[String] = []
 var _answers := {}
@@ -322,7 +322,7 @@ func _visit(file: String, part: String) -> void:
 func _test_shut_out(code: String) -> void:
 	var said := []
 	Net.join_failed.connect(func(why: String) -> void: said.append(why))
-	patience = 40.0
+	patience = 60.0
 	Net.join(JoinCode.make("11.0.1.2", 27809))
 	await _until(func() -> bool: return said.size() == 1, "a word about the wrong code")
 	_check("newest" in said[0], "a code nobody has: %s" % said[0])

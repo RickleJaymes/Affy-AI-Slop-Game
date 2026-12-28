@@ -66,7 +66,28 @@ func activate_slot(index: int) -> void:
 		_start(stack)
 
 
-## Whatever medicine fits best: the smallest that is enough, else the strongest there is.
+## The slot with the best thing against hunger or thirst: the biggest that is of full use, or else what wastes the least.
+## Dirty water only if there is nothing else. -1 if there is nothing.
+func best_meal(drink: bool) -> int:
+	var slots := _player.inventory.slots
+	var missing := maxf(100.0 - (_player.needs.water if drink else _player.needs.food), 1.0)
+	var best := -1
+	var most := 0.0
+	for i in slots.size():
+		if slots[i] == null or not slots[i].item.is_consumable():
+			continue
+		var item := slots[i].item
+		var good := item.water if drink else item.food
+		if good > missing + 5.0:
+			good = missing * missing / good
+		if item.infects > 0.0:
+			good *= 0.01
+		if good > most:
+			most = good
+			best = i
+	return best
+
+
 func patch_up() -> void:
 	if is_active():
 		return
@@ -77,16 +98,22 @@ func patch_up() -> void:
 		Events.notice.emit("Nothing to patch yourself up with", Events.NOTICE_WARN)
 
 
+## Whatever medicine fits best: the smallest that is enough, else the strongest there is.
 func best_medicine() -> ItemStack:
 	var missing := _player.health.max_health - _player.health.health
 	var good := _player.role.mult(&"nourish")
 	var best: ItemStack = null
-	if _player.wounds.bleeding:                 # first things first, and not with the good stuff
+	if _player.wounds.bleeding:                 # first things first, and not with the good stuff. A dirty rag only if there is nothing else
 		for s in _player.inventory.slots:
-			if s and s.item.stops_bleeding and (best == null or s.item.heal < best.item.heal):
+			if s and s.item.stops_bleeding and (best == null or [s.item.infects, s.item.heal] < [best.item.infects, best.item.heal]):
 				best = s
 		if best:
 			return best
+	if missing < 0.5 and _player.wounds.infection > 0.0 and not _player.wounds.fights():      # nothing left to treat but that
+		for s in _player.inventory.slots:
+			if s and s.item.cures > 0.0 and (best == null or s.item.cures > best.item.cures):
+				best = s
+		return best
 	for s in _player.inventory.slots:
 		if s == null or s.item.category != ItemData.Category.MEDICAL or s.item.heal <= 0.0:
 			continue

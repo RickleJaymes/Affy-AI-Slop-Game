@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://resources/items/scrap.tres" id="i6"]
 [ext_resource type="Resource" path="res://resources/items/glass.tres" id="i7"]
 [ext_resource type="Resource" path="res://resources/items/energy_bar.tres" id="i8"]
+[ext_resource type="Resource" path="res://resources/items/water.tres" id="x_water"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2")
@@ -29,7 +30,7 @@ max_count = 1
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2")
 item = ExtResource("i2")
-weight = 0.4
+weight = 0.5
 min_count = 1
 max_count = 1
 
@@ -75,9 +76,16 @@ weight = 0.15
 min_count = 1
 max_count = 1
 
+[sub_resource type="Resource" id="e_water"]
+script = ExtResource("2")
+item = ExtResource("x_water")
+weight = 0.2
+min_count = 1
+max_count = 1
+
 [resource]
 script = ExtResource("1")
-entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8")])
+entries = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e_water")])
 min_rolls = 1
 max_rolls = 2
 nothing_weight = 5.0

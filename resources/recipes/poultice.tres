@@ -11,4 +11,4 @@ ingredients = {&"herbs": 3, &"cloth": 1}
 craft_time = 5.0
 order = 10
 station = 1
-chapter = 4
+chapter = 0

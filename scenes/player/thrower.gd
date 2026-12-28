@@ -12,8 +12,8 @@ const STEP := 0.05
 var aiming := false
 
 var _wait := 0.0
-var _dots := MultiMeshInstance3D.new()
-var _ring := MeshInstance3D.new()
+var _dots: MultiMeshInstance3D
+var _ring: MeshInstance3D
 
 @onready var _player := get_parent() as Player
 
@@ -23,6 +23,8 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	top_level = true
+	_dots = MultiMeshInstance3D.new()
+	_ring = MeshInstance3D.new()
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

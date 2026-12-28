@@ -85,6 +85,7 @@ they are. The eighth is on the other side of the wall: get over it once, and he 
 
 HANDY
 - Ammunition for a gun you carry is picked up by walking over it. What you drop yourself stays there for a friend.
+- Backpack, mouse over something: 1 to 8 puts it on that key, Q drops it, Shift+Q just one.
 - Backpack: SORT tidies it, Shift+click moves things to and from the quick bar, and "Store matching" puts away
   whatever the open container already has some of.
 - TRACK in the crafting menu keeps what is still missing for a recipe on your screen.

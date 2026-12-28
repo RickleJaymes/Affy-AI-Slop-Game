@@ -32,6 +32,7 @@ func _run() -> void:
 		_test_places()
 		_test_containers()
 		_test_loot_spots()
+		_test_supplies()
 		await _test_hud()
 		_test_automatic_quality()
 		await _test_light()
@@ -972,3 +973,34 @@ func _test_place_sounds() -> void:
 	sounds.listen(Vector3(0, 900, 0))
 	_check(good and most <= PlaceSounds.MOST and sounds.playing.is_empty(), "each is heard where it is made, %d at once at most, and none from far away" % most)
 	sounds.set_process(true)
+
+
+## What there is to eat and drink in the whole town on the first day, on average, in minutes one player lives on it.
+func _test_supplies() -> void:
+	var there := {"food": 0.0, "clean": 0.0, "dirty": 0.0, "heals": 0.0}
+	var add := func(table: LootTable, share: float) -> void:
+		var total := table.nothing_weight
+		for e in table.entries:
+			total += e.weight
+		for e in table.entries:
+			var n := share * (table.min_rolls + table.max_rolls) * 0.5 * e.weight / total * (e.min_count + e.max_count) * 0.5
+			there.food += n * e.item.food
+			there.heals += n * e.item.heal if e.item.category == ItemData.Category.MEDICAL else 0.0
+			if e.item.infects > 0.0:
+				there.dirty += n * e.item.water
+			else:
+				there.clean += n * e.item.water
+	var boxes := get_tree().get_nodes_in_group("loot_container")
+	for c: LootContainer in boxes:
+		add.call(c._table(), 1.0)
+	var director := get_parent().get_node("Loot") as LootDirector
+	var spots := get_tree().get_nodes_in_group("loot_spawn")
+	for m in spots:
+		add.call(director.ground_table, director.ground_chance)
+	var needs := _player.needs
+	print("  info %d containers, %d spots: food for %.0f min, clean water for %.0f min, dirty for %.0f min, medicine for %.0f health" % [boxes.size(), spots.size(),
+			there.food * needs.food_minutes / 100.0, there.clean * needs.water_minutes / 100.0, there.dirty * needs.water_minutes / 100.0, there.heals])
+	# Rare, but nobody starves for want of anything to find: a run over the wall takes two hours or more.
+	var clean: float = there.clean * needs.water_minutes / 100.0
+	_check(there.food * needs.food_minutes / 100.0 > 180.0 and clean > 60.0 and clean < 0.6 * there.food * needs.food_minutes / 100.0,
+			"there is food and water for a run, and clean water is the rarest")

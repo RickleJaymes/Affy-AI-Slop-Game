@@ -19,7 +19,7 @@ without a tick, read its findings, go on.
 - [x] **7** Graphics 1: lighting and atmosphere
 - [x] **8** Graphics 2: materials, textures and detail
 - [x] **9** Graphics 3: image quality and performance
-- [ ] **10** Quality of life and health pass
+- [x] **10** Quality of life and health pass
 
 ## How we work
 
@@ -496,7 +496,47 @@ somebody puts on at a jukebox. The title screen keeps its song.
 - Hunger, thirst, infection and healing have only been balanced by scripts.
 
 **To do**
-- [ ] Every warning and error in the output of every test and of a normal game
-- [ ] Health, damage, hunger, thirst, sickness from water: a table of what kills how fast, then corrected
-- [ ] Prompts, backpack, menus
-- [ ] Final summary: all changes, before and after pictures, numbers, what to playtest first
+- [x] Every warning and error in the output of every test and of a normal game
+- [x] Health, damage, hunger, thirst, sickness from water: a table of what kills how fast, then corrected
+- [x] Prompts, backpack, menus
+- [x] Final summary: all changes, before and after pictures, numbers, what to playtest first
+
+**What kills how fast**
+
+| What | How fast it kills or costs |
+|---|---|
+| One blow | walker 16, fresh one 16, runner 13, hardcase 26, of 100. Two in five open a wound |
+| Losing a grab | dead at once (with friends: down) |
+| Bleeding, untreated | 0.7 a second, 143 s from full health |
+| Infection | a bite brings 40%, about 12.5 minutes to live. A small one (below 10%, no bite) **now heals itself** if one has eaten and drunk; before, any scratch killed in about 28 minutes |
+| Hunger, full to empty | 38 min (a run starts with 23.5 min), running x1.6; after that 200 s |
+| Thirst, full to empty | 27 min (a run starts with 15 min), running x1.6; after that 200 s |
+| Dirty water, dirty rag | 40% and 30% risk of 4% infection |
+| Healing by itself | 0.12 a second, 25 s after the last blow, food and water above half |
+| To be found in the whole town | food for 269 min (was 272), **clean water for 102 min (was 43)**, dirty for 181 (185), medicine for 182 health |
+
+**Fixed**
+- Bleeding and hunger could be "dodged" and said so on the screen over and over.
+- Getting well after a fever gave health for nothing. Health above the lowered maximum stayed there.
+- The quick heal key used a dirty rag although a clean bandage was there, and nothing against an infection at full health.
+- The poultice could only be made after chapter 4, long after one needs it.
+- With friends: whoever was given up until morning came back bleeding and starving, and was down again at once.
+- Hunger and thirst went on after death.
+- Memory: every friend who joined left pieces behind that were never freed (the "two render instances" known since 4.0), and so did the health page.
+
+**Better to use**
+- Prompts: "HOLD" before a key that has to be held, "too heavy" or "no room" before one picks something up, "loud" before one opens something that
+  carries far, how to stop while eating or bandaging, and which key eats or drinks when it gets urgent.
+- Backpack: the mouse over something is enough to read about it. A number puts it on that key, the throw key drops it (with Shift just one). "Drop one" button, weight of the
+  stack, larger help text, and the keys shown are the ones that are really set.
+- Health page: "Eat" and "Drink" take what wastes least, clean before dirty.
+- Settings: a line at the bottom tells what each row does and what it costs.
+- The end says what it was that killed.
+
+**Checks**
+- `tools/check.sh`: all 1,551 checks passed. It fails on anything leaked now, too. The co-op tests wait longer on a busy computer. New checks for all of the above in `loot_test`
+  and `town_test`.
+- The walking map's edge warning went away with the bakes of Milestones 4 and 8.
+- Still open: 60 frames a second at 1920 x 1080 has never been measured on a real graphics card. In the container, without one, the program sometimes
+  takes long to end after closing.
+- Everything at a glance: [`OVERHAUL_SUMMARY.md`](OVERHAUL_SUMMARY.md).

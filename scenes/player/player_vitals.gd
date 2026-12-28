@@ -38,7 +38,8 @@ func _on_damaged(info: DamageInfo) -> void:
 	Events.player_damaged.emit(info)
 
 
-func _on_died(_info: DamageInfo) -> void:
+func _on_died(info: DamageInfo) -> void:
+	GameState.cause = info.cause()
 	if Net.headcount() > 1:
 		Net.crew.lifeline.fall()
 		return

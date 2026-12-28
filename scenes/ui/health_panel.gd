@@ -11,14 +11,17 @@ const WORDS := {&"stamina_regen": "Slower to catch your breath", &"hunger": "Hun
 		&"max_health": "Less health", &"move_speed": "Slower"}
 
 var _player: Player
-var _drawing := Control.new()
-var _sick := Control.new()
-var _needs := Control.new()
+var _drawing: Control
+var _sick: Control
+var _needs: Control
 var _buttons := {}                    # "wound", "sick", "food", "water" -> Button
 
 
 func setup(player: Player) -> void:
 	_player = player
+	_drawing = Control.new()
+	_sick = Control.new()
+	_needs = Control.new()
 	var box := VBoxContainer.new()
 	box.custom_minimum_size.x = WIDTH
 	box.add_theme_constant_override("separation", 10)
@@ -89,13 +92,15 @@ func remedy(what: String) -> int:
 	var slots := _player.inventory.slots
 	if what == "wound":
 		return slots.find(_player.item_use.best_medicine()) if _player.item_use.best_medicine() else -1
+	if what in ["food", "water"]:
+		return _player.item_use.best_meal(what == "water")
 	var best := -1
 	var most := 0.0
 	for i in slots.size():
 		if slots[i] == null or not slots[i].item.is_consumable():
 			continue
 		var item := slots[i].item
-		var good: float = item.cures if what == "sick" else item.food if what == "food" else item.water
+		var good := item.cures
 		if item.infects > 0.0:
 			good *= 0.2
 		if good > most:
@@ -171,13 +176,13 @@ func _draw_sick() -> void:
 	HudDraw.plate(_sick, Rect2(0, 0, WIDTH, 132), Color(0, 0, 0, 0.35), 8, color)
 	HudDraw.text(_sick, Vector2(16, 28), "SICKNESS:  " + ("NOT INFECTED" if stage == Wounds.Stage.CLEAN else w.stage_name()), 20, color)
 	if stage == Wounds.Stage.CLEAN:
-		HudDraw.paragraph(_sick, Vector2(16, 44), "A bite infects you, and so can claws and dirty water. It never goes away by itself.", WIDTH - 32, 15, HudDraw.MUTED)
+		HudDraw.paragraph(_sick, Vector2(16, 44), "A bite infects you, and so can claws, rags and dirty water. Whoever is fed gets over a little of it. A bite never heals.", WIDTH - 32, 15, HudDraw.MUTED)
 		return
 	HudDraw.text(_sick, Vector2(WIDTH - 14, 28), "%d%%" % ceili(w.infection), 20, color, 1)
 	HudDraw.bar(_sick, Rect2(16, 38, WIDTH - 34, 10), w.infection / 100.0, color, 0.0, 1, 4.0)
 	for i in range(2, Wounds.LEVELS.size()):
 		_sick.draw_rect(Rect2(16 + (WIDTH - 34) * Wounds.LEVELS[i] / 100.0, 36, 2, 14), HudDraw.BONE)
-	HudDraw.text(_sick, Vector2(16, 70), "Dead in %d minutes. Antibiotics, a medkit or a poultice help." % maxi(ceili(minutes_left(w.infection, _player.role.mult(&"infection"))), 1), 14, HudDraw.BONE, -1, HudDraw.BODY)
+	HudDraw.text(_sick, Vector2(16, 70), "Your body is fighting it off. Keep eating and drinking." if w.fights() else "Dead in %d minutes. Antibiotics, a medkit or a poultice help." % maxi(ceili(minutes_left(w.infection, _player.role.mult(&"infection"))), 1), 14, HudDraw.BONE, -1, HudDraw.BODY)
 	var does: Array[String] = []
 	for stat: StringName in w.modifiers():
 		does.append(WORDS[stat])

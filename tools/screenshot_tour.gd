@@ -94,6 +94,7 @@ const SHOTS := {
 	"inventory": [13.0, Vector3(-9, 0, 47), 170.0, -10.0, ["loot", "inventory"]],
 	"container": [13.0, Vector3(-28.6, 0.05, -13.4), 62.0, -12.0, ["loot", "open"]],
 	"map": [13.0, Vector3(3, 0, 12), 0.0, -8.0, ["map"]],
+	"prompt": [16.0, Vector3(5, 0.1, 0.4), -90.0, -8.0, ["as:affy", "prompt", "wait:12"]],
 	"pause": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["pause"]],
 	"host": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["nohelp", "host"]],
 	"invite": [18.5, Vector3(3, 0, 12), 0.0, -8.0, ["host", "pause", "invite"]],
@@ -484,6 +485,13 @@ func _do(what: String) -> void:
 			_player.takedown.grab((_game.get_node("Zombies") as ZombieManager).alive_zombies()[0])
 			_player.input_override = true
 			Input.action_press("move_back")
+		"prompt":                  # one thing to hold a key for, and a reminder about the thirst
+			var box := (load("res://scenes/inventory/loot_container.tscn") as PackedScene).instantiate() as LootContainer
+			box.data = load("res://resources/containers/%s.tres" % (parts[1] if parts.size() > 1 else "locker"))
+			get_parent().add_child(box)
+			box.global_position = _player.global_position - _player.camera_rig.global_basis.z * 1.3 * Vector3(1, 0, 1)
+			box.rotation.y = _player.camera_rig.yaw
+			await _frames(10)
 		"health":
 			var w := _player.wounds
 			w.mark("Claw marks", [&"left leg"] as Array[StringName])

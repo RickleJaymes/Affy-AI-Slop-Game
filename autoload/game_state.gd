@@ -6,6 +6,7 @@ var kills := 0
 var headshots := 0
 var time_survived := 0.0
 var running := false
+var cause := ""                       ## what killed the player at this computer
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func start_run() -> void:
 	kills = 0
 	headshots = 0
 	time_survived = 0.0
+	cause = ""
 	running = true
 
 

@@ -17,6 +17,7 @@ rm -f "$EXE"
 # (see tools/squeeze.py) and the zip has to stay below 100 MB.
 rm -rf build/stage
 mkdir -p build/stage
+touch build/.gdignore          # or Godot finds a second project in here
 tar cf - --exclude=./.git --exclude=./build . | tar xf - -C build/stage
 if [ "${SMALL:-0}" = 1 ]; then
   export ZIP_LIMIT=100e6

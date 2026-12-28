@@ -25,9 +25,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_timer += delta
-	if _timer < TICK or _player.health.is_dead():
+	if _timer < TICK:
 		return
 	_timer -= TICK
+	if _player.health.is_dead() or not GameState.running:       # else a long pause is caught up on in one go
+		return
 	var effort := sprint_multiplier if _player.is_sprinting else 1.0
 	effort *= _player.role.mult(&"hunger")
 	var food_before := food
@@ -38,11 +40,15 @@ func _physics_process(delta: float) -> void:
 		Events.notice.emit("You are getting hungry", Events.NOTICE_WARN)
 	if water_before >= LOW and water < LOW:
 		Events.notice.emit("You are getting thirsty", Events.NOTICE_WARN)
+	if food_before > 0.0 and food <= 0.0:
+		Events.notice.emit("You are starving. Eat something", HudDraw.RED)
+	if water_before > 0.0 and water <= 0.0:
+		Events.notice.emit("You are dying of thirst. Drink something", HudDraw.RED)
 	_player.stats.regen_multiplier = 0.5 if water < LOW else 1.0
 	var empty := int(food <= 0.0) + int(water <= 0.0)
 	if empty > 0:
 		_player.health.take_damage(DamageInfo.create(starve_damage * empty * TICK,
-				DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null))
+				DamageInfo.Type.STARVATION, _player.global_position, Vector3.DOWN, null).because("You died of thirst" if water <= 0.0 else "You starved"))
 	_emit()
 
 

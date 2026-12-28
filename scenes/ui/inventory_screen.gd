@@ -32,6 +32,8 @@ var _pages := HBoxContainer.new()
 var _tabs: Array[Button] = []
 var _player: Player
 var _selected: ItemSlot
+var _under_mouse: ItemSlot
+var _drop_one := Button.new()
 var _emptying := false           # took everything, and waits for the host to hand it over
 
 
@@ -47,6 +49,13 @@ func _ready() -> void:
 			close())
 	use_button.pressed.connect(func() -> void: _activate(_selected))
 	drop_button.pressed.connect(func() -> void: _drop(_selected, -1))
+	_drop_one.text = "Drop one"
+	_drop_one.focus_mode = Control.FOCUS_NONE
+	_drop_one.add_theme_font_size_override("font_size", 16)
+	_drop_one.pressed.connect(func() -> void: _drop(_selected, 1))
+	drop_button.get_parent().add_child(_drop_one)
+	_name_keys()
+	Controls.changed.connect(_name_keys)
 	take_all_button.pressed.connect(take_all)
 	store_button.pressed.connect(func() -> void:
 		if container and _player.inventory.store_alike(container.inventory) == 0:
@@ -58,6 +67,15 @@ func _ready() -> void:
 	$Root/Dim.set_drag_forwarding(Callable(),
 			func(_pos: Vector2, data: Variant) -> bool: return data is Dictionary and data.has("slot"),
 			func(_pos: Vector2, data: Variant) -> void: _drop(data.slot, data.amount))
+
+
+func _name_keys() -> void:
+	var first := Controls.key_name(&"hotbar_1")
+	var last := Controls.key_name(&"hotbar_8")
+	var drop := Controls.key_name(&"throw")
+	($Root/Center/Row/BagPanel/Box/HotbarTitle as Label).text = "QUICK USE  (keys %s-%s)" % [first, last]
+	($Root/Center/Row/BagPanel/Box/Help as Label).text = ("Right-click: use or move  ·  Shift+click: to or from the quick bar  ·  Ctrl+drag: half a stack\n"
+			+ "Mouse over an item:  %s-%s puts it on that key  ·  %s drops it, Shift+%s just one") % [first, last, drop, drop]
 
 
 func is_open() -> bool:
@@ -139,9 +157,25 @@ func _input(event: InputEvent) -> void:
 			close()
 		else:
 			take_all()
-	else:
+	elif not _on_item_key(event):
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Keys that do something with the item under the mouse. True if this was one.
+func _on_item_key(event: InputEvent) -> bool:
+	if not is_instance_valid(_under_mouse) or _under_mouse.stack() == null or event.is_echo():
+		return false
+	if event.is_action_pressed("throw"):
+		_drop(_under_mouse, 1 if Input.is_key_pressed(KEY_SHIFT) else -1)
+		return true
+	for i in _player.inventory.hotbar_size:
+		if event.is_action_pressed("hotbar_%d" % (i + 1)):
+			var mine := _under_mouse.inventory == _player.inventory
+			if not (mine and _under_mouse.index == i) and not _under_mouse.inventory.move_to(_under_mouse.index, _player.inventory, i):
+				Events.notice.emit("That doesn't fit", Events.NOTICE_WARN)
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- building
@@ -220,8 +254,9 @@ func _fill(grid: GridContainer, inv: Inventory, from: int, to: int) -> void:
 		old.queue_free()
 	for i in range(from, to):
 		var is_key := inv == _player.inventory and i < inv.hotbar_size
-		var slot := ItemSlot.new().setup(inv, i, SLOT, str(i + 1) if is_key else "")
+		var slot := ItemSlot.new().setup(inv, i, SLOT, StringName("hotbar_%d" % (i + 1)) if is_key else &"")
 		slot.pressed.connect(_on_slot_pressed)
+		slot.hovered.connect(_on_slot_hovered)
 		grid.add_child(slot)
 
 
@@ -302,6 +337,14 @@ func _drop(slot: ItemSlot, amount: int) -> void:
 		Events.notice.emit("Take it first", Events.NOTICE_WARN)
 
 
+func _on_slot_hovered(slot: ItemSlot, on: bool) -> void:
+	if on:
+		_under_mouse = slot
+	elif _under_mouse == slot:
+		_under_mouse = null
+	_show_details()
+
+
 func _select(slot: ItemSlot) -> void:
 	if is_instance_valid(_selected):
 		_selected.highlighted = false
@@ -312,8 +355,10 @@ func _select(slot: ItemSlot) -> void:
 
 
 func _show_details() -> void:
-	var s := _selected.stack() if is_instance_valid(_selected) else null
-	var mine := s != null and _selected.inventory == _player.inventory
+	# What the mouse is over tells about itself; the buttons are for what was clicked.
+	var shown := _under_mouse if is_instance_valid(_under_mouse) and _under_mouse.stack() else _selected
+	var s := shown.stack() if is_instance_valid(shown) else null
+	var mine := s != null and shown.inventory == _player.inventory
 	use_button.disabled = not mine or not s.item.is_usable()
 	use_button.text = "Use"
 	if s and s.item.is_weapon():
@@ -321,10 +366,11 @@ func _show_details() -> void:
 	elif s and s.item.is_structure():
 		use_button.text = "Build"
 	drop_button.disabled = not mine
+	_drop_one.disabled = not mine or s.count < 2
 	if s == null:
 		item_name.text = "Nothing selected"
-		item_text.text = "Click an item to inspect it."
+		item_text.text = "Hold the mouse over something, or click it."
 		return
-	item_name.text = s.item.display_name
+	item_name.text = s.item.display_name + (" x%d" % s.count if s.count > 1 else "")
 	var effect := s.item.effect_text()
 	item_text.text = "%s\n%.1f kg%s" % [s.item.description, s.weight(), "  ·  " + effect if effect else ""]

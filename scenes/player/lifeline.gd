@@ -9,6 +9,7 @@ const BLEED := 45.0                  ## seconds friends have
 const HELP := 3.0                    ## seconds it takes them
 const HELPED := 0.4                  ## share of the health to go on with
 const MORNING := 0.6
+const SHARED := 30.0                 ## food and water to go on with after a night out
 const HELP_XP := 30
 const SAFE := 2.5                    ## seconds after getting up in which nothing hurts
 
@@ -70,6 +71,9 @@ func _back_by_morning() -> void:
 	player.global_position = NetCrew.beside(friend)
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
+	player.wounds.bandage()              # the others have seen to that, and shared what they had
+	player.needs.add_food(maxf(SHARED - player.needs.food, 0.0))
+	player.needs.add_water(maxf(SHARED - player.needs.water, 0.0))
 	rise(MORNING)
 	Events.notice.emit("You made it back to the others", Events.NOTICE_ITEM)
 

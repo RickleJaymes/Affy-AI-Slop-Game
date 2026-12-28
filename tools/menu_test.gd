@@ -271,6 +271,7 @@ func _shots(dir: String) -> void:
 		await _shot(dir, id)
 		if id == "settings":
 			await _click("GRAPHICS")
+			(_all("SettingsPanel").back() as SettingsPanel)._tell("render_scale")
 			await _shot(dir, "graphics")
 			await _click("CONTROLS")
 			await _shot(dir, "keys")

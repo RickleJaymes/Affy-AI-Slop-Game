@@ -23,8 +23,10 @@ func _run() -> void:
 	await _test_consumables()
 	await _test_handy()
 	await _test_needs()
+	await _test_item_keys()
 	await _test_restock_and_drops()
 	_test_guns()
+	await _test_body()
 
 
 func _test_inventory_rules() -> void:
@@ -519,3 +521,103 @@ func _nearest_pickup() -> Pickup:
 		if best == null or p.global_position.distance_to(_player.global_position) < best.global_position.distance_to(_player.global_position):
 			best = p
 	return best
+
+
+## What used to be wrong with medicine, infection and the most health there can be.
+func _test_body() -> void:
+	var w := _player.wounds
+	var use := _player.item_use
+	_player.role.choose(CharacterData.find(&"affy"))      # nobody in particular falls ill
+	_player.needs.food = 90.0
+	_player.needs.water = 90.0
+	w.load_state({})
+	_player.health.reset()
+	_inv.clear()
+	_inv.add(Items.stack(&"cloth", 3))
+	_inv.add(Items.stack(&"bandage"))
+	w.bleed()
+	_check(use.best_medicine().item.id == &"bandage", "a clean bandage goes before a dirty rag")
+	_inv.take(&"bandage", 9)
+	_check(use.best_medicine().item.id == &"cloth", "and the rag before bleeding to death")
+	w.bandage()
+	_inv.add(Items.stack(&"bandage"))
+	_inv.add(Items.stack(&"poultice"))
+	w.infection = 30.0
+	_check(use.best_medicine().item.id == &"poultice", "with nothing but a fever it is the medicine against that")
+	w.load_state({"infection": 4.0})
+	await _wait(5.0)
+	_check(w.infection < 3.95 and w.fights(), "whoever is fed gets over a scratch (%.2f of 4)" % w.infection)
+	_player.needs.water = 10.0
+	var had := w.infection
+	await _wait(5.0)
+	_check(w.infection > had, "but not on an empty stomach")
+	_player.needs.water = 90.0
+	w.load_state({"infection": 4.0, "marks": [{"part": &"chest", "what": "Bite", "tended": true, "age": 0.0}]})
+	await _wait(5.0)
+	_check(w.infection > 4.0, "and never over a bite")
+	w.load_state({})
+	_player.health.reset()
+	var most := _player.health.max_health
+	w.infect(70.0)
+	_check(_player.health.max_health == most + Wounds.SICK_COSTS and _player.health.health == _player.health.max_health, "the sickness takes health away")
+	_player.health.health = 40.0
+	w.treat(100.0)
+	_check(_player.health.max_health == most and _player.health.health == 40.0, "getting well again is no first aid (%.0f)" % _player.health.health)
+	_check(DamageInfo.create(1.0, DamageInfo.Type.STARVATION, Vector3.ZERO, Vector3.DOWN, null).because("You bled out").cause() == "You bled out"
+			and DamageInfo.create(Struggle.DEADLY, DamageInfo.Type.ZOMBIE, Vector3.ZERO, Vector3.DOWN, null).cause() == "One bite was enough", "the end says what it was")
+	_inv.clear()
+	for id: StringName in [&"canned_food", &"energy_bar", &"dirty_water", &"soda"]:
+		_inv.add(Items.stack(id))
+	var says := func(drink: bool) -> StringName: return _inv.slots[use.best_meal(drink)].item.id
+	_player.needs.food = 85.0
+	_player.needs.water = 20.0
+	_check(says.call(false) == &"energy_bar" and says.call(true) == &"soda", "a small hunger takes a small bite, and clean goes before dirty")
+	_player.needs.food = 20.0
+	_check(says.call(false) == &"canned_food", "a big one the whole tin")
+	_player.needs.food = 90.0
+	_player.needs.water = 90.0
+	_player.health.reset()
+
+
+## Keys for what is under the mouse in the backpack, and prompts that say beforehand why something won't work.
+func _test_item_keys() -> void:
+	_inv.clear()
+	var bar := _inv.hotbar_size
+	_inv.slots[bar + 3] = Items.stack(&"scrap", 5)
+	_inv.changed.emit()
+	_screen.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_hover(_slot_with(&"scrap"))
+	await get_tree().process_frame
+	_check(_screen.item_name.text == "%s x5" % Items.get_item(&"scrap").display_name, "the mouse over something is enough to read about it")
+	await _tap("hotbar_4")
+	_check(_inv.slots[3] and _inv.slots[3].item.id == &"scrap", "a number puts it on that key")
+	_hover(_slot_with(&"scrap"))
+	await get_tree().process_frame
+	_screen._drop(_screen._under_mouse, 1)
+	await get_tree().process_frame
+	_check(_inv.count(&"scrap") == 4, "one of them can be dropped")
+	await _tap("throw")
+	_check(_inv.count(&"scrap") == 0, "or all of them, with a key")
+	await _wait(0.1)
+	_screen.close()
+	for p in get_tree().get_nodes_in_group("pickup"):
+		if (p as Node3D).global_position.distance_to(_player.global_position) < 4.0:
+			p.queue_free()
+	var filler := Items.stack(&"wood", 1000)
+	while _inv.weight_room(filler.item) > 0 and _inv.add(filler) > 0:
+		pass
+	var heavy := Pickup.spawn(get_parent(), Items.stack(&"wood", 10), _player.global_position + Vector3(0, 0, 1))
+	await get_tree().process_frame
+	_check("heavy" in heavy._interactable.prompt, "a prompt says beforehand what is too heavy (%s)" % heavy._interactable.prompt)
+	heavy.queue_free()
+	_inv.clear()
+
+
+func _hover(slot: ItemSlot) -> void:
+	var move := InputEventMouseMotion.new()
+	move.position = slot.get_global_rect().get_center()
+	move.global_position = move.position
+	move.relative = Vector2(3, 0)
+	get_viewport().push_input(move, true)

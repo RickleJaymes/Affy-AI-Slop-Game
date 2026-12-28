@@ -66,6 +66,7 @@ var _since: Array[float] = []        # seconds since it was used
 var _active: Array[float] = []
 var _effects: Array[SkillEffect] = []
 var _base_health := 0.0
+var _healthy := 0.0                   ## the most health without the infection
 var _base_stamina := 0.0
 var _night := false
 var _shown := {}                     # skill index -> SkillEffect of a friend that lasts
@@ -197,11 +198,20 @@ func _recompute() -> void:
 	_player.inventory.stack_factor = mult(&"stacks")
 	_player.health.damage_scale = mult(&"damage_taken")
 	var max_health := _base_health + bonus(&"max_health")
-	var gained := max_health - _player.health.max_health
-	_player.health.max_health = max_health
-	if gained > 0.0:
+	var healthy := max_health - _ill(&"max_health")
+	var gained := healthy - (_healthy if _healthy > 0.0 else _base_health)
+	_healthy = healthy
+	if max_health != _player.health.max_health:
+		_player.health.max_health = max_health
+		_player.health.health = minf(_player.health.health, max_health)
+		_player.health.health_changed.emit(_player.health.health, max_health)
+	if gained > 0.0:                     # a perk brings its health along, getting over a fever doesn't
 		_player.health.heal(gained)
 	changed.emit()
+
+
+func _ill(stat: StringName) -> float:
+	return _player.wounds.modifiers().get(stat, 0.0)
 
 
 ## Counts everything together again, after something changed.

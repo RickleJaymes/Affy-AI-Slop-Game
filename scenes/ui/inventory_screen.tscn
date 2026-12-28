@@ -119,8 +119,8 @@ text = "Item"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(270, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.6)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(1, 1, 1, 0.75)
+theme_override_font_sizes/font_size = 16
 text = "Description"
 autowrap_mode = 2
 
@@ -145,8 +145,8 @@ text = "Drop"
 
 [node name="Help" type="Label" parent="Root/Center/Row/BagPanel/Box"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.4)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(1, 1, 1, 0.62)
+theme_override_font_sizes/font_size = 15
 text = "Right-click: use or move  ·  Shift+click: to or from the quick bar  ·  Drag off the panel: drop  ·  Ctrl+drag: half a stack"
 autowrap_mode = 2
 
