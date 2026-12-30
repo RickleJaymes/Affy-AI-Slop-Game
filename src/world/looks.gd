@@ -4,20 +4,20 @@ class_name Looks
 const YARD := 5
 const ALL: Array[Dictionary] = [
 	{"name": "THE ROWS", "hour": "4:00 PM", "sub": "It has been four o'clock for forty-eight days.",
-		"sun": Color(1.0, 0.82, 0.56), "energy": 2.5, "angle": Vector3(-0.86, 0.62, 0), "top": Color(0.3, 0.5, 0.74), "low": Color(0.95, 0.78, 0.55), "cloud": Color(1.0, 0.93, 0.82), "cover": 0.5,
-		"ambient": Color(0.56, 0.64, 0.8), "ambient_energy": 0.78, "fog": Color(0.84, 0.74, 0.58), "fog_density": 0.0075, "tall": 12.0, "exposure": 1.18,
-		"ground": [Color(0.42, 0.34, 0.2), Color(0.46, 0.39, 0.23), Color(0.36, 0.38, 0.18)], "grass": [Color(0.37, 0.43, 0.16), Color(0.5, 0.5, 0.22), Color(0.62, 0.55, 0.26), Color(0.31, 0.38, 0.15)], "grass_count": 26,
+		"sun": Color(1.0, 0.82, 0.56), "energy": 2.5, "angle": Vector3(-1.08, 0.62, 0), "top": Color(0.3, 0.5, 0.74), "low": Color(0.95, 0.78, 0.55), "cloud": Color(1.0, 0.93, 0.82), "cover": 0.5,
+		"ambient": Color(0.62, 0.7, 0.84), "ambient_energy": 1.0, "fog": Color(0.84, 0.74, 0.58), "fog_density": 0.003, "tall": 12.0, "exposure": 1.18,
+		"ground": [Color(0.42, 0.34, 0.2), Color(0.46, 0.39, 0.23), Color(0.36, 0.38, 0.18)], "grass": [Color(0.37, 0.43, 0.16), Color(0.5, 0.5, 0.22), Color(0.62, 0.55, 0.26), Color(0.31, 0.38, 0.15)], "grass_count": 40,
 		"ivy": [Color(0.27, 0.36, 0.14), Color(0.36, 0.42, 0.17), Color(0.5, 0.44, 0.16)], "loop": "wind", "loop2": "crickets", "landmarks": ["windmill", "silo", "steeple"],
 		"corners": [["hay", 2], ["hay", 2], ["fence", 1], ["barrel", 4], ["crate", 3], ["boulder", 2], ["scarecrow", 5], ["CORN", 1], ["CORN", 1], ["CORN", 1], ["BUSH", 3]], "steps": "dirt", "trees": 0.09},
 	{"name": "THE FREIGHT", "hour": "9:00 PM", "sub": "Last light. It will not finish going.",
-		"sun": Color(1.0, 0.5, 0.32), "energy": 1.7, "angle": Vector3(-0.6, -0.75, 0), "top": Color(0.13, 0.17, 0.36), "low": Color(0.86, 0.38, 0.27), "cloud": Color(0.82, 0.45, 0.42), "cover": 0.56,
+		"sun": Color(1.0, 0.5, 0.32), "energy": 1.7, "angle": Vector3(-0.85, -0.75, 0), "top": Color(0.13, 0.17, 0.36), "low": Color(0.86, 0.38, 0.27), "cloud": Color(0.82, 0.45, 0.42), "cover": 0.56,
 		"ambient": Color(0.5, 0.5, 0.78), "ambient_energy": 0.62, "fog": Color(0.42, 0.28, 0.33), "fog_density": 0.009, "tall": 12.0, "exposure": 1.2,
 		"ground": [Color(0.27, 0.26, 0.27), Color(0.31, 0.29, 0.28), Color(0.24, 0.24, 0.26)], "grass": [Color(0.32, 0.34, 0.19), Color(0.4, 0.37, 0.22)], "grass_count": 7,
 		"ivy": [], "loop": "wind", "loop2": "place_hum", "landmarks": ["crane", "water_tower", "mast"],
 		"corners": [["pallet", 4], ["crate", 3], ["barrel", 4], ["reel", 1], ["generator", 1], ["cone", 1], ["trash", 1], ["rubble", 1]], "steps": "concrete", "trees": 0.0, "lamps": Color(1.0, 0.72, 0.42)},
 	{"name": "MAIN STREET", "hour": "6:00 AM", "sub": "Everything opens in an hour. It has been an hour for weeks.",
-		"sun": Color(1.0, 0.9, 0.8), "energy": 1.35, "angle": Vector3(-0.7, 0.3, 0), "top": Color(0.52, 0.64, 0.76), "low": Color(0.88, 0.86, 0.84), "cloud": Color(0.95, 0.93, 0.92), "cover": 0.42,
-		"ambient": Color(0.68, 0.76, 0.86), "ambient_energy": 0.85, "fog": Color(0.74, 0.79, 0.83), "fog_density": 0.024, "tall": 12.0, "exposure": 1.05,
+		"sun": Color(1.0, 0.9, 0.8), "energy": 1.9, "angle": Vector3(-1.0, 0.5, 0), "top": Color(0.52, 0.64, 0.76), "low": Color(0.88, 0.86, 0.84), "cloud": Color(0.95, 0.93, 0.92), "cover": 0.42,
+		"ambient": Color(0.68, 0.76, 0.86), "ambient_energy": 0.85, "fog": Color(0.74, 0.79, 0.83), "fog_density": 0.011, "tall": 12.0, "exposure": 1.05,
 		"ground": [Color(0.3, 0.31, 0.32), Color(0.33, 0.33, 0.33), Color(0.28, 0.29, 0.31)], "grass": [Color(0.36, 0.42, 0.24), Color(0.46, 0.48, 0.28)], "grass_count": 6,
 		"ivy": [Color(0.3, 0.38, 0.2), Color(0.38, 0.42, 0.24)], "ivy_share": 0.2, "loop": "place_creak", "loop2": "birds", "landmarks": ["clock_tower", "taco_sign", "steeple/1"],
 		"corners": [["dumpster", 2], ["hydrant", 1], ["trash", 1], ["trash", 1], ["bench_seat", 1], ["crate", 3], ["cone", 1], ["stall", 3], ["BUSH", 2]], "steps": "concrete", "trees": 0.03, "lamps": Color(1.0, 0.85, 0.6)},
@@ -28,14 +28,14 @@ const ALL: Array[Dictionary] = [
 		"ivy": [Color(0.16, 0.3, 0.2), Color(0.2, 0.34, 0.24)], "ivy_share": 0.35, "loop": "place_drip", "loop2": "place_hum", "landmarks": [],
 		"corners": [["barrel", 4], ["rubble", 1], ["crate", 3], ["pallet", 2], ["trash", 1]], "steps": "concrete", "trees": 0.0, "lamps": Color(0.55, 0.95, 0.85)},
 	{"name": "THE WALL", "hour": "WHAT'S LEFT", "sub": "Somebody built this from the inside.",
-		"sun": Color(1.0, 0.42, 0.26), "energy": 2.0, "angle": Vector3(-0.75, 2.2, 0), "top": Color(0.2, 0.07, 0.1), "low": Color(0.85, 0.27, 0.15), "cloud": Color(0.4, 0.13, 0.13), "cover": 0.6,
-		"ambient": Color(0.62, 0.48, 0.58), "ambient_energy": 0.62, "fog": Color(0.42, 0.17, 0.14), "fog_density": 0.012, "tall": 16.0, "exposure": 1.15,
+		"sun": Color(1.0, 0.42, 0.26), "energy": 2.8, "angle": Vector3(-1.05, 2.2, 0), "top": Color(0.2, 0.07, 0.1), "low": Color(0.85, 0.27, 0.15), "cloud": Color(0.4, 0.13, 0.13), "cover": 0.6,
+		"ambient": Color(0.66, 0.58, 0.68), "ambient_energy": 0.85, "fog": Color(0.5, 0.2, 0.15), "fog_density": 0.006, "tall": 16.0, "exposure": 1.15,
 		"ground": [Color(0.34, 0.32, 0.31), Color(0.38, 0.35, 0.34), Color(0.31, 0.29, 0.29)], "grass": [Color(0.35, 0.3, 0.2)], "grass_count": 3,
 		"ivy": [], "loop": "wind", "loop2": "place_hum", "landmarks": ["mast", "crane", "tower/1"],
 		"corners": [["rubble", 1], ["rubble", 1], ["pallet", 4], ["barrel", 4], ["generator", 1], ["cone", 1], ["grave", 3]], "steps": "concrete", "trees": 0.05, "dead_trees": true, "lamps": Color(1.0, 0.3, 0.2)},
 	{"name": "THE YARD", "hour": "4:00 PM", "sub": "Home, for now.",
-		"sun": Color(1.0, 0.8, 0.55), "energy": 2.5, "angle": Vector3(-0.72, 0.75, 0), "top": Color(0.28, 0.48, 0.72), "low": Color(0.96, 0.78, 0.56), "cloud": Color(1.0, 0.92, 0.8), "cover": 0.5,
-		"ambient": Color(0.56, 0.63, 0.8), "ambient_energy": 0.75, "fog": Color(0.86, 0.74, 0.58), "fog_density": 0.0032, "tall": 16.0, "exposure": 1.15,
+		"sun": Color(1.0, 0.8, 0.55), "energy": 2.7, "angle": Vector3(-0.98, 0.75, 0), "top": Color(0.28, 0.48, 0.72), "low": Color(0.96, 0.78, 0.56), "cloud": Color(1.0, 0.92, 0.8), "cover": 0.5,
+		"ambient": Color(0.6, 0.66, 0.8), "ambient_energy": 0.92, "fog": Color(0.86, 0.74, 0.58), "fog_density": 0.0022, "tall": 16.0, "exposure": 1.15,
 		"ground": [Color(0.43, 0.36, 0.22), Color(0.4, 0.38, 0.2), Color(0.47, 0.41, 0.26)], "grass": [Color(0.37, 0.43, 0.16), Color(0.5, 0.5, 0.22), Color(0.6, 0.54, 0.26)], "grass_count": 30,
 		"ivy": [Color(0.27, 0.36, 0.14), Color(0.36, 0.42, 0.17), Color(0.5, 0.44, 0.16)], "loop": "wind", "loop2": "birds", "steps": "dirt"},
 ]
@@ -86,7 +86,7 @@ static func light(into: Node3D, look: Dictionary) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_blur = 1.2
-	sun.shadow_opacity = 0.94
+	sun.shadow_opacity = 0.9
 	into.add_child(sun)
 	Display.dress(e, sun)
 

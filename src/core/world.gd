@@ -107,11 +107,12 @@ func start_story() -> void:
 						Net.tell("talk", [Lines.BACK[z]])
 		if n == 5 and Game.run.ending == "":
 			Net.tell("finale", [])
-		Game.save()
+		Game.update()
 	elif st.clock < 5.0:
 		if not Game.told("enter%d" % zone):
 			Game.run.told["enter%d" % zone] = true
 			Net.tell("talk", [Lines.ENTER[zone]])
+			Game.update()
 
 # --- Asked by others -----------------------------------------------------------------------------------------------------------------------
 

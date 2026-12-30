@@ -57,7 +57,7 @@ const WEAPONS := [
 ]
 
 const ZONES := ["The Rows", "The Freight", "Main Street", "The Drains", "The Wall"]
-const PAR := [660, 780, 840, 900, 1080]               ## seconds for the medal
+const PAR := [900, 1020, 1080, 1140, 1320]               ## seconds for the medal
 
 ## One per visit. [what the card says, counter, most (or least when negative)]
 const DARES := [

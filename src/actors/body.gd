@@ -44,6 +44,7 @@ var _lean := Vector2.ZERO
 var _vel := Vector3.ZERO
 var _t := 0.0
 var _air := 0.0
+var _carry := 0.0
 var _step_side := 1
 var stepped := Callable()
 
@@ -260,6 +261,9 @@ func animate(delta: float) -> void:
 		whole = Transform3D(turn, mid - turn * mid + Vector3(0, -0.28 * k, 0))
 	sk.transform = whole
 	_hand.transform = whole * _hand.transform
+	if not dead:                                       # carried low and out to the side, so one sees it; straight for the blow
+		_carry = _damp(_carry, 1.0 if swing < 0.0 and aim < 0.1 and held in ["board", "pipe", "machete", "axe"] else 0.0, 14.0, delta)
+		_item.basis = Basis.from_euler(Vector3(0.5, -0.75, -0.2) * _carry)
 
 
 func _joint(b: int) -> Vector3:

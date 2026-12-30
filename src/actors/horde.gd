@@ -174,12 +174,11 @@ func _live(d: Dead, delta: float, folk: Array) -> void:
 			if d.since > 2.0 + d.id % 5:
 				_stroll(d)
 		Dead.WANDER:
-			if not _walk(d, stats[1], delta) or d.since > 20.0:
+			if not _walk(d, stats[1], delta) or d.since > 60.0:
 				_go(d, Dead.IDLE)
 		Dead.LOOK:
 			if not _walk(d, stats[1] * 1.5, delta) and d.since > 4.0 or d.since > 25.0:
-				d.aware = 0.0
-				_go(d, Dead.IDLE if d.kind != 2 else Dead.STILL)
+				_go_home(d)
 		Dead.STILL:
 			_pretend(d, delta, folk)
 		Dead.CHASE:
@@ -344,11 +343,21 @@ func _pretend(d: Dead, delta: float, folk: Array) -> void:
 	_walk(d, Dead.STATS[2][2], delta, true)
 
 
+## Nobody left to go after: back to where it belongs, so no place fills up with them.
+func _go_home(d: Dead) -> void:
+	d.aware = 0.0
+	if d.kind == 2:
+		_go(d, Dead.STILL)
+		return
+	d.goal = plan.middle(d.home)
+	d.way.clear()
+	_go(d, Dead.WANDER)
+
+
 func _chase(d: Dead, delta: float, folk: Array) -> void:
 	var p := _person(folk, d.prey)
 	if p.is_empty() or p.hidden:
-		d.aware = 0.0
-		_go(d, Dead.IDLE)
+		_go_home(d)
 		return
 	d.lost += delta
 	if d.lost > (9.0 if d.kind != 4 else 14.0):              # hasn't seen anybody for a while: the last place it knew
@@ -368,9 +377,8 @@ func _chase(d: Dead, delta: float, folk: Array) -> void:
 		return
 	d.goal = p.at
 	var pace: float = Dead.STATS[d.kind][2] * (1.0 + minf(world.heat * 0.04, 0.2))
-	if d.kind == 1:
-		pace *= 1.0
-	_walk(d, pace, delta, true)
+	if not _walk(d, pace, delta, true) and dist < 2.7 and d.since > 1.0 and plan.clear(d.position, p.at, true):
+		_go(d, Dead.WINDUP)                                # something low stands between: it reaches over
 
 
 ## Along the squares to `goal`. False when there.

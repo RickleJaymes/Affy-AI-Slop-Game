@@ -15,7 +15,7 @@ class Backdrop extends World:
 		yard.build(self)
 		for id: StringName in yard.folk:                     # everybody by the fire
 			yard.folk[id].node.visible = true
-		var spots := {&"rick": [Vector3(1.9, 0, 5.3), 0.5], &"affy": [Vector3(3.1, 0, 4.2), 0.9], &"gob": [Vector3(0.4, 0, 6.3), 0.1], &"moist": [Vector3(3.7, 0, 2.5), 1.3]}
+		var spots := {&"rick": [Vector3(1.5, 0, 6.6), 0.35], &"affy": [Vector3(2.7, 0, 6.0), 0.5], &"gob": [Vector3(-0.1, 0, 5.4), 0.1], &"moist": [Vector3(3.9, 0, 7.0), 0.75]}
 		for id: StringName in spots:
 			yard.folk[id].node.position = spots[id][0]
 			yard.folk[id].node.rotation.y = spots[id][1] + PI

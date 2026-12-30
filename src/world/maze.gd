@@ -192,7 +192,6 @@ func _posts() -> void:
 
 func _rooms() -> void:
 	var tall_ones: Array = look.landmarks.duplicate()
-	var n := 0
 	for r in plan.rooms:
 		var at := plan.room_middle(r)
 		match r.kind:
@@ -202,10 +201,10 @@ func _rooms() -> void:
 				add_child(p)
 				p.setup(r.puzzle, plan.riddles[r.puzzle], plan)
 				puzzles.append(p)
-				if not tall_ones.is_empty():
+				var free := _quiet_corner(r)
+				if not tall_ones.is_empty() and free != Vector3.ZERO:
 					var name := (tall_ones.pop_front() as String).split("/")
-					var spot := at + Vector3(5.6 if n % 2 else -5.6, 0, -5.6)
-					n += 1
+					var spot := at + free * 5.6
 					var s := 1.0 if name[0] != "tower" else 1.6
 					var m := Build.prop(self, name[0], int(name[1]) if name.size() > 1 else 0, spot, 0.0, s, false)
 					var foot := {"silo": 2.8, "steeple": 2.2, "clock_tower": 2.3, "crane": 1.2, "water_tower": 3.6, "windmill": 2.8, "mast": 1.3, "taco_sign": 0.5, "tower": 2.2}[name[0]] as float
@@ -226,6 +225,18 @@ func _rooms() -> void:
 				_lantern(at, lanterns.size())
 			"vault":
 				_vault(at)
+
+
+## A corner of a room with no way in or out next to it, the far ones first; ZERO when there is none.
+func _quiet_corner(r: Dictionary) -> Vector3:
+	for d: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
+		var c := plan.cell_at(plan.room_middle(r) + d * 5.6)
+		var way_out := false
+		for m in plan.neighbours(c):
+			way_out = way_out or plan.room_of(m) != plan.room_of(c) and plan.open[plan.edge(c, m)] == 1
+		if not way_out:
+			return d
+	return Vector3.ZERO
 
 
 func _lantern(at: Vector3, i: int) -> void:
@@ -373,8 +384,8 @@ func _corners() -> void:
 			lots.get_or_add([kind[0], k, block], []).append(Transform3D(Basis(Vector3.UP, yaw), at))
 			if box.size.y > 0.5:
 				var rad := minf(maxf(box.size.x, box.size.z) * 0.5, 1.0)
-				Build.solid(self, Vector3(box.size.x, box.size.y, box.size.z) * 0.92, Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * box.get_center()), Build.THINGS)
-				plan.block(at, rad * 0.8)
+				Build.solid(self, Vector3(box.size.x, box.size.y, box.size.z) * 0.86, Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * box.get_center()), Build.THINGS)
+				plan.block(at, rad * 0.95)
 	for key: Array in lots:
 		Build.many(self, Props.get_mesh(key[0], key[1]), lots[key], 70.0)
 	for key: Array in corn:

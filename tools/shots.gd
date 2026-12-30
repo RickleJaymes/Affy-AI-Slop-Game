@@ -1,0 +1,93 @@
+## Pictures of the running game: -- <out prefix> <step,step,...>
+## Steps: title page:<p> yard zone:<n> wait:<s> at:<x>:<z>:<yaw degrees>:<pitch> cell:<n> fight as:<id> shot:<name> open:<notebook|mirror> note:<i> map puzzle:<i>
+extends Node
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	Game.testing = true
+	var main: Node = load("res://src/main.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await main.ready
+	for step: String in a[1].split(","):
+		var w := step.split(":")
+		match w[0]:
+			"title":
+				await main.call("show_menu")
+			"page":
+				main.menu.show_page(w[1])
+			"as":
+				Game.character = StringName(w[1])
+			"rich":
+				Game.run.scrap = 900
+				Game.run.nerve = 12
+				Game.run.yard = {"bench": 3, "locker": 2, "kitchen": 2, "tower": 2, "bunks": 2}
+				Game.run.hours = [true, true, true, true, false]
+				Game.run.clears = [1, 1, 1, 1, 0]
+			"yard", "zone":
+				if Game.run.is_empty():
+					Game.run = Game.fresh()
+					Game.run.seed = 5
+				await main.call("show_level", {"zone": 5 if w[0] == "yard" else int(w[1]), "seed": 3, "heat": 0, "serial": 1})
+			"wait":
+				await get_tree().create_timer(float(w[1])).timeout
+			"quiet":
+				Game.world.hud._lines.clear()
+				Game.world.hud._next_line()
+				Game.world.hud._big = 0.0
+				Game.world.hud._hints.clear()
+			"god":
+				Game.world.player.god = true
+			"at", "cell", "puzzle":
+				var p := Vector3.ZERO
+				var yaw := 0.0
+				if w[0] == "at":
+					p = Vector3(float(w[1]), 0.1, float(w[2]))
+					yaw = deg_to_rad(float(w[3]))
+				elif w[0] == "puzzle":
+					p = Game.world.plan.room_middle(Game.world.plan.room("puzzle", int(w[1]))) + Vector3(0.6, 0.1, 5.0)
+				else:
+					var c := int(w[1])
+					p = Game.world.plan.middle(c)
+					for n in Game.world.plan.neighbours(c):
+						if Game.world.plan.open[Game.world.plan.edge(c, n)]:
+							var to := Game.world.plan.middle(n) - p
+							yaw = atan2(-to.x, -to.z)
+				var pl := Game.world.player
+				pl.position = p
+				pl.reset_physics_interpolation()
+				pl._yaw = yaw
+				pl.cam.reset(p, yaw)
+				if w[0] == "at" and w.size() > 4:
+					pl.cam.pitch = float(w[4])
+			"swing":
+				Game.world.player.cam.yaw += deg_to_rad(float(w[1]))
+				Game.world.player.cam.pitch = float(w[2])
+			"fight":
+				var pl := Game.world.player
+				for i in 3:
+					var d := Game.world.horde.spawn(pl.position + pl.flat_way() * (2.4 + i * 1.5) + pl.cam.basis.x * (i - 1) * 0.9, i if w.size() < 2 else int(w[1]))
+					d.look_at(pl.position)
+					Game.world.horde.wake(d, 1)
+			"strike":
+				Game.world.player.strike(w.size() > 1)
+			"note":
+				Game.world.hud.read(Game.world.plan.notes[int(w[1])])
+			"open":
+				Game.world.hud.call(w[1])
+			"map":
+				Game.world.hud.map.visible = true
+			"seen":
+				for c in Game.world.plan.size * Game.world.plan.size:
+					if c % 3 > 0 or c < 90:
+						Game.world.st.cells[c] = true
+			"results":
+				Game.world.hud.results({"zone": Game.world.zone, "time": 512, "fast": true, "clean": true, "marks": false, "dare": true, "scrap": 80, "nerve": 3, "kills": 4, "deaths": 0})
+			"ending":
+				Game.world.hud.show_ending(w[1])
+			"shot":
+				for i in 2:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s_%s.png" % [a[0], w[1]])
+				print(w[1], " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	get_tree().quit()

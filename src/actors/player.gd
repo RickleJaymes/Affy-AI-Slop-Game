@@ -69,6 +69,7 @@ var _flinch := 0.0
 var _push := 0.0
 var _noise_left := 0.0
 var _struck := {}                     ## dead id -> true while its blow has been dealt with
+var _asked := {}                      ## thing -> when it may be asked for again
 var _use := 0.0
 var _use_done := false
 var _air := 0.0
@@ -461,10 +462,9 @@ func _choose() -> void:
 		if d > t.reach or absf(to.y) > 2.0:
 			continue
 		if t.walk_over:
-			if d < 1.15 and world.wants(t):
-				t.enabled = false
+			if d < 1.15 and Time.get_ticks_msec() > _asked.get(t.get_instance_id(), 0) and world.wants(t):
+				_asked[t.get_instance_id()] = Time.get_ticks_msec() + 1500
 				Net.ask(t.what, t.args)
-				get_tree().create_timer(1.5).timeout.connect(func() -> void: if is_instance_valid(t): t.enabled = true)
 			continue
 		var at := t.global_position + Vector3(0, t.mark if t.mark > 0.0 else 1.0, 0)
 		var score := ahead.dot((at - eye).normalized()) - d * 0.05

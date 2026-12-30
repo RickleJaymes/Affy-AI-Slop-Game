@@ -412,7 +412,7 @@ func open_mirror() -> void:
 
 static func card(into: Node, id: StringName, chosen: bool, act: Callable, wide := 240) -> Control:
 	var c: Dictionary = Data.CAST[id]
-	var p := Ui.panel(Color(c.color, 0.16 if chosen else 0.05), 12, c.color if chosen else Color(1, 1, 1, 0.1))
+	var p := Ui.panel(Ui.INK.lerp(c.color, 0.2 if chosen else 0.04), 12, c.color if chosen else Color(1, 1, 1, 0.1))
 	p.custom_minimum_size.x = wide
 	var v := Ui.rows(4)
 	p.add_child(v)
