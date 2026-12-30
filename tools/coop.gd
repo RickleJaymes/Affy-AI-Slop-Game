@@ -167,7 +167,7 @@ func _final(run: Dictionary) -> void:
 
 
 func _join(file: String) -> void:
-	Game.character = &"gob" if role == "join" else &"moist"
+	Game.character = &"lapper" if role == "join" else &"moist"
 	await until("the code", func() -> bool: return FileAccess.file_exists(file + (".late" if role == "late" else "")), 90.0)
 	var words := FileAccess.get_file_as_string(file).split("\n")
 	var via := OS.get_environment("COOP_VIA")

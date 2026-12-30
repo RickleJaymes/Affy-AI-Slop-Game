@@ -310,6 +310,31 @@ func _listen(d: Dead, at: Vector3, loud: float) -> void:
 		_go(d, Dead.LOOK)
 
 
+## The ones after somebody who isn't right in front of them let themselves be called away.
+func lure(at: Vector3, reach: float) -> void:
+	if Net.guest:
+		return
+	for d: Dead in all.values():
+		if d.state == Dead.CHASE and d.kind != 4 and d.position.distance_to(at) < reach:
+			var p := _person(world.people(), d.prey)
+			if p.is_empty() or d.position.distance_to(p.at) > 4.5:
+				d.aware = 0.3
+				_listen(d, at, reach)
+
+
+## Told to go home: they stand there and don't know where that is.
+func hush(at: Vector3, reach: float, secs: float) -> void:
+	for d: Dead in all.values():
+		if d.is_up() and d.kind != 4 and (d.kind != 1 or d.turned) and d.position.distance_to(at) < reach:
+			d.goal = Vector3.ZERO
+			d.set_state(Dead.IDLE)
+			_go(d, Dead.STAGGER)
+			d.hold = secs
+	for d: Dead in all.values():                            # the ones further off come to see
+		if d.is_up() and d.state in [Dead.IDLE, Dead.WANDER] and d.kind != 1 and d.position.distance_to(at) < reach + 14.0:
+			_listen(d, at, 16.0)
+
+
 ## Everything with ears on the way to one place: alarms, Showtime, the hour being taken.
 func rally(at: Vector3, reach: float, prey := 0) -> void:
 	for d: Dead in all.values():
@@ -551,11 +576,13 @@ func hurt(id: int, damage: float, way: Vector3, how: String, by: int) -> void:
 
 
 ## Everybody: the blow is seen, and the fall.
-func struck(id: int, way: Vector3, how: String, dies: bool) -> void:
+func struck(id: int, way: Vector3, how: String, dies: bool, mine := false) -> void:
 	var d: Dead = all.get(id)
 	if d == null:
 		return
-	if how != "shove":
+	if mine and how in ["light", "heavy"]:                  # seen already, the moment it landed
+		pass
+	elif how != "shove":
 		d.hit(way, how != "light")
 	else:
 		Sound.at("impact_world", d.position + Vector3(0, 1.2, 0), -4.0, 5.0)

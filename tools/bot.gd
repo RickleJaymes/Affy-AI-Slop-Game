@@ -120,15 +120,16 @@ func _defend(delta: float) -> bool:
 	p.cam.yaw = lerp_angle(p.cam.yaw, atan2(-to.x, -to.z), 1.0 - exp(-14.0 * delta))
 	if near.kind == 4:                                 # nobody fights him
 		return false
-	if near.state == Dead.WINDUP and near.since > near.windup() * 0.45 and best < 2.4:
+	# The way somebody plays who has understood it: a lunge is shoved or rolled away from, and what reels gets the heavy blow.
+	if near.state == Dead.WINDUP and near.since > near.windup() * 0.3 and best < 2.4:
 		if randf() < 0.12:                             # reacts late now and then, like people
-			if p.stamina > 24.0:
+			if best < 2.0 and p.stamina > 18.0 and near.kind != 4:
+				p.shove()
+			elif p.stamina > 24.0:
 				p.dodge()
 	elif best < 2.3 and p._swing < 0.0:
-		if p.stamina > 45.0:
-			p.strike(randf() < 0.5)
-		elif p.stamina > 20.0:
-			p.shove()
+		if p.stamina > 35.0:
+			p.strike(near.state == Dead.STAGGER and near.hold - near.since > 0.6)
 	if p.stamina < 30.0 or best < 1.2:
 		p.bot_move = -to.normalized() * Vector3(1, 0, 1)
 	return true

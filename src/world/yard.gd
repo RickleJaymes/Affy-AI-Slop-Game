@@ -5,7 +5,8 @@ extends Node3D
 const HALF := Vector2(27, 21)
 const GATES := [Vector3(-18, 0, -21), Vector3(-9, 0, -21), Vector3(0, 0, -21), Vector3(9, 0, -21), Vector3(18, 0, -21)]
 const SPOTS := {"bench": Vector3(-20.5, 0, 6), "locker": Vector3(-23.5, 0, 0), "kitchen": Vector3(13.5, 0, 5.5), "tower": Vector3(20.5, 0, 12.5), "bunks": Vector3(-10.5, 0, 15.5)}
-const FOLK := {&"rick": [Vector3(-3.6, 0, 3.8), -0.9], &"affy": [Vector3(3.2, 0, 4.4), 1.0], &"gob": [Vector3(-7.5, 0, -14.8), 0.3], &"moist": [Vector3(11.0, 0, 7.6), 1.9]}
+const FOLK := {&"rick": [Vector3(-3.6, 0, 3.8), -0.9], &"affy": [Vector3(3.2, 0, 4.4), 1.0], &"gob": [Vector3(-7.5, 0, -14.8), 0.3], &"moist": [Vector3(11.0, 0, 7.6), 1.9],
+	&"bd": [Vector3(-15.5, 0, 9.0), 2.6], &"bunny": [Vector3(-1.2, 0, 1.6), 3.0], &"tdog": [Vector3(8.6, 0, 3.2), 0.5], &"old_man": [Vector3(-17.0, 0, 3.6), -1.2], &"lapper": [Vector3(15.5, 0, 9.6), 0.9]}
 const START := Vector3(0, 0, 10)
 
 var world: World
@@ -32,7 +33,7 @@ func build(w: World) -> void:
 	_gate_row()
 	_middle()
 	_plants()
-	for id: StringName in Data.ORDER:
+	for id: StringName in FOLK:
 		_person(id)
 	refresh()
 	Sound.loop("wind", self, -11.0)
@@ -177,9 +178,9 @@ func _person(id: StringName) -> void:
 	n.rotation.y = FOLK[id][1]
 	add_child(n)
 	var b := Body.new()
-	b.setup(People.survivor(id), false, 0.2 * Data.ORDER.find(id))
+	b.setup(People.survivor(id), false, 0.11 * FOLK.keys().find(id))
 	n.add_child(b)
-	var t := Thing.make(n, Vector3.ZERO, "Talk to " + str(Data.CAST[id].name), "talk", [id], 0.0, 2.6)
+	var t := Thing.make(n, Vector3.ZERO, "Talk to " + (str(Data.CAST[id].name) if Data.CAST.has(id) else "Gob"), "talk", [id], 0.0, 2.6)
 	t.mark = 1.6
 	var solid := Build.solid(n, Vector3(0.5, 1.7, 0.5), Transform3D(Basis.IDENTITY, Vector3(0, 0.85, 0)), Build.THINGS)
 	folk[id] = {"node": n, "body": b, "thing": t, "solid": solid, "line": 0}

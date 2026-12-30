@@ -24,6 +24,7 @@ var lunge := 0.0
 var swing := -1.0                    ## 0..1 while a blow is under way
 var swing_kind := 0                  ## 0 right to left, 1 back, 2 heavy overhead, 3 shove, 4 quiet, 5 throw
 var stagger := 0.0
+var jolt := 0.0                      ## a blow has just gone in: 1 and falling, the sign is the side
 var fall := 0.0                      ## 0 standing, 1 lying
 var down := 0.0                      ## knocked down, sitting on the ground
 var roll := -1.0                     ## 0..1 during a dodge
@@ -83,7 +84,7 @@ func hold(name: String) -> void:
 
 func flash(much := 1.0) -> void:
 	mesh.set_instance_shader_parameter("flash", much)
-	create_tween().tween_method(func(v: float) -> void: mesh.set_instance_shader_parameter("flash", v), much, 0.0, 0.22)
+	create_tween().tween_method(func(v: float) -> void: mesh.set_instance_shader_parameter("flash", v), much, 0.0, 0.14)
 
 
 func head_at() -> Vector3:
@@ -94,12 +95,20 @@ func muzzle() -> Vector3:
 	return _hand.global_transform * Vector3(0, 0.07, -0.33)
 
 
+## How fast a blow (kinds 0 to 2) goes on, in shares a second: up in no time, through quicker still, and then it settles.
+static func pace(kind: int, at: float) -> float:
+	if kind == 2:
+		return 1.2 if at < 0.4 else 2.0 if at < 0.66 else 0.8
+	return 2.8 if at < 0.28 else 3.4 if at < 0.4 else 2.3 if at < 0.6 else 1.0
+
+
 static func _damp(now: float, to: float, speed: float, delta: float) -> float:
 	return lerpf(now, to, 1.0 - exp(-speed * delta))
 
 
 func animate(delta: float) -> void:
 	_t += delta
+	jolt = move_toward(jolt, 0.0, delta * 4.5)
 	_vel = _vel.lerp(velocity * Vector3(1, 0, 1), 1.0 - exp(-14.0 * delta)) if delta > 0.0 else velocity
 	_speed = _vel.length()
 	_air = _damp(_air, 0.0 if grounded else 1.0, 12.0, delta)
@@ -142,7 +151,7 @@ func animate(delta: float) -> void:
 		hips_yaw = -side * 0.6 * moving * (1.0 if way.z <= 0.15 else -1.0)
 	var roll_side := -_lean.x * 0.08
 	if dead:
-		fwd = 0.2 + 0.12 * style + lunge * 0.35 - stagger * 0.6 + sin(_t * 0.9 + style * 5.0) * 0.03
+		fwd = 0.2 + 0.12 * style + lunge * 0.35 - stagger * 0.6 - absf(jolt) * 0.45 + sin(_t * 0.9 + style * 5.0) * 0.03
 		roll_side = sin(_phase + 0.6) * 0.09 * moving + (style - 0.5) * 0.24 + stagger * sin(_t * 5.0) * 0.22
 	_g[HIPS] = Basis(Vector3.UP, hips_yaw - twist * 0.4) * Basis(Vector3.RIGHT, -fwd * 0.35 + sit * 0.1) * Basis(Vector3.BACK, sin(_phase) * 0.03 * moving)
 
@@ -165,11 +174,11 @@ func animate(delta: float) -> void:
 	if swing >= 0.0:
 		s_yaw = arm.yaw
 		s_fwd = arm.bend
-	_g[CHEST] = Basis(Vector3.UP, twist * 0.8 + s_yaw - aim * 0.28) * Basis(Vector3.RIGHT, -fwd - s_fwd + pitch * 0.3 * (0.4 + aim * 0.6)) * Basis(Vector3.BACK, roll_side)
+	_g[CHEST] = Basis(Vector3.UP, twist * 0.8 + s_yaw - aim * 0.28 + jolt * 0.75) * Basis(Vector3.RIGHT, -fwd - s_fwd + pitch * 0.3 * (0.4 + aim * 0.6)) * Basis(Vector3.BACK, roll_side)
 	var look := clampf(pitch, -0.9, 0.9)
 	_g[HEAD] = Basis(Vector3.UP, s_yaw * 0.25 - aim * 0.05) * Basis(Vector3.RIGHT, look * 0.75 + talk * sin(_t * 9.0) * 0.05 - down * 0.1)
 	if dead:
-		_g[HEAD] = _g[CHEST] * Basis(Vector3.BACK, (style - 0.5) * 0.7 + sin(_t * 0.7 + style * 20.0) * 0.12) * Basis(Vector3.RIGHT, 0.1 + sin(_t * 1.1) * 0.05 - stagger * 0.5 + reach * 0.15)
+		_g[HEAD] = _g[CHEST] * Basis(Vector3.UP, jolt * 0.7) * Basis(Vector3.BACK, (style - 0.5) * 0.7 + sin(_t * 0.7 + style * 20.0) * 0.12) * Basis(Vector3.RIGHT, 0.1 + sin(_t * 1.1) * 0.05 - stagger * 0.5 + reach * 0.15)
 
 	# Where everything hangs from.
 	var chest_at := hips + _g[HIPS] * (People.JOINT[CHEST] - People.JOINT[HIPS])

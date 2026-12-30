@@ -15,7 +15,8 @@ class Backdrop extends World:
 		yard.build(self)
 		for id: StringName in yard.folk:                     # everybody by the fire
 			yard.folk[id].node.visible = true
-		var spots := {&"rick": [Vector3(1.5, 0, 6.6), 0.35], &"affy": [Vector3(2.7, 0, 6.0), 0.5], &"gob": [Vector3(-0.1, 0, 5.4), 0.1], &"moist": [Vector3(3.9, 0, 7.0), 0.75]}
+		var spots := {&"rick": [Vector3(1.5, 0, 6.6), 0.35], &"affy": [Vector3(2.6, 0, 6.2), 0.5], &"moist": [Vector3(3.8, 0, 7.2), 0.75], &"bunny": [Vector3(0.5, 0, 5.4), 0.2], &"tdog": [Vector3(2.0, 0, 4.7), 0.3],
+				&"old_man": [Vector3(3.5, 0, 5.1), 0.55], &"lapper": [Vector3(4.6, 0, 5.8), 0.75], &"bd": [Vector3(-0.8, 0, 3.4), 0.1], &"gob": [Vector3(5.2, 0, 4.2), 0.7]}
 		for id: StringName in spots:
 			yard.folk[id].node.position = spots[id][0]
 			yard.folk[id].node.rotation.y = spots[id][1] + PI
@@ -225,11 +226,12 @@ func _page_who() -> void:
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 10)
 	_box.add_child(g)
 	for id: StringName in Data.ORDER:
 		g.add_child(Hud.card(self, id, id == Game.character, func() -> void:
 			Game.set_character(id)
-			_begin(Game.slot, {}), 250))
+			_begin(Game.slot, {}), 335))
 	_add("Back", back, 21)
 
 

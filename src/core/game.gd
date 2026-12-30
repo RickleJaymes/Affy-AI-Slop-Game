@@ -132,7 +132,8 @@ func take_run(p: Dictionary) -> void:
 
 
 func traits(who: StringName) -> Array:
-	return run.get("traits", {}).get(who, [])
+	# What somebody can't learn any more doesn't count, and doesn't cost anything either: saves from before the cast was complete.
+	return run.get("traits", {}).get(who, []).filter(func(t: String) -> bool: return t in Data.COMMON or t in Data.OWN.get(who, []))
 
 
 func has_trait(t: String) -> bool:

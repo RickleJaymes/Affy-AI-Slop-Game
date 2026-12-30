@@ -11,14 +11,24 @@ const JOINT: Array[Vector3] = [Vector3(0, 0.98, 0), Vector3(0, 1.12, 0), Vector3
 		Vector3(0.1, 0.94, 0), Vector3(0.105, 0.5, -0.01), Vector3(0.105, 0.09, 0.015)]
 
 const CAST := {
-	&"rick": {"skin": Color(0.42, 0.27, 0.18), "hair": Color(0.07, 0.055, 0.05), "style": "curls", "beard": 0.6, "top": Color(0.9, 0.88, 0.83), "inner": Color(0.93, 0.2, 0.5), "open": true, "collar": Color(0.93, 0.2, 0.5),
-			"legs": Color(0.88, 0.86, 0.81), "shoes": Color(0.93, 0.92, 0.88), "belt": Color(0.2, 0.12, 0.08), "chain": true, "pack": Color(0.3, 0.32, 0.36)},
+	&"rick": {"skin": Color(0.72, 0.49, 0.34), "hair": Color(0.07, 0.055, 0.05), "style": "curls", "beard": 0.55, "top": Color(0.9, 0.88, 0.83), "inner": Color(0.93, 0.2, 0.5), "open": true, "collar": Color(0.93, 0.2, 0.5),
+			"legs": Color(0.88, 0.86, 0.81), "shoes": Color(0.93, 0.92, 0.88), "belt": Color(0.2, 0.12, 0.08), "chain": true, "jacket": true, "cuffs": Color(0.93, 0.2, 0.5)},
 	&"affy": {"skin": Color(0.82, 0.58, 0.45), "hair": Color(0.3, 0.19, 0.11), "style": "cap_back", "hat": Color(0.33, 0.34, 0.22), "hat2": Color(0.24, 0.22, 0.14), "mustache": true, "top": Color(0.2, 0.29, 0.42), "short": true,
 			"legs": Color(0.18, 0.26, 0.38), "shoes": Color(0.36, 0.23, 0.13), "straps": Color(0.36, 0.2, 0.1), "wide": 1.1, "belly": 0.02, "sack": true, "rag": Color(0.7, 0.13, 0.1)},
 	&"gob": {"skin": Color(0.7, 0.47, 0.33), "hair": Color(0.13, 0.08, 0.08), "style": "tail", "top": Color(0.48, 0.14, 0.13), "inner": Color(0.16, 0.16, 0.18), "open": true, "legs": Color(0.17, 0.2, 0.25), "shoes": Color(0.14, 0.12, 0.11),
 			"belt": Color(0.42, 0.3, 0.16), "scarf": Color(0.86, 0.62, 0.16), "wide": 0.9, "female": true, "pack": Color(0.36, 0.38, 0.22), "gloves": Color(0.16, 0.14, 0.13)},
-	&"moist": {"skin": Color(0.85, 0.62, 0.48), "hair": Color(0.1, 0.07, 0.06), "style": "curls", "top": Color(0.88, 0.85, 0.78), "apron": Color(0.93, 0.9, 0.84), "legs": Color(0.2, 0.2, 0.21), "check": Color(0.72, 0.71, 0.68),
-			"shoes": Color(0.1, 0.1, 0.1), "wide": 1.24, "belly": 0.07, "short": true, "pack": Color(0.62, 0.24, 0.12), "stains": true},
+	&"moist": {"skin": Color(0.85, 0.62, 0.48), "hair": Color(0.1, 0.07, 0.06), "style": "mop", "top": Color(0.88, 0.85, 0.78), "collar": Color(0.8, 0.77, 0.7), "buttons": true, "waist": Color(0.92, 0.89, 0.82), "legs": Color(0.2, 0.2, 0.21), "check": Color(0.72, 0.71, 0.68),
+			"shoes": Color(0.1, 0.1, 0.1), "wide": 1.28, "belly": 0.1, "short": true, "stains": true},
+	&"bd": {"skin": Color(0.76, 0.53, 0.38), "hair": Color(0.09, 0.07, 0.07), "style": "mop", "wide_eyes": true, "top": Color(0.15, 0.27, 0.29), "collar": Color(0.13, 0.23, 0.25), "hood": Color(0.17, 0.3, 0.32), "phones": Color(0.06, 0.06, 0.07),
+			"legs": Color(0.19, 0.17, 0.18), "cargo": true, "shoes": Color(0.1, 0.1, 0.11), "soles": Color(0.88, 0.85, 0.78), "wide": 0.92, "belly": 0.02},
+	&"bunny": {"skin": Color(0.44, 0.27, 0.18), "hair": Color(0.09, 0.06, 0.05), "style": "locs", "ears": Color(0.95, 0.55, 0.66), "hoops": true, "female": true, "top": Color(0.43, 0.1, 0.24), "short": true, "vest": Color(0.9, 0.45, 0.55),
+			"legs": Color(0.29, 0.15, 0.3), "cargo": true, "belt": Color(0.36, 0.17, 0.3), "pads": Color(0.92, 0.5, 0.6), "gloves": Color(0.42, 0.14, 0.3), "shoes": Color(0.8, 0.38, 0.46), "wide": 1.1},
+	&"tdog": {"skin": Color(0.9, 0.66, 0.52), "hair": Color(0.5, 0.26, 0.11), "style": "curls", "beard": 0.85, "beard_color": Color(0.62, 0.32, 0.12), "full_beard": true, "top": Color(0.075, 0.078, 0.11), "inner": Color(0.14, 0.15, 0.27), "open": true,
+			"collar": Color(0.14, 0.15, 0.27), "legs": Color(0.07, 0.072, 0.1), "belt": Color(0.03, 0.03, 0.03), "shoes": Color(0.05, 0.05, 0.05), "belly": 0.03, "wide": 1.3, "jacket": true, "cuffs": Color(0.14, 0.15, 0.27)},
+	&"old_man": {"skin": Color(0.8, 0.6, 0.51), "hair": Color(0.88, 0.87, 0.84), "style": "old", "long_beard": true, "glasses": Color(0.62, 0.5, 0.25), "top": Color(0.34, 0.19, 0.15), "collar": Color(0.4, 0.24, 0.19), "legs": Color(0.29, 0.26, 0.2),
+			"belt": Color(0.36, 0.22, 0.12), "tools": true, "straps": Color(0.25, 0.17, 0.11), "shoes": Color(0.24, 0.16, 0.1), "wide": 0.98, "belly": 0.03},
+	&"lapper": {"skin": Color(0.89, 0.68, 0.54), "hair": Color(0.6, 0.42, 0.22), "style": "spikes", "beard": 0.3, "glasses": Color(0.12, 0.11, 0.11), "top": Color(0.37, 0.31, 0.27), "inner": Color(0.9, 0.87, 0.78), "open": true, "collar": Color(0.92, 0.89, 0.8),
+			"legs": Color(0.33, 0.28, 0.245), "belt": Color(0.26, 0.15, 0.08), "shoes": Color(0.5, 0.29, 0.14), "jacket": true, "cuffs": Color(0.9, 0.87, 0.78), "wide": 1.04},
 }
 const DEAD_SKIN: Array[Color] = [Color(0.45, 0.52, 0.4), Color(0.5, 0.5, 0.42), Color(0.4, 0.47, 0.46), Color(0.52, 0.47, 0.44)]
 const OUTFITS := [
@@ -132,7 +142,7 @@ static func _head(s: Shape, look: Dictionary) -> void:
 	var hair: Color = look.get("hair", Color(0.15, 0.1, 0.08))
 	var jaw := skin
 	if look.has("beard"):
-		jaw = skin.lerp(hair, look.beard)
+		jaw = skin.lerp(look.get("beard_color", hair), look.beard)
 	s.bone = HEAD
 	var t := PI / 8.0
 	if look.has("eyes") and look.blood > 0.0:
@@ -156,6 +166,9 @@ static func _head(s: Shape, look: Dictionary) -> void:
 			s.box(Vector3(0.036 * x, 1.7, z + 0.012), Vector3(0.028, 0.015, 0.012), look.eyes, Vector2.ONE, Vector3(0, -0.35 * x, 0))
 			s.glow = 0.0
 			s.blood = keep
+		elif look.get("wide_eyes", false):              # has seen something, and goes on seeing it
+			s.box(Vector3(0.036 * x, 1.7, z + 0.014), Vector3(0.036, 0.027, 0.012), Color(0.96, 0.94, 0.9), Vector2.ONE, Vector3(0, -0.35 * x, 0))
+			s.box(Vector3(0.034 * x, 1.7, z + 0.009), Vector3(0.011, 0.012, 0.012), Color(0.1, 0.06, 0.05), Vector2.ONE, Vector3(0, -0.35 * x, 0))
 		else:
 			s.box(Vector3(0.036 * x, 1.7, z + 0.015), Vector3(0.032, 0.015, 0.012), Color(0.92, 0.9, 0.86), Vector2.ONE, Vector3(0, -0.35 * x, 0))
 			s.box(Vector3(0.034 * x, 1.7, z + 0.01), Vector3(0.013, 0.015, 0.012), Color(0.1, 0.07, 0.06), Vector2.ONE, Vector3(0, -0.35 * x, 0))
@@ -163,7 +176,39 @@ static func _head(s: Shape, look: Dictionary) -> void:
 	if look.get("mustache", false):
 		for x: float in [-1.0, 1.0]:
 			s.box(Vector3(0.022 * x, 1.64, z + 0.0), Vector3(0.05, 0.022, 0.026), hair, Vector2(0.8, 0.8), Vector3(0, -0.2 * x, -0.35 * x))
+	if look.get("full_beard", false):
+		var b: Color = look.beard_color
+		s.loft([[Vector3(0, 1.52, -0.045), 0.03, 0.04, b.darkened(0.1)], [Vector3(0, 1.555, -0.035), 0.072, 0.085, b], [Vector3(0, 1.6, -0.022), 0.09, 0.105, b.lightened(0.04)], [Vector3(0, 1.632, -0.01), 0.09, 0.107, b]], 8, true, false, t)
+		s.box(Vector3(0, 1.642, z + 0.0), Vector3(0.075, 0.016, 0.024), b, Vector2(0.8, 0.8))
+	if look.get("long_beard", false):
+		s.loft([[Vector3(0, 1.36, -0.13), 0.012, 0.012, hair.darkened(0.12)], [Vector3(0, 1.43, -0.125), 0.045, 0.03, hair.darkened(0.06)], [Vector3(0, 1.53, -0.09), 0.075, 0.055, hair], [Vector3(0, 1.6, -0.03), 0.093, 0.1, hair], [Vector3(0, 1.635, -0.01), 0.091, 0.106, hair]], 8, true, false, t, 0.04)
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.026 * x, 1.64, z - 0.004), Vector3(0.058, 0.022, 0.026), hair.lightened(0.05), Vector2(0.8, 0.8), Vector3(0, -0.2 * x, -0.25 * x))
+	if look.has("glasses"):
+		var g: Color = look.glasses
+		for x: float in [-1.0, 1.0]:
+			for k in 8:
+				var a := TAU * k / 8.0
+				var b := TAU * (k + 1) / 8.0
+				var mid := Vector3(0.038 * x, 1.7, z - 0.012)
+				s.rod(mid + Vector3(cos(a) * 0.025, sin(a) * 0.022, absf(cos(a)) * 0.004), mid + Vector3(cos(b) * 0.025, sin(b) * 0.022, absf(cos(b)) * 0.004), 0.0028, g, 4)
+			s.rod(Vector3(0.063 * x, 1.703, z - 0.008), Vector3(0.098 * x, 1.7, 0.01), 0.0028, g, 4)
+		s.rod(Vector3(-0.013, 1.703, z - 0.014), Vector3(0.013, 1.703, z - 0.014), 0.0028, g, 4)
 	_hair(s, look, hair, t)
+	if look.has("ears"):                            # a headband, and two ears, one of them tired
+		var e: Color = look.ears
+		s.box(Vector3(0, 1.862, 0.0), Vector3(0.17, 0.018, 0.028), Color(0.45, 0.2, 0.5), Vector2(0.85, 1))
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.095 * x, 1.82, 0.0), Vector3(0.02, 0.09, 0.028), Color(0.45, 0.2, 0.5), Vector2.ONE, Vector3(0, 0, 0.35 * x))
+			var bend := 0.09 if x > 0.0 else 0.02
+			s.loft([[Vector3(0.05 * x, 1.86, 0.0), 0.018, 0.012, e.darkened(0.15)], [Vector3(0.07 * x, 1.94, 0.005), 0.036, 0.016, e], [Vector3((0.085 + bend * 0.3) * x, 2.03, 0.012), 0.034, 0.015, e.lightened(0.06)], [Vector3((0.09 + bend) * x, 2.09 - bend * 0.5, 0.02), 0.01, 0.008, e]], 6)
+			s.box(Vector3(0.076 * x, 1.955, -0.012), Vector3(0.026, 0.1, 0.008), Color(0.98, 0.78, 0.8), Vector2(0.7, 1), Vector3(0, 0, -0.12 * x))
+	if look.get("hoops", false):
+		for x: float in [-1.0, 1.0]:
+			for k in 6:
+				var a := TAU * k / 6.0
+				var b := TAU * (k + 1) / 6.0
+				s.rod(Vector3(0.105 * x, 1.635 + sin(a) * 0.024, 0.01 + cos(a) * 0.024), Vector3(0.105 * x, 1.635 + sin(b) * 0.024, 0.01 + cos(b) * 0.024), 0.0035, Color(0.95, 0.72, 0.2), 4)
 
 
 static func _hair(s: Shape, look: Dictionary, hair: Color, t: float) -> void:
@@ -202,6 +247,42 @@ static func _hair(s: Shape, look: Dictionary, hair: Color, t: float) -> void:
 				var y := lerpf(low, 1.86, up)
 				var r := sqrt(maxf(1.0 - pow(maxf(y - 1.72, 0.0) / 0.165, 2.0), 0.02))
 				s.rock(Vector3(cos(a) * 0.108 * r, y, sin(a) * 0.126 * r + 0.004), Vector3.ONE * s.rand(0.05, 0.072), hair.lightened(s.rand(0.0, 0.07)))
+		"mop":                                       # short curls that do what they like
+			shell.call(1.765, 1.63, hair, 1.04)
+			for i in 34:
+				var a := s.rand(0, TAU)
+				var back := (sin(a) + 1.0) * 0.5
+				var y := lerpf(lerpf(1.785, 1.66, smoothstep(0.2, 0.7, back)), 1.85, s.rand(0.0, 1.0))
+				var r := sqrt(maxf(1.0 - pow(maxf(y - 1.74, 0.0) / 0.13, 2.0), 0.02))
+				s.rock(Vector3(cos(a) * 0.098 * r, y, sin(a) * 0.116 * r + 0.004), Vector3(1.0, 0.8, 1.0) * s.rand(0.038, 0.056), hair.lightened(s.rand(0.0, 0.08)))
+		"locs":                                      # down to the small of her back
+			shell.call(1.77, 1.62, hair, 1.06)
+			for i in 30:
+				var a := lerpf(-0.28, PI + 0.28, (i + 0.5) / 30.0)
+				var top_ := Vector3(cos(a) * 0.085, 1.79 + s.rand(-0.03, 0.04), sin(a) * 0.1 + 0.01)
+				var down := s.rand(1.12, 1.24) if a > 0.45 and a < PI - 0.45 else s.rand(1.3, 1.42)
+				var tone := hair.lightened(s.rand(0.0, 0.09))
+				var low := Vector3(cos(a) * s.rand(0.15, 0.19), down, sin(a) * 0.13 + 0.09 + s.rand(-0.01, 0.02))
+				if a <= 0.45 or a >= PI - 0.45:          # over the shoulder
+					low = Vector3(signf(cos(a)) * s.rand(0.1, 0.14), down, -0.13)
+				var mid := Vector3(cos(a) * 0.125, 1.57, sin(a) * 0.13 + 0.02)
+				s.rod(top_, mid, 0.017, tone, 4)
+				s.rod(mid, low, 0.015, tone, 4)
+				if i % 5 == 2:
+					s.rod(mid.lerp(low, 0.55), mid.lerp(low, 0.62), 0.02, Color(0.95, 0.72, 0.2), 5)
+		"spikes":
+			shell.call(1.765, 1.64, hair, 1.03)
+			for i in 26:
+				var a := s.rand(0, TAU)
+				var r := s.rand(0.0, 1.0)
+				var at := Vector3(cos(a) * 0.085 * r, 1.835 - r * r * 0.045, sin(a) * 0.1 * r)
+				s.rod(at, at + Vector3(cos(a) * 0.025 * r + 0.008, 0.035, sin(a) * 0.02 * r - 0.018), 0.013, hair.lightened(s.rand(0.0, 0.16)), 4)
+		"old":                                       # what is left, and it's combed
+			for i in 16:
+				var a := lerpf(-0.35, PI + 0.35, (i + 0.5) / 16.0)
+				s.rock(Vector3(cos(a) * 0.098, 1.7 + s.rand(-0.045, 0.05), sin(a) * 0.112 + 0.004), Vector3(0.045, 0.06, 0.045), hair.darkened(s.rand(0.0, 0.08)))
+			for i in 4:
+				s.box(Vector3(0.0, 1.826 - absf(i - 1.5) * 0.004, -0.03 + i * 0.03), Vector3(0.12, 0.008, 0.016), hair, Vector2.ONE, Vector3(0, 0.1, 0))
 		"short":
 			shell.call(1.765, 1.62, hair, 1.04)
 			s.box(Vector3(0.01, 1.805, -0.095), Vector3(0.15, 0.04, 0.05), hair.lightened(0.05), Vector2(0.8, 0.8), Vector3(-0.3, 0.1, 0.06))
@@ -253,6 +334,9 @@ static func _arm(s: Shape, look: Dictionary, x: float, wide: float) -> void:
 		[Vector3(0.23 * x + out, 1.31, 0.0), 0.062 * k, 0.066 * k, top, [up, up, 0.0]],
 		[Vector3(0.212 * x + out, 1.41, 0.002), 0.066 * k, 0.07 * k, top, [up, CHEST, 0.35]],
 		[Vector3(0.17 * x + out, 1.455, 0.004), 0.045 * k, 0.055 * k, top, [CHEST, up, 0.25]]], 6, true, true)
+	if look.has("cuffs"):
+		s.bone = fore
+		s.loft([[Vector3(0.246 * x + out, 0.872, -0.01), 0.034 * k, 0.038 * k, look.cuffs], [Vector3(0.246 * x + out, 0.9, -0.01), 0.036 * k, 0.04 * k, look.cuffs]], 6)
 	s.bone = fore + 1
 	var hand: Color = look.get("gloves", skin)
 	if look.has("eyes") and look.blood > 0.0:          # what they have been at
@@ -285,9 +369,17 @@ static func _leg(s: Shape, look: Dictionary, x: float, wide: float) -> void:
 		[Vector3(0.102 * x, 0.72, -0.004), 0.08 * k, 0.09 * k, other, [up, up, 0.0]],
 		[Vector3(0.095 * x, 0.88, 0.0), 0.088 * k, 0.104 * k, legs, [up, HIPS, 0.35]],
 		[Vector3(0.085 * x, 0.97, 0.0), 0.075 * k, 0.095 * k, legs, [HIPS, HIPS, 0.0]]], 7, true, true)
+	if look.get("cargo", false):
+		s.bone = up
+		s.box(Vector3((0.105 + 0.07 * k) * x, 0.66, 0.0), Vector3(0.035, 0.17, 0.12), legs.lightened(0.05), Vector2(1, 0.9))
+		s.box(Vector3((0.105 + 0.074 * k) * x, 0.735, 0.0), Vector3(0.04, 0.045, 0.13), legs.lightened(0.1))
+	if look.has("pads"):
+		s.bone = shin
+		s.box(Vector3(0.105 * x, 0.49, -0.078 * k), Vector3(0.1, 0.15, 0.04), look.pads, Vector2(0.75, 0.7), Vector3(0.05, 0, 0))
+		s.loft([[Vector3(0.105 * x, 0.1, 0.012), 0.06 * k, 0.066 * k, look.shoes], [Vector3(0.105 * x, 0.23, 0.012), 0.062 * k, 0.07 * k, look.shoes], [Vector3(0.105 * x, 0.25, 0.012), 0.066 * k, 0.074 * k, Color(0.95, 0.72, 0.25)]], 7)
 	s.bone = shin + 1
 	var shoe: Color = look.get("shoes", Color(0.2, 0.15, 0.12))
-	s.loft([[Vector3(0.105 * x, 0.0, -0.035), 0.052, 0.138, shoe.darkened(0.45)], [Vector3(0.105 * x, 0.022, -0.035), 0.054, 0.14, shoe], [Vector3(0.105 * x, 0.065, -0.02), 0.05, 0.115, shoe], [Vector3(0.105 * x, 0.12, 0.018), 0.047, 0.06, shoe]], 8, true, true, PI / 8)
+	s.loft([[Vector3(0.105 * x, 0.0, -0.035), 0.052, 0.138, look.get("soles", shoe.darkened(0.45))], [Vector3(0.105 * x, 0.022, -0.035), 0.054, 0.14, look.get("soles", shoe)], [Vector3(0.105 * x, 0.065, -0.02), 0.05, 0.115, shoe], [Vector3(0.105 * x, 0.12, 0.018), 0.047, 0.06, shoe]], 8, true, true, PI / 8)
 
 
 static func _extras(s: Shape, look: Dictionary, wide: float) -> void:
@@ -308,6 +400,68 @@ static func _extras(s: Shape, look: Dictionary, wide: float) -> void:
 	if look.has("scarf"):
 		s.loft([[Vector3(0, 1.43, -0.01), 0.12, 0.115, look.scarf], [Vector3(0, 1.485, -0.012), 0.1, 0.1, (look.scarf as Color).darkened(0.12)], [Vector3(0, 1.525, -0.01), 0.075, 0.08, look.scarf]], 7, true, true, 0.2, 0.06)
 		s.box(Vector3(0.04, 1.4, -0.13), Vector3(0.06, 0.1, 0.02), look.scarf, Vector2(1.4, 1), Vector3(0.15, 0, 0.3))
+	if look.get("jacket", false):                   # the skirt of it, open in front, with a vent behind
+		var j: Color = look.top
+		for x: float in [-1.0, 1.0]:
+			s.bone = HIPS
+			s.box(Vector3(0.155 * x * wide, 0.93, -0.01), Vector3(0.03, 0.24, 0.22 * wide), j, Vector2(0.95, 0.95), Vector3(0, 0, -0.09 * x))
+			s.box(Vector3(0.088 * x * wide, 0.93, 0.128 * wide), Vector3(0.155 * wide, 0.24, 0.03), j.darkened(0.03), Vector2(0.95, 1), Vector3(-0.09, 0, 0))
+			s.box(Vector3(0.125 * x * wide, 0.93, -0.118 * wide), Vector3(0.075 * wide, 0.23, 0.026), j, Vector2(1.1, 1), Vector3(0.08, 0.2 * x, 0.06 * x))
+			s.box(Vector3(0.13 * x * wide, 0.965, -0.134 * wide), Vector3(0.07, 0.02, 0.014), j.darkened(0.15), Vector2.ONE, Vector3(0, 0.2 * x, 0))
+		s.bone = CHEST
+		s.box(Vector3(0, 1.24, 0.128 * wide), Vector3(0.008, 0.34, 0.012), j.darkened(0.18))
+	if look.has("hood"):
+		var h: Color = look.hood
+		s.loft([[Vector3(0, 1.39, 0.125), 0.055, 0.035, h.darkened(0.12)], [Vector3(0, 1.45, 0.12), 0.13, 0.07, h], [Vector3(0, 1.52, 0.09), 0.135, 0.085, h.lightened(0.04)], [Vector3(0, 1.545, 0.07), 0.1, 0.07, h.darkened(0.25)]], 8)
+		s.box(Vector3(0, 1.12, -0.132), Vector3(0.24, 0.13, 0.03), (look.top as Color).lightened(0.05), Vector2(0.75, 1), Vector3(0.02, 0, 0))
+		for x: float in [-1.0, 1.0]:
+			s.rod(Vector3(0.035 * x, 1.44, -0.11), Vector3(0.04 * x, 1.25, -0.142), 0.005, Color(0.85, 0.8, 0.7), 4)
+	if look.has("phones"):
+		var f: Color = look.phones
+		for x: float in [-1.0, 1.0]:
+			s.rod(Vector3(0.075 * x, 1.475, -0.09), Vector3(0.098 * x, 1.475, -0.125), 0.045, f.lightened(0.05), 8)
+			s.rod(Vector3(0.1 * x, 1.5, -0.08), Vector3(0.105 * x, 1.52, 0.06), 0.011, f, 5)
+		s.rod(Vector3(-0.105, 1.52, 0.06), Vector3(0.105, 1.52, 0.06), 0.011, f, 5)
+	if look.has("vest"):
+		var v: Color = look.vest
+		s.box(Vector3(0, 1.3, -0.15), Vector3(0.25, 0.2, 0.035), v, Vector2(0.85, 0.9), Vector3(0.0, 0, 0))
+		s.box(Vector3(0, 1.32, -0.171), Vector3(0.06, 0.05, 0.008), Color(0.98, 0.9, 0.86))       # the rabbit
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.016 * x, 1.365, -0.17), Vector3(0.016, 0.05, 0.008), Color(0.98, 0.9, 0.86), Vector2.ONE, Vector3(0, 0, -0.12 * x))
+			s.box(Vector3(0.012 * x, 1.325, -0.176), Vector3(0.007, 0.009, 0.004), Color(0.2, 0.1, 0.12))
+			s.box(Vector3(0.105 * x, 1.44, -0.03), Vector3(0.05, 0.02, 0.25), v.darkened(0.08), Vector2.ONE, Vector3(0.25, 0, -0.3 * x))
+			s.box(Vector3(0.1 * x, 1.4, -0.148), Vector3(0.04, 0.035, 0.014), Color(0.95, 0.72, 0.25))
+			s.box(Vector3(0.175 * x * wide, 1.2, 0.0), Vector3(0.03, 0.14, 0.22), v.darkened(0.1))
+		for i in 4:
+			s.box(Vector3(-0.105 + i * 0.07, 1.14, -0.152), Vector3(0.06, 0.1, 0.05), Color(0.4, 0.17, 0.36).lightened(0.05 * (i % 2)))
+			s.box(Vector3(-0.105 + i * 0.07, 1.175, -0.18), Vector3(0.05, 0.03, 0.01), v)
+		s.box(Vector3(0, 1.25, 0.128), Vector3(0.3, 0.26, 0.03), v.darkened(0.12), Vector2(0.85, 1))
+		s.bone = HIPS
+		s.box(Vector3(0, 1.0, -0.142), Vector3(0.055, 0.045, 0.015), Color(0.95, 0.72, 0.25))
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.18 * x * wide, 0.94, 0.05), Vector3(0.06, 0.12, 0.12), v.darkened(0.05))
+		s.bone = CHEST
+	if look.get("buttons", false):
+		for x: float in [-1.0, 1.0]:
+			for i in 4:
+				s.box(Vector3(0.05 * x, 1.16 + i * 0.07, -0.185 + i * i * 0.0052 - i * 0.002), Vector3(0.017, 0.017, 0.02), Color(0.12, 0.11, 0.11))
+	if look.has("waist"):                           # an apron, tied behind, and a towel in it
+		var w: Color = look.waist
+		s.bone = HIPS
+		s.box(Vector3(0, 1.02, -0.012), Vector3(0.44, 0.06, 0.39), w.darkened(0.08), Vector2(0.97, 0.97))
+		s.box(Vector3(0, 0.79, -0.205), Vector3(0.4, 0.45, 0.02), w, Vector2(0.92, 1), Vector3(0.08, 0, 0))
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.205 * x, 0.82, -0.08), Vector3(0.02, 0.38, 0.25), w.darkened(0.04), Vector2(1, 0.9))
+			s.box(Vector3(0.03 * x, 0.9, 0.195), Vector3(0.035, 0.2, 0.012), w, Vector2(0.8, 1), Vector3(-0.08, 0, 0.12 * x))
+		s.box(Vector3(-0.13, 0.86, -0.222), Vector3(0.09, 0.3, 0.018), Color(0.97, 0.95, 0.9), Vector2(0.9, 1), Vector3(0.06, 0, 0.05))
+		s.bone = CHEST
+	if look.get("tools", false):                    # a hammer that has built half this town
+		s.bone = HIPS
+		s.box(Vector3(0.19, 0.92, 0.0), Vector3(0.06, 0.15, 0.14), Color(0.42, 0.26, 0.14))
+		s.rod(Vector3(0.215, 0.72, 0.04), Vector3(0.215, 1.0, 0.04), 0.011, Color(0.66, 0.48, 0.28), 5)
+		s.box(Vector3(0.215, 1.01, 0.03), Vector3(0.03, 0.035, 0.11), Color(0.45, 0.47, 0.48))
+		s.box(Vector3(-0.19, 0.92, 0.02), Vector3(0.06, 0.13, 0.12), Color(0.42, 0.26, 0.14))
+		s.bone = CHEST
 	if look.has("apron"):
 		var a: Color = look.apron
 		s.box(Vector3(0, 1.21, -0.2), Vector3(0.25, 0.32, 0.018), a, Vector2(0.75, 1), Vector3(-0.12, 0, 0))

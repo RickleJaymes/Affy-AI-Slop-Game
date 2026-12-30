@@ -83,7 +83,7 @@ func _ready() -> void:
 	root.add_child(_fps)
 	_fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_fps.position += Vector2(-90, 12)
-	for who: String in ["rick", "affy", "gob", "moist", "dukes"]:
+	for who: String in Data.ORDER.map(func(id: StringName) -> String: return String(id)) + ["gob", "dukes"]:
 		Ui.face(self, who)
 
 
@@ -385,12 +385,15 @@ func _yard_book() -> void:
 func open_mirror() -> void:
 	var v := _open("mirror", 1120)
 	v.add_child(Ui.label("WHO ARE YOU TODAY", 38, Ui.BONE, "title"))
-	var h := Ui.cols(12)
+	var h := GridContainer.new()
+	h.columns = 4
+	h.add_theme_constant_override("h_separation", 10)
+	h.add_theme_constant_override("v_separation", 10)
 	v.add_child(h)
 	for id: StringName in Data.ORDER:
 		h.add_child(card(self, id, id == Game.character, func() -> void:
 			world.become(id)
-			open_mirror(), 262))
+			open_mirror(), 335))
 	v.add_child(Ui.gap(6))
 	var left := Game.nerve_left(Game.character)
 	v.add_child(Ui.label("NERVE: %d" % left, 24, Ui.AMBER, "bold"))
@@ -416,16 +419,25 @@ static func card(into: Node, id: StringName, chosen: bool, act: Callable, wide :
 	p.custom_minimum_size.x = wide
 	var v := Ui.rows(4)
 	p.add_child(v)
+	var h := Ui.cols(8)
+	v.add_child(h)
 	var f := TextureRect.new()
 	f.texture = Ui.face(into, String(id))
-	f.custom_minimum_size = Vector2(0, 130)
+	f.custom_minimum_size = Vector2(84, 84)
 	f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	v.add_child(f)
-	var b := Ui.button(c.name, act, 23)
+	h.add_child(f)
+	var side := Ui.rows(2)
+	h.add_child(side)
+	var b := Ui.button(c.name, act, 22)
 	b.add_theme_color_override("font_color", c.color)
-	v.add_child(b)
-	for l: Array in [[c.tag, 14, Ui.DIM], [c.passive + ": " + c.passive_text, 14, Ui.BONE], [c.ability + ": " + c.ability_text, 14, Ui.BONE]]:
+	b.custom_minimum_size.x = wide - 118
+	side.add_child(b)
+	var tag := Ui.label(c.tag, 13, Ui.DIM)
+	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tag.custom_minimum_size.x = wide - 118
+	side.add_child(tag)
+	for l: Array in [[c.passive + ": " + c.passive_text, 14, Ui.BONE], [c.ability + ": " + c.ability_text, 14, Ui.BONE]]:
 		var t := Ui.label(l[0], l[1], l[2])
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = wide - 26

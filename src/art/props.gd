@@ -693,7 +693,25 @@ static func hour(s: Shape, k: int) -> void:               ## one of the four hou
 	s.loft([[Vector3(0, -0.12, 0), 0.02, 0.02, tone], [Vector3(0, -0.02, 0), 0.12, 0.05, tone], [Vector3(0, 0.08, 0), 0.02, 0.02, tone]], 8)
 
 
-static func plate(s: Shape, _k: int) -> void:             ## Affy's road plate
+static func boards(s: Shape, _k: int) -> void:            ## what the old man nails up
+	for i in 7:
+		var tone := WOOD.lightened(0.05 + 0.05 * (i % 3))
+		s.box(Vector3(0.05 * (i % 2), 0.2 + i * 0.37, 0.07 * (1 if i % 2 else -1)), Vector3(4.9, 0.3, 0.07), tone, Vector2.ONE, Vector3(0, 0, [0.02, -0.03, 0.04, -0.015, 0.03, -0.04, 0.01][i]))
+	for x: float in [-1.9, -0.1, 1.8]:
+		s.box(Vector3(x, 1.3, 0.0), Vector3(0.16, 2.65, 0.1), WOOD.darkened(0.15))
+	for x: float in [-1.7, 1.7]:
+		for z: float in [-0.5, 0.5]:
+			s.box(Vector3(x, 0.65, z), Vector3(0.12, 1.7, 0.12), WOOD.darkened(0.25), Vector2.ONE, Vector3(-0.65 * signf(z), 0, 0))
+
+
+static func noisemaker(s: Shape, _k: int) -> void:        ## an alarm clock, a car horn and a lot of tape
+	s.box(Vector3.ZERO, Vector3(0.2, 0.12, 0.14), Color(0.8, 0.35, 0.12))
+	s.box(Vector3(0, 0, 0), Vector3(0.05, 0.13, 0.15), Color(0.6, 0.62, 0.62))
+	s.rod(Vector3(0.1, 0.02, 0), Vector3(0.2, 0.04, 0), 0.05, STEEL, 7)
+	s.rod(Vector3(-0.05, 0.05, 0), Vector3(-0.07, 0.24, 0.02), 0.006, STEEL, 4)
+
+
+static func plate(s: Shape, _k: int) -> void:             ## a road plate
 	s.box(Vector3(0, 1.3, 0), Vector3(4.9, 2.6, 0.1), STEEL.darkened(0.1))
 	for x: float in [-2.0, -0.7, 0.7, 2.0]:
 		s.box(Vector3(x, 1.3, 0.0), Vector3(0.12, 2.62, 0.2), Color(0.9, 0.6, 0.1))
@@ -702,10 +720,14 @@ static func plate(s: Shape, _k: int) -> void:             ## Affy's road plate
 		s.box(Vector3(x, 0.6, -0.5), Vector3(0.12, 1.6, 0.12), RUST, Vector2.ONE, Vector3(0.7, 0, 0))
 
 
-static func platter(s: Shape, k: int) -> void:            ## tacos, k of them
+static func platter(s: Shape, k: int) -> void:            ## beans, greens, potato, tomato: k plates
 	s.loft([[Vector3.ZERO, 0.42, 0.42, STEEL], [Vector3(0, 0.04, 0), 0.48, 0.48, STEEL.lightened(0.2)]], 10)
 	for i in k:
-		_taco(s, Vector3(-0.2 + 0.2 * i, 0.16, 0), 0.24)
+		var a := TAU * i / k
+		var at := Vector3(cos(a), 0, sin(a)) * 0.27
+		s.loft([[at + Vector3(0, 0.05, 0), 0.09, 0.09, Color(0.9, 0.88, 0.82)], [at + Vector3(0, 0.075, 0), 0.15, 0.15, Color(0.95, 0.93, 0.88)]], 9)
+		for f: Array in [[Color(0.42, 0.18, 0.1), 0.0], [Color(0.25, 0.45, 0.14), 1.57], [Color(0.86, 0.72, 0.4), 3.14], [Color(0.8, 0.16, 0.1), 4.71]]:
+			s.rock(at + Vector3(cos(f[1]) * 0.06, 0.1, sin(f[1]) * 0.06), Vector3(0.09, 0.07, 0.09), f[0])
 
 # --- In the hand: grip at the origin, pointing to -Z (ahead of a lowered fist) -------------------------------------
 

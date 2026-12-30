@@ -45,14 +45,11 @@ func _ready() -> void:
 	main = load("res://src/main.tscn").instantiate()
 	get_tree().root.add_child.call_deferred(main)
 	await main.ready
-	await _yard()
-	await _fight()
-	await _sneak()
-	await _death()
-	await _powers()
-	await _zone()
-	await _saves()
-	await _end()
+	# Which parts: all of them, or the ones named after "--". They don't need each other.
+	var only := OS.get_cmdline_user_args()
+	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end"]:
+		if only.is_empty() or part in only:
+			await call("_" + part)
 	print("FEATURES ", "PASSED" if bad == 0 else "FAILED (%d)" % bad)
 	get_tree().quit(bad)
 
@@ -110,6 +107,7 @@ func _fight() -> void:
 	await wait(1.0)
 	ok("heavy blow staggers", d.hp == hp - 78.0 and d.state == Dead.STAGGER, [d.hp, d.state])
 	var tired := p.stamina
+	await _blows(d)
 	ok("costs stamina", tired < 70.0, tired)
 	await wait(2.0)
 	d.position = p.position + Vector3(0, 0, -1.3)
@@ -293,6 +291,8 @@ func _sneak() -> void:
 		await get_tree().physics_frame
 		spent += get_physics_process_delta_time()
 	ok("they get there", spent < 14.0, spent)
+	for d in three:                                    # the first may have come long before the last: count from here
+		d.stood = 2.0
 	var turned := 0.0
 	var last := three.map(func(d: Dead) -> float: return d.rotation.y)
 	for i in 300:
@@ -342,6 +342,82 @@ func _death() -> void:
 	ok("second wind", p.is_up() and not p.second_wind)
 
 
+func _click(down: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "attack"
+	e.pressed = down
+	p._unhandled_input(e)
+
+
+## Seconds until this one has lost health; -1 = it never does.
+func _until_hurt(d: Dead, most := 1.2) -> float:
+	var hp := d.hp
+	var t := 0.0
+	while t < most:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if d.hp < hp:
+			return t
+	return -1.0
+
+
+## With the mouse, the way it is really done.
+func _blows(d: Dead) -> void:
+	var fresh := func(at: Vector3) -> void:
+		d.hp = 100.0
+		d.position = p.position + at
+		p.stamina = 100.0
+		p._press = -1.0
+	p.bot = false
+	await wait(0.6)
+	fresh.call(Vector3(0, 0, -1.4))
+	_click(true)
+	await wait(0.05)
+	_click(false)
+	var t := await _until_hurt(d)
+	ok("a click hits within a fifth of a second", t > 0.0 and t + 0.05 <= 0.215, t + 0.05)
+	ok("as a light blow", d.hp == 74.0, d.hp)
+	await wait(0.8)
+	fresh.call(Vector3(0, 0, -1.4))
+	_click(true)
+	t = await _until_hurt(d)
+	ok("kept down it becomes a heavy one", d.hp == 48.0 and t < 0.5, [d.hp, t])
+	_click(false)
+	await wait(1.0)
+	fresh.call(Vector3(0, 0, -1.4))
+	d.hp = 1000.0
+	for i in 5:                                        # one after the other: none is lost
+		_click(true)
+		await wait(0.06)
+		_click(false)
+		await wait(0.3)
+	await wait(0.4)
+	ok("quick clicks all count", d.hp <= 1000.0 - 4 * 26.0, d.hp)
+	# Beside each other: the one in the middle of the picture gets it.
+	var other := w.horde.spawn(p.position + Vector3(-0.75, 0, -1.4), 0)
+	for side: float in [-1.0, 1.0]:
+		fresh.call(Vector3(0.8, 0, -1.5))
+		other.position = p.position + Vector3(-0.8, 0, -1.5)
+		other.hp = 100.0
+		var meant := d if side > 0.0 else other
+		var from := p.cam.global_position
+		for i in 8:
+			from = p.cam.global_position
+			var to := meant.position - from
+			p.cam.yaw = atan2(-to.x, -to.z)
+			await wait(0.05)
+		p.strike(false)
+		await wait(0.7)
+		ok("the blow goes where one looks (%s)" % ("right" if side > 0.0 else "left"), meant.hp < 100.0 and (other if side > 0.0 else d).hp == 100.0, [d.hp, other.hp])
+	p.cam.yaw = 0.0
+	other.position = Vector3(0, 0, -50)
+	w.horde.all.erase(other.id)
+	other.queue_free()
+	await wait(0.5)
+	p.bot = true
+	p.stamina = 40.0
+
+
 func _powers() -> void:
 	print("Abilities")
 	for id: StringName in Data.ORDER:
@@ -359,23 +435,44 @@ func _powers() -> void:
 		p.use_ability()
 		await wait(0.4)
 		match id:
+			&"moist":
+				ok("Game's Over", p.show_time > 7.0 and d.prey == 1 and d.state == Dead.CHASE, [p.show_time, d.state])
 			&"rick":
-				ok("Showtime", p.show_time > 7.0 and d.prey == 1 and d.state == Dead.CHASE, [p.show_time, d.state])
+				await wait(0.7)
+				var gone := p.position.distance_to(w.plan.middle(c))
+				ok("Smooth Exit", gone > 3.5 and p.unseen > 6.0 and p.hidden(), [gone, p.unseen])
+			&"bd":
+				w.horde.frozen = false
+				d.position = p.position + Vector3(0, 0, 2.0)
+				d.rotation.y = 0.0
+				await wait(2.0)
+				ok("One of Them", p.hidden() and d.state in [Dead.IDLE, Dead.WANDER, Dead.LOOK], [p.unseen, d.state])
+				p.strike(false)
+				ok("until he hits", not p.hidden())
+			&"bunny":
+				ok("Last Call", d.state == Dead.STAGGER, d.state)
+				w.horde.frozen = false
+				await wait(2.0)
+				ok("they stand there", d.state == Dead.STAGGER, d.state)
 			&"affy":
-				ok("Road Plate", w.plates.size() == 1)
+				w.horde.frozen = false
+				await wait(2.5)
+				ok("Noisemaker calls them", d.state in [Dead.LOOK, Dead.WANDER], d.state)
+			&"old_man":
+				ok("Shore It Up", w.plates.size() == 1)
 				if w.plates.size() == 1:
 					var e: int = w.plates[0].edge
 					ok("shuts the way", w.plan.tiles.is_point_solid(w.plan.tile(w.plan.edge_at(e))))
 					await wait(20.5)
 					ok("and falls", w.plates.is_empty() and not w.plan.tiles.is_point_solid(w.plan.tile(w.plan.edge_at(e))))
-			&"gob":
-				ok("Look Twice", w.hud.draw.twice > 7.0 and w.horde.is_revealed(d.id))
-			&"moist":
+			&"lapper":
+				ok("Ping", w.hud.draw.twice > 7.0 and w.horde.is_revealed(d.id))
+			&"tdog":
 				ok("Order Up", w.platters.size() == 1)
 				p.hp = 40.0
 				for i in 3:
 					Net.ask("eat", [w.platters.keys()[0]] if not w.platters.is_empty() else [0])
-				ok("three tacos", p.hp == p.hp_most and w.platters.is_empty(), p.hp)
+				ok("three plates", p.hp == p.hp_most and w.platters.is_empty(), p.hp)
 		ok("waits", p.wait > 15.0)
 	Game.character = &"rick"
 

@@ -20,5 +20,5 @@ void fragment() {
 	NORMAL = normalize(mix(NORMAL * (FRONT_FACING ? 1.0 : 1.0), (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.75));
 	ALBEDO = COLOR.rgb * tint.rgb;
 	ROUGHNESS = 1.0;
-	EMISSION = COLOR.rgb * UV.x * 2.2 + vec3(0.8, 0.12, 0.08) * flash;
+	EMISSION = COLOR.rgb * UV.x * 2.2 + vec3(0.17, 0.035, 0.025) * flash;
 }

@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 	body.grounded = _flags & 8 != 0
 	body.down = Body._damp(body.down, 1.0 if state == Player.DOWN else 0.0, 7.0, delta)
 	body.fall = Body._damp(body.fall, 1.0 if state == Player.DEAD else 0.0, 6.0, delta)
-	_swing = _swing + delta / _len if _swing >= 0.0 and _swing < 1.0 else -1.0
+	_swing = _swing + delta * (Body.pace(_kind, _swing) if _kind < 3 else 1.0 / _len) if _swing >= 0.0 and _swing < 1.0 else -1.0
 	_roll = _roll + delta / 0.48 if _roll >= 0.0 and _roll < 1.0 else -1.0
 	body.swing = _swing
 	body.swing_kind = _kind

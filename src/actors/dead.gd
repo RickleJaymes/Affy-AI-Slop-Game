@@ -37,6 +37,8 @@ var stood := -1.0                ## below zero: still on the way
 var to := Vector3.ZERO
 var to_yaw := 0.0
 var _tick := 0
+var _side := 1.0
+var _still := 0.0                ## a blow that goes in stops both for a blink
 var _last := Vector3.ZERO
 var _moan := randf_range(3.0, 12.0)
 var _glow: OmniLight3D
@@ -94,6 +96,9 @@ func windup() -> float:
 
 func hit(way_: Vector3, hard: bool) -> void:
 	body.flash()
+	_side = -_side
+	body.jolt = _side * (1.0 if hard else 0.75)
+	_still = 0.07 if hard else 0.045
 	Fx.blood(get_parent(), position + Vector3(0, 1.35, 0), way_ + Vector3.UP * 0.4)
 	Sound.at("impact_flesh", position + Vector3(0, 1.3, 0), 0.0 if hard else -3.0, 5.0)
 
@@ -107,6 +112,9 @@ func show_frame(delta: float, eye: Vector3, seen: bool) -> void:
 	_tick += 1
 	var every := 1 if d < 14.0 and seen else 2 if d < 24.0 and seen else 4 if seen else 12
 	if (_tick + id) % every != 0:
+		return
+	_still -= delta
+	if _still > 0.0 and state != DOWN:
 		return
 	var dt := delta * every
 	var moved := position - _last

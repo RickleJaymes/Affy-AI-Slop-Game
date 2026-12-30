@@ -210,7 +210,7 @@ func wants(t: Thing) -> bool:
 	return kind == "scrap" or player.items[kind] < player.most(kind)
 
 
-## The corridor Affy could block at this point; -1 = none.
+## The corridor the old man could board up at this point; -1 = none.
 func plate_edge(at: Vector3) -> int:
 	if plan == null:
 		return -1
@@ -275,7 +275,7 @@ func _walked() -> void:
 				for k in plan.size * plan.size:
 					if plan.room_of(k) == room:
 						st.cells[k] = true
-	if Game.character == &"affy":
+	if Game.character == &"old_man":
 		var c := plan.cell_at(player.position)
 		for n in plan.neighbours(c):
 			if plan.open[plan.edge(c, n)] and not st.cells.has(n) and plan.room_of(n) < 0:
@@ -557,16 +557,24 @@ func _ability(peer: int, a: Array) -> void:
 	var at: Vector3 = a[1]
 	var has: Array = a[3]
 	match who:
-		&"rick":
+		&"moist":
 			horde.rally(at, 24.0, peer)
 			Net.tell("ability", [peer, who, at, 0.0])
+		&"rick", &"bd":                                     # they do it on their own; the others only see it
+			Net.tell("ability", [peer, who, at, 0.0])
 		&"affy":
+			var way: Vector3 = a[2]
+			Net.tell("noisemaker", [peer, at + Vector3(0, 1.6, 0) + way * 0.4, way * 11.0 + Vector3(0, 4.5, 0), 16.0 if has.has("loud") else 10.0])
+		&"bunny":
+			horde.hush(at, 10.0 if has.has("round") else 7.0, 5.0 if has.has("round") else 3.5)
+			Net.tell("ability", [peer, who, at, 0.0])
+		&"old_man":
 			var e := plate_edge(at + (a[2] as Vector3) * 2.4)
 			if e >= 0:
-				Net.tell("plate", [peer, e, 2 if has.has("spare") else 1])
-		&"gob":
+				Net.tell("plate", [peer, e, 2 if has.has("spare") else 1, 32.0 if has.has("oak") else 20.0])
+		&"lapper":
 			Net.tell("ability", [peer, who, at, 1.0 if has.has("stare") else 0.0])
-		&"moist":
+		&"tdog":
 			var id := randi() % 1000000
 			Net.tell("platter", [id, safe_spot(at + (a[2] as Vector3) * 1.1), 5 if has.has("feast") else 3])
 
@@ -664,7 +672,7 @@ func _tell_yard(what: String, a: Array) -> void:
 	match what:
 		"chat":
 			var stage := mini(Game.run.hours.count(true), Lines.YARD.size() - 1)
-			var lines: Array = Lines.YARD[stage][a[0]] if Lines.YARD[stage].has(a[0]) else Lines.YARD[stage][String(a[0])]
+			var lines: Array = Lines.yard(String(a[0]), stage)
 			var f: Dictionary = yard.folk[StringName(a[0])]
 			hud.talk([lines[f.line % lines.size()]], true)
 			f.line += 1
@@ -743,7 +751,7 @@ func _tell_zone(what: String, a: Array) -> void:
 			player.cam.shake(0.8)
 			say_once("shift", 200.0)
 		"struck":
-			horde.struck(a[0], a[1], a[2], a[3])
+			horde.struck(a[0], a[1], a[2], a[3], a[4] == Net.my_id())
 			if a[3] and a[4] == Net.my_id():
 				player.killed_one()
 				hud.kill()
@@ -751,8 +759,10 @@ func _tell_zone(what: String, a: Array) -> void:
 			_shot(a[0], a[1], a[2])
 		"bottle":
 			_bottle(a[1], a[2])
+		"noisemaker":
+			_noisemaker(a[0], a[1], a[2], a[3])
 		"plate":
-			_plate(a[0], a[1], a[2])
+			_plate(a[0], a[1], a[2], a[3])
 		"platter":
 			_platter(a[0], a[1], a[2])
 		"eat":
@@ -789,10 +799,20 @@ func _receive(got: Dictionary) -> void:
 			continue
 		var n: int = got[kind]
 		if kind == "scrap":
+			if Game.character == &"affy":
+				n = roundi(n * (1.67 if Game.has_trait("offcuts") else 1.33))
 			player.pocket += n
 		else:
 			player.items[kind] = mini(player.items[kind] + n, player.most(kind))
 		hud.gain(kind, n)
+	if Game.character == &"rick" and not got.has("mark") and randf() < 0.34:       # he looks twice
+		var more: String = ["bandage", "bottle", "scrap"].pick_random()
+		if more == "scrap":
+			player.pocket += 5
+			hud.gain(more, 5)
+		elif player.items[more] < player.most(more):
+			player.items[more] += 1
+			hud.gain(more, 1)
 	if not got.has("mark"):
 		Sound.ui("item_pickup", -8.0)
 
@@ -816,9 +836,10 @@ func _shot(peer: int, from: Vector3, to: Vector3) -> void:
 		(friends[peer] as Friend).body.stagger = 0.3
 
 
-func _bottle(from: Vector3, v: Vector3) -> void:
+## Throws a thing. It is returned where it hit something; null when the world went away in the meantime.
+func _toss(what: String, from: Vector3, v: Vector3) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = Props.get_mesh("bottle")
+	m.mesh = Props.get_mesh(what)
 	m.position = from
 	add_child(m)
 	var pos := from
@@ -831,14 +852,27 @@ func _bottle(from: Vector3, v: Vector3) -> void:
 		var q := PhysicsRayQueryParameters3D.create(pos, next, Build.WALLS | Build.THINGS)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
-			pos = hit.position + hit.normal * 0.1
-			break
+			var n: Vector3 = hit.normal
+			pos = hit.position + n * 0.1
+			if what == "bottle" or n.y > 0.5:
+				m.position = pos
+				break
+			v = v.bounce(n) * 0.3                          # off a wall, and down
+			next = pos
 		pos = next
 		m.position = pos
 		m.rotation += Vector3(9, 4, 2) * dt
 		await get_tree().process_frame
 		if not is_inside_tree():
-			return
+			return null
+	return m
+
+
+func _bottle(from: Vector3, v: Vector3) -> void:
+	var m: MeshInstance3D = await _toss("bottle", from, v)
+	if m == null:
+		return
+	var pos := m.position
 	m.queue_free()
 	Sound.at("glass_break", pos, 2.0, 9.0)
 	Fx.burst(self, pos, Color(0.4, 0.6, 0.35), 14, 3.0, 0.05, 0.5)
@@ -846,20 +880,20 @@ func _bottle(from: Vector3, v: Vector3) -> void:
 		horde.noise(pos, 19.0)
 
 
-func _plate(peer: int, e: int, most: int) -> void:
+func _plate(peer: int, e: int, most: int, secs: float) -> void:
 	var mine := plates.filter(func(p: Dictionary) -> bool: return p.by == peer)
 	if mine.size() >= most:
 		_drop_plate(plates.find(mine[0]))
 	var n := Node3D.new()
 	n.transform = maze._edge_xf(e)
 	add_child(n)
-	var m := Build.prop(n, "plate", 0, Vector3(0, 0, 0), 0.0, 1.0, false)
+	var m := Build.prop(n, "boards", 0, Vector3(0, 0, 0), 0.0, 1.0, false)
 	Build.solid(n, Vector3(5.0, 2.7, 0.3), Transform3D(Basis.IDENTITY, Vector3(0, 1.35, 0)))
 	m.position.y = 2.5
 	create_tween().tween_property(m, "position:y", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	Sound.at("structure_hit_metal", n.position + Vector3(0, 1, 0), 4.0, 9.0, 0.6)
+	Sound.at("build_place", n.position + Vector3(0, 1, 0), 4.0, 9.0, 0.7)
 	plan._edge_tiles(e, true)
-	plates.append({"edge": e, "left": 20.0, "node": n, "by": peer})
+	plates.append({"edge": e, "left": secs, "node": n, "by": peer})
 	Fx.dust(self, n.transform)
 
 
@@ -872,12 +906,12 @@ func _drop_plate(i: int) -> void:
 
 
 func _platter(id: int, at: Vector3, n: int) -> void:
-	var t := Thing.make(self, at, "Eat a taco", "eat", [id], 0.35, 2.2)
+	var t := Thing.make(self, at, "Eat a plate", "eat", [id], 0.35, 2.2)
 	t.mark = 0.2
 	t.model(Props.get_mesh("platter", n))
 	platters[id] = {"node": t, "left": n}
 	Sound.at("item_drop", at, 0.0, 5.0)
-	hud.note("Order up. %d tacos." % n)
+	hud.note("Order up. %d plates." % n)
 
 
 func _eat(id: int, peer: int) -> void:
@@ -886,7 +920,7 @@ func _eat(id: int, peer: int) -> void:
 	var p: Dictionary = platters[id]
 	p.left -= 1
 	if peer == Net.my_id():
-		player.mend(35.0)
+		player.mend(35.0 * player.appetite())
 	Sound.at("use_eat", (p.node as Node3D).position, 0.0, 4.0)
 	if p.left <= 0:
 		(p.node as Node).queue_free()
@@ -897,14 +931,60 @@ func _eat(id: int, peer: int) -> void:
 
 func _show_ability(peer: int, who: StringName, at: Vector3, more: float) -> void:
 	match who:
+		&"moist":
+			Sound.at("horn", at + Vector3(0, 1.4, 0), -4.0, 9.0, 1.5)
+			Fx.burst(self, at + Vector3(0, 1.2, 0), Color(0.96, 0.6, 0.24), 26, 5.0, 0.07, 0.7)
+			_done("Game's over", peer)
 		&"rick":
-			Sound.at("level_up", at + Vector3(0, 1.4, 0), 2.0, 9.0, 0.7)
-			Fx.burst(self, at + Vector3(0, 1.2, 0), Color(0.96, 0.3, 0.6), 30, 6.0, 0.08, 0.8)
-			hud.note("Showtime" if peer == Net.my_id() else "%s: Showtime" % Net.name_of(peer))
-		&"gob":
+			Sound.at("cloth_rip", at + Vector3(0, 1.0, 0), -4.0, 6.0, 0.7)
+			_done("Smooth exit", peer)
+		&"bd":
+			_done("One of them", peer)
+		&"bunny":
+			Sound.at("bell", at + Vector3(0, 1.4, 0), 2.0, 12.0, 1.3)
+			_done("Last call", peer)
+		&"lapper":
 			Sound.ui("skill_ready", -4.0, 0.7)
 			hud.look_twice(at, 45.0 if more > 0.0 else 30.0, 14.0 if more > 0.0 else 8.0)
-			hud.note("Look twice" if peer == Net.my_id() else "%s looks twice" % Net.name_of(peer))
+			_done("Ping", peer)
+
+
+func _done(what: String, peer: int) -> void:
+	hud.note(what if peer == Net.my_id() else "%s: %s" % [Net.name_of(peer), what])
+
+
+## Affy's gadget: lands somewhere and screams until its battery is empty.
+func _noisemaker(peer: int, from: Vector3, v: Vector3, secs: float) -> void:
+	_done("Noisemaker", peer)
+	var m: MeshInstance3D = await _toss("noisemaker", from, v)
+	if m == null:
+		return
+	m.rotation = Vector3.ZERO
+	Fx.burst(self, m.position, Color(0.9, 0.5, 0.2), 8, 2.0, 0.04, 0.4)
+	var left := secs
+	while left > 0.0:
+		Sound.at("decoy_beep", m.position, 3.0, 12.0, 1.0 + 0.12 * (int(left * 2.0) % 2))
+		m.scale = Vector3.ONE * 1.25
+		create_tween().tween_property(m, "scale", Vector3.ONE, 0.3)
+		if horde:
+			horde.noise(m.position, 26.0)
+			horde.lure(m.position, 26.0)
+		await get_tree().create_timer(0.5).timeout
+		if not is_inside_tree():
+			return
+		left -= 0.5
+	Sound.at("structure_break", m.position, -8.0, 5.0, 1.6)
+	m.queue_free()
+
+
+## Somebody who keeps everybody quiet is close by, or is the one at this keyboard.
+func lapper_near() -> bool:
+	if Game.character == &"lapper":
+		return true
+	for f: Friend in friends.values():
+		if f.id == &"lapper" and f.state == Player.UP and f.position.distance_to(player.position) < 20.0:
+			return true
+	return false
 
 
 func _bag(id: int, at: Vector3, much: int) -> void:
