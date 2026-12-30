@@ -11,7 +11,7 @@ var _worst := 0.0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	var a := OS.get_cmdline_user_args()[0].split("|")
+	var a: Array = Game.args()[0].split("|")
 	role = a[0]
 	Game.testing = true
 	Stun.servers.clear()                 # nothing here goes out into the real internet
@@ -84,6 +84,9 @@ func _host(file: String, zone: int, relay: String) -> void:
 	await real(1.0)
 	Net.ask("start", [zone])
 	await until("into the zone", func() -> bool: return Game.world and Game.world.zone == zone and Net.headcount() == 2)
+	if OS.has_environment("COOP_DUO"):
+		await _duo_host()
+		return
 	var b := Bot.new()
 	add_child(b)
 	b.attach(Game.world)
@@ -181,6 +184,9 @@ func _join(file: String) -> void:
 				Game.world.player.position = Yard.GATES[z] + Vector3(2, 0.1, 3)
 		await until("into the zone", func() -> bool: return Game.world and Game.world.zone != Game.YARD)
 	await until("caught up", func() -> bool: return Game.world and Game.world.caught_up)
+	if OS.has_environment("COOP_DUO"):
+		await _duo_join()
+		return
 	var b := Bot.new()
 	add_child(b)
 	b.attach(Game.world)
@@ -190,3 +196,95 @@ func _join(file: String) -> void:
 		fails.append("the bot didn't get out")
 	b.queue_free()
 	await until("home and compared", func() -> bool: return _done)
+
+
+# --- What bots don't do together (COOP_DUO=1): going down, helping up, bags, abilities, blows, leaving ----------------------------
+
+func ok(what: String, fine: bool, more: Variant = "") -> void:
+	print("  %s: %s %s %s" % [role, "ok  " if fine else "FAIL", what, "" if fine else str(more)])
+	if not fine:
+		fails.append(what)
+
+
+func _duo_host() -> void:
+	var w := Game.world
+	w.player.bot = true
+	for d: Dead in w.horde.all.values():
+		d.free()
+	w.horde.all.clear()
+	w.horde._slots.resize(w.horde.target_count())
+	w.horde._slots.fill(9999.0)                  # nobody else comes
+	var f: Friend = w.friends.values()[0]
+	await until("friend goes down", func() -> bool: return f.state == Player.DOWN, 40.0)
+	w.player.position = f.position + Vector3(0.6, 0, 0)
+	await real(0.4)
+	Net.ask("help", [f.peer])
+	await until("friend up again", func() -> bool: return f.state == Player.UP)
+	ok("helped up where they lay", f.state == Player.UP)
+	await until("friend dies", func() -> bool: return not w.st.bags.is_empty(), 60.0)
+	ok("a bag lies there", w.st.bags.size() == 1, w.st.bags)
+	await until("bag taken", func() -> bool: return w.st.bags.is_empty(), 60.0)
+	await real(1.0)
+	var d := w.horde.spawn(f.position + Vector3(0, 0, -1.3), 1)
+	var id := d.id
+	await until("friend kills it", func() -> bool: return not w.horde.all.has(id) or not w.horde.all[id].is_up(), 30.0)
+	ok("friend's blows count", w.st.count.kills == 1, w.st.count)
+	await until("friend's ability", func() -> bool: return w.hud.draw.twice > 0.0, 30.0)
+	w.horde.spawn(f.position + Vector3(0, 0, 6), 1)
+	await real(0.25)
+	ok("Look Twice shows it to everybody", w.hud.draw.twice > 0.0 and w.horde.all.values().any(func(x: Dead) -> bool: return x.is_up() and w.horde.is_revealed(x.id)), w.horde.all.values().map(func(x: Dead) -> String: return "%d %s %s" % [x.state, x.position, f.position]))
+	Net.tell("warn", [3.0])
+	w._shift = 0.0
+	await real(3.0)
+	Game.travel(Game.YARD)
+	await until("home", func() -> bool: return Game.world and Game.world.zone == Game.YARD)
+	await real(1.5)
+	Game.run.hours = [true, true, true, true, true]
+	Game.update()
+	Net.ask("ending", ["carry"])
+	await real(2.0)
+	print("  host: leaves")
+
+
+func _duo_join() -> void:
+	var w := Game.world
+	var p := w.player
+	p.bot = true
+	await real(1.0)
+	p.position = w.plan.middle(w.plan.cell_at(w.plan.gate) ) + Vector3(0, 0.1, 0)
+	p.pocket = 30
+	await real(0.5)
+	p._safe = 0.0
+	p.hurt(999.0, p.position + Vector3(0, 0, 1))
+	ok("down", p.state == Player.DOWN, p.state)
+	var lay := p.position
+	await until("helped", func() -> bool: return p.state == Player.UP, 30.0)
+	ok("up, still here, nothing lost", p.position.distance_to(lay) < 1.0 and p.pocket == 30 and p.hp > 20.0, [p.position, lay, p.pocket, p.hp])
+	await real(1.0)
+	p._safe = 0.0
+	p.hurt(999.0, p.position)
+	await until("dead", func() -> bool: return p.state == Player.DEAD, 60.0)
+	ok("half of it in a bag", p.pocket == 15, p.pocket)
+	await until("back", func() -> bool: return p.is_up() and not w.st.bags.is_empty(), 30.0)
+	Net.ask("bag", [w.st.bags.keys()[0]])
+	await until("bag back", func() -> bool: return p.pocket == 30)
+	ok("bag back", p.pocket == 30 and w.st.bags.is_empty())
+	await until("somebody dead here", func() -> bool: return w.horde.all.values().any(func(x: Dead) -> bool: return x.is_up() and x.position.distance_to(p.position) < 2.5))
+	for i in 40:
+		p.hp = p.hp_most
+		for x: Dead in w.horde.all.values():
+			if x.is_up() and x.position.distance_to(p.position) < 2.5:
+				p.stamina = 100.0
+				p.cam.yaw = atan2(-(x.position - p.position).x, -(x.position - p.position).z)
+				p.strike(false)
+		await real(0.3)
+	ok("killed it", w.horde.all.values().filter(func(x: Dead) -> bool: return x.is_up() and x.position.distance_to(p.position) < 3.0).is_empty())
+	await real(1.0)
+	p.use_ability()
+	await real(0.5)
+	ok("ability waits", p.wait > 15.0, p.wait)
+	await until("home", func() -> bool: return Game.world and Game.world.zone == Game.YARD, 40.0)
+	await until("the ending", func() -> bool: return Game.run.ending == "carry", 20.0)
+	ok("ending on both screens", Game.world.hud.panel_kind == "ending", Game.world.hud.panel_kind)
+	await until("host gone, title screen", func() -> bool: return not Net.active and Game.world == null or Game.main.menu != null and is_instance_valid(Game.main.menu), 30.0)
+	ok("back at the title", Game.main.menu != null)

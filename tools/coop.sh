@@ -14,7 +14,7 @@ if [ "${RELAY:-0}" = 1 ]; then
   python3 -I "$here/fake_relay.py" "${relay#*:}" "$T/code" & pids="$pids $!"
 fi
 if [ "${LAG:-0}" = 1 ]; then python3 -I "$here/bad_line.py" "$T/code" "$T/via" & pids="$pids $!"; fi
-go() { XDG_DATA_HOME="$T/$1" timeout 130 "${@:3}" --headless res://tools/coop.tscn -- "$2" >"$T/$1.log" 2>&1; }
+go() { XDG_DATA_HOME="$T/$1" timeout $((${COOP_TIME:-105} + 25)) "${@:3}" --headless -- --test=coop "$2" >"$T/$1.log" 2>&1; }
 go host "host|$T/code|$zone|$relay" "$@" & h=$!
 [ "${LATE:-0}" = 1 ] && { go late "late|$T/code" "$@" & l=$!; }
 if [ "${LAG:-0}" = 1 ]; then for i in $(seq 100); do [ -f "$T/via" ] && break; sleep 0.2; done; export COOP_VIA="$T/via"; fi

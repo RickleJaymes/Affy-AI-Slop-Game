@@ -70,6 +70,9 @@ func build(p: Dictionary) -> void:
 		horde.name = "Horde"
 		add_child(horde)
 		horde.setup(self)
+		var life := Life.new()
+		add_child(life)
+		life.setup(self)
 	Net.changed.connect(_match_roster)
 	Game.run_changed.connect(_on_run)
 	_match_roster()
@@ -188,7 +191,8 @@ func wake_up_at() -> Vector3:
 	var best := plan.gate
 	for i: int in st.lanterns:
 		best = maze.lanterns[i].at
-	return best + Vector3(randf_range(-1, 1), 0.1, randf_range(-0.6, 0.6))
+	var a := randf() * TAU                              # beside the lantern, not in it
+	return safe_spot(best + Vector3(cos(a), 0, sin(a)) * 1.6)
 
 
 ## Nobody picks up what doesn't fit.
@@ -329,7 +333,7 @@ func on_ask(peer: int, what: String, a: Array) -> void:
 				_owed.erase(peer)
 				Game.run.scrap += clampi(a[0], 0, 400)
 				Game.update()
-		"talk", "mirror", "build", "learn", "start", "ending", "switch":
+		"talk", "mirror", "radio", "build", "learn", "start", "ending", "switch":
 			if yard:
 				_ask_yard(peer, what, a)
 		_:
@@ -343,6 +347,8 @@ func _ask_yard(peer: int, what: String, a: Array) -> void:
 			Net.tell("chat", [a[0]])
 		"mirror":
 			Net.tell_to(peer, "mirror")
+		"radio":
+			Net.tell("radio", [(yard.song + 1) % (Yard.SONGS.size() + 1)])
 		"build":
 			var level := Game.yard(a[0])
 			var info: Array = Data.YARD[a[0]]
@@ -629,7 +635,7 @@ func on_tell(what: String, a: Array) -> void:
 			hud.note("%s left" % a[1])
 		"said":
 			say_once(a[0], 30.0)
-		"chat", "mirror", "built", "finale", "ending":
+		"chat", "mirror", "radio", "built", "finale", "ending":
 			_tell_yard(what, a)
 		"bank":
 			if player.pocket > 0:
@@ -656,6 +662,8 @@ func _tell_yard(what: String, a: Array) -> void:
 			f.line += 1
 		"mirror":
 			hud.open_mirror()
+		"radio":
+			yard.tune(a[0])
 		"built":
 			yard.refresh()
 			player.refit()

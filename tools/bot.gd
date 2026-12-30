@@ -11,7 +11,7 @@ var _to := Vector3.ZERO
 var _again := 0.0
 var _stuck := 0.0
 var _last := Vector3.ZERO
-var stats := {"deaths": 0, "stuck": 0, "hits": 0}
+var stats := {"deaths": 0, "stuck": 0, "hits": 0, "frames": 0, "camera in a wall": 0, "camera nearest": 9.0}
 var tough := false                   ## can't die: for tests where the point isn't who wins
 
 
@@ -55,6 +55,11 @@ func _physics_process(delta: float) -> void:
 	var d := way[0] - here
 	if d.length() > 0.12:
 		p.bot_move = Vector3(d.x, 0, d.y).normalized()
+		if _stuck > 1.0 and w.horde:                   # somebody stands there: round them
+			for o: Dead in w.horde.all.values():
+				if o.is_up() and o.position.distance_to(p.position) < 1.3:
+					p.bot_move = p.bot_move.rotated(Vector3.UP, 1.2 if int(_stuck) % 2 else -1.2)
+					break
 		p.cam.yaw = lerp_angle(p.cam.yaw, atan2(-d.x, -d.y), 1.0 - exp(-8.0 * delta))
 	p.bot_sprint = w.st.hour and p.stamina > 30.0 and w.horde.all.values().any(func(x: Dead) -> bool: return x.state == Dead.CHASE)
 	_stuck = _stuck + delta if p.position.distance_to(_last) < 0.3 else 0.0
@@ -62,9 +67,38 @@ func _physics_process(delta: float) -> void:
 		_last = p.position
 	if _stuck > 6.0:
 		stats.stuck += 1
-		print("  stuck at ", p.position, " cell ", w.plan.cell_at(p.position) if w.plan else -1, " going for ", goal_text, " ", _to, " next ", way[0])
+		print("  stuck at ", p.position, " cell ", w.plan.cell_at(p.position) if w.plan else -1, " going for ", goal_text, " ", _to, " next ", way[0], " against ", _against(), "" if w.plan == null else " standing on a blocked square" if w.plan.tiles.is_point_solid(w.plan.tile(p.position)) else "")
 		_stuck = 0.0
 		p.position = w.safe_spot(p.position)
+
+
+## The camera must never be in a wall, wherever one runs.
+func _process(_d: float) -> void:
+	if p == null or not is_instance_valid(p) or not p.is_inside_tree() or p.cam == null:
+		return
+	stats.frames += 1
+	var q := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.1                 # further than the picture's near edge
+	q.shape = ball
+	q.transform = Transform3D(Basis.IDENTITY, p.cam.global_position)
+	q.collision_mask = Build.WALLS
+	stats["camera in a wall"] += int(not p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty())
+	stats["camera nearest"] = minf(stats["camera nearest"], p.cam.global_position.distance_to(p.global_position + Vector3(0, 1.5, 0)))
+
+
+## What is in the way.
+func _against() -> String:
+	var out := []
+	for i in p.get_slide_collision_count():
+		var c := p.get_slide_collision(i)
+		var n := c.get_collider() as Node3D
+		if n and c.get_normal().y < 0.7:
+			out.append("%s in %s at %s, normal %s" % [n.name, n.get_parent().name, n.global_position.snapped(Vector3.ONE * 0.1), c.get_normal().snapped(Vector3.ONE * 0.1)])
+	for d: Dead in w.horde.all.values() if w.horde else []:
+		if d.is_up() and d.position.distance_to(p.position) < 1.3:
+			out.append("dead of kind %d in state %d, %.2f m away" % [d.kind, d.state, d.position.distance_to(p.position)])
+	return "nothing" if out.is_empty() else "; ".join(out)
 
 
 func _defend(delta: float) -> bool:
@@ -184,6 +218,9 @@ func _solve(i: int) -> bool:
 		if w.st.solved[i]:
 			return true
 		var steps := Riddles.solution(w.plan.riddles[i], w.st.riddles[i])
+		if steps.is_empty() and w.st.riddles[i].get("done", false):       # a friend was quicker
+			await get_tree().create_timer(0.5).timeout
+			continue
 		if steps.is_empty():
 			print("  no solution known for ", w.plan.riddles[i].title, " ", w.st.riddles[i])
 			return false

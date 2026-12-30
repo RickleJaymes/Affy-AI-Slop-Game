@@ -9,6 +9,11 @@ var _busy := 0
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	if not Game.testing:
+		for a in OS.get_cmdline_user_args():             # -- --test=coop|feature_test|campaign, also in an exported game
+			if a.begins_with("--test="):
+				add_child((load("res://tools/%s.tscn" % a.trim_prefix("--test=")) as PackedScene).instantiate())
+				return
 	Game.main = self
 	menu.main = self
 	add_child(menu)

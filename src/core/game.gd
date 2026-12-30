@@ -169,6 +169,11 @@ func set_character(id: StringName) -> void:
 	Net.set_character(id)
 
 
+## What stands behind -- on the command line, without --test=.
+func args() -> Array:
+	return Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--test="))
+
+
 func quit() -> void:
 	save()
 	Net.leave()

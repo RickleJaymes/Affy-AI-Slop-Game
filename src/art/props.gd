@@ -230,12 +230,12 @@ static func campfire(s: Shape, _k: int) -> void:
 
 
 static func flame(s: Shape, _k: int) -> void:
-	s.glow = 1.6
+	s.glow = 0.75
 	s.sway = 1.6
 	for i in 7:
 		var a := TAU * i / 7
 		var r := 0.22 if i % 2 else 0.1
-		s.loft([[Vector3(cos(a) * r, 0.1, sin(a) * r), 0.05, 0.05, Color(1, 0.32, 0.05)], [Vector3(cos(a) * r, 0.3, sin(a) * r), 0.09, 0.09, Color(1, 0.5, 0.08)], [Vector3(cos(a) * r * 0.5, s.rand(0.6, 1.05), sin(a) * r * 0.5), 0.005, 0.005, Color(1, 0.75, 0.2)]], 5)
+		s.loft([[Vector3(cos(a) * r, 0.1, sin(a) * r), 0.05, 0.05, Color(1, 0.18, 0.02)], [Vector3(cos(a) * r, 0.3, sin(a) * r), 0.09, 0.09, Color(1, 0.3, 0.03)], [Vector3(cos(a) * r * 0.5, s.rand(0.6, 1.05), sin(a) * r * 0.5), 0.005, 0.005, Color(1, 0.45, 0.05)]], 5)
 
 
 static func lamp(s: Shape, k: int) -> void:               ## street lamp; light comes from the zone

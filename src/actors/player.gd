@@ -248,6 +248,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y = velocity.y - 14.0 * delta if not is_on_floor() else maxf(velocity.y, -0.5)
 	_out_of_walls(delta)
 	_away_from_dead(delta)
+	_room_behind(delta)
 	move_and_slide()
 	if position.y < -3.0:                                 # fell through something that shouldn't be possible
 		position = world.safe_spot(position)
@@ -331,6 +332,26 @@ func _out_of_walls(delta: float) -> void:
 		position = world.safe_spot(position)
 
 
+## Backed up against a wall one is eased off it a little, so the camera keeps enough room to show who one is.
+func _room_behind(delta: float) -> void:
+	const ROOM := 1.15
+	var from := global_position + Vector3(0, 1.4, 0)
+	var back := Vector3(sin(cam.yaw), 0, cos(cam.yaw))
+	var space := get_world_3d().direct_space_state
+	for side: float in [0.0, 0.7, -0.35]:
+		var way := back.rotated(Vector3.UP, side)
+		var q := PhysicsRayQueryParameters3D.create(from, from + way * ROOM, Build.WALLS, [get_rid()])
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			continue
+		var n := (hit.normal as Vector3) * Vector3(1, 0, 1)
+		var gap := (from - (hit.position as Vector3)).dot(n)
+		var into := -Vector3(velocity.x, 0, velocity.z).dot(n)
+		if gap < 0.95 and n.length() > 0.5:
+			var push := minf((0.95 - gap) * 7.0, 2.4)
+			velocity += n * maxf(into + push, 0.0) * minf(delta * 30.0, 1.0)
+
+
 func _away_from_dead(delta: float) -> void:
 	if world.horde == null or _roll >= 0.0:
 		return
@@ -338,8 +359,8 @@ func _away_from_dead(delta: float) -> void:
 		var to := position - d.position
 		to.y = 0.0
 		var l := to.length()
-		if d.is_up() and l < 0.68:
-			var by := to / maxf(l, 0.01) * (0.68 - l)
+		if d.is_up() and l < 0.85:
+			var by := to / maxf(l, 0.01) * (0.85 - l)
 			velocity += by * minf(8.0, 60.0 * delta) * 4.0
 
 

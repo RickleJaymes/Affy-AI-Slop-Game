@@ -33,7 +33,7 @@ func setup(i: int, riddle: Dictionary, p: MazePlan) -> void:
 	s.rock(Vector3(0, 1.22, 0), Vector3(0.3, 0.3, 0.3), Color.WHITE)
 	_status.mesh = s.commit()
 	post.add_child(_status)
-	Build.label(post, it.title, Transform3D(Basis.from_euler(Vector3(-0.5, PI, 0)).rotated(Vector3.UP, PI), Vector3(0, 1.55, 0)), 0.17)
+	Build.label(post, it.title, Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0)), 0.13)
 	refresh(true)
 
 

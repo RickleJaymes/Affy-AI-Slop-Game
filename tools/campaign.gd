@@ -2,7 +2,7 @@
 extends Node
 
 func _ready() -> void:
-	var a := OS.get_cmdline_user_args()
+	var a := Game.args()
 	Game.testing = true
 	Game.run = Game.fresh()
 	Game.run.seed = int(a[1]) if a.size() > 1 else 7
@@ -23,7 +23,7 @@ func _ready() -> void:
 		var w := Game.world
 		var fine := await b.play()
 		await get_tree().create_timer(0.5).timeout
-		print("zone %d: %s in %d s, %d deaths, %d hits, %d kills, %d wrong, %d shifts, stuck %d" % [steps, "OUT" if fine else "FAILED", w.st.clock, b.stats.deaths, b.stats.hits, w.st.count.kills, w.st.count.wrong, w.st.count.shifts, b.stats.stuck])
+		print("zone %d: %s in %d s, %d deaths, %d hits, %d kills, %d wrong, %d shifts, stuck %d, camera %d of %d frames in a wall, never nearer than %.2f" % [steps, "OUT" if fine else "FAILED", w.st.clock, b.stats.deaths, b.stats.hits, w.st.count.kills, w.st.count.wrong, w.st.count.shifts, b.stats.stuck, b.stats["camera in a wall"], b.stats.frames, b.stats["camera nearest"]])
 		bad += int(not fine)
 		b.queue_free()
 	get_tree().quit(bad)

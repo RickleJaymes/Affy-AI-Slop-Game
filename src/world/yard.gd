@@ -249,6 +249,7 @@ func _place(what: String, level: int) -> void:
 			if level > 0:
 				Build.lamp_light(n, Vector3(-2.2, 2.6, -1), Color(1, 0.75, 0.4), 2.5, 7.0)
 				Build.prop(n, "stall", 1, Vector3(-4.5, 0, -3.4), 0.6)
+			_radio(n, level > 0)
 			if level > 1:
 				Build.prop(n, "platter", 3, Vector3(-4.4, 0.92, -3.4), 0.0, 1.0, false)
 		"tower":
@@ -265,6 +266,31 @@ func _place(what: String, level: int) -> void:
 				Build.prop(n, "bed", i, Vector3(-1.6 + i * 1.5, 0, 0), 0.05 * i)
 			if level > 1:
 				Build.prop(n, "stall", 2, Vector3(0.2, 0, 1.6), 0.0, 1.3, false)
+
+
+const SONGS := ["bbb", "affa", "wher_tf_is_my_bbb"]
+var song := 0                         ## 0 = off
+var _player: Node
+var _speaker: Node3D
+
+
+## The truck's radio: heard at the truck and nowhere else.
+func _radio(at: Node3D, works: bool) -> void:
+	if not works:
+		return
+	var t := Thing.make(at, Vector3(1.6, 0, 1.6), "Radio", "radio", [], 0.0, 2.0)
+	t.mark = 1.5
+	_speaker = t
+	tune(song)
+
+
+func tune(which: int) -> void:
+	song = which
+	if is_instance_valid(_player):
+		_player.queue_free()
+	_player = null
+	if song > 0 and is_instance_valid(_speaker):
+		_player = Sound.loop(SONGS[song - 1], _speaker, -6.0, Sound.MUSIC, 5.0)
 
 
 func _process(delta: float) -> void:

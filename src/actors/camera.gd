@@ -87,7 +87,7 @@ func follow(p: Vector3, delta: float) -> void:
 	var back := turn_ * Vector3(0, 0, want)
 	var share := _sweep(pivot, back)
 	# Little room behind: over the head rather than into it.
-	var up := smoothstep(1.35, 0.5, want * share) * 0.42
+	var up := maxf(smoothstep(1.35, 0.5, want * share) * 0.5, (1.0 - _side) * 0.42 * (1.0 - aim))
 	_up = up if up > _up else lerpf(_up, up, 1.0 - exp(-6.0 * delta))
 	if _up > 0.01:
 		var lift := Vector3(0, _up, 0)

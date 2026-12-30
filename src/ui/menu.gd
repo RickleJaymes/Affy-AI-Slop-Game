@@ -36,7 +36,7 @@ class Backdrop extends World:
 
 	func _process(delta: float) -> void:
 		t += delta
-		cam.look_at_from_position(Vector3(-2.6 + sin(t * 0.13) * 0.5, 1.5 + sin(t * 0.17) * 0.12, 13.2), Vector3(-1.0 + sin(t * 0.1) * 0.25, 3.0, -4))
+		cam.look_at_from_position(Vector3(-2.6 + sin(t * 0.13) * 0.5, 1.5 + sin(t * 0.17) * 0.12, 13.2), Vector3(-0.1 + sin(t * 0.1) * 0.25, 3.0, -4))
 
 var main: Node
 var in_game := false
@@ -339,9 +339,9 @@ func _page_invite() -> void:
 func _page_settings() -> void:
 	_head("SETTINGS")
 	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 26)
-	g.add_theme_constant_override("v_separation", 3)
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 22)
+	g.add_theme_constant_override("v_separation", 8)
 	_box.add_child(g)
 	_pick(g, "Graphics", "quality", [[0.0, "Low"], [1.0, "Medium"], [2.0, "High"], [3.0, "Ultra"]])
 	_pick(g, "3D resolution", "render_scale", [[0.5, "50%"], [0.67, "67%"], [0.8, "80%"], [1.0, "100%"]])
@@ -367,7 +367,7 @@ func _page_settings() -> void:
 
 func _cell(g: Control, text: String) -> void:
 	var l := Ui.shadow(Ui.label(text, 20))
-	l.custom_minimum_size = Vector2(250, 32)
+	l.custom_minimum_size = Vector2(230, 32)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	g.add_child(l)
 

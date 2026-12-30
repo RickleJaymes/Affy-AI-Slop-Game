@@ -3,7 +3,7 @@
 class_name Horde
 extends Node3D
 
-const MOST := [15, 18, 20, 20, 24]
+const MOST := [15, 16, 19, 20, 24]
 const RESPAWN := Vector2(70.0, 120.0)
 const EVERY := 1.0 / 12.0
 const SIGHT := 15.0
@@ -155,7 +155,8 @@ func _live(d: Dead, delta: float, folk: Array) -> void:
 			var p := _person(folk, d.prey)
 			if not p.is_empty():
 				_face(d, p.at, delta * (7.0 if d.since < d.windup() * 0.5 else 2.0))
-			if d.since > d.windup() * 0.35 and d.since < d.windup():
+			var close: bool = not p.is_empty() and d.position.distance_to(p.at) < 0.95      # up to somebody, not into them
+			if d.since > d.windup() * 0.35 and d.since < d.windup() and not close:
 				_push(d, -d.basis.z * stats[3] * delta)
 			if d.since > d.windup():
 				_go(d, Dead.RECOVER)

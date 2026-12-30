@@ -1,0 +1,41 @@
+# NO PULSE
+
+A third-person maze survival game for one to eight players, made with Godot 4.8 (GDScript).
+
+Rick, Affy, Gob and Big Moist wake up in a yard with walls too high to see over. There are five gates. Behind each one is a maze full of the dead, and in each maze a vault with an hour somebody stole. Scrappy went in first and left chalk marks.
+
+This branch is a rebuild from nothing. The game that came before (4.8.0) is on `main`.
+
+## Play
+Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11, nothing to install. How to play, keys and playing with friends: [release/README.txt](release/README.txt).
+
+## How it works
+- **A maze per zone, new every time**: The Rows, The Freight, Main Street, The Drains, The Wall. Each has its own look, light, sounds and three kinds of puzzles. Clues lie in the dead ends.
+- **The walls move** about every two and a half minutes, after a horn. Everything stays reachable.
+- **Fighting is a last resort.** Stamina for every blow, four or five hits and one is down. Sneaking, bottles, doors of steel plate and running are better.
+- **The dead come back** out of sight, for as long as somebody is in there.
+- **The way out is the hard part**: taking the hour wakes everybody up.
+- **What it is for**: scrap builds the Yard (weapons, revolver, kitchen, watchtower, bunks), nerve buys 17 traits, and every cleared maze can be done again, harder, for medals, dares and chalk marks. Four endings.
+
+## Work on it
+| | |
+|---|---|
+| `src/world` | mazes: plan, looks, walls, the Yard, what lives there |
+| `src/puzzles` | the fifteen puzzles: rules in `riddles.gd`, models in `puzzle.gd` |
+| `src/actors` | player, camera, animation, the dead |
+| `src/net` | connecting (kept from the old game) and keeping everybody's world the same |
+| `src/art` | every model, built from code |
+| `src/ui`, `src/story` | screen, menus, all texts |
+| `docs/PLAN.md` | the plan this was built from |
+
+```
+godot --path .                                                    # play
+godot --headless --path . -s tools/plan_test.gd                   # mazes connected, puzzles solvable
+godot --headless --path . res://tools/reach_test.tscn -- 2        # everything in zone 2 can be walked to
+godot --headless --fixed-fps 60 --path . -- --test=feature_test   # every single thing once
+godot --headless --fixed-fps 60 --path . -- --test=campaign 0     # a bot plays zone 0 from gate to gate
+RELAY=1 LATE=1 tools/coop.sh 0                                    # three copies play together through a pretend relay
+tools/export_windows.sh                                           # the .exe and the zip, tested
+```
+
+Licences of everything that isn't code: [ASSETS_LICENSES.md](ASSETS_LICENSES.md).

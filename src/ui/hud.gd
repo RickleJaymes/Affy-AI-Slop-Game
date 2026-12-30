@@ -69,13 +69,13 @@ func _ready() -> void:
 		l[0].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l[0].modulate.a = 0.0
 		root.add_child(l[0])
-		l[0].set_anchors_preset(Control.PRESET_TOP_WIDE)
+		l[0].set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		l[0].anchor_top = l[1]
 		l[0].anchor_bottom = l[1]
 	_hint = Ui.shadow(Ui.label("", 20, Ui.BONE, "bold"))
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_hint)
-	_hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hint.anchor_top = 0.09
 	_hint.anchor_bottom = 0.09
 	_hint.modulate.a = 0.0
@@ -536,4 +536,5 @@ func _process(delta: float) -> void:
 	_fps.visible = Settings.get_value("show_fps")
 	if _fps.visible:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
+	map.modulate.a = 1.0 if panel_kind == "" else 0.0
 	draw.visible = not panel_kind in ["results", "ending", "choice"]

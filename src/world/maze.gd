@@ -244,6 +244,7 @@ func _lantern(at: Vector3, i: int) -> void:
 	t.mark = 1.7
 	var m := t.model(Props.get_mesh("lantern", 0), Transform3D(Basis(Vector3.UP, i * 1.3), Vector3.ZERO))
 	Build.solid(self, Vector3(0.3, 2.2, 0.3), Transform3D(Basis.IDENTITY, at + Vector3(0, 1.1, 0)), Build.THINGS)
+	plan.block(at, 0.4)
 	plan.block(at, 0.3)
 	Build.prop(self, "bench_seat", 0, at + Vector3(0, 0, 3.2), 0.0)
 	plan.block(at + Vector3(0, 0, 3.2), 0.8)
@@ -352,7 +353,11 @@ func _corners() -> void:
 					plan.block(spot.at, 0.2)
 				if works:
 					Build.lamp_light(self, spot.at + Basis(Vector3.UP, spot.yaw) * Vector3(0, 4.3, -1.0), look.lamps, 2.6, 9.5)
-		if r.randf() < look.trees:
+		if room >= 0 and plan.rooms[room].kind == "puzzle":        # a clear view of the puzzle
+			var off: Vector3 = plan.middle(c) - plan.room_middle(plan.rooms[room])
+			if absf(off.x) < 1.0 or absf(off.z) < 1.0:
+				continue
+		elif r.randf() < look.trees:
 			var spot := plan.corner(c, 1.9)
 			if not spot.is_empty():
 				var tree := MeshInstance3D.new()
