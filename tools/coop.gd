@@ -229,10 +229,10 @@ func _duo_host() -> void:
 	var id := d.id
 	await until("friend kills it", func() -> bool: return not w.horde.all.has(id) or not w.horde.all[id].is_up(), 30.0)
 	ok("friend's blows count", w.st.count.kills == 1, w.st.count)
+	var other := w.horde.spawn(w.plan.middle(w.plan.cell_at(f.position) - 3 * w.plan.size), 2)
 	await until("friend's ability", func() -> bool: return w.hud.draw.twice > 0.0, 30.0)
-	w.horde.spawn(f.position + Vector3(0, 0, 6), 1)
-	await real(0.25)
-	ok("Look Twice shows it to everybody", w.hud.draw.twice > 0.0 and w.horde.all.values().any(func(x: Dead) -> bool: return x.is_up() and w.horde.is_revealed(x.id)), w.horde.all.values().map(func(x: Dead) -> String: return "%d %s %s" % [x.state, x.position, f.position]))
+	await real(0.4)
+	ok("Look Twice shows it to everybody", w.hud.draw.twice > 0.0 and is_instance_valid(other) and w.horde.is_revealed(other.id))
 	Net.tell("warn", [3.0])
 	w._shift = 0.0
 	await real(3.0)

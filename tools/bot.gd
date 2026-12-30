@@ -108,7 +108,7 @@ func _defend(delta: float) -> bool:
 	var best := 3.4
 	for d: Dead in w.horde.all.values():
 		var l := d.position.distance_to(p.position)
-		if d.is_up() and d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER] and l < best and w.plan.clear(p.position, d.position) and d.get_meta("bored", 0.0) < 12.0:
+		if d.is_up() and (d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER] or d.state == Dead.STILL and l < 1.8) and l < best and w.plan.clear(p.position, d.position) and d.get_meta("bored", 0.0) < 12.0:
 			best = l
 			near = d
 	if near == null:
@@ -150,7 +150,7 @@ func go(at: Vector3, near: float, what: String, most := 150.0) -> bool:
 			return true
 		if p.state == Player.DEAD:
 			stats.deaths += 1
-			print("  died going for %s at %d s (%d hits so far)" % [what, w.st.clock, stats.hits])
+			print("  %s died going for %s at %d s (%d hits so far)" % [p.position.snapped(Vector3.ONE), what, w.st.clock, stats.hits])
 			while p.state != Player.UP and is_inside_tree():
 				await get_tree().physics_frame
 			way.clear()
@@ -180,7 +180,7 @@ func play(share := 0) -> bool:
 					p.use(w.maze.note_things[k])
 					await wait(1.0)
 		if not await _solve(i):
-			return not _on()
+			return over_ok and not _on()
 	while _on() and w.st.solved.count(true) < 3:
 		await wait(1.0)
 	if not _on():
@@ -212,7 +212,7 @@ var over_ok := true
 
 
 func _solve(i: int) -> bool:
-	for tries in 12:
+	for tries in 60:
 		if not _on():
 			return false
 		if w.st.solved[i]:

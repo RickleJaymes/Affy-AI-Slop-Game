@@ -209,7 +209,7 @@ func _death() -> void:
 	await wait(2.0)
 	ok("dead, half the scrap in a bag", p.state == Player.DEAD and p.pocket == 10 and w.st.bags.size() == 1, [p.state, p.pocket, w.st.bags])
 	await wait(4.5)
-	ok("up at the lantern", p.is_up() and p.position.distance_to(w.maze.lanterns[1].at) < 3.2, p.position)
+	ok("up at the lantern", p.is_up() and p.position.distance_to(w.maze.lanterns[1].at) < 3.2, [p.state, p.position, w.maze.lanterns[1].at])
 	Net.ask("bag", [w.st.bags.keys()[0]])
 	await wait(0.1)
 	ok("bag back", p.pocket == 21 and w.st.bags.is_empty())
@@ -326,7 +326,7 @@ func _saves() -> void:
 	Game.run = got
 	await level(1)
 	ok("as one left it", w.st.solved[0] and w.st.taken.has(0) and w.st.lanterns.has(0) and w.plan.phase == 1 and w.maze.puzzles[0].state.done, w.st)
-	ok("wakes at the lantern", w.wake_up_at().distance_to(w.maze.lanterns[0].at) < 3.2)
+	ok("wakes at the lantern", range(40).all(func(_i: int) -> bool: return w.wake_up_at().distance_to(w.maze.lanterns[0].at) < 3.2))
 	if keep.is_empty():
 		Game.erase(2)
 	else:

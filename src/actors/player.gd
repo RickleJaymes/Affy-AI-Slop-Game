@@ -359,8 +359,8 @@ func _away_from_dead(delta: float) -> void:
 		var to := position - d.position
 		to.y = 0.0
 		var l := to.length()
-		if d.is_up() and l < 0.85:
-			var by := to / maxf(l, 0.01) * (0.85 - l)
+		if d.is_up() and l < 0.68:
+			var by := to / maxf(l, 0.01) * (0.68 - l)
 			velocity += by * minf(8.0, 60.0 * delta) * 4.0
 
 

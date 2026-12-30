@@ -355,6 +355,17 @@ func _go_home(d: Dead) -> void:
 	_go(d, Dead.WANDER)
 
 
+## Whoever killed somebody doesn't stay to do it again: they leave while nobody is there to see it, and turn up elsewhere later.
+func drift_off(at: Vector3) -> void:
+	for p: Dictionary in world.people():
+		if p.state != Player.DEAD and (p.at as Vector3).distance_to(at) < 32.0:
+			return
+	for d: Dead in all.values():
+		if d.is_up() and d.kind != 4 and d.position.distance_to(at) < 15.0:
+			all.erase(d.id)
+			d.queue_free()
+
+
 func _chase(d: Dead, delta: float, folk: Array) -> void:
 	var p := _person(folk, d.prey)
 	if p.is_empty() or p.hidden:

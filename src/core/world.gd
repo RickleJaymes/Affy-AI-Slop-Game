@@ -192,7 +192,12 @@ func wake_up_at() -> Vector3:
 	for i: int in st.lanterns:
 		best = maze.lanterns[i].at
 	var a := randf() * TAU                              # beside the lantern, not in it
-	return safe_spot(best + Vector3(cos(a), 0, sin(a)) * 1.6)
+	var spot := Vector3.ZERO
+	for i in 12:                                        # whichever side is free
+		spot = safe_spot(best + Vector3(cos(a + i), 0, sin(a + i)) * 1.6)
+		if spot.distance_to(best) < 2.6 and plan.clear(best + Vector3(cos(a + i), 0, sin(a + i)), spot):
+			break
+	return spot
 
 
 ## Nobody picks up what doesn't fit.
@@ -484,6 +489,8 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 		"died":
 			_count("deaths")
 			Game.run.deaths += 1
+			if horde:
+				get_tree().create_timer(2.5).timeout.connect(horde.drift_off.bind(a[0]))
 			if int(a[1]) > 0:
 				var id: int = st.bags.size() + 1
 				while st.bags.has(id):
