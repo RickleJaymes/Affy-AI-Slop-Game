@@ -29,6 +29,8 @@ Don't. One of them is a fight. Two are a mistake. Everything you do costs stamin
   walk up behind one and press E. Jogging up behind it does make noise.
 - A thrown bottle (G) sends them to where it broke. They stand and stare at it
   for ten seconds or so: that's the moment to get past, or to get behind them.
+- A click is a light blow, at once. Keep the button down and the weapon stays up, then comes down hard.
+  The blow goes to whoever is closest to the middle of the picture.
 - Hit one before it lunges and it stops. Once it lunges a light blow is too late:
   roll away (Alt), shove it (F) or land a heavy blow (hold the mouse button).
 - A shove leaves it reeling for more than two seconds. Shoving the same one again
@@ -36,6 +38,17 @@ Don't. One of them is a fight. Two are a mistake. Everything you do costs stamin
 - Some of them don't know they are dead. Leave those alone.
 - Some stand very still and only move when you look away. Don't look away.
 - New ones come in out of sight after a while. No place stays safe.
+
+
+WHO YOU CAN BE (change at the mirror in the Yard; Q uses the ability)
+Rick ............... sneaks fast, finds extra things       Smooth Exit: slides away, and they've lost him
+Affy ............... more scrap                            Noisemaker: they all go and see what screams
+BD ................. hard to see and hear                  One of Them: walks among them for 15 seconds
+Big Bunny Bar ...... tough, shoves further                 Last Call: everybody close by stands still
+TDOG ............... food and bandages do more             Order Up: three plates for the team
+This Old Man ....... the map fills itself in around him    Shore It Up: boards up a corridor
+Lapper ............. keeps everybody near him quiet        Ping: the dead and the clues through walls
+Big Moist .......... tough, saves rounds                   Game's Over: they all come, he hits far harder
 
 
 PLAY WITH FRIENDS (up to 8, no account needed)

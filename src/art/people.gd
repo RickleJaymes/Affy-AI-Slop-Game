@@ -404,12 +404,14 @@ static func _extras(s: Shape, look: Dictionary, wide: float) -> void:
 		var j: Color = look.top
 		for x: float in [-1.0, 1.0]:
 			s.bone = HIPS
-			s.box(Vector3(0.155 * x * wide, 0.93, -0.01), Vector3(0.03, 0.24, 0.22 * wide), j, Vector2(0.95, 0.95), Vector3(0, 0, -0.09 * x))
-			s.box(Vector3(0.088 * x * wide, 0.93, 0.128 * wide), Vector3(0.155 * wide, 0.24, 0.03), j.darkened(0.03), Vector2(0.95, 1), Vector3(-0.09, 0, 0))
+			s.box(Vector3(0.152 * x * wide, 0.945, 0.0), Vector3(0.03, 0.25, 0.2 * wide), j, Vector2(0.95, 0.8), Vector3(0, 0, -0.1 * x))
+			s.box(Vector3(0.079 * x * wide, 0.955, 0.118 * wide), Vector3(0.158 * wide, 0.28, 0.03), j, Vector2(0.86, 1), Vector3(-0.1, 0, 0))
 			s.box(Vector3(0.125 * x * wide, 0.93, -0.118 * wide), Vector3(0.075 * wide, 0.23, 0.026), j, Vector2(1.1, 1), Vector3(0.08, 0.2 * x, 0.06 * x))
 			s.box(Vector3(0.13 * x * wide, 0.965, -0.134 * wide), Vector3(0.07, 0.02, 0.014), j.darkened(0.15), Vector2.ONE, Vector3(0, 0.2 * x, 0))
+		s.box(Vector3(0, 1.0, 0.12 * wide), Vector3(0.05, 0.12, 0.024), j, Vector2.ONE, Vector3(-0.1, 0, 0))
+		s.box(Vector3(0, 0.9, 0.136 * wide), Vector3(0.007, 0.17, 0.012), j.darkened(0.3), Vector2.ONE, Vector3(-0.1, 0, 0))
 		s.bone = CHEST
-		s.box(Vector3(0, 1.24, 0.128 * wide), Vector3(0.008, 0.34, 0.012), j.darkened(0.18))
+		s.box(Vector3(0, 1.24, 0.128 * wide), Vector3(0.006, 0.34, 0.012), j.darkened(0.12))
 	if look.has("hood"):
 		var h: Color = look.hood
 		s.loft([[Vector3(0, 1.39, 0.125), 0.055, 0.035, h.darkened(0.12)], [Vector3(0, 1.45, 0.12), 0.13, 0.07, h], [Vector3(0, 1.52, 0.09), 0.135, 0.085, h.lightened(0.04)], [Vector3(0, 1.545, 0.07), 0.1, 0.07, h.darkened(0.25)]], 8)

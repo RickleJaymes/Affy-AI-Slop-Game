@@ -2,7 +2,7 @@
 
 A third-person maze survival game for one to eight players, made with Godot 4.8 (GDScript).
 
-Rick, Affy, Gob and Big Moist wake up in a yard with walls too high to see over. There are five gates. Behind each one is a maze full of the dead, and in each maze a vault with an hour somebody stole. Scrappy went in first and left chalk marks.
+Rick, Affy, BD, Big Bunny Bar, TDOG, This Old Man, Lapper and Big Moist wake up in a yard with walls too high to see over. There are five gates. Behind each one is a maze full of the dead, and in each maze a vault with an hour somebody stole. Scrappy went in first and left chalk marks.
 
 This branch is a rebuild from nothing. The game that came before (4.8.0) is on `main`.
 
@@ -13,9 +13,10 @@ Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11
 - **A maze per zone, new every time**: The Rows, The Freight, Main Street, The Drains, The Wall. Each has its own look, light, sounds and three kinds of puzzles. Clues lie in the dead ends.
 - **The walls move** about every two and a half minutes, after a horn. Everything stays reachable.
 - **Fighting is a last resort.** Stamina for every blow, four or five hits and one is down. Sneaking, bottles, doors of steel plate and running are better.
+- **Eight characters**, the same as in the game before: each with a passive and an ability of their own.
 - **The dead come back** out of sight, for as long as somebody is in there.
 - **The way out is the hard part**: taking the hour wakes everybody up.
-- **What it is for**: scrap builds the Yard (weapons, revolver, kitchen, watchtower, bunks), nerve buys 17 traits, and every cleared maze can be done again, harder, for medals, dares and chalk marks. Four endings.
+- **What it is for**: scrap builds the Yard (weapons, revolver, kitchen, watchtower, bunks), nerve buys traits (five for everybody, three of one's own), and every cleared maze can be done again, harder, for medals, dares and chalk marks. Four endings.
 
 ## Work on it
 | | |

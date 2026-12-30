@@ -2,6 +2,7 @@
 extends Node
 
 var bad := 0
+var done := 0
 var main: Node
 var w: World
 var p: Player
@@ -10,6 +11,7 @@ var p: Player
 func ok(what: String, fine: bool, more: Variant = "") -> void:
 	print("  ", "ok   " if fine else "FAIL ", what, "" if fine else "  " + str(more))
 	bad += int(not fine)
+	done += 1
 
 
 func wait(s: float) -> void:
@@ -46,10 +48,12 @@ func _ready() -> void:
 	get_tree().root.add_child.call_deferred(main)
 	await main.ready
 	# Which parts: all of them, or the ones named after "--". They don't need each other.
-	var only := OS.get_cmdline_user_args()
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
 	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
+	if done == 0:
+		bad += 1                                       # nothing checked is not a pass
 	print("FEATURES ", "PASSED" if bad == 0 else "FAILED (%d)" % bad)
 	get_tree().quit(bad)
 
