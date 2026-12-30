@@ -1,0 +1,578 @@
+## All of the dead in a zone. The host moves them over the maze's squares, lets them see and hear, and brings new ones in out of
+## sight. Everybody else gets where they are twelve times a second.
+class_name Horde
+extends Node3D
+
+const MOST := [15, 18, 20, 20, 24]
+const RESPAWN := Vector2(70.0, 120.0)
+const EVERY := 1.0 / 12.0
+const SIGHT := 15.0
+
+var world: World
+var plan: MazePlan
+var all := {}                        ## id -> Dead
+var _next_id := 1
+var _send := 0.0
+var _slots: Array[float] = []        ## seconds until each missing one is back
+var _seen := {}                      ## id -> seconds shown through walls
+var _rng := RandomNumberGenerator.new()
+var dukes: Dead
+var frozen := false                  ## tests
+var _path_budget := 0
+
+
+func setup(w: World) -> void:
+	world = w
+	plan = w.plan
+	_rng.randomize()
+	if not Net.guest:
+		for i in target_count():
+			spawn_somewhere(14.0)
+
+
+func target_count() -> int:
+	return int((MOST[plan.zone] + world.heat * 3) * (0.82 + 0.18 * Net.headcount()))
+
+
+func pick_kind() -> int:
+	var hard: float = plan.zone * 0.05 + world.heat * 0.05 + (0.1 if world.st.get("hour", false) else 0.0)
+	var r := _rng.randf()
+	if r < 0.07 + hard * 0.8:
+		return 3
+	if r < 0.17 + hard * 1.2 and (plan.zone > 0 or world.heat > 0):
+		return 2
+	if r < 0.42 + hard:
+		return 1
+	return 0
+
+
+## Somewhere nobody is and nobody looks.
+func spawn_somewhere(away: float, kind := -1) -> Dead:
+	for i in 60:
+		var c := _rng.randi() % (plan.size * plan.size)
+		var room := plan.room_of(c)
+		if room >= 0 and plan.rooms[room].kind in ["gate", "vault", "lantern"]:
+			continue
+		var at := plan.middle(c) + Vector3(_rng.randf_range(-1.3, 1.3), 0, _rng.randf_range(-1.3, 1.3))
+		if plan.tiles.is_point_solid(plan.tile(at)) or at.distance_to(plan.gate) < 13.0:
+			continue
+		var fine := true
+		for p: Dictionary in world.people():
+			var d := at.distance_to(p.at)
+			if d < away or d < 45.0 and plan.clear(p.at, at, true):
+				fine = false
+		if fine:
+			return spawn(at, pick_kind() if kind < 0 else kind)
+	return null
+
+
+func spawn(at: Vector3, kind: int) -> Dead:
+	var d := _make(_next_id, kind, _rng.randi() % 20, at)
+	_next_id = _next_id % 60000 + 1
+	d.home = plan.cell_at(at)
+	d.rotation.y = _rng.randf() * TAU
+	d.next_think = _rng.randf()
+	if kind == 2:
+		d.state = Dead.STILL
+	if kind == 4:
+		dukes = d
+	return d
+
+
+func _make(id: int, kind: int, look: int, at: Vector3) -> Dead:
+	var d := Dead.new()
+	add_child(d)
+	d.setup(id, kind, look, at)
+	all[id] = d
+	return d
+
+
+func up_count() -> int:
+	var n := 0
+	for d: Dead in all.values():
+		n += int(d.is_up() and d.kind != 4)
+	return n
+
+# --- Every frame ----------------------------------------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var eye := world.eye()
+	for id: int in all.keys():
+		var d: Dead = all[id]
+		var near := d.position.distance_to(eye)
+		var seen := near < 7.0 or near < 60.0 and (int(Engine.get_process_frames() + id) % 9 != 0 and d.visible or plan.clear(eye, d.position, true))
+		var through := _seen.has(id)
+		d.visible = seen or through or near < 45.0
+		d.show_frame(delta, eye, seen)
+		if d.state == Dead.DOWN and d.since > 9.5:
+			all.erase(id)
+			d.queue_free()
+	for id: int in _seen.keys():
+		_seen[id] -= delta
+		if _seen[id] <= 0.0:
+			_seen.erase(id)
+
+
+func _physics_process(delta: float) -> void:
+	if Net.guest or frozen:
+		return
+	_path_budget = 5
+	var folk := world.people()
+	for d: Dead in all.values():
+		if d.is_up():
+			_live(d, delta, folk)
+	_keep_apart()
+	_refill(delta)
+	_send -= delta
+	if _send <= 0.0 and Net.active:
+		_send = EVERY
+		Net.push_horde(pack())
+
+
+func _refill(delta: float) -> void:
+	var want := target_count()
+	var missing := want - up_count() - _slots.size()
+	for i in missing:
+		_slots.append(_rng.randf_range(RESPAWN.x, RESPAWN.y) * (0.6 if world.st.get("hour", false) else 1.0))
+	for i in range(_slots.size() - 1, -1, -1):
+		_slots[i] -= delta
+		if _slots[i] <= 0.0:
+			_slots.remove_at(i)
+			spawn_somewhere(22.0)
+
+# --- What one of them does -----------------------------------------------------------------------------------------------------------------
+
+func _go(d: Dead, s: int) -> void:
+	if d.state != s:
+		d.set_state(s)
+
+
+func _live(d: Dead, delta: float, folk: Array) -> void:
+	var stats: Array = Dead.STATS[d.kind]
+	d.next_think -= delta
+	match d.state:
+		Dead.WINDUP:
+			var p := _person(folk, d.prey)
+			if not p.is_empty():
+				_face(d, p.at, delta * (7.0 if d.since < d.windup() * 0.5 else 2.0))
+			if d.since > d.windup() * 0.35 and d.since < d.windup():
+				_push(d, -d.basis.z * stats[3] * delta)
+			if d.since > d.windup():
+				_go(d, Dead.RECOVER)
+			return
+		Dead.RECOVER, Dead.STAGGER:
+			if d.state == Dead.STAGGER and d.since < 0.25:
+				_push(d, d.goal * delta)
+			if d.since > Dead.HOLD[d.state] * (0.7 if d.kind == 3 else 1.0):
+				_go(d, Dead.CHASE)
+			return
+	if d.next_think <= 0.0:
+		d.next_think = _rng.randf_range(0.18, 0.3)
+		_sense(d, folk)
+	match d.state:
+		Dead.IDLE:
+			if d.since > 2.0 + d.id % 5:
+				_stroll(d)
+		Dead.WANDER:
+			if not _walk(d, stats[1], delta) or d.since > 20.0:
+				_go(d, Dead.IDLE)
+		Dead.LOOK:
+			if not _walk(d, stats[1] * 1.5, delta) and d.since > 4.0 or d.since > 25.0:
+				d.aware = 0.0
+				_go(d, Dead.IDLE if d.kind != 2 else Dead.STILL)
+		Dead.STILL:
+			_pretend(d, delta, folk)
+		Dead.CHASE:
+			_chase(d, delta, folk)
+
+
+func _person(folk: Array, id: int) -> Dictionary:
+	for p: Dictionary in folk:
+		if p.id == id:
+			return p
+	return {}
+
+
+## Eyes and ears. Don't-Knows have both and use neither.
+func _sense(d: Dead, folk: Array) -> void:
+	var best := {}
+	var best_d := 1e9
+	var sees := false
+	for p: Dictionary in folk:
+		if p.hidden:
+			continue
+		var dist := d.position.distance_to(p.at)
+		if d.kind == 1 and not d.turned:
+			if dist < 0.85:                                  # walked into: now it knows
+				wake(d, p.id)
+			continue
+		var reach: float = SIGHT * p.seen * (1.25 if d.state == Dead.CHASE else 1.0) * (1.25 if d.kind in [3, 4] else 1.0)
+		if dist > reach:
+			continue
+		var ahead := (-d.basis.z).dot((p.at - d.position).normalized())
+		if d.state != Dead.CHASE and dist > 1.6 and ahead < 0.25:
+			continue
+		if not plan.clear(d.position, p.at, true):
+			continue
+		sees = true
+		if dist < best_d:
+			best_d = dist
+			best = p
+	if d.kind == 2 and d.state == Dead.STILL:
+		return
+	if sees:
+		var gain := lerpf(0.55, 0.12, clampf(best_d / SIGHT, 0.0, 1.0)) * float(best.seen)
+		d.aware += gain if best_d > 3.0 else 1.0
+		d.lost = 0.0
+		if d.aware >= 1.0 or d.state == Dead.CHASE:
+			if d.state != Dead.CHASE:
+				call_out(d, 7.0)
+			d.prey = best.id
+			_go(d, Dead.CHASE)
+		elif d.aware > 0.35 and d.state in [Dead.IDLE, Dead.WANDER]:
+			d.goal = best.at
+			d.way.clear()
+			_go(d, Dead.LOOK)
+	else:
+		d.aware = maxf(d.aware - 0.05, 0.0)
+
+
+## One that found somebody brings the ones close by along.
+func call_out(d: Dead, reach: float) -> void:
+	for o: Dead in all.values():
+		if o != d and o.is_up() and o.kind in [0, 3] and o.state in [Dead.IDLE, Dead.WANDER] and o.position.distance_to(d.position) < reach and plan.clear(o.position, d.position, true):
+			o.goal = d.position
+			o.way.clear()
+			_go(o, Dead.LOOK)
+
+
+func wake(d: Dead, by: int) -> void:
+	if d.kind == 1 and not d.turned:
+		d.turned = true
+		Sound.at("wail", d.position + Vector3(0, 1.6, 0), 0.0, 8.0)
+		noise(d.position, 14.0, by)
+	d.aware = 1.0
+	if by > 0:
+		d.prey = by
+		if d.state not in [Dead.WINDUP, Dead.STAGGER]:
+			_go(d, Dead.CHASE)
+	d.lost = 0.0
+
+
+## Something was heard at `at`; walls swallow half of it.
+func noise(at: Vector3, reach: float, by := 0) -> void:
+	if Net.guest:
+		return
+	for d: Dead in all.values():
+		if not d.is_up() or d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER, Dead.STILL]:
+			continue
+		if d.kind == 1 and not d.turned and reach < 30.0:
+			continue
+		var dist := d.position.distance_to(at)
+		if dist > reach or dist > reach * 0.55 and not plan.clear(d.position, at, true):
+			continue
+		d.goal = at
+		d.way.clear()
+		d.aware = maxf(d.aware, 0.45)
+		d.set_state(Dead.IDLE)
+		_go(d, Dead.LOOK)
+
+
+## Everything with ears on the way to one place: alarms, Showtime, the hour being taken.
+func rally(at: Vector3, reach: float, prey := 0) -> void:
+	for d: Dead in all.values():
+		if d.is_up() and d.position.distance_to(at) < reach and d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.RECOVER]:
+			if prey > 0:
+				wake(d, prey)
+			elif d.kind != 1 or d.turned:
+				d.goal = at
+				d.way.clear()
+				d.aware = 0.6
+				if d.state != Dead.CHASE:
+					d.set_state(Dead.IDLE)
+					_go(d, Dead.LOOK)
+
+
+func _stroll(d: Dead) -> void:
+	var c := plan.cell_at(d.position)
+	var near: Array[int] = []
+	for n in plan.neighbours(c):
+		if plan.open[plan.edge(c, n)]:
+			near.append(n)
+	if near.is_empty():
+		d.since = 0.0
+		return
+	var to := near[_rng.randi() % near.size()]
+	if d.kind == 4:                                         # he walks his rounds towards company
+		var folk := world.people()
+		if not folk.is_empty():
+			var way := plan.path(c, plan.cell_at(folk[_rng.randi() % folk.size()].at))
+			if way.size() > 2:
+				to = way[mini(3, way.size() - 1)]
+	d.goal = plan.middle(to) + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
+	d.way.clear()
+	_go(d, Dead.WANDER)
+
+
+## Pretenders stand like people. They only move when nobody looks.
+func _pretend(d: Dead, delta: float, folk: Array) -> void:
+	var near := {}
+	var best := 24.0
+	for p: Dictionary in folk:
+		if p.hidden:
+			continue
+		var to: Vector3 = d.position - p.at
+		var dist := to.length()
+		if dist < 30.0 and (p.look as Vector3).dot(to.normalized()) > 0.45 and plan.clear(p.at, d.position, true):
+			if dist < 1.9:
+				break
+			return
+		if dist < best:
+			best = dist
+			near = p
+	if near.is_empty():
+		if d.position.distance_to(plan.middle(d.home)) > 2.0:
+			pass
+		return
+	d.prey = near.id
+	if best < 1.7:
+		_go(d, Dead.WINDUP)
+		return
+	if best > 14.0 and not plan.clear(d.position, near.at, true):
+		return
+	d.goal = near.at
+	_walk(d, Dead.STATS[2][2], delta, true)
+
+
+func _chase(d: Dead, delta: float, folk: Array) -> void:
+	var p := _person(folk, d.prey)
+	if p.is_empty() or p.hidden:
+		d.aware = 0.0
+		_go(d, Dead.IDLE)
+		return
+	d.lost += delta
+	if d.lost > (9.0 if d.kind != 4 else 14.0):              # hasn't seen anybody for a while: the last place it knew
+		d.goal = p.at
+		d.way.clear()
+		d.aware = 0.3
+		_go(d, Dead.LOOK)
+		return
+	var dist := d.position.distance_to(p.at)
+	if dist < 1.75 and plan.clear(d.position, p.at, true):
+		# Never more than two at once on the same person; the others crowd.
+		var busy := 0
+		for o: Dead in all.values():
+			busy += int(o.state == Dead.WINDUP and o.prey == d.prey)
+		if busy < 2:
+			_go(d, Dead.WINDUP)
+		return
+	d.goal = p.at
+	var pace: float = Dead.STATS[d.kind][2] * (1.0 + minf(world.heat * 0.04, 0.2))
+	if d.kind == 1:
+		pace *= 1.0
+	_walk(d, pace, delta, true)
+
+
+## Along the squares to `goal`. False when there.
+func _walk(d: Dead, pace: float, delta: float, follow := false) -> bool:
+	var to := d.goal
+	var flat := Vector2(to.x - d.position.x, to.z - d.position.z)
+	if flat.length() < 0.6:
+		return false
+	var straight := flat.length() < 9.0 and plan.clear(d.position, to)
+	if not straight:
+		if d.way.is_empty() or follow and d.slot_time <= 0.0:
+			if _path_budget > 0:
+				_path_budget -= 1
+				d.slot_time = 0.7
+				d.way = plan.walk(d.position, to, true)
+				if d.way.size() > 1:
+					d.way.remove_at(0)
+		d.slot_time -= delta
+		while not d.way.is_empty() and Vector2(d.position.x, d.position.z).distance_to(d.way[0]) < 0.55:
+			d.way.remove_at(0)
+		if d.way.is_empty():
+			return false
+		to = Vector3(d.way[0].x, 0, d.way[0].y)
+	else:
+		d.way.clear()
+	_face(d, to, delta * 5.0)
+	d.speed = lerpf(d.speed, pace, 1.0 - exp(-5.0 * delta))
+	var step := (to - d.position) * Vector3(1, 0, 1)
+	_push(d, step.normalized() * minf(d.speed * delta, step.length()))
+	return true
+
+
+func _face(d: Dead, at: Vector3, share: float) -> void:
+	var w := at - d.position
+	if Vector2(w.x, w.z).length() > 0.05:
+		d.rotation.y = lerp_angle(d.rotation.y, atan2(-w.x, -w.z), clampf(share, 0.0, 1.0))
+
+
+## Moves it, along walls if need be, never into them.
+func _push(d: Dead, by: Vector3) -> void:
+	by.y = 0.0
+	if _solid(d.position):
+		d.position = _out_of(d.position, by)
+		return
+	for q: Vector3 in [d.position + by, d.position + Vector3(by.x, 0, 0), d.position + Vector3(0, 0, by.z)]:
+		if not _solid(q):
+			d.position = q
+			return
+
+
+func _solid(p: Vector3) -> bool:
+	return plan.tiles.is_point_solid(plan.tile(p))
+
+
+## A wall came up where it stood.
+func _out_of(p: Vector3, by: Vector3) -> Vector3:
+	var t := plan.free_near(p)
+	return p.move_toward(Vector3(t.x + 0.5, p.y, t.y + 0.5), maxf(by.length(), 0.08))
+
+
+func _keep_apart() -> void:
+	var list := all.values()
+	for i in list.size():
+		var a: Dead = list[i]
+		if not a.is_up():
+			continue
+		for k in range(i + 1, list.size()):
+			var b: Dead = list[k]
+			if not b.is_up():
+				continue
+			var d := b.position - a.position
+			if absf(d.x) < 0.75 and absf(d.z) < 0.75:
+				var l := maxf(Vector2(d.x, d.z).length(), 0.01)
+				if l < 0.75:
+					var by := Vector3(d.x, 0, d.z) / l * (0.75 - l) * 0.25
+					_push(a, -by)
+					_push(b, by)
+
+# --- Being hit (host) ------------------------------------------------------------------------------------------------------------------------
+
+func hurt(id: int, damage: float, way: Vector3, how: String, by: int) -> void:
+	var d: Dead = all.get(id)
+	if d == null or not d.is_up():
+		return
+	if d.kind == 4:
+		damage = 0.0
+	d.hp -= damage
+	var hard := how in ["heavy", "shot", "shove"]
+	var dies := d.hp <= 0.0 or how == "quiet" and d.kind != 4
+	Net.tell("struck", [id, way, how, dies, by])
+	if dies:
+		return
+	wake(d, by)
+	if hard or _rng.randf() < 0.55 and d.kind != 3:
+		if d.kind != 4 or how == "shot":
+			d.goal = way * (5.5 if how == "shove" else 2.5)
+			d.set_state(Dead.IDLE)
+			_go(d, Dead.STAGGER)
+
+
+## Everybody: the blow is seen, and the fall.
+func struck(id: int, way: Vector3, how: String, dies: bool) -> void:
+	var d: Dead = all.get(id)
+	if d == null:
+		return
+	if how != "shove":
+		d.hit(way, how != "light")
+	else:
+		Sound.at("impact_world", d.position + Vector3(0, 1.2, 0), -4.0, 5.0)
+	if dies:
+		d.set_state(Dead.DOWN)
+
+# --- For the players ----------------------------------------------------------------------------------------------------------------------------
+
+## The ones a blow reaches, closest first.
+func in_front(at: Vector3, way: Vector3, reach: float, wide: float) -> Array[Dead]:
+	var out: Array[Dead] = []
+	for d: Dead in all.values():
+		var to := d.position - at
+		to.y = 0.0
+		var l := to.length()
+		if d.is_up() and l < reach + (0.25 if d.kind == 4 else 0.0) and (l < 0.6 or way.dot(to / l) > wide) and plan.clear(at, d.position, true):
+			out.append(d)
+	out.sort_custom(func(a: Dead, b: Dead) -> bool: return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))
+	return out
+
+
+## The first one a bullet meets: [Dead, where, head?]
+func shot(from: Vector3, way: Vector3, reach: float) -> Array:
+	var best := reach
+	var out := []
+	for d: Dead in all.values():
+		if not d.is_up():
+			continue
+		var k := 1.22 if d.kind == 4 else 1.0
+		var head := d.body.head_at()
+		var t := _ball(from, way, head, 0.17 * k)
+		if t > 0.0 and t < best:
+			best = t
+			out = [d, from + way * t, true]
+		for y: float in [0.45, 0.85, 1.25]:
+			t = _ball(from, way, d.position + Vector3(0, y * k, 0), 0.27 * k)
+			if t > 0.0 and t < best:
+				best = t
+				out = [d, from + way * t, false]
+	return out
+
+
+static func _ball(from: Vector3, way: Vector3, c: Vector3, r: float) -> float:
+	var to := c - from
+	var along := to.dot(way)
+	var off := to.length_squared() - along * along
+	return along - sqrt(r * r - off) if along > 0.0 and off < r * r else -1.0
+
+
+func reveal(id: int, time: float) -> void:
+	_seen[id] = time
+
+
+func is_revealed(id: int) -> bool:
+	return _seen.has(id)
+
+# --- Over the net ----------------------------------------------------------------------------------------------------------------------------------
+
+func pack() -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u16(all.size())
+	for d: Dead in all.values():
+		b.put_u16(d.id)
+		b.put_u8(d.kind | d.look << 3)
+		b.put_u8(d.state)
+		b.put_16(int(d.position.x * 100.0))
+		b.put_16(int(d.position.z * 100.0))
+		b.put_8(int(wrapf(d.rotation.y, -PI, PI) / PI * 127.0))
+	return b.data_array
+
+
+func take(data: PackedByteArray) -> void:
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	var here := {}
+	for i in b.get_u16():
+		var id := b.get_u16()
+		var look := b.get_u8()
+		var state := b.get_u8()
+		var at := Vector3(b.get_16() / 100.0, 0, b.get_16() / 100.0)
+		var yaw := b.get_8() / 127.0 * PI
+		here[id] = true
+		var d: Dead = all.get(id)
+		if d == null:
+			d = _make(id, look & 7, look >> 3, at)
+			d.rotation.y = yaw
+			d.state = state
+			if d.kind == 4:
+				dukes = d
+		if d.state != Dead.DOWN:                    # falling is told on its own and is final
+			d.set_state(state)
+			if d.to.distance_to(at) > 6.0:
+				d.position = at
+			d.to = at
+			d.to_yaw = yaw
+	for id: int in all.keys():
+		if not here.has(id) and (all[id] as Dead).state != Dead.DOWN:
+			(all[id] as Dead).queue_free()
+			all.erase(id)

@@ -1,5 +1,0 @@
-[gd_resource type="FontVariation" format=3]
-
-[resource]
-variation_embolden = 0.15
-variation_transform = Transform2D(0.94, 0, 0, 1, 0, 0)

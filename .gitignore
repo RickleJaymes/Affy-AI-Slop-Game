@@ -1,6 +1,4 @@
 .godot/
 /build/
 *.tmp
-/android/
-/tools/art/out/
 __pycache__/
