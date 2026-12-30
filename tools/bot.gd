@@ -124,7 +124,7 @@ func _defend(delta: float) -> bool:
 		if randf() < 0.12:                             # reacts late now and then, like people
 			if p.stamina > 24.0:
 				p.dodge()
-	elif best < 1.9 and p._swing < 0.0:
+	elif best < 2.3 and p._swing < 0.0:
 		if p.stamina > 45.0:
 			p.strike(randf() < 0.5)
 		elif p.stamina > 20.0:

@@ -55,6 +55,10 @@ func setup(w: World, p_peer: int, p_id: StringName) -> void:
 	visible = false
 
 
+func is_low() -> bool:
+	return _flags & 4 != 0
+
+
 func dress(p_id: StringName) -> void:
 	if id == p_id:
 		return

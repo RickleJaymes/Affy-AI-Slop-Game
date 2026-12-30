@@ -710,27 +710,27 @@ static func platter(s: Shape, k: int) -> void:            ## tacos, k of them
 # --- In the hand: grip at the origin, pointing to -Z (ahead of a lowered fist) -------------------------------------
 
 static func board(s: Shape, _k: int) -> void:
-	s.box(Vector3(0, 0, -0.35), Vector3(0.05, 0.09, 0.95), WOOD.lightened(0.1), Vector2.ONE)
-	for i in 4:
-		s.rod(Vector3(-0.07, 0, -0.55 - i * 0.07), Vector3(0.07, 0.01, -0.56 - i * 0.07), 0.007, STEEL, 4)
+	s.box(Vector3(0, 0, -0.52), Vector3(0.05, 0.09, 1.3), WOOD.lightened(0.1), Vector2.ONE)
+	for i in 5:
+		s.rod(Vector3(-0.07, 0, -0.8 - i * 0.075), Vector3(0.07, 0.01, -0.81 - i * 0.075), 0.007, STEEL, 4)
 
 
 static func pipe(s: Shape, _k: int) -> void:
-	s.rod(Vector3(0, 0, 0.12), Vector3(0, 0, -0.78), 0.024, STEEL, 7)
-	s.rod(Vector3(0, 0, -0.7), Vector3(0, 0, -0.82), 0.045, RUST, 7)
+	s.rod(Vector3(0, 0, 0.12), Vector3(0, 0, -1.12), 0.024, STEEL, 7)
+	s.rod(Vector3(0, 0, -1.04), Vector3(0, 0, -1.17), 0.045, RUST, 7)
 	s.rod(Vector3(0, 0, 0.1), Vector3(0, 0, -0.1), 0.03, Color(0.65, 0.12, 0.1), 7)
 
 
 static func machete(s: Shape, _k: int) -> void:
 	s.box(Vector3(0, 0, 0), Vector3(0.035, 0.05, 0.2), WOOD.darkened(0.3))
-	s.extrude([[-0.1, -0.03], [-0.72, -0.055], [-0.84, 0.05], [-0.6, 0.055], [-0.1, 0.03]], 0.012, STEEL.lightened(0.25))
-	s.box(Vector3(0, -0.02, -0.55), Vector3(0.016, 0.05, 0.2), Color(0.5, 0.06, 0.05))
+	s.extrude([[-0.1, -0.03], [-1.0, -0.06], [-1.14, 0.05], [-0.86, 0.06], [-0.1, 0.03]], 0.012, STEEL.lightened(0.25))
+	s.box(Vector3(0, -0.02, -0.8), Vector3(0.016, 0.05, 0.26), Color(0.5, 0.06, 0.05))
 
 
 static func axe(s: Shape, _k: int) -> void:
-	s.rod(Vector3(0, 0, 0.2), Vector3(0, 0, -0.75), 0.024, Color(0.75, 0.6, 0.25), 6)
-	s.extrude([[-0.62, 0.05], [-0.78, 0.05], [-0.8, -0.05], [-0.88, -0.24], [-0.55, -0.24], [-0.62, -0.05]], 0.035, Color(0.72, 0.1, 0.08))
-	s.box(Vector3(0, -0.235, -0.715), Vector3(0.02, 0.05, 0.34), STEEL.lightened(0.3))
+	s.rod(Vector3(0, 0, 0.2), Vector3(0, 0, -1.08), 0.024, Color(0.75, 0.6, 0.25), 6)
+	s.extrude([[-0.94, 0.05], [-1.1, 0.05], [-1.12, -0.05], [-1.2, -0.24], [-0.87, -0.24], [-0.94, -0.05]], 0.035, Color(0.72, 0.1, 0.08))
+	s.box(Vector3(0, -0.235, -1.035), Vector3(0.02, 0.05, 0.34), STEEL.lightened(0.3))
 
 
 static func revolver(s: Shape, _k: int) -> void:

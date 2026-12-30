@@ -326,7 +326,7 @@ func block(at: Vector3, radius: float) -> void:
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			var t := tile(at) + Vector2i(x, y)
-			if tiles.is_in_boundsv(t) and Vector2(t.x + 0.5 - at.x, t.y + 0.5 - at.z).length() < radius + 0.35:
+			if tiles.is_in_boundsv(t) and Vector2(t.x + 0.5 - at.x, t.y + 0.5 - at.z).length() < maxf(radius + 0.35, 0.72 if radius >= 0.25 else 0.0):       # on a corner of four squares it takes all four
 				tiles.set_point_solid(t)
 				blocked[t] = true
 

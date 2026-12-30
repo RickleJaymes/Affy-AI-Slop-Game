@@ -101,7 +101,7 @@ func start() -> void:
 			_hints = ["%s %s %s %s to walk, %s to sprint" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("sprint")], "%s to talk and to use things" % k.call("interact"), "The first gate is open: THE ROWS"]
 		elif world.zone == 0 and Game.run.clears[0] == 0:
 			_hints = ["Clues lie where paths end. %s: notebook   %s: map" % [k.call("notebook"), k.call("map")], "%s: light blow. Hold it: heavy blow. %s: shove. %s: roll away" % [k.call("attack"), k.call("shove"), k.call("dodge")],
-				"%s: sneak. From behind, %s ends it quietly" % [k.call("crouch"), k.call("interact")], "%s: throw a bottle, they go and look. %s: bandage" % [k.call("throw"), k.call("heal")], "%s: %s. %s" % [k.call("ability"), Data.CAST[Game.character].ability, Data.CAST[Game.character].ability_text], "When the horn sounds, walls are about to move"]
+				"%s: sneak, they don't hear it. From behind, %s ends it quietly" % [k.call("crouch"), k.call("interact")], "%s: throw a bottle, they go and look. %s: bandage" % [k.call("throw"), k.call("heal")], "%s: %s. %s" % [k.call("ability"), Data.CAST[Game.character].ability, Data.CAST[Game.character].ability_text], "When the horn sounds, walls are about to move"]
 	_hint_time = 8.0
 
 

@@ -127,11 +127,11 @@ func eye() -> Vector3:
 func people() -> Array:
 	var out := []
 	if player and player.is_inside_tree():
-		out.append({"id": Net.my_id(), "at": player.position, "look": player.flat_way(), "seen": player.seen, "hidden": player.hidden(), "state": player.state})
+		out.append({"id": Net.my_id(), "at": player.position, "look": player.flat_way(), "seen": player.seen, "hidden": player.hidden(), "low": player.is_low(), "state": player.state})
 	for id: int in friends:
 		var f: Friend = friends[id]
 		if f.heard:
-			out.append({"id": id, "at": f.position, "look": f.look, "seen": f.seen, "hidden": f.hidden, "state": f.state})
+			out.append({"id": id, "at": f.position, "look": f.look, "seen": f.seen, "hidden": f.hidden, "low": f.is_low(), "state": f.state})
 	return out
 
 
@@ -457,9 +457,10 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 					_count("kills")
 		"quiet":
 			var d: Dead = horde.all.get(a[0])
-			if d and d.is_up() and d.kind != 4 and d.state in [Dead.IDLE, Dead.WANDER, Dead.LOOK, Dead.STILL]:
+			if d and d.is_up() and d.open_to_quiet(0.8):
 				d.set_state(Dead.IDLE)
 				d.since = -9.0
+				d.next_think = 9.0                                # too late to notice anything
 				var silent: bool = a[1]
 				get_tree().create_timer(0.42 if silent else 0.8).timeout.connect(func() -> void:
 					if is_instance_valid(d) and d.is_up():
@@ -467,7 +468,7 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 						_count("kills")
 						_count("quiet")
 						if not silent:
-							horde.noise(d.position, 5.0, peer))
+							horde.noise(d.position, 3.0, peer))
 		"fire":
 			_count("shots")
 			Net.tell("fire", [peer, a[0], a[1]])

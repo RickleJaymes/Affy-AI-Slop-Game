@@ -47,6 +47,7 @@ func _ready() -> void:
 	await main.ready
 	await _yard()
 	await _fight()
+	await _sneak()
 	await _death()
 	await _powers()
 	await _zone()
@@ -113,8 +114,30 @@ func _fight() -> void:
 	await wait(2.0)
 	d.position = p.position + Vector3(0, 0, -1.3)
 	p.shove()
-	await wait(0.1)
+	await wait(0.25)
 	ok("shove", d.state == Dead.STAGGER, d.state)
+	w.horde.frozen = false
+	d.kind = 0
+	d.hp = 100.0
+	var reeling := 0.0
+	while d.state == Dead.STAGGER and reeling < 5.0:
+		await get_tree().physics_frame
+		reeling += get_physics_process_delta_time()
+	ok("a shove leaves it reeling for a good two seconds", reeling > 1.9 and reeling < 2.6, reeling)
+	w.horde.frozen = true
+	p.stamina = 100.0
+	d.position = p.position + Vector3(0, 0, -2.4)
+	d.hp = 100.0
+	p.strike(false)
+	await wait(0.7)
+	ok("the board reaches 2.4 m", d.hp < 100.0, d.hp)
+	ok("every light blow stops it", d.state == Dead.STAGGER, d.state)
+	d.position = p.position + Vector3(0, 0, -2.75)
+	d.hp = 100.0
+	await wait(0.4)
+	p.position = d.position + Vector3(0, 0, 2.75)
+	p._step_to = null
+	p.stamina = 100.0
 	d.position = p.position + Vector3(0, 0, -5)
 	p.loaded = 6
 	p.has_gun = true
@@ -193,6 +216,105 @@ func _fight() -> void:
 	await wait(0.5)
 	var close := w.horde.all.values().filter(func(x: Dead) -> bool: return x.position.distance_to(p.position) < 20.0)
 	ok("away from people", w.horde.up_count() > 8 and close.is_empty(), [w.horde.up_count(), close.size()])
+
+
+## A straight piece of corridor: [start, direction]
+func straight() -> Array:
+	for c in w.plan.size * w.plan.size:
+		var at := w.plan.middle(c)
+		for way: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]:
+			var fine := true
+			for i in 13:
+				fine = fine and not w.plan.tiles.is_point_solid(w.plan.tile(at + way * i))
+			if fine and w.plan.clear(at, at + way * 12.0) and at.distance_to(w.plan.gate) > 14.0:
+				return [at, way]
+	return []
+
+
+## Nothing is held still here: they live, one walks up to them from behind like a player would.
+func _sneak() -> void:
+	print("Sneaking")
+	await level(0)
+	alone()
+	var s := straight()
+	var way: Vector3 = s[1]
+	var yaw := atan2(-way.x, -way.z)
+	w.horde.frozen = false
+	for kind in 4:
+		var got := 0
+		for i in 8:
+			alone()
+			w.horde.frozen = false
+			p._quiet = -1.0
+			p.position = s[0] + way * 1.0
+			p.hp = p.hp_most
+			p.cam.yaw = yaw
+			p._yaw = yaw
+			p._crouch = true
+			var d := w.horde.spawn(s[0] + way * (5.5 + i % 3), kind)
+			d.rotation.y = yaw
+			d.since = i * 0.9                           # some of them about to stroll off
+			var t := 0.0
+			while t < 9.0 and p.prey != d and d.state not in [Dead.CHASE, Dead.WINDUP]:
+				p.bot_move = ((d.position - p.position) * Vector3(1, 0, 1)).normalized()
+				p.cam.yaw = atan2(-p.bot_move.x, -p.bot_move.z)
+				await get_tree().physics_frame
+				t += get_physics_process_delta_time()
+			p.bot_move = Vector3.ZERO
+			if p.prey == d:
+				p.quiet_kill(d)
+				await wait(1.5)
+				got += int(not d.is_up())
+		ok("walked up behind kind %d and put it down" % kind, got == 8, "%d of 8" % got)
+	# Seen from the front it's another matter.
+	alone()
+	w.horde.frozen = false
+	p._crouch = false
+	p.position = s[0] + way * 1.0
+	var f := w.horde.spawn(s[0] + way * 6.0, 0)
+	f.rotation.y = yaw + PI
+	await wait(3.0)
+	ok("but not from the front", f.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER], f.state)
+	# A bottle: they go there, and then they stand and look at it.
+	alone()
+	w.horde.frozen = false
+	p._crouch = true
+	p.position = s[0]
+	var three: Array[Dead] = []
+	for i in 3:
+		var d := w.horde.spawn(s[0] + way * (5.0 + i * 1.5), 0)
+		d.rotation.y = yaw + PI * 0.5
+		three.append(d)
+	w.horde.noise(s[0] + way * 11.0, 19.0)
+	await wait(1.0)
+	ok("they go and look", three.all(func(d: Dead) -> bool: return d.state == Dead.LOOK))
+	var spent := 0.0
+	while spent < 14.0 and three.any(func(d: Dead) -> bool: return d.stood < 1.5):
+		await get_tree().physics_frame
+		spent += get_physics_process_delta_time()
+	ok("they get there", spent < 14.0, spent)
+	var turned := 0.0
+	var last := three.map(func(d: Dead) -> float: return d.rotation.y)
+	for i in 300:
+		await get_tree().physics_frame
+		if i % 60 == 0:
+			w.horde.noise(p.position, 3.0)
+		for k in 3:
+			turned += absf(angle_difference(last[k], three[k].rotation.y))
+			last[k] = three[k].rotation.y
+	ok("and then stand still and stare", turned < 0.6, turned)
+	p.position = s[0] + way * 6.0
+	var t2 := 0.0
+	var mark := three[0]
+	while t2 < 9.0 and p.prey == null and three.all(func(d: Dead) -> bool: return d.state == Dead.LOOK):
+		mark = three.reduce(func(a: Dead, b: Dead) -> Dead: return a if a.position.distance_to(p.position) < b.position.distance_to(p.position) else b)
+		p.bot_move = ((mark.position - p.position) * Vector3(1, 0, 1)).normalized()
+		p.cam.yaw = atan2(-p.bot_move.x, -p.bot_move.z)
+		await get_tree().physics_frame
+		t2 += get_physics_process_delta_time()
+	p.bot_move = Vector3.ZERO
+	ok("and can be taken from behind there", p.prey != null, three.map(func(d: Dead) -> int: return d.state))
+	p._crouch = false
 
 
 func _death() -> void:

@@ -28,6 +28,11 @@ var speed := 0.0
 var turned := false              ## a Don't-Know that knows now
 var struck := false
 var slot_time := 0.0
+var hold := 1.0                  ## how long this stagger lasts
+var shoved := -99.0              ## when it was last thrown off balance by a shove, in seconds of play
+var heard := Vector3.ZERO        ## what it went to look at, how loud that was, and how long it has stood there
+var loud := 0.0
+var stood := -1.0                ## below zero: still on the way
 # Everybody else:
 var to := Vector3.ZERO
 var to_yaw := 0.0
@@ -56,6 +61,11 @@ func setup(p_id: int, p_kind: int, p_look: int, at: Vector3) -> void:
 
 func is_up() -> bool:
 	return state != DOWN
+
+
+## Can still be put down quietly: it knows nothing, or has only this moment noticed.
+func open_to_quiet(late := 0.45) -> bool:
+	return kind != 4 and (state in [IDLE, WANDER, LOOK, STILL] or state == CHASE and since < late)
 
 
 func set_state(s: int) -> void:
@@ -108,7 +118,7 @@ func show_frame(delta: float, eye: Vector3, seen: bool) -> void:
 	body.reach = Body._damp(body.reach, 1.0 if state in [CHASE, WINDUP] else 0.0, 5.0, dt)
 	var strike := windup()
 	body.lunge = Body._damp(body.lunge, sin(clampf(since / strike, 0.0, 1.0) * PI) if state == WINDUP else 0.0, 14.0, dt)
-	body.stagger = Body._damp(body.stagger, 1.0 if state == STAGGER and since < 0.5 else 0.0, 12.0, dt)
+	body.stagger = Body._damp(body.stagger, (1.0 if since < 0.35 else 0.6) if state == STAGGER else 0.0, 12.0, dt)
 	body.fall = minf(body.fall + dt * 2.6, 1.0) if state == DOWN else 0.0
 	body.animate(dt)
 	if state == DOWN:

@@ -48,9 +48,15 @@ var _yaw := 0.0
 var _swing := -1.0
 var _swing_len := 0.6
 var _swing_heavy := false
-var _swing_hit := false
+var _swing_hit := false               ## the blow has gone past
+var _swing_met := {}                  ## who it has met on the way
+var _shove_due := -1.0
 var _combo := 0
-var _queued := false
+var _queued := 0                      ## 1 a light blow comes next, 2 a heavy one
+var _fresh := false                   ## this press started the blow under way
+var _stop := 0.0                      ## a blow that lands stands still for a blink
+var _step_to: Dead                    ## who the blow is for
+var _victim: Dead
 var _press := -1.0
 var _roll := -1.0
 var _roll_way := Vector3.ZERO
@@ -164,10 +170,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _aim > 0.6:
 			fire()
 		else:
-			_press = 0.0
-	elif event.is_action_released("attack") and _press >= 0.0:
-		if _press < 0.24:
+			_press = 0.0                                  # it starts at once; held, it turns into a heavy one
+			var idle := _swing < 0.0
 			strike(false)
+			_fresh = idle and _swing >= 0.0
+	elif event.is_action_released("attack"):
 		_press = -1.0
 	elif event.is_action_pressed("shove"):
 		shove()
@@ -238,6 +245,13 @@ func _physics_process(delta: float) -> void:
 		if not runs and way.normalized().dot(flat_way()) < -0.4:
 			pace *= 0.82
 		var want := way.limit_length(1.0) * pace
+		if _quiet >= 0.0 and _quiet < 0.4 and is_instance_valid(_victim):      # up close behind it
+			var gap := (_victim.position - position) * Vector3(1, 0, 1)
+			want = gap.normalized() * clampf((gap.length() - 0.8) * 7.0, 0.0, 5.0)
+		elif _swing >= 0.0 and _swing < 0.44 and is_instance_valid(_step_to) and _step_to.is_up():      # a step into the blow
+			var gap := (_step_to.position - position) * Vector3(1, 0, 1)
+			if gap.length() > 1.5:
+				want += gap.normalized() * 2.2
 		var grip := 13.0 if want.length() > 0.1 else 16.0
 		if not is_on_floor():
 			grip = 2.5
@@ -274,19 +288,31 @@ func _timers(delta: float) -> void:
 	still = still + delta if velocity.length() < 0.2 and _swing < 0.0 else 0.0
 	if _press >= 0.0 and not bot:
 		_press += delta
-		if _press >= 0.24:
+		if _press >= 0.19:
 			_press = -1.0
-			strike(true)
-	if _swing >= 0.0:
+			if _fresh and _swing >= 0.0 and not _swing_hit:
+				_make_heavy()
+			else:
+				strike(true)
+	_stop = maxf(_stop - delta, 0.0)
+	if _swing >= 0.0 and _stop <= 0.0:
 		_swing += delta / _swing_len
-		if not _swing_hit and _swing >= (0.56 if _swing_heavy else 0.44):
-			_swing_hit = true
+		# As long as the weapon comes through, whoever is in its way gets it: no single right moment.
+		if not _swing_hit and _swing >= (0.5 if _swing_heavy else 0.4):
 			_land()
-		if _swing >= 1.0:
+			if _swing >= (0.66 if _swing_heavy else 0.6):
+				_swing_hit = true
+				_missed()
+		if _swing >= (0.82 if _queued > 0 else 1.0):           # one blow runs into the next
 			_swing = -1.0
-			if _queued:
-				_queued = false
-				strike(false)
+			if _queued > 0:
+				var heavy := _queued == 2
+				_queued = 0
+				strike(heavy)
+	if _shove_due >= 0.0:
+		_shove_due -= delta
+		if _shove_due < 0.0:
+			_shove_lands()
 	if _heal >= 0.0:
 		_heal += delta / (1.0 if Game.has_trait("hands") else 1.7)
 		if _heal >= 1.0:
@@ -368,7 +394,7 @@ func _sounds(delta: float) -> void:
 	var v := Vector2(velocity.x, velocity.z).length()
 	var loud := 0.0
 	if is_on_floor() and v > 0.6:
-		loud = 13.0 if v > 5.2 else 6.5 if v > 2.6 else 1.6
+		loud = 0.0 if _crouch else 13.0 if v > 5.2 else 4.5 if v > 2.6 else 2.5      # sneaking makes no sound at all
 	if _air > 0.5 and is_on_floor():
 		loud = 9.0
 		Sound.at("step_%s_1" % world.step_sound(), position, 0.0, 4.0)
@@ -395,6 +421,10 @@ func _sounds(delta: float) -> void:
 
 func quietness() -> float:
 	return (0.66 if id == &"gob" else 1.0) * (0.66 if Game.has_trait("soft") else 1.0)
+
+
+func is_low() -> bool:
+	return _crouch and state == UP
 
 
 func hidden() -> bool:
@@ -494,10 +524,11 @@ func _choose() -> void:
 		if score > best and (world.plan == null or world.plan.clear(position, t.global_position, true) or t.what in ["vault", "gate"]):
 			best = score
 			target = t
-	if world.horde and target == null and _aim < 0.1:
-		for d in world.horde.in_front(position, flat_way(), 1.7, 0.5):
-			if d.kind != 4 and d.state in [Dead.IDLE, Dead.WANDER, Dead.LOOK, Dead.STILL] and (d.kind == 1 or (-d.basis.z).dot((position - d.position).normalized()) < 0.15):
+	if world.horde and _aim < 0.1 and (target == null or target.what != "help"):
+		for d in world.horde.in_front(position, flat_way(), 2.2, 0.35):
+			if d.open_to_quiet() and (d.kind == 1 or (-d.basis.z).dot((position - d.position).normalized()) < 0.35):
 				prey = d
+				target = null
 				break
 
 
@@ -532,7 +563,8 @@ func quiet_kill(d: Dead) -> void:
 	if _quiet >= 0.0:
 		return
 	_quiet = 0.0
-	_safe = 0.5
+	_victim = d
+	_safe = 0.8
 	var to := d.position - position
 	_yaw = atan2(-to.x, -to.z)
 	Net.ask("act", ["quiet"])
@@ -544,7 +576,8 @@ func strike(heavy: bool) -> void:
 	if state != UP or busy or world.zone == Game.YARD or _roll >= 0.0 or _heal >= 0.0 or _quiet >= 0.0 or _reload >= 0.0 or _throw >= 0.0:
 		return
 	if _swing >= 0.0:
-		_queued = not heavy and _swing > 0.45
+		if _swing > 0.2:
+			_queued = 2 if heavy else maxi(_queued, 1)
 		return
 	if stamina < 12.0:
 		_tired = maxf(_tired, 0.4)
@@ -552,11 +585,27 @@ func strike(heavy: bool) -> void:
 	spend((34.0 * (0.67 if id == &"rick" else 1.0)) if heavy else 17.0, 0.9)
 	_swing = 0.0
 	_swing_hit = false
+	_swing_met.clear()
 	_swing_heavy = heavy
+	_queued = 0
+	_step_to = null
+	if world.horde:
+		for d in world.horde.in_front(position, flat_way(), weapon.reach + 0.5, 0.75):
+			_step_to = d
+			break
 	_swing_len = weapon.time * (1.5 if heavy else 1.0)
 	_combo += 1
 	Sound.at("melee_swing", position + Vector3(0, 1.4, 0), -6.0, 4.0, 0.8 if heavy else 1.0)
 	Net.ask("act", ["heavy" if heavy else "swing%d" % (_combo % 2)])
+
+
+## The button stays down: what began as a light blow goes up for a heavy one.
+func _make_heavy() -> void:
+	spend((34.0 * (0.67 if id == &"rick" else 1.0)) - 17.0, 0.9)
+	_swing_heavy = true
+	_swing_len = weapon.time * 1.5
+	_swing = 0.24
+	Net.ask("act", ["heavy"])
 
 
 func _land() -> void:
@@ -565,20 +614,29 @@ func _land() -> void:
 	var most_ := 2 if _swing_heavy else 1
 	var hit := 0
 	for d in world.horde.in_front(position, flat_way(), weapon.reach, REACH_ANGLE):
+		if _swing_met.size() >= most_:
+			break
+		if _swing_met.has(d.id):
+			continue
 		var dmg: float = weapon["heavy" if _swing_heavy else "light"]
 		if show_time > 0.0:
 			dmg *= 1.5
 		if _swing_heavy and Game.has_trait("heavy"):
 			dmg *= 1.33
+		if not _swing_met.is_empty():                                # it goes on through the first one, with less behind it
+			dmg *= 0.6
 		var way := (d.position - position).normalized()
 		Net.ask("hit", [d.id, dmg, way, "heavy" if _swing_heavy else "light"])
+		_swing_met[d.id] = true
 		hit += 1
-		if hit >= most_:
-			break
 	if hit > 0:
-		cam.shake(0.45 if _swing_heavy else 0.28)
+		_stop = 0.085 if _swing_heavy else 0.05
+		cam.shake(0.36 if _swing_heavy else 0.2)
 		Sound.at("melee_hit", position + Vector3(0, 1.2, 0) + flat_way(), -2.0, 5.0, 0.85 if _swing_heavy else 1.0)
-	elif world.plan and not world.plan.clear(position, position + flat_way() * 1.3, true):
+
+
+func _missed() -> void:
+	if _swing_met.is_empty() and world.plan and not world.plan.clear(position, position + flat_way() * 1.3, true):
 		Sound.at("stone_hit", position + Vector3(0, 1.2, 0) + flat_way(), -6.0, 4.0)
 		Net.ask("noise", [position, 9.0])
 		cam.shake(0.2)
@@ -593,9 +651,17 @@ func shove() -> void:
 	_push = 1.0
 	Sound.at("melee_swing", position + Vector3(0, 1.3, 0), -8.0, 4.0, 0.7)
 	Net.ask("act", ["shove"])
-	if world.horde:
-		for d in world.horde.in_front(position, flat_way(), 1.75, 0.2).slice(0, 2):
+	_shove_due = 0.13                                     # when the arms are out
+
+
+func _shove_lands() -> void:
+	if world.horde and state == UP:
+		var any := false
+		for d in world.horde.in_front(position, flat_way(), 2.1, 0.2).slice(0, 3):
+			any = true
 			Net.ask("hit", [d.id, 4.0, (d.position - position).normalized() * (1.6 if id == &"moist" else 1.0), "shove"])
+		if any:
+			cam.shake(0.22)
 
 
 func dodge() -> void:

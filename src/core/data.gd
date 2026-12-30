@@ -50,10 +50,10 @@ const YARD := {
 }
 
 const WEAPONS := [
-	{"model": "board", "name": "Board with nails", "light": 26.0, "heavy": 52.0, "time": 0.62, "reach": 1.9},
-	{"model": "pipe", "name": "Pipe", "light": 34.0, "heavy": 72.0, "time": 0.62, "reach": 1.95},
-	{"model": "machete", "name": "Machete", "light": 46.0, "heavy": 88.0, "time": 0.52, "reach": 1.95},
-	{"model": "axe", "name": "Fire axe", "light": 56.0, "heavy": 130.0, "time": 0.68, "reach": 2.1},
+	{"model": "board", "name": "Board with nails", "light": 26.0, "heavy": 52.0, "time": 0.6, "reach": 2.45},
+	{"model": "pipe", "name": "Pipe", "light": 34.0, "heavy": 72.0, "time": 0.6, "reach": 2.55},
+	{"model": "machete", "name": "Machete", "light": 46.0, "heavy": 88.0, "time": 0.52, "reach": 2.55},
+	{"model": "axe", "name": "Fire axe", "light": 56.0, "heavy": 130.0, "time": 0.68, "reach": 2.75},
 ]
 
 const ZONES := ["The Rows", "The Freight", "Main Street", "The Drains", "The Wall"]

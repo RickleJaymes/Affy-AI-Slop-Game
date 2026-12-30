@@ -25,9 +25,14 @@ You can leave a maze through the gate and go on later. The game saves by itself.
 
 FIGHTING
 Don't. One of them is a fight. Two are a mistake. Everything you do costs stamina, and four hits put you down.
-- They see ahead and hear around themselves. Sneak (C) past, or behind one and press E.
-- A thrown bottle (G) sends them somewhere else.
-- When its arms go up, roll away (Alt). Then hit it. Hold the mouse button for a heavy blow.
+- They only see what is in front of them. Sneaking (C) makes no sound at all:
+  walk up behind one and press E. Jogging up behind it does make noise.
+- A thrown bottle (G) sends them to where it broke. They stand and stare at it
+  for ten seconds or so: that's the moment to get past, or to get behind them.
+- Hit one before it lunges and it stops. Once it lunges a light blow is too late:
+  roll away (Alt), shove it (F) or land a heavy blow (hold the mouse button).
+- A shove leaves it reeling for more than two seconds. Shoving the same one again
+  right away does less.
 - Some of them don't know they are dead. Leave those alone.
 - Some stand very still and only move when you look away. Don't look away.
 - New ones come in out of sight after a while. No place stays safe.
