@@ -53,7 +53,7 @@ func _ready() -> void:
 	await main.ready
 	# Which parts: all of them, or the ones named after "--". They don't need each other.
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
-	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end", "rows", "rows2"]:
+	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end", "rows", "rows2", "freight", "freight2"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	if done == 0:
@@ -814,3 +814,234 @@ func _watch_tries() -> bool:
 		if w.rows.happen("watch", RandomNumberGenerator.new()):
 			return true
 	return false
+
+
+## What only happens in The Freight.
+func _freight() -> void:
+	print("The Freight: steel, boxes, the scale, the house")
+	Game.run = Game.fresh()
+	await level(1)
+	var f := w.freight
+	var pl := w.plan
+	var h := w.horde
+	var d := f.depot
+	w.director.set_process(false)
+	ok("the zone has its own hand-made places", f != null and pl.rooms.size() == 10 and pl.tunnels.size() >= 3 and pl.boxes.size() >= 3, [pl.rooms.size(), pl.tunnels.size(), pl.boxes.size()])
+	var asleep := h.all.values().filter(func(x: Dead) -> bool: return x.state == Dead.SLEEP)
+	ok("some are asleep, the caged one is up", asleep.size() == pl.beds.size() - 1 and h.all.values().any(func(x: Dead) -> bool: return x.penned and x.state != Dead.SLEEP), asleep.size())
+	p.god = true
+	# Steel rings, unless one goes on one's knees or has the shoes for it.
+	var caged: Dead = h.all.values().filter(func(x: Dead) -> bool: return x.penned)[0]
+	var was := caged.position
+	alone_but(caged)
+	h.frozen = false
+	var steel := Vector3.ZERO
+	for q in pl.plates:
+		var m := Vector3(q.get_center().x, 0, q.get_center().y)
+		if steel == Vector3.ZERO or m.distance_to(was) < steel.distance_to(was):
+			steel = m
+	ok("there is steel by the cage", steel.distance_to(was) < 9.0, steel.distance_to(was))
+	p.position = steel + Vector3(0, 0.1, 0)
+	ok("it sounds like steel", w.step_sound() == "metal")
+	p.god = false
+	p.hp_most = 9999.0
+	p.hp = 9999.0
+	Net.ask("noise", [steel, 9.0])
+	await wait(0.3)
+	ok("a step on it is heard", caged.state in [Dead.LOOK, Dead.CHASE] and w.st.count.get("rang", 0) == 1, [caged.state, w.st.count.get("rang", 0)])
+	await wait(4.0)
+	ok("the one in the cage gets nowhere", caged.position.distance_to(was) < 1.3, caged.position.distance_to(was))
+	p.god = true
+	alone()
+	# Sealed boxes.
+	var kinds := pl.boxes.map(func(b: Dictionary) -> String: return b.kind)
+	Net.ask("box", [0, true])
+	ok("listening opens nothing", w.st.boxes.is_empty())
+	var scrap: int = w.st.bags.get(1, {}).get("scrap", 0) if w.st.bags is Dictionary else 0
+	for i in kinds.size():
+		var there := h.all.size()
+		p.position = pl.boxes[i].at + Basis(Vector3.UP, pl.boxes[i].yaw) * Vector3(0, 0.1, -3.0)
+		Net.ask("box", [i, false])
+		w.hud.close()
+		if kinds[i] in ["loot", "page"]:
+			ok("a box with something in it (%s)" % kinds[i], h.all.size() == there and w.st.boxes.has(i))
+		else:
+			ok("a box with somebody in it (%s)" % kinds[i], h.all.size() == there + 1 and w.st.boxes.has(i))
+	ok("the page in there is learned", "page" not in kinds or Game.run.lore.any(func(k: String) -> bool: return k.begins_with("riders")), Game.run.lore)
+	ok("and it counts for the dare", w.st.count.get("opened", 0) == kinds.size() and scrap >= 0)
+	alone()
+	# The scale takes two. It doesn't ask who.
+	p.position = d.scale_at + Vector3(0, 0.1, 0)
+	await wait(1.8)
+	ok("one man isn't enough", not w.st.found.has("bay") and f._weight == 1, f._weight)
+	var dead := h.spawn(d.scale_at + Vector3(0.8, 0, 0.4), 0)
+	await wait(1.6)
+	ok("a dead one counts as the second", w.st.found.has("bay") and pl.open[pl.extra.bay] == 1, f._weight)
+	dead.free()
+	h.all.clear()
+	p.position = d.gear_thing.position + Vector3(0, 0.1, 1.0)
+	Net.ask("galoshes", [])
+	ok("the galoshes are theirs", "galoshes" in Game.run.gear and not d.gear_thing.visible)
+	# Paper.
+	var most := 0
+	for i in pl.pages.size():
+		if w.st.pages[i] != "":
+			most += 1
+			p.position = pl.pages[i].at + Vector3(0, 0.1, 0.8)
+			Net.ask("page", [i])
+			w.hud.close()
+	ok("all pages can be picked up", w.st.pages.all(func(x: String) -> bool: return x == "") and most >= 7, [most, Game.run.lore])
+	ok("the night shift's set is whole", Lore.has_all("shift", Game.run.lore), Game.run.lore)
+	w._ask_yard(1, "wear", ["rick", "hardhat"])
+	w._ask_yard(1, "wear", ["rick", "engineer"])
+	p.refit()
+	ok("the hard hat can be worn, the cap not yet", Game.run.wear.get("rick", "") == "hardhat" and p.body._worn == "hardhat", Game.run.wear)
+	w.hud.found()
+	await wait(0.2)
+	w.hud.close()
+	# Dispatch.
+	var o := pl.origin("office")
+	h.frozen = false
+	var d1 := h.spawn(o + Vector3(12, 0, 17.0), 0)
+	p.god = false
+	p.hp = p.hp_most
+	p.position = o + Vector3(12, 0.1, 15.0)
+	h.wake(d1, 1)
+	await wait(0.4)
+	p.position = o + Vector3(12, 0.1, 9.0)
+	p.reset_physics_interpolation()
+	var hp := p.hp
+	ok("dispatch is safe", w.is_safe(p.position) and w.step_sound() == "wood")
+	await wait(6.0)
+	ok("nobody follows inside", not pl.safe.has(pl.tile(d1.position)) and p.hp == hp, d1.position)
+	ok("but it knocks", f._bangs > 0, d1.position)
+	p.god = true
+	alone()
+	for i in 5:
+		p.position = o + Vector3(12, 0.1, 9.0)
+		await wait(0.2)
+		p.position = pl.gate + Vector3(0, 0.1, 0)
+		f._away = 15.9
+		await wait(0.4)
+		if i == 0:
+			ok("the board has their name on it", "RICK" in d.board.text, d.board.text)
+	ok("the board changes every time", int(w.st.home) == 5 and "YOU" in d.board.text, w.st.home)
+
+
+func alone_but(one: Dead) -> void:
+	for x: Dead in w.horde.all.values():
+		if x != one:
+			w.horde.all.erase(x.id)
+			x.free()
+
+
+func _freight2() -> void:
+	print("The Freight: power, crane, train, steam")
+	Game.run = Game.fresh()
+	await level(1)
+	alone()
+	w.director.set_process(false)
+	var f := w.freight
+	var pl := w.plan
+	var d := f.depot
+	p.god = true
+	# Steam.
+	await wait(0.2)
+	var seen := false
+	var gone := false
+	var blind := false
+	for i in 24:
+		await wait(0.5)
+		seen = seen or pl.steam.has(pl.tile(d.vents[0].at))
+		gone = gone or not pl.steam.has(pl.tile(d.vents[0].at))
+		for v in d.vents:
+			if pl.steam.has(pl.tile(v.at)):
+				blind = blind or not pl.sight(v.at + Vector3(3.4, 0, 0), v.at - Vector3(3.4, 0, 0)) or not pl.sight(v.at + Vector3(0, 0, 3.4), v.at - Vector3(0, 0, 3.4))
+	ok("the vents blow, and stop", seen and gone)
+	ok("nobody sees through steam", blind)
+	# The train.
+	w.horde.frozen = false
+	var x := w.horde.spawn(pl.origin("yard") + Vector3(15, 0, 20), 0)
+	p.position = pl.gate + Vector3(0, 0.1, 0)
+	await wait(0.3)
+	ok("the train comes", f.happen("train", RandomNumberGenerator.new()))
+	await wait(3.0)
+	Net.ask("noise", [x.position + Vector3(3, 0, 0), 9.0])
+	await wait(0.2)
+	ok("nobody hears a thing meanwhile", f.drowned() and x.state in [Dead.IDLE, Dead.WANDER], x.state)
+	await wait(12.0)
+	x.state = Dead.IDLE
+	Net.ask("noise", [x.position + Vector3(3, 0, 0), 9.0])
+	await wait(0.2)
+	ok("afterwards they do", not f.drowned() and x.state not in [Dead.IDLE, Dead.WANDER], x.state)
+	alone()
+	# The power fails by itself.
+	var a := pl.ends(pl.extra.siding)
+	ok("the siding is shut", pl.open[pl.extra.siding] == 0)
+	Net.tell("slip", [true])
+	await wait(0.3)
+	ok("the power goes, every lamp is out", w.st.night and d.lamps.all(func(l: Dictionary) -> bool: return not l.on))
+	ok("and the siding is there", pl.open[pl.extra.siding] == 1 and pl.path(a.x, a.y).size() == 2)
+	p.position = pl.origin("siding") + Vector3(6, 0.1, 9)
+	await wait(0.4)
+	Net.tell("slip", [false])
+	await wait(1.0)
+	var on := d.lamps.filter(func(l: Dictionary) -> bool: return l.on).size()
+	ok("the lamps come back one at a time", on > 0 and on < d.lamps.size(), [on, d.lamps.size()])
+	await wait(0.42 * d.lamps.size() + 1.0)
+	ok("until they're all lit", d.lamps.all(func(l: Dictionary) -> bool: return l.on))
+	ok("found once, the siding stays", w.st.found.has("siding") and pl.open[pl.extra.siding] == 1)
+	# All breakers green.
+	p.position = pl.origin("yard") + Vector3(15, 0.1, 22)
+	var y := pl.riddles.map(func(r: Dictionary) -> String: return r.kind).find("breakers")
+	ok("the wall is there", pl.open[pl.extra.lift] == 0)
+	w.st.solved[y] = true
+	f.on_solved(y)
+	await wait(5.0)
+	ok("the breakers bring it all down", int(w.st.surge) == 1 and d.lamps.all(func(l: Dictionary) -> bool: return not l.on))
+	var counts := []
+	var men := 0
+	for i in 6:
+		await wait(Freight.EACH)
+		counts.append(d.flood_at.size() - range(d.flood_at.size()).filter(func(k: int) -> bool: return not d.lamps[k + d.lamps.size() - d.flood_at.size() - w.maze.street_lamps.size()].on).size())
+		men += int(f.watcher != null)
+	ok("one lamp after another", counts[0] < counts[2] and counts[2] < counts[4], counts)
+	ok("somebody stands under them", men >= 3, men)
+	ok("the director keeps out of it", not f.ready_to_slip())
+	await wait(10.0)
+	ok("nobody's left there", f.watcher == null)
+	await wait(8.0)
+	ok("the crane has taken the wall", int(w.st.surge) == 2 and pl.open[pl.extra.lift] == 1 and d.load_ != null, w.st.surge)
+	var e := pl.ends(pl.extra.lift)
+	ok("one can walk through there", pl.path(e.x, e.y).size() == 2 and not pl.walk(pl.middle(e.x), pl.middle(e.y)).is_empty())
+	alone()
+	# Leaving and coming back finds it as it was.
+	Net.tell("found", ["bay"])
+	Net.tell("box", [1, "loot", 1])
+	Game.run.visit = {1: w.snapshot()}
+	await level(1)
+	w.director.set_process(false)
+	f = w.freight
+	ok("all of it is still so after a break", int(w.st.surge) == 2 and f.depot.load_ != null and w.plan.open[w.plan.extra.lift] == 1 and w.plan.open[w.plan.extra.bay] == 1 and w.st.boxes.has(1) and not f.depot.box_things[1].enabled)
+	Game.run.visit = {}
+	# Night for good.
+	alone()
+	p.god = true
+	p.position = w.plan.gate + Vector3(0, 0.1, 0)
+	w.st.hour = true
+	f.on_hour()
+	await wait(0.5)
+	ok("with the hour the power's gone for good", w.st.night)
+	p.position = f.depot.flood_at[2] + Vector3(0, 0.1, 0)
+	await wait(0.5)
+	ok("lamps come on for whoever walks by", f.depot.lamps.any(func(l: Dictionary) -> bool: return l.on) and f.depot.lamps.any(func(l: Dictionary) -> bool: return not l.on))
+	w.st.hour = false
+	# On to Main Street.
+	p.position = f.depot.way_out.position + Vector3(0, 0.1, -0.8)
+	Net.ask("culvert", [])
+	ok("the culvert is shut at first", not w.over)
+	Game.run.clears[1] = 1
+	Net.ask("culvert", [])
+	await wait(3.0)
+	ok("later it leads on to Main Street", Game.world.zone == 2 and Game.run.visit.has(1), Game.world.zone)
+	Game.run = Game.fresh()

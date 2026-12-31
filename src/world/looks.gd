@@ -13,7 +13,7 @@ const ALL: Array[Dictionary] = [
 		"sun": Color(1.0, 0.5, 0.32), "energy": 1.7, "angle": Vector3(-0.85, -0.75, 0), "top": Color(0.13, 0.17, 0.36), "low": Color(0.86, 0.38, 0.27), "cloud": Color(0.82, 0.45, 0.42), "cover": 0.56,
 		"ambient": Color(0.5, 0.5, 0.78), "ambient_energy": 0.62, "fog": Color(0.42, 0.28, 0.33), "fog_density": 0.009, "tall": 12.0, "exposure": 1.2,
 		"ground": [Color(0.27, 0.26, 0.27), Color(0.31, 0.29, 0.28), Color(0.24, 0.24, 0.26)], "grass": [Color(0.32, 0.34, 0.19), Color(0.4, 0.37, 0.22)], "grass_count": 7,
-		"ivy": [], "loop": "wind", "loop2": "place_hum", "landmarks": ["crane", "water_tower", "mast"],
+		"ivy": [], "loop": "wind", "loop2": "place_hum", "landmarks": [],
 		"corners": [["pallet", 4], ["crate", 3], ["barrel", 4], ["reel", 1], ["generator", 1], ["cone", 1], ["trash", 1], ["rubble", 1]], "steps": "concrete", "trees": 0.0, "lamps": Color(1.0, 0.72, 0.42)},
 	{"name": "MAIN STREET", "hour": "6:00 AM", "sub": "Everything opens in an hour. It has been an hour for weeks.",
 		"sun": Color(1.0, 0.9, 0.8), "energy": 1.9, "angle": Vector3(-1.0, 0.5, 0), "top": Color(0.52, 0.64, 0.76), "low": Color(0.88, 0.86, 0.84), "cloud": Color(0.95, 0.93, 0.92), "cover": 0.42,

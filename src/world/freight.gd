@@ -22,7 +22,7 @@ var _train := -1.0                       ## seconds since it came
 var _blowing := {}
 var _steps := {}
 var _look := 0.0
-var _rang := 0.0
+var _rang := -9.0
 var _two := 0.0
 var _weight := 0
 var _needle := 0.0
@@ -104,6 +104,7 @@ func _open(peer: int, i: int) -> void:
 	var kind: String = b.kind
 	if kind == "page" and st.rider == "":
 		kind = "loot"
+	var rider: String = st.rider                             # gone from there as soon as everybody has been told
 	Net.tell("box", [i, kind, peer])
 	world.count("opened")
 	world.horde.noise(b.at, 12.0, peer)
@@ -113,9 +114,8 @@ func _open(peer: int, i: int) -> void:
 			Net.tell_to(peer, "got", [{"scrap": 24, "bandage": 1} if luck == 0 else {"scrap": 18, "ammo": 3} if luck == 1 else {"scrap": 34, "bottle": 1}])
 		"page":
 			Net.tell_to(peer, "got", [{"scrap": 8}])
-			Net.tell("page", [-1, st.rider, peer])
-			_learn(st.rider)
-			st.rider = ""
+			Net.tell("page", [-1, rider, peer])
+			_learn(rider)
 		_:
 			var out: Vector3 = b.at + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, -1.35)
 			var d := world.horde.spawn(out, {"knock": 2, "scratch": 0, "quiet": 3}[kind])

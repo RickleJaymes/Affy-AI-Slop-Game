@@ -212,7 +212,7 @@ func _office() -> void:
 	_mesh(d, door)
 	door_at = o + Vector3(12.0, 0, 14.4)
 	Build.label(self, "DISPATCH", Transform3D(Basis.IDENTITY, o + Vector3(12.0, 2.62, 11.72)), 0.36, Color(0.95, 0.85, 0.55))
-	_put("switchboard", 0, o + Vector3(14.4, 0.07, 6.9), 0.0, 0.0)
+	_put("switchboard", 0, o + Vector3(14.4, 0.07, 6.9), PI, 0.0)
 	Build.solid(self, Vector3(2.6, 1.2, 0.9), Transform3D(Basis.IDENTITY, o + Vector3(14.4, 0.6, 6.9)), Build.THINGS)
 	for x in 3:
 		plan.block(o + Vector3(13.6 + x * 0.8, 0, 6.9), 0.5)
@@ -439,7 +439,7 @@ func _bay() -> void:
 			s.box(Vector3(-2.6 + i * 0.65, 0.3, 0.5 * z), Vector3(0.3, 0.55, 0.05), Color(0.85, 0.65, 0.12), Vector2.ONE, Vector3(0, 0, 0.6))
 	_mesh(s, bay_door)
 	Build.label(bay_door, "BAY 9", Transform3D(turn, turn * Vector3(0, 5.2, 0.6)), 1.0)
-	Build.label(bay_door, "TWO MEN ON THE SCALE.  NO EXCEPTIONS.", Transform3D(turn, turn * Vector3(0, 3.6, 0.6)), 0.26, Color(0.95, 0.8, 0.4))
+	Build.label(bay_door, "TWO MEN ON THE SCALE.  NO EXCEPTIONS.", Transform3D(turn, turn * Vector3(0, 3.6, 0.6)), 0.19, Color(0.95, 0.8, 0.4))
 	maze._bodies[e] = Build.solid(self, Vector3(6, 12, 1.2), xf.translated_local(Vector3(0, 6, 0)))
 	scale_at = plan.middle(out_cell)
 	var side := xf.basis.x * 1.95
@@ -502,7 +502,7 @@ func _cage() -> void:
 		for i in 5:
 			plan.block(a.lerp(b, i / 4.0), 0.4)
 	_mesh(s)
-	Build.label(self, "HE HEARS THE STEEL.", Transform3D(Basis.IDENTITY, cage_at + Vector3(0, 1.75, 1.68)), 0.24)
+	Build.label(self, "HE HEARS THE STEEL.", Transform3D(Basis.IDENTITY, cage_at + Vector3(0, 2.85, 1.68)), 0.24)
 
 # --- In the corridors --------------------------------------------------------------------------------------------------------------------------------------------------------
 

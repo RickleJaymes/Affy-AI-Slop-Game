@@ -112,6 +112,10 @@ func _move(share: float) -> void:
 		"sun": (p.get("sun", _day.sun) as Color).lerp(MOON, night),
 		"energy": lerpf(p.energy, _dark.energy, night) * (0.35 + 0.65 * absf(sin(hush * 9.0)) if hush > 0.0 and night < 0.1 and fmod(hush, 1.7) < 0.35 else 1.0),
 	}
+	if out:                                                        # no moon, no lamps: only what comes back on
+		want.light *= 0.4
+		want.energy *= 0.12
+		share = maxf(share, 0.12)
 	for k: String in want:
 		_now[k] = lerp(_now[k], want[k], share if hush <= 0.0 or k != "energy" else 0.6) if _now.has(k) else want[k]
 	_env.fog_light_color = _now.fog

@@ -344,7 +344,7 @@ func noise(at: Vector3, reach: float, by := 0) -> void:
 			continue
 		if d.state == Dead.LOOK and reach < d.loud * 0.5 and dist > 3.0:      # busy with something louder
 			continue
-		if dist > reach or dist > reach * 0.55 and not plan.clear(d.position, at, true):
+		if dist > reach or dist > reach * 0.55 and not d.penned and not plan.clear(d.position, at, true):
 			continue
 		d.aware = maxf(d.aware, 0.3)
 		_listen(d, at, reach)
@@ -405,6 +405,8 @@ func rally(at: Vector3, reach: float, prey := 0) -> void:
 
 
 func _stroll(d: Dead) -> void:
+	if d.penned:
+		return
 	var c := plan.cell_at(d.position)
 	var near: Array[int] = []
 	for n in plan.neighbours(c):
