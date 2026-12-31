@@ -258,8 +258,6 @@ func _watch(who: Dictionary) -> bool:
 		if world.people().any(func(p: Dictionary) -> bool: return at.distance_to(p.at) < 13.0):
 			continue
 		Net.tell("watch", [at, atan2(-(who.at - at).x, -(who.at - at).z)])
-		_watch_left = 24.0
-		_watch_seen = false
 		return true
 	return false
 
@@ -353,6 +351,8 @@ func told(what: String, a: Array) -> void:
 			Sound.at("lamp_out", places.clock_at, 0.0, 6.0)
 		"watch":
 			_unwatch()
+			_watch_left = 24.0
+			_watch_seen = false
 			watcher = Body.new()
 			add_child(watcher)
 			watcher.setup(People.dead(&"pretender", 3), true, 0.5)

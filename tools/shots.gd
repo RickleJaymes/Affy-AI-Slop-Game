@@ -64,7 +64,7 @@ func _ready() -> void:
 			"page_":
 				Game.world.hud.read_page(RowsLore.PAGES[w[1]][0], RowsLore.PAGES[w[1]][1])
 			"watch":
-				Net.tell("watch", [Game.world.player.position + Game.world.player.flat_way() * 13.0, Game.world.player.cam.yaw + PI])
+				Net.tell("watch", [Game.world.player.position + Game.world.player.flat_way() * 13.0 + Game.world.player.cam.basis.x * 1.3, Game.world.player.cam.yaw + PI])
 			"extra":
 				Net.tell("found", [w[1]])
 			"at", "cell", "puzzle", "in":
