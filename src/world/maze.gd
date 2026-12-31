@@ -372,7 +372,7 @@ func _corners() -> void:
 				else:
 					Build.prop(self, "lamp", 0 if works else 1, spot.at, spot.yaw, 1.0, false)
 					Build.solid(self, Vector3(0.25, 5, 0.25), Transform3D(Basis.IDENTITY, spot.at + Vector3(0, 2.5, 0)), Build.THINGS)
-					plan.block(spot.at, 0.2)
+					plan.block(spot.at, 0.3)
 				if works:
 					Build.lamp_light(self, spot.at + Basis(Vector3.UP, spot.yaw) * Vector3(0, 4.3, -1.0), look.lamps, 2.6, 9.5)
 		if room >= 0 and plan.rooms[room].kind == "puzzle":        # a clear view of the puzzle

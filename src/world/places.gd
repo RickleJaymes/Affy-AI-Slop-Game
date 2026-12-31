@@ -605,10 +605,11 @@ func _chapel() -> void:
 	add_child(tree)
 	plan.block(tree.position, 0.4)
 	Build.solid(self, Vector3(0.6, 6, 0.6), Transform3D(Basis.IDENTITY, tree.position + Vector3(0, 3, 0)), Build.THINGS)
-	var c := o + Vector3(8.6, 0, 15.2)
+	var c := o + Vector3(6.2, 0, 15.1)
 	cellar = _put("cellar", 0, c, 0.0, 0.9)
-	plan.block(c + Vector3(0.9, 0, 0), 0.6)
-	plan.block(c - Vector3(0.9, 0, 0), 0.6)
+	for x: float in [-1.0, 0.0, 1.0]:
+		for z: float in [-0.8, 0.0, 1.0]:
+			plan.block(c + Vector3(x, 0, z), 0.65)
 	Build.label(self, "FREIGHT  >", Transform3D(Basis(Vector3.UP, PI), c + Vector3(0, 0.55, 0.96)), 0.26, Color(0.25, 0.23, 0.2))
 	Thing.make(self, c + Vector3(0, 0, -0.9), "Down the storm cellar", "cellar", [], 0.8, 2.4).mark = 0.7
 	_body(&"dummy", 3, plan.meals[0] + Vector3(0.2, 0, -0.9), 1.4)
