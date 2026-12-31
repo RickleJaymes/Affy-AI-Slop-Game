@@ -708,7 +708,7 @@ func _rows2() -> void:
 			Net.ask("page", [i])
 			w.hud.close()
 	ok("all pages can be picked up", w.st.pages.all(func(s: String) -> bool: return s == "") and Game.run.lore.size() == most and most == 8, [Game.run.lore, most])
-	ok("the Pickards' set is whole and pays", RowsLore.has_all("pickards", Game.run.lore) and Game.run.nerve >= 1)
+	ok("the Pickards' set is whole and pays", Lore.has_all("pickards", Game.run.lore) and Game.run.nerve >= 1)
 	w.hud.found()
 	await wait(0.2)
 	w.hud.close()
@@ -724,7 +724,7 @@ func _rows2() -> void:
 	await wait(2.6)
 	ok("and somebody comes", w.horde.all.size() > 0)
 	Net.ask("lie", [2, true])
-	ok("the third set is whole", RowsLore.has_all("polite", Game.run.lore))
+	ok("the third set is whole", Lore.has_all("polite", Game.run.lore))
 	alone()
 	# The silo.
 	Net.ask("crank", [0])

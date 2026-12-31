@@ -1,50 +1,29 @@
-## What happens in The Rows. The host decides, `told` shows it to everybody; what there is stands in places.gd.
-## Kept in World.st: night, slips, mow (0 not yet, 1 running, 2 through the wall), found, lies, home (how often the house has changed), pages.
+## What happens in The Rows, on top of what happens anywhere (local.gd). What there is stands in places.gd.
+## Kept in World.st besides: mow (0 not yet, 1 running, 2 through the wall) and lies.
 class_name Rows
-extends Node3D
+extends Local
 
-const HOUSE_STEPS := 5
 const HOLD_CRANK := 9.0
 
-var world: World
-var plan: MazePlan
 var places: Places
-var mood: Mood
-var st: Dictionary:
-	get: return world.st
 var mow_t := -99.0                      ## seconds into the harvest; below zero it's only starting up
-var watcher: Body
-var _rng := RandomNumberGenerator.new()
 var _engine: AudioStreamPlayer3D
 var _shift_noise := 0.0
 var _crank := [-99.0, -99.0]            ## host: when each was last turned
 var _crank_show := [0.0, 0.0]
-var _rises: Array = []                  ## host: [seconds left, Dead, up?]
-var _been_home := false
-var _away := 0.0
-var _bang := 0.0
-var _bangs := 0
-var _door := 0.0
-var _shake := 0.0
-var _watch_left := 0.0
-var _watch_seen := false
-var _dark := 0.0
 var _tick := 0.0
 var _hog := 3.0
 var _hogs_quiet := false
 var _rustle := {}
 var _look := 0.0
-var _omen := -1.0
 
 
-func setup(w: World) -> void:
-	world = w
-	plan = w.plan
-	places = w.maze.rows
-	_rng.randomize()
-	mood = Mood.new()
-	add_child(mood)
-	mood.setup(w)
+static func more() -> Dictionary:
+	return {"mow": 0, "lies": {}}
+
+
+func _ready_up() -> void:
+	places = site
 	_engine = AudioStreamPlayer3D.new()
 	var s := (Sound.stream("harvester_run") as AudioStreamWAV).duplicate() as AudioStreamWAV
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
@@ -56,44 +35,13 @@ func setup(w: World) -> void:
 	places.harvester.add_child(_engine)
 
 
-## Host, a new visit: which pages lie where, and who died here last.
-static func fresh(plan_: MazePlan, run: Dictionary) -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = plan_.rng.seed + 77
-	var pages := []
-	var pick := 0
-	var ours := RowsLore.of("us").filter(func(k: String) -> bool: return k not in run.get("lore", []))
-	for i in range(ours.size() - 1, 0, -1):
-		var j := r.randi_range(0, i)
-		var keep: String = ours[i]
-		ours[i] = ours[j]
-		ours[j] = keep
-	if "us-4" in ours:                                             # the white suit has its own note on it
-		ours.erase("us-4")
-		ours.push_front("us-4")
-	for p in plan_.pages:
-		var id := ""
-		if p.set == "us":
-			id = ours.pop_front() if not ours.is_empty() else ""
-		else:
-			id = "pickards-%d" % pick
-			pick += 1
-			if id in run.get("lore", []):
-				id = ""
-		pages.append(id)
-	return {"night": false, "slips": 0, "mow": 0, "found": {}, "lies": {}, "home": 0, "pages": pages, "fall": run.get("falls", {}).get(0, "")}
-
-
-## Everybody: how it stands, all at once.
 func catch_up() -> void:
+	super()
 	if int(Game.run.clears[0]) > 0:
 		places.cellar.mesh = Props.get_mesh("cellar", 1)
-	for i in places.page_things.size():
-		_page_shown(i, st.pages[i] != "")
 	for i in places.lie_things.size():
 		if st.lies.has(i):
 			_lie_gone(i)
-	_fall_shown(st.fall != "")
 	if "corn_knife" in Game.run.gear:
 		_knife_gone()
 	for name: String in st.found:
@@ -114,29 +62,8 @@ func catch_up() -> void:
 	_home(false)
 
 
-## Host: the ones asleep and the ones at their meal.
-func settle(h: Horde) -> void:
-	for i in plan.beds.size():
-		var d := h.spawn(plan.beds[i], 0 if i < 2 else [0, 0, 3, 0][i % 4])
-		d.state = Dead.SLEEP
-		d.body.fall = 1.0
-		d.bed = true
-		d.penned = i == 0
-	for m in plan.meals:
-		var d := h.spawn(m, 0)
-		d.rotation.y = 0.0
-		d.state = Dead.FEED
-
-# --- Asked of the host -----------------------------------------------------------------------------------------------------------------------------------
-
 func ask(peer: int, what: String, a: Array) -> void:
 	match what:
-		"page":
-			var i: int = a[0]
-			if i >= 0 and i < st.pages.size() and st.pages[i] != "":
-				var id: String = st.pages[i]
-				Net.tell("page", [i, id, peer])
-				_learn(id)
 		"lie":
 			var i: int = a[0]
 			if st.lies.has(i) or i < 0 or i >= plan.lies.size():
@@ -159,35 +86,12 @@ func ask(peer: int, what: String, a: Array) -> void:
 						world.horde._listen(d, at, 30.0)
 		"crank":
 			_turn_crank(int(a[0]))
-		"fall":
-			if st.fall != "":
-				Net.tell("fall", [st.fall, peer])
-				Net.tell_to(peer, "got", [{"scrap": 14, "bandage": 1}])
-				Game.run.falls.erase(0)
 		"cellar":
-			if int(Game.run.clears[0]) == 0:
-				Net.tell_to(peer, "note", ["Barred from below. It'll open for whoever brings this hour home."])
-			elif not world._everybody_near(places.cellar.position, 9.0):
-				Net.tell("note", ["%s is at the storm cellar. Everybody there, and it goes down to The Freight." % Net.name_of(peer)])
-			else:
-				world._leave_zone(1)
+			_way_on(peer, places.cellar.position, "Barred from below. It'll open for whoever brings this hour home.", "storm cellar")
 		"knife":
-			if "corn_knife" not in Game.run.gear:
-				Game.run.gear.append("corn_knife")
-				Game.update()
-				Net.tell("knife", [peer])
-
-
-## A page for the collection. Whole sets pay.
-func _learn(id: String) -> void:
-	if id in Game.run.lore:
-		return
-	Game.run.lore.append(id)
-	var set_ := id.get_slice("-", 0)
-	if RowsLore.has_all(set_, Game.run.lore):
-		Game.run.nerve += 1
-		Net.tell("set", [set_])
-	Game.update()
+			_find_gear(peer, "corn_knife")
+		_:
+			super(peer, what, a)
 
 
 func _turn_crank(i: int) -> void:
@@ -202,79 +106,12 @@ func _turn_crank(i: int) -> void:
 
 
 func ready_to_slip() -> bool:
-	return int(st.mow) != 1 and world.people().any(func(p: Dictionary) -> bool: return p.state == Player.UP)
-
-
-## The director wants something to happen. False when there's no good place for it.
-func happen(what: String, r: RandomNumberGenerator) -> bool:
-	var folk := world.people().filter(func(p: Dictionary) -> bool: return p.state == Player.UP and not p.safe)
-	if folk.is_empty():
-		return false
-	var who: Dictionary = folk[r.randi() % folk.size()]
-	match what:
-		"scream":
-			var a := r.randf() * TAU
-			Net.tell("scream", [who.at + Vector3(cos(a), 0, sin(a)) * r.randf_range(32, 46)])
-			return true
-		"dark":
-			Net.tell("dark", [r.randf_range(9.0, 16.0)])
-			return true
-		"herd":
-			return _herd(who)
-		"watch":
-			return _watch(who)
-	return false
-
-
-## Four of them come through together, slowly, close by. Stand still in the corn and they pass.
-func _herd(who: Dictionary) -> bool:
-	var h := world.horde
-	var free := h.all.values().filter(func(d: Dead) -> bool: return d.kind == 0 and not d.bed and d.state in [Dead.IDLE, Dead.WANDER] and d.position.distance_to(who.at) > 20.0 and not plan.clear(d.position, who.at, true))
-	if free.size() < 3:
-		return false
-	var head: Dead = free[_rng.randi() % free.size()]
-	free.sort_custom(func(a: Dead, b: Dead) -> bool: return a.position.distance_to(head.position) < b.position.distance_to(head.position))
-	var way := plan.path(plan.cell_at(who.at), plan.cell_at(head.position))
-	if way.size() < 4:
-		return false
-	var goal := plan.middle(way[1])
-	for d: Dead in free.slice(0, 4):
-		h._listen(d, goal, 16.0)
-	Net.tell("groans", [head.position])
-	return true
-
-
-## Somebody in a straw hat, at the far end, looking this way.
-func _watch(who: Dictionary) -> bool:
-	if watcher:
-		return false
-	for i in 14:
-		var way := (who.look as Vector3).rotated(Vector3.UP, _rng.randf_range(-0.45, 0.45))
-		var at: Vector3 = who.at + way * _rng.randf_range(17.0, 27.0)
-		if at.x < 2 or at.z < 2 or at.x > plan.size * 6 - 2 or at.z > plan.size * 6 - 2:
-			continue
-		if plan.tiles.is_point_solid(plan.tile(at)) or plan.safe.has(plan.tile(at)) or not plan.sight(who.at, at):
-			continue
-		if world.people().any(func(p: Dictionary) -> bool: return at.distance_to(p.at) < 13.0):
-			continue
-		Net.tell("watch", [at, atan2(-(who.at - at).x, -(who.at - at).z)])
-		return true
-	return false
+	return int(st.mow) != 1 and super()
 
 # --- Told to everybody --------------------------------------------------------------------------------------------------------------------------------------------
 
-func say(what: String, again := 0.0) -> void:
-	world.say_line("rows_" + what, RowsLore.SAY[what], again)
-
-
 func told(what: String, a: Array) -> void:
 	match what:
-		"omen":
-			mood.hush = 5.2
-			_omen = 4.6
-			Sound.ui("hour_slips", -3.0)
-		"slip":
-			_slip(a[0])
 		"mow":
 			st.mow = 1
 			_start_mow()
@@ -304,19 +141,6 @@ func told(what: String, a: Array) -> void:
 			_crank_show[a[0]] = HOLD_CRANK
 			Sound.at("ratchet", places.cranks[a[0]].global_position, 0.0, 6.0)
 			world.hint("It slowly turns back. The other one, quick.")
-		"page":
-			var mine: bool = a[2] == Net.my_id()
-			st.pages[a[0]] = ""
-			_page_shown(a[0], false)
-			if mine:
-				world.hud.read_page(RowsLore.PAGES[a[1]][0], RowsLore.PAGES[a[1]][1])
-			else:
-				world.hint("%s found a page. It's in the notebook." % Net.name_of(a[2]))
-			if a[1] == "us-4":
-				say("try40")
-		"set":
-			world.hud.big(RowsLore.SETS[a[0]], "All of it.  +1 nerve.  " + RowsLore.REWARD[a[0]], 6.0)
-			Sound.ui("reward", -4.0)
 		"lie":
 			st.lies[a[0]] = true
 			_lie_gone(a[0])
@@ -325,54 +149,19 @@ func told(what: String, a: Array) -> void:
 				say("rubbed", 5.0)
 			else:
 				if a[2] == Net.my_id():
-					world.hud.talk([["scrappy", RowsLore.PAGES["polite-%d" % a[0]][1]]], true)
+					world.hud.talk([["scrappy", Lore.PAGES["polite-%d" % a[0]][1]]], true)
 				say("fooled", 5.0)
-		"got":
-			world.receive(a[0])
-		"fall":
-			var who: String = st.fall
-			st.fall = ""
-			_fall_shown(false)
-			if a[1] == Net.my_id() and RowsLore.FALLS.has(who):
-				world.hud.read_page("Where %s went down last time" % Data.CAST[StringName(who)].name, RowsLore.FALLS[who])
-		"knife":
+		"gear":
 			_knife_gone()
 			world.player.refit()
 			world.hud.big("Corn knife", "Dell's. Everybody gets one like it from now on.", 5.0)
 			Sound.ui("reward", -4.0)
-		"scream":
-			Sound.at("scream_far", a[0] + Vector3(0, 3, 0), 5.0, 14.0, _rng.randf_range(0.8, 1.05))
-		"groans":
-			for i in 3:
-				get_tree().create_timer(i * 0.9).timeout.connect(func() -> void: Sound.at("zombie_groan_%d" % (i + 1), a[0], 2.0, 9.0, 0.85))
 		"dark":
-			_dark = a[0]
+			super(what, a)
 			Sound.at("lamp_out", places.barn_lights[0].global_position, 0.0, 8.0)
 			Sound.at("lamp_out", places.clock_at, 0.0, 6.0)
-		"watch":
-			_unwatch()
-			_watch_left = 24.0
-			_watch_seen = false
-			watcher = Body.new()
-			add_child(watcher)
-			watcher.setup(People.dead(&"pretender", 3), true, 0.5)
-			watcher.wear("straw")
-			watcher.position = a[0]
-			watcher.rotation.y = a[1]
-			watcher.animate(0.0)
-		"unwatch":
-			_unwatch()
-			if a[0]:
-				say("fifth", 400.0)
-		"home":
-			st.home = a[0]
-			_home(true)
-		"bang":
-			_shake = 0.35
-			Sound.at("door_bang", places.door_at + Vector3(0, 1.3, -1.5), 2.0, 9.0)
-			if world.player.position.distance_to(places.door_at) < 12.0:
-				world.player.cam.shake(0.35)
-			say("bang", 120.0)
+		_:
+			super(what, a)
 
 
 func on_solved(i: int) -> void:
@@ -383,16 +172,9 @@ func on_solved(i: int) -> void:
 		Net.tell("mow", [])
 
 
-## The hour is out of the vault: it isn't four o'clock any more, and it won't be again.
-func on_hour() -> void:
-	mood.hush = 2.0
-	_slip(true)
-
-
 func _slip(on: bool) -> void:
-	st.night = on
+	super(on)
 	if on:
-		st.slips += 1
 		world.maze.open_extra("night", true)
 		Sound.ui("vanish", -8.0, 0.5)
 		if not st.hour:
@@ -402,13 +184,6 @@ func _slip(on: bool) -> void:
 		if not st.found.has("night"):
 			world.maze.open_extra("night", false)
 		say("dawn", 30.0)
-	if Net.guest:
-		return
-	_rises.clear()
-	for d: Dead in world.horde.all.values():
-		if d.bed and not d.penned and d.is_up():
-			_rises.append([_rng.randf_range(0.5, 7.0) if on else _rng.randf_range(0.5, 6.0), d, on])
-
 
 func _start_mow() -> void:
 	mow_t = -4.2
@@ -419,19 +194,9 @@ func _start_mow() -> void:
 
 # --- How things look --------------------------------------------------------------------------------------------------------------------------------------------------
 
-func _page_shown(i: int, on: bool) -> void:
-	places.page_things[i].visible = on
-	places.page_things[i].enabled = on
-
-
 func _lie_gone(i: int) -> void:
 	places.lie_things[i].enabled = false
 	(places.lie_things[i].get_child(0) as MeshInstance3D).set_instance_shader_parameter("tint", Color(0.5, 0.5, 0.5))
-
-
-func _fall_shown(on: bool) -> void:
-	places.fall_thing.visible = on
-	places.fall_thing.enabled = on
 
 
 func _knife_gone() -> void:
@@ -477,47 +242,9 @@ func _home(speak: bool) -> void:
 
 # --- Every frame --------------------------------------------------------------------------------------------------------------------------------------------------------
 
-func _process(delta: float) -> void:
-	_omen -= delta
+func _own(delta: float) -> void:
 	if _mowing():
 		_mow(delta)
-	_show(delta)
-	if Net.guest or world.over:
-		return
-	if _omen > -1.0 and _omen <= 0.0 and not st.night:
-		_omen = -99.0
-		Net.tell("slip", [true])
-	_wake_and_lie(delta)
-	_mind_house(delta)
-	_mind_watcher(delta)
-	if (st.night or st.found.has("night")) and not st.found.has("night"):
-		var r: Rect2i = plan.place("night").rect
-		for p: Dictionary in world.people():
-			if r.has_point(plan.xy(plan.cell_at(p.at))):
-				Net.tell("found", ["night"])
-				break
-
-
-func _wake_and_lie(delta: float) -> void:
-	for i in range(_rises.size() - 1, -1, -1):
-		var e: Array = _rises[i]
-		e[0] -= delta
-		if e[0] > 0.0:
-			continue
-		if not is_instance_valid(e[1]) or not (e[1] as Dead).is_up():
-			_rises.remove_at(i)
-			continue
-		var d: Dead = e[1]
-		if e[2]:
-			world.horde.rise(d)
-			_rises.remove_at(i)
-		elif d.state in [Dead.IDLE, Dead.WANDER, Dead.LOOK]:             # where it stands, it drops
-			d.set_state(Dead.SLEEP)
-			_rises.remove_at(i)
-		elif d.state == Dead.SLEEP:
-			_rises.remove_at(i)
-		else:
-			e[0] = 3.0                                                 # busy; later
 
 
 func _mowing() -> bool:
@@ -564,71 +291,11 @@ func _mow(delta: float) -> void:
 		Net.tell("mown", [])
 
 
-## Host: when they come back, something in there is different. And when one of the dead saw them go in, it knocks.
-func _mind_house(delta: float) -> void:
-	var folk := world.people()
-	var inside := folk.any(func(p: Dictionary) -> bool: return p.safe and p.state == Player.UP)
-	var near := folk.any(func(p: Dictionary) -> bool: return p.at.distance_to(places.door_at) < 19.0)
-	if inside and not _been_home:
-		_been_home = true
-		world.count("house")
-	_away = 0.0 if near else _away + delta
-	if _been_home and _away > 16.0 and int(st.home) < HOUSE_STEPS:
-		Net.tell("home", [int(st.home) + 1])
-	_bang -= delta
-	if not inside:
-		_bangs = 0
-		return
-	if _bang <= 0.0 and _bangs < 6:
-		for d: Dead in world.horde.all.values():
-			if d.is_up() and d.state == Dead.LOOK and d.position.distance_to(places.door_at) < 3.2 and d.heard.distance_to(places.door_at) < 1.0:
-				_bang = _rng.randf_range(1.1, 2.6)
-				_bangs += 1
-				Net.tell("bang", [])
-				if _bangs == 6:                                            # nobody's home, it decides
-					for o: Dead in world.horde.all.values():
-						if o.state == Dead.LOOK and o.position.distance_to(places.door_at) < 6.0:
-							world.horde._go_home(o)
-				return
-
-
-func _mind_watcher(delta: float) -> void:
-	if watcher == null:
-		return
-	_watch_left -= delta
-	var looked := false
-	var close := false
-	for p: Dictionary in world.people():
-		var to: Vector3 = watcher.position - p.at
-		close = close or to.length() < 11.0
-		looked = looked or (p.look as Vector3).dot(to.normalized()) > 0.72 and plan.sight(p.at, watcher.position)
-	if looked:
-		_watch_seen = true
-	if close or _watch_left <= 0.0 or _watch_seen and not looked:
-		Net.tell("unwatch", [_watch_seen])
-
-
-func _unwatch() -> void:
-	if watcher:
-		Fx.burst(world, watcher.position + Vector3(0, 0.4, 0), Color(0.75, 0.62, 0.3), 10, 1.2, 0.08, 1.0)
-		watcher.queue_free()
-		watcher = null
-
-
 func _show(delta: float) -> void:
 	var me := world.player
 	var here := me.position
 	var headless := DisplayServer.get_name() == "headless"
-	# The door swings open for people, and stays shut on everything else.
-	var want := 0.0
-	for p: Dictionary in world.people():
-		if p.at.distance_to(places.door.position + Vector3(0.97, 0, 0)) < 2.3:
-			want = 1.0
-	if want > 0.5 and _door < 0.02:
-		Sound.at("door", places.door.position, -6.0, 4.0)
-	_door = move_toward(_door, want, delta * 3.2)
-	_shake = maxf(_shake - delta, 0.0)
-	places.door.rotation.y = smoothstep(0.0, 1.0, _door) * 1.75 + sin(_shake * 70.0) * _shake * 0.12
+	_swing(delta)
 	for i in 2:
 		_crank_show[i] = maxf(_crank_show[i] - delta, 0.0)
 		places.cranks[i].rotation.x = -_crank_show[i] * 0.9
@@ -716,3 +383,4 @@ func _remark() -> void:
 		var far := d.position.distance_to(me.position)
 		if far < 10.0 and d.state in [Dead.SLEEP, Dead.FEED] and me.look_way().dot((d.position - me.position).normalized()) > 0.7 and plan.sight(me.position, d.position):
 			say("sleeper" if d.state == Dead.SLEEP else "feeding")
+

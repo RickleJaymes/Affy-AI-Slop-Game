@@ -40,13 +40,33 @@ func _ready() -> void:
 			"slip":
 				Game.world.director._slip_left = 999.0
 				Net.tell("slip", [w[1] == "1"])
-				Game.world.rows.mood.night = float(w[1])
+				Game.world.local.mood.night = float(w[1])
 			"mow":                                      # so many seconds in
 				if Game.world.st.mow == 0:
 					Net.tell("mow", [])
 				Game.world.rows.mow_t = float(w[1])
 				Game.world.maze.rows.put_harvester(float(w[1]))
 				Game.world.maze.rows.cut_until(float(w[1]))
+			"surge":                                    # so many seconds in
+				var f := Game.world.freight
+				if Game.world.st.surge == 0:
+					Net.tell("surge", [f._by_distance(Game.world.player.position)])
+				while f.surge_t < float(w[1]) - 0.1:
+					f._run_surge(0.05)
+			"box":
+				Net.ask("box", [int(w[1]), false])
+			"tobox":
+				var b := Game.world.plan.boxes[int(w[1])]
+				var o := Basis(Vector3.UP, b.yaw) * Vector3(0.5, 0, -3.4)
+				Game.world.player.position = b.at + o + Vector3(0, 0.1, 0)
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, b.yaw + PI)
+			"cellof":                                   # tunnel or steel
+				var c: int = Game.world.plan.tunnels[int(w[1])]
+				var along := Game.world.plan.open[Game.world.plan.edge(c, c + 1)] == 1
+				Game.world.player.position = Game.world.plan.middle(c) + (Vector3(6, 0.1, 0) if along else Vector3(0, 0.1, 6))
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, PI / 2 if along else 0.0)
 			"tell":
 				Net.tell(w[1], [int(w[2])] if w.size() > 2 else [])
 			"by":                                       # in front of a wall the story opens
@@ -58,11 +78,11 @@ func _ready() -> void:
 				Game.world.player.reset_physics_interpolation()
 				Game.world.player.cam.reset(Game.world.player.position, atan2(-to.x, -to.z))
 			"lore":
-				Game.run.lore = RowsLore.PAGES.keys()
+				Game.run.lore = Lore.PAGES.keys()
 				Game.run.wear = {String(Game.character): "straw"}
 				Game.world.player.refit()
 			"page_":
-				Game.world.hud.read_page(RowsLore.PAGES[w[1]][0], RowsLore.PAGES[w[1]][1])
+				Game.world.hud.read_page(Lore.PAGES[w[1]][0], Lore.PAGES[w[1]][1])
 			"watch":
 				Net.tell("watch", [Game.world.player.position + Game.world.player.flat_way() * 13.0 + Game.world.player.cam.basis.x * 1.3, Game.world.player.cam.yaw + PI])
 			"extra":

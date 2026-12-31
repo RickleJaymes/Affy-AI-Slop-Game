@@ -14,7 +14,7 @@ func _init() -> void:
 			var p := MazePlan.make(zone, s)
 			slowest = maxi(slowest, Time.get_ticks_msec() - t1)
 			ends += p.dead_ends.size()
-			if p.rooms.size() != (10 if zone == 0 else 8):
+			if p.rooms.size() != (10 if zone < 2 else 8):
 				bad += 1
 				print("rooms missing: ", zone, " ", s, " ", p.rooms.size())
 			for ph in 8:

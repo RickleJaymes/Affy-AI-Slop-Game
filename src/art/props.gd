@@ -998,3 +998,204 @@ static func cellar(s: Shape, k: int) -> void:            ## storm cellar doors i
 		s.box(at, Vector3(1.0, 0.07, 2.2), Color(0.32, 0.4, 0.36), Vector2.ONE, turn)
 	if k == 0:
 		s.box(Vector3(0, 0.72, -0.1), Vector3(1.6, 0.1, 0.12), WOOD.lightened(0.1), Vector2.ONE, Vector3(0.3, 0, 0))
+
+# --- The Freight ----------------------------------------------------------------------------------------------------------------------
+
+const YELLOW := Color(0.88, 0.62, 0.1)
+
+static func crane_tower(s: Shape, _k: int) -> void:        ## the arm turns on it at 26 m
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			s.rod(Vector3(0.95 * x, 0, 0.95 * z), Vector3(0.95 * x, 25, 0.95 * z), 0.12, YELLOW, 4)
+			s.box(Vector3(0.95 * x, 0.3, 0.95 * z), Vector3(0.7, 0.6, 0.7), CONCRETE)
+	for i in 10:
+		var h := i * 2.5
+		for q: Array in [[Vector3(-0.95, h, -0.95), Vector3(0.95, h + 2.5, -0.95)], [Vector3(0.95, h, 0.95), Vector3(-0.95, h + 2.5, 0.95)], [Vector3(0.95, h, -0.95), Vector3(0.95, h + 2.5, 0.95)], [Vector3(-0.95, h, 0.95), Vector3(-0.95, h + 2.5, -0.95)]]:
+			s.rod(q[0], q[1], 0.05, YELLOW, 4)
+	s.box(Vector3(0, 25.2, 0), Vector3(2.2, 0.5, 2.2), DARK)
+
+
+static func crane_arm(s: Shape, _k: int) -> void:          ## from the pivot out to -Z, 19 m
+	s.box(Vector3(0, 0.4, 0), Vector3(1.8, 1.5, 1.8), YELLOW)
+	s.box(Vector3(1.3, 0.2, -0.9), Vector3(1.2, 1.5, 1.4), YELLOW.darkened(0.15))
+	s.glow = 0.7
+	s.box(Vector3(1.3, 0.35, -1.62), Vector3(0.95, 0.8, 0.05), Color(0.95, 0.76, 0.42))
+	s.glow = 0.0
+	for x: float in [-0.5, 0.5]:
+		s.rod(Vector3(x, 0.2, 5.6), Vector3(x, 0.2, -19), 0.09, YELLOW, 4)
+	s.rod(Vector3(0, 1.3, 1.0), Vector3(0, 1.1, -18.6), 0.08, YELLOW, 4)
+	for i in 13:
+		var z := -0.8 - i * 1.4
+		for x: float in [-0.5, 0.5]:
+			s.rod(Vector3(x, 0.2, z), Vector3(0, 1.2, z - 0.7), 0.04, YELLOW, 4)
+			s.rod(Vector3(0, 1.2, z - 0.7), Vector3(x, 0.2, z - 1.4), 0.04, YELLOW, 4)
+	s.rod(Vector3(0, 1.0, 0), Vector3(0, 4.2, 0), 0.12, YELLOW, 4)
+	s.rod(Vector3(0, 4.2, 0), Vector3(0, 1.2, -15), 0.035, DARK, 4)
+	s.rod(Vector3(0, 4.2, 0), Vector3(0, 0.6, 5.4), 0.035, DARK, 4)
+	s.box(Vector3(0, 0.1, 5.2), Vector3(1.9, 1.7, 2.0), CONCRETE)
+	s.glow = 3.0
+	s.rock(Vector3(0, 0.5, -19.1), Vector3(0.35, 0.4, 0.35), Color(1, 0.15, 0.1))
+
+
+static func crane_hook(s: Shape, _k: int) -> void:         ## hangs from 0 down; the cable is drawn by itself
+	s.box(Vector3(0, 0.3, 0), Vector3(1.6, 0.5, 1.6), DARK)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			s.rod(Vector3(0, 0.2, 0), Vector3(2.6 * x, -1.5, 0.45 * z), 0.035, DARK, 4)
+	s.box(Vector3(0, -1.6, 0), Vector3(5.7, 0.18, 1.1), YELLOW.darkened(0.2))
+
+
+static func flood(s: Shape, k: int) -> void:               ## yard light on a pole, looks to -Z; k = 0 lit
+	s.rod(Vector3(0, 0, 0), Vector3(0, 6.6, 0), 0.09, STEEL, 6)
+	s.box(Vector3(0, 0.25, 0), Vector3(0.5, 0.5, 0.5), CONCRETE)
+	s.box(Vector3(0, 6.6, -0.25), Vector3(1.5, 0.12, 0.3), STEEL)
+	for x: float in [-0.45, 0.45]:
+		s.box(Vector3(x, 6.5, -0.5), Vector3(0.6, 0.45, 0.3), DARK, Vector2.ONE, Vector3(0.7, 0, 0))
+		s.glow = 2.4 if k == 0 else 0.0
+		s.box(Vector3(x, 6.42, -0.62), Vector3(0.5, 0.36, 0.12), Color(1.0, 0.85, 0.58) if k == 0 else GLASS, Vector2.ONE, Vector3(0.7, 0, 0))
+		s.glow = 0.0
+
+
+static func rails(s: Shape, _k: int) -> void:              ## 6 m along x
+	for i in 8:
+		s.box(Vector3(-2.65 + i * 0.75, 0.02, 0), Vector3(0.26, 0.07, 2.3), WOOD.darkened(s.rand(0.25, 0.45)))
+	for z: float in [-0.75, 0.75]:
+		s.box(Vector3(0, 0.08, z), Vector3(6.0, 0.09, 0.09), RUST.lightened(0.12))
+
+
+static func boxcar(s: Shape, k: int) -> void:              ## 9 m along x, the doors open towards -Z when k = 1
+	var tone: Color = [Color(0.44, 0.19, 0.13), Color(0.2, 0.3, 0.33)][k % 2]
+	s.box(Vector3(0, 0.95, 0), Vector3(9.2, 0.3, 2.7), DARK)
+	for x: float in [-3.3, -2.3, 2.3, 3.3]:
+		s.at = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x, 0.45, 0))
+		s.disc(Vector3.ZERO, 0.45, 1.75, DARK, 11)
+		s.at = Transform3D.IDENTITY
+	for z: float in [-1.25, 1.25]:
+		for i in 18:
+			var x := -4.3 + i * 0.505
+			if z < 0 and absf(x) < 1.25 and k == 1:
+				continue
+			s.box(Vector3(x, 2.4, z), Vector3(0.48, 2.7, 0.12), tone.darkened(s.rand(0.0, 0.2)))
+	for x: float in [-4.5, 4.5]:
+		s.box(Vector3(x, 2.4, 0), Vector3(0.14, 2.7, 2.6), tone.darkened(0.12))
+	s.box(Vector3(0, 3.82, 0), Vector3(9.3, 0.16, 2.9), tone.darkened(0.35), Vector2(1, 0.8))
+	s.box(Vector3(0, 1.12, 0), Vector3(9.0, 0.06, 2.5), WOOD.darkened(0.35))
+	if k == 1:
+		s.box(Vector3(-2.35, 2.4, -1.38), Vector3(2.3, 2.6, 0.08), tone.lightened(0.05))
+		s.box(Vector3(0, 0.55, -1.75), Vector3(1.6, 0.16, 0.5), WOOD)
+	else:
+		s.box(Vector3(0, 2.4, -1.36), Vector3(2.4, 2.6, 0.1), tone.lightened(0.06))
+
+
+static func tank(s: Shape, k: int) -> void:                ## standing, 2.4 m round, 13 m high
+	var band: Color = SIGN[k % 3]
+	var c := Color(0.62, 0.61, 0.56)
+	s.shade = 0.05
+	s.loft([[Vector3.ZERO, 2.5, 2.5, CONCRETE], [Vector3(0, 0.4, 0), 2.5, 2.5, CONCRETE], [Vector3(0, 0.42, 0), 2.35, 2.35, c], [Vector3(0, 7.6, 0), 2.35, 2.35, band], [Vector3(0, 9.4, 0), 2.35, 2.35, c], [Vector3(0, 12, 0), 2.35, 2.35, c], [Vector3(0, 13.2, 0), 0.5, 0.5, c.darkened(0.2)]], 12)
+	for y: float in [3.4, 6.6, 10.6]:
+		s.loft([[Vector3(0, y, 0), 2.4, 2.4, c.darkened(0.3)], [Vector3(0, y + 0.12, 0), 2.4, 2.4, c.darkened(0.3)]], 12)
+	for x: float in [-0.25, 0.25]:
+		s.rod(Vector3(x, 0.4, -2.45), Vector3(x, 12.2, -2.45), 0.03, DARK, 4)
+	for i in 28:
+		s.rod(Vector3(-0.25, 0.8 + i * 0.4, -2.45), Vector3(0.25, 0.8 + i * 0.4, -2.45), 0.02, DARK, 4)
+
+
+static func body_bag(s: Shape, k: int) -> void:            ## hangs from 0 down to -2.1; the origin is the hook
+	var c: Color = [Color(0.16, 0.18, 0.2), Color(0.2, 0.24, 0.28), Color(0.28, 0.27, 0.24)][k % 3]
+	s.rod(Vector3.ZERO, Vector3(0, -0.32, 0), 0.025, STEEL, 4)
+	s.shade = 0.09
+	s.loft([[Vector3(0, -0.3, 0), 0.05, 0.05, c], [Vector3(0, -0.5, 0), 0.17, 0.15, c], [Vector3(0, -0.78, 0), 0.31, 0.2, c], [Vector3(0, -1.3, 0), 0.27, 0.21, c], [Vector3(0, -1.9, 0), 0.2, 0.17, c], [Vector3(0, -2.12, 0), 0.13, 0.13, c.darkened(0.2)]], 8)
+	s.box(Vector3(0, -1.2, -0.215), Vector3(0.025, 1.45, 0.02), Color(0.6, 0.6, 0.56))
+	s.box(Vector3(0.09, -0.92, -0.225), Vector3(0.15, 0.1, 0.02), Color(0.9, 0.85, 0.7))
+	if k == 2:
+		s.box(Vector3(-0.05, -1.75, -0.19), Vector3(0.2, 0.5, 0.02), Color(0.26, 0.06, 0.04), Vector2(0.4, 1))
+
+
+static func sealed(s: Shape, k: int) -> void:              ## 2.4 wide, 1.7 deep, 2.5 high, open to -Z; the doors are `sealed_door`
+	var c: Color = [Color(0.25, 0.37, 0.4), Color(0.55, 0.22, 0.14), Color(0.42, 0.42, 0.36)][k % 3]
+	s.box(Vector3(0, 0.08, 0), Vector3(2.4, 0.16, 1.7), DARK)
+	s.box(Vector3(0, 2.44, 0), Vector3(2.4, 0.14, 1.7), c.darkened(0.25))
+	s.box(Vector3(0, 1.25, 0.8), Vector3(2.4, 2.4, 0.1), c.darkened(0.45))
+	for x: float in [-1.15, 1.15]:
+		s.box(Vector3(x, 1.25, 0), Vector3(0.1, 2.4, 1.7), c)
+		for i in 5:
+			s.box(Vector3(x * 1.04, 1.25, -0.6 + i * 0.3), Vector3(0.05, 2.2, 0.12), c.darkened(0.15))
+
+
+static func sealed_door(s: Shape, k: int) -> void:         ## hinge at the origin, 1.1 m along +x
+	var c: Color = [Color(0.25, 0.37, 0.4), Color(0.55, 0.22, 0.14), Color(0.42, 0.42, 0.36)][k % 3]
+	s.box(Vector3(0.56, 1.27, 0), Vector3(1.1, 2.2, 0.08), c.lightened(0.05))
+	for y: float in [0.6, 1.3, 2.0]:
+		s.box(Vector3(0.56, y, -0.05), Vector3(0.95, 0.1, 0.04), c.darkened(0.2))
+	s.rod(Vector3(0.95, 0.2, -0.09), Vector3(0.95, 2.35, -0.09), 0.025, STEEL, 5)
+	s.box(Vector3(0.85, 1.15, -0.11), Vector3(0.3, 0.07, 0.05), Color(0.75, 0.6, 0.2))
+
+
+static func steel_plate(s: Shape, k: int) -> void:         ## 1 x 1 m, laid out by scale; diamond pattern
+	s.box(Vector3(0, 0.02, 0), Vector3(1, 0.045, 1), Color(0.46, 0.48, 0.5).darkened(0.06 * k))
+	for i in 5:
+		for j in 5:
+			if (i + j) % 2 == 0:
+				s.box(Vector3(-0.4 + i * 0.2, 0.046, -0.4 + j * 0.2), Vector3(0.12, 0.012, 0.035), Color(0.62, 0.64, 0.65), Vector2.ONE, Vector3(0, 0.78 if j % 2 else -0.78, 0))
+	for x: float in [-0.46, 0.46]:
+		for z: float in [-0.46, 0.46]:
+			s.box(Vector3(x, 0.05, z), Vector3(0.035, 0.02, 0.035), RUST)
+
+
+static func suitcase(s: Shape, k: int) -> void:
+	var c: Color = [Color(0.42, 0.26, 0.15), Color(0.2, 0.28, 0.36), Color(0.5, 0.16, 0.14), Color(0.25, 0.3, 0.2)][k % 4]
+	s.box(Vector3(0, 0.29, 0), Vector3(0.72, 0.5, 0.24), c)
+	for x: float in [-0.2, 0.2]:
+		s.box(Vector3(x, 0.29, 0), Vector3(0.06, 0.52, 0.26), c.darkened(0.35))
+	s.box(Vector3(0, 0.58, 0), Vector3(0.2, 0.05, 0.05), c.darkened(0.4))
+	s.box(Vector3(0.24, 0.42, -0.13), Vector3(0.12, 0.16, 0.02), Color(0.92, 0.88, 0.75))
+
+
+static func scale_head(s: Shape, _k: int) -> void:         ## the big scale's face, looks to -Z
+	s.box(Vector3(0, 0.75, 0), Vector3(0.28, 1.5, 0.2), DARK)
+	s.at = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 1.85, 0))
+	s.disc(Vector3.ZERO, 0.52, 0.22, YELLOW, 14)
+	s.disc(Vector3(0.02, 0, 0), 0.45, 0.24, Color(0.93, 0.9, 0.8), 14)
+	s.at = Transform3D.IDENTITY
+
+
+static func hard_hat(s: Shape, k: int) -> void:            ## on a head like `straw_hat`; k = 1: a striped railroad cap
+	if k == 0:
+		var y := Color(0.93, 0.72, 0.1)
+		s.loft([[Vector3(0, -0.03, -0.02), 0.2, 0.23, y.darkened(0.1)], [Vector3(0, 0.0, -0.01), 0.155, 0.175, y], [Vector3(0, 0.07, 0), 0.14, 0.155, y], [Vector3(0, 0.125, 0), 0.07, 0.085, y]], 10)
+		s.box(Vector3(0, 0.115, 0), Vector3(0.04, 0.03, 0.24), y.lightened(0.1))
+		return
+	var blue := Color(0.36, 0.43, 0.55)
+	s.loft([[Vector3(0, -0.03, 0), 0.142, 0.158, blue], [Vector3(0, 0.03, 0), 0.142, 0.158, blue], [Vector3(0, 0.1, 0.0), 0.165, 0.175, blue], [Vector3(0, 0.13, 0), 0.13, 0.14, blue.lightened(0.05)]], 12)
+	for i in 12:
+		var a := TAU * i / 12.0
+		s.box(Vector3(cos(a) * 0.151, 0.045, sin(a) * 0.166), Vector3(0.014, 0.13, 0.014), Color(0.9, 0.88, 0.82))
+	s.box(Vector3(0, -0.025, -0.2), Vector3(0.2, 0.018, 0.13), blue.darkened(0.3), Vector2.ONE, Vector3(-0.15, 0, 0))
+
+
+static func galoshes(s: Shape, _k: int) -> void:
+	for x: float in [-0.11, 0.11]:
+		s.box(Vector3(x, 0.05, -0.05), Vector3(0.13, 0.1, 0.32), Color(0.1, 0.1, 0.1))
+		s.box(Vector3(x, 0.2, 0.05), Vector3(0.13, 0.24, 0.14), Color(0.14, 0.14, 0.13))
+		s.box(Vector3(x, 0.31, 0.05), Vector3(0.14, 0.03, 0.15), Color(0.62, 0.17, 0.12))
+
+
+static func switchboard(s: Shape, _k: int) -> void:        ## dispatch: a desk with the whole yard on it, faces -Z
+	s.box(Vector3(0, 0.45, 0), Vector3(2.6, 0.9, 0.8), Color(0.3, 0.36, 0.34))
+	s.box(Vector3(0, 0.93, -0.05), Vector3(2.7, 0.06, 0.95), WOOD.darkened(0.1))
+	s.box(Vector3(0, 1.4, 0.3), Vector3(2.5, 0.9, 0.14), Color(0.2, 0.25, 0.24), Vector2.ONE, Vector3(-0.2, 0, 0))
+	for i in 14:
+		s.glow = 1.2 if i % 3 == 0 else 0.0
+		s.box(Vector3(-1.05 + (i % 7) * 0.35, 1.25 + i / 7 * 0.32, 0.17 + i / 7 * 0.06), Vector3(0.07, 0.07, 0.05), Color(1.0, 0.3, 0.18) if i % 3 == 0 else Color(0.35, 0.16, 0.12))
+	s.glow = 0.0
+	for y: float in [1.25, 1.57]:
+		s.box(Vector3(0, y - 0.09, 0.2), Vector3(2.2, 0.025, 0.05), Color(0.75, 0.72, 0.6))
+	s.box(Vector3(-0.9, 1.03, -0.2), Vector3(0.1, 0.13, 0.1), Color(0.85, 0.83, 0.77))
+	s.box(Vector3(0.5, 0.97, -0.2), Vector3(0.5, 0.02, 0.35), Color(0.9, 0.86, 0.74), Vector2.ONE, Vector3(0, 0.2, 0))
+
+
+static func culvert(s: Shape, k: int) -> void:             ## a grate in a concrete box, slid open when k = 1. Looks to -Z
+	s.box(Vector3(0, 0.9, 0.5), Vector3(2.6, 1.8, 1.4), CONCRETE.darkened(0.2))
+	s.box(Vector3(0, 0.75, -0.18), Vector3(1.6, 1.4, 0.06), Color(0.02, 0.02, 0.02))
+	for i in 6:
+		s.box(Vector3(-0.65 + i * 0.26 + (1.45 if k == 1 else 0.0), 0.75, -0.26 - 0.05 * k), Vector3(0.05, 1.4, 0.05), RUST)

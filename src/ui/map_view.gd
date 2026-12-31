@@ -60,11 +60,11 @@ func _draw() -> void:
 				_word(m, (r.place as String).to_upper(), s)
 			"lantern":
 				if r.get("place", "") != "":
-					_word(m + Vector2(0, -s * 0.9), {"house": "HOUSE", "chapel": "CHAPEL", "camp": "CAMP"}[r.place], s, 0.8)
+					_word(m + Vector2(0, -s * 0.9), (r.place as String).to_upper(), s, 0.8)
 			"vault":
 				_word(m, "VAULT", s)
 			"puzzle":
-				_word(m, ({"field": "FIELD", "barn": "BARN", "mill": "MILL"}.get(r.get("place", ""), str(r.puzzle + 1)) as String) if not world.st.solved[r.puzzle] else "OK", s, 1.3)
+				_word(m, ((r.place as String).to_upper() if r.get("place", "") != "" else str(r.puzzle + 1)) if not world.st.solved[r.puzzle] else "OK", s, 1.3)
 	for i in world.maze.lanterns.size():
 		var l: Dictionary = world.maze.lanterns[i]
 		if tower > 0 or cells.has(plan.cell_at(l.at)):

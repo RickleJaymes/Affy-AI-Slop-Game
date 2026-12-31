@@ -52,10 +52,28 @@ const PARTS: Array[Dictionary] = [
 	{"name": "THE BACK FORTY", "walls": [7, 7, 2], "ground": [Color(0.27, 0.25, 0.22), Color(0.31, 0.28, 0.24), Color(0.23, 0.24, 0.2)], "fog": Color(0.55, 0.53, 0.52), "fog_density": 0.02, "ambient": Color(0.56, 0.6, 0.7), "ambient_energy": 0.8, "sun": Color(0.95, 0.78, 0.62), "energy": 1.5, "grass": 0.5, "trees": 0.22, "dead_trees": true,
 		"corners": [["grave", 3], ["grave", 3], ["boulder", 2], ["rubble", 1], ["fence", 1]], "loops": {"wind": -15.0, "place_hum": -13.0}},
 ]
+## The Freight, the same way.
+const FREIGHT: Array[Dictionary] = [
+	{"name": "THE SWITCHYARD", "walls": [0, 1, 2], "ground": [Color(0.27, 0.26, 0.27), Color(0.31, 0.29, 0.28), Color(0.24, 0.24, 0.26)], "fog": Color(0.5, 0.3, 0.3), "fog_density": 0.007, "energy": 1.9, "grass": 1.0, "trees": 0.0,
+		"corners": [["pallet", 4], ["pallet", 4], ["crate", 3], ["barrel", 4], ["reel", 1], ["cone", 1]], "loops": {"wind": -10.0, "place_hum": -20.0}},
+	{"name": "DISPATCH", "walls": [5, 5, 1], "ground": [Color(0.33, 0.31, 0.27), Color(0.37, 0.34, 0.29), Color(0.29, 0.28, 0.26)], "fog": Color(0.55, 0.38, 0.32), "fog_density": 0.004, "ambient": Color(0.62, 0.54, 0.66), "ambient_energy": 0.7, "energy": 1.8, "grass": 1.6, "trees": 0.0,
+		"corners": [["bench_seat", 1], ["trash", 1], ["barrel", 4], ["crate", 3], ["pallet", 4]], "loops": {"wind": -17.0, "place_creak": -20.0}},
+	{"name": "COLD STORAGE", "walls": [3, 3, 4], "ground": [Color(0.36, 0.39, 0.42), Color(0.4, 0.44, 0.47), Color(0.32, 0.35, 0.39)], "fog": Color(0.42, 0.5, 0.62), "fog_density": 0.016, "ambient": Color(0.46, 0.6, 0.86), "ambient_energy": 0.72, "sun": Color(0.75, 0.62, 0.7), "energy": 1.1, "grass": 0.0, "trees": 0.0,
+		"corners": [["crate", 3], ["crate", 3], ["pallet", 4], ["generator", 1], ["trash", 1]], "loops": {"wind": -22.0, "place_hum": -9.0}},
+	{"name": "THE TANKS", "walls": [6, 6, 2], "ground": [Color(0.25, 0.23, 0.2), Color(0.29, 0.26, 0.21), Color(0.2, 0.2, 0.19)], "fog": Color(0.42, 0.4, 0.28), "fog_density": 0.013, "ambient": Color(0.56, 0.56, 0.6), "ambient_energy": 0.62, "sun": Color(1.0, 0.56, 0.3), "energy": 1.5, "grass": 0.5, "trees": 0.0,
+		"corners": [["barrel", 4], ["barrel", 4], ["barrel", 4], ["generator", 1], ["reel", 1], ["rubble", 1]], "loops": {"wind": -17.0, "place_hum": -12.0, "place_creak": -14.0}},
+	{"name": "END OF THE LINE", "walls": [7, 7, 4], "ground": [Color(0.21, 0.2, 0.2), Color(0.25, 0.23, 0.22), Color(0.18, 0.18, 0.19)], "fog": Color(0.3, 0.2, 0.27), "fog_density": 0.02, "ambient": Color(0.46, 0.44, 0.66), "ambient_energy": 0.58, "sun": Color(0.95, 0.36, 0.3), "energy": 1.4, "grass": 1.2, "trees": 0.06, "dead_trees": true,
+		"corners": [["rubble", 1], ["rubble", 1], ["pallet", 4], ["trash", 1], ["barrel", 4]], "loops": {"wind": -8.0, "place_creak": -15.0}},
+]
 const OUTER := 22.0
 const THICK := 1.2
+const SIGN_RED := Color(0.62, 0.17, 0.12)
 
 static var _walls := {}
+
+
+static func parts(zone: int) -> Array[Dictionary]:
+	return PARTS if zone == 0 else FREIGHT
 
 # --- Light and sky -------------------------------------------------------------------------------------------------------
 
@@ -237,6 +255,70 @@ static func _wall_0(s: Shape, k: int, tall: float) -> void:        ## big stone,
 
 
 static func _wall_1(s: Shape, k: int, tall: float) -> void:        ## containers, five high
+	if k == 3 or k == 4:                      # refrigerated: white, ribbed, a row of dead fans
+		var white := Color(0.68, 0.72, 0.74) if k == 3 else Color(0.5, 0.55, 0.6)
+		s.shade = 0.03
+		s.box(Vector3(0, tall * 0.5, 0), Vector3(6, tall, THICK - 0.1), white)
+		for z: float in [-1.0, 1.0]:
+			for y in 4:
+				s.box(Vector3(0, y * 3.0 + 0.09, 0.57 * z), Vector3(6, 0.2, 0.1), white.darkened(0.35))
+				for i in 8:
+					s.box(Vector3(-2.6 + i * 0.74, y * 3.0 + 1.55, 0.565 * z), Vector3(0.5, 2.5, 0.06), white.darkened(s.rand(0.0, 0.1)))
+			for i in 7:                             # what ran down it
+				s.box(Vector3(s.rand(-2.7, 2.7), s.rand(0.8, 6.0), 0.6 * z), Vector3(s.rand(0.05, 0.16), s.rand(0.9, 2.4), 0.02), Props.RUST.lerp(white, 0.35), Vector2(0.4, 1))
+			for x: float in [-1.5, 1.5]:
+				s.at = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x, 4.5, 0.62 * z))
+				s.disc(Vector3.ZERO, 0.62, 0.14, Props.DARK, 10)
+				s.disc(Vector3.ZERO, 0.2, 0.2, Props.STEEL, 6)
+				s.at = Transform3D.IDENTITY
+				for a in 3:
+					s.box(Vector3(x, 4.5, 0.7 * z), Vector3(1.1, 0.1, 0.03), Props.STEEL.darkened(0.2), Vector2.ONE, Vector3(0, 0, a * PI / 3 + 0.3))
+			if k == 4:                               # and frost at the foot
+				for i in 8:
+					s.rock(Vector3(-2.7 + i * 0.77, 0.12, 0.62 * z), Vector3(0.95, s.rand(0.3, 0.8), 0.3), Color(0.82, 0.89, 0.95))
+		return
+	if k == 6:                                # concrete with pipes on it
+		var grey := Color(0.42, 0.41, 0.38)
+		for y in 4:
+			for i in 2:
+				s.box(Vector3(-1.5 + i * 3.0, y * 3.0 + 1.5, 0), Vector3(2.96, 2.96, THICK - 0.1), grey.darkened(s.rand(0, 0.15)))
+		for z: float in [-1.0, 1.0]:
+			for q: Array in [[2.75, 0.15, SIGN_RED], [3.2, 0.11, Color(0.3, 0.42, 0.5)], [5.9, 0.2, Color(0.72, 0.56, 0.18)], [9.0, 0.13, Props.RUST]]:
+				s.rod(Vector3(-3, q[0], 0.72 * z), Vector3(3, q[0], 0.72 * z), q[1], q[2], 7)
+				for x: float in [-2.0, 1.0]:
+					s.box(Vector3(x, q[0], 0.66 * z), Vector3(0.12, q[1] * 2.6, q[1] * 2.6), Props.DARK)
+			s.rod(Vector3(1.9, 0, 0.75 * z), Vector3(1.9, 5.9, 0.75 * z), 0.12, Props.RUST, 7)
+			s.box(Vector3(1.9, 1.1, 0.86 * z), Vector3(0.44, 0.44, 0.06), SIGN_RED, Vector2.ONE, Vector3(0, 0, 0.4))
+		return
+	if k == 5:                                # brick with a tin foot and one lit window high up
+		var brick := Color(0.45, 0.27, 0.22)
+		s.shade = 0.04
+		s.box(Vector3(0, tall * 0.5, 0), Vector3(6, tall, THICK - 0.1), brick)
+		for z: float in [-1.0, 1.0]:
+			for i in 44:
+				s.box(Vector3(s.rand(-2.8, 2.8), s.rand(2.5, tall - 0.3), 0.555 * z), Vector3(0.42, 0.16, 0.03), brick.darkened(s.rand(0.03, 0.24)))
+			for i in 10:
+				s.box(Vector3(-2.7 + i * 0.6, 1.1, 0.57 * z), Vector3(0.55, 2.2, 0.07), Color(0.32, 0.4, 0.4).darkened(s.rand(0, 0.2)))
+			s.box(Vector3(0, 2.25, 0.6 * z), Vector3(6, 0.16, 0.12), Color(0.8, 0.62, 0.2))
+			for x: float in [-1.6, 1.6]:
+				s.box(Vector3(x, 6.2, 0.56 * z), Vector3(1.6, 1.9, 0.08), Props.DARK)
+				s.glow = 0.55 if x > 0 and z > 0 else 0.0
+				for i in 6:
+					s.box(Vector3(x - 0.5 + (i % 3) * 0.5, 5.8 + i / 3 * 0.85, 0.6 * z), Vector3(0.42, 0.74, 0.05), Color(0.95, 0.72, 0.36) if s.glow > 0 else Props.GLASS)
+				s.glow = 0.0
+		return
+	if k == 7:                                # burnt out, doors hanging, and somebody has been counting
+		for y in 5:
+			var ash := Color(0.2, 0.17, 0.16).lerp(Props.RUST, s.rand(0.0, 0.5))
+			var y1 := y * tall / 5.0
+			s.box(Vector3(s.rand(-0.06, 0.06), y1 + 1.2, 0), Vector3(6.0, 2.36, THICK - s.rand(0.02, 0.2)), ash)
+			for z: float in [-1.0, 1.0]:
+				for i in 9:
+					s.box(Vector3(-2.6 + i * 0.65, y1 + 1.2, 0.57 * z), Vector3(0.12, 2.0, 0.08), ash.darkened(0.25))
+		for z: float in [-1.0, 1.0]:
+			for i in 15:
+				s.box(Vector3(-1.7 + (i % 5) * 0.13 + i / 5 * 1.1, 1.7 - i / 5 * 0.2, 0.63 * z), Vector3(0.03, 0.42, 0.02), Color(0.75, 0.72, 0.66), Vector2.ONE, Vector3(0, 0, s.rand(-0.08, 0.08) + (1.05 if i % 5 == 4 else 0.0)))
+		return
 	var paint := [Color(0.62, 0.2, 0.14), Color(0.17, 0.33, 0.47), Color(0.78, 0.5, 0.14), Color(0.27, 0.4, 0.3), Color(0.5, 0.5, 0.5), Color(0.5, 0.25, 0.14)]
 	var h := tall / 5.0
 	for y in 5:
@@ -369,7 +451,7 @@ static func outer(zone: int) -> ArrayMesh:
 
 
 ## The floor in squares of 2 m, coloured by what is walked on and what grows.
-## `part_at`: which part of The Rows a place belongs to; the edges run into each other.
+## `part_at`: which part of the zone a place belongs to; the edges run into each other.
 static func ground(zone: int, wide: float, deep: float, p_seed: int, part_at := Callable()) -> ArrayMesh:
 	var s := Shape.new(p_seed)
 	s.shade = 0.035
@@ -384,7 +466,7 @@ static func ground(zone: int, wide: float, deep: float, p_seed: int, part_at := 
 		for x in nx:
 			var v := noise.get_noise_2d(x * 2.0, z * 2.0) + s.rand(-0.16, 0.16)
 			if part_at.is_valid():
-				tones = PARTS[part_at.call(Vector3(x * 2.0 + 1.0 + s.rand(-2.5, 2.5), 0, z * 2.0 + 1.0 + s.rand(-2.5, 2.5)))].ground
+				tones = parts(zone)[part_at.call(Vector3(x * 2.0 + 1.0 + s.rand(-2.5, 2.5), 0, z * 2.0 + 1.0 + s.rand(-2.5, 2.5)))].ground
 			var tone: Color = tones[0] if absf(v) < 0.15 else tones[1] if v < 0 else tones[2]
 			var a := Vector3(x * 2.0, h.call(x, z), z * 2.0)
 			var b := Vector3(x * 2.0 + 2, h.call(x + 1, z), z * 2.0)

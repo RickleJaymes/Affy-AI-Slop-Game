@@ -32,8 +32,15 @@ func _ready() -> void:
 					goals.append(["%s part %d" % [plan.riddles[i].title, k], m.puzzles[i].parts[k].global_position, m.puzzles[i].parts[k].reach])
 			for l in m.lanterns:
 				goals.append(["lantern", l.at, 2.2])
-			if m.rows:
-				for k: Thing in m.rows.page_things + m.rows.lie_things + m.rows.crank_things + [m.rows.fall_thing, m.rows.knife_thing]:
+			if m.site:
+				var more: Array = m.site.page_things + [m.site.fall_thing]
+				if m.rows:
+					more += m.rows.lie_things + m.rows.crank_things + [m.rows.knife_thing]
+				else:
+					more += m.site.box_things + [m.site.gear_thing, m.site.way_out]
+					for q: Vector3 in m.site.flood_at + [m.site.scale_at]:
+						goals.append(["lamp or scale", q, 1.1])
+				for k: Thing in more:
 					goals.append([k.what, k.position, k.reach])
 			goals.append(["vault", m.vault_thing.global_position, 2.8])
 			for g: Array in goals:

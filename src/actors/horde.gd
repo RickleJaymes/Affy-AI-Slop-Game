@@ -28,8 +28,8 @@ func setup(w: World) -> void:
 	plan = w.plan
 	_rng.randomize()
 	if not Net.guest:
-		if world.rows:
-			world.rows.settle(self)
+		if world.local:
+			world.local.settle(self)
 		while up_count() < target_count():
 			if spawn_somewhere(14.0) == null:
 				break
@@ -467,7 +467,7 @@ func _go_home(d: Dead) -> void:
 		_go(d, Dead.STILL)
 		return
 	if d.penned:
-		_go(d, Dead.SLEEP)
+		_go(d, Dead.SLEEP if d.bed else Dead.IDLE)
 		return
 	d.goal = plan.middle(d.home)
 	d.way.clear()
@@ -492,12 +492,12 @@ func _chase(d: Dead, delta: float, folk: Array) -> void:
 		return
 	if p.safe:                                               # behind a door. It goes and stands at the door.
 		d.aware = 0.3
-		_listen(d, world.rows.places.door_at, 6.0)
+		_listen(d, world.local.site.door_at, 6.0)
 		return
 	if d.penned:                                             # through the fence, as far as the arms go
 		_face(d, p.at, delta * 4.0)
 		if d.position.distance_to(p.at) > 9.0 or d.lost > 5.0:
-			_go(d, Dead.SLEEP)
+			_go(d, Dead.SLEEP if d.bed else Dead.IDLE)
 		return
 	d.lost += delta
 	if d.lost > (7.0 if d.kind != 4 else 14.0):              # hasn't seen anybody for a while: the last place it knew

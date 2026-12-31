@@ -102,6 +102,8 @@ func start() -> void:
 		elif world.zone == 0 and Game.run.clears[0] == 0:
 			_hints = ["Clues lie where paths end. %s: notebook   %s: map" % [k.call("notebook"), k.call("map")], "%s: light blow. Hold it: heavy blow. %s: shove. %s: roll away" % [k.call("attack"), k.call("shove"), k.call("dodge")],
 				"%s: sneak, they don't hear it. From behind, %s ends it quietly" % [k.call("crouch"), k.call("interact")], "%s: throw a bottle, they go and look. %s: bandage" % [k.call("throw"), k.call("heal")], "%s: %s. %s" % [k.call("ability"), Data.CAST[Game.character].ability, Data.CAST[Game.character].ability_text], "When the horn sounds, walls are about to move", "Corn hides you. It hides them as well"]
+		elif world.zone == 1 and Game.run.clears[1] == 0:
+			_hints = ["Steel plates ring when you walk on them. Go round, or %s: crouch" % k.call("crouch"), "Sealed boxes: crouch in front of one and you can listen first", "Nobody sees into steam. When the train goes by, nobody hears a thing"]
 	_hint_time = 8.0
 
 
@@ -338,10 +340,10 @@ func found() -> void:
 	var all := Ui.rows(10)
 	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(all)
-	for set_: String in RowsLore.SETS:
-		var ids := RowsLore.of(set_)
+	for set_: String in Lore.SETS:
+		var ids := Lore.of(set_)
 		var have := ids.filter(func(k: String) -> bool: return k in lore)
-		all.add_child(Ui.label("%s   %d of %d%s" % [RowsLore.SETS[set_], have.size(), ids.size(), "   " + RowsLore.REWARD[set_] if have.size() == ids.size() else ""], 21, Ui.GREEN if have.size() == ids.size() else Ui.AMBER, "bold"))
+		all.add_child(Ui.label("%s   %d of %d%s" % [Lore.SETS[set_], have.size(), ids.size(), "   " + Lore.REWARD[set_] if have.size() == ids.size() else ""], 21, Ui.GREEN if have.size() == ids.size() else Ui.AMBER, "bold"))
 		var g := GridContainer.new()
 		g.columns = 3
 		g.add_theme_constant_override("h_separation", 12)
@@ -352,15 +354,15 @@ func found() -> void:
 			g.add_child(p)
 			var pv := Ui.rows(2)
 			p.add_child(pv)
-			_para(pv, RowsLore.PAGES[id][0], 15, Color(0.35, 0.18, 0.1), "bold", 296)
-			_para(pv, RowsLore.PAGES[id][1], 14, Color(0.17, 0.13, 0.12), "hand", 296)
+			_para(pv, Lore.PAGES[id][0], 15, Color(0.35, 0.18, 0.1), "bold", 296)
+			_para(pv, Lore.PAGES[id][1], 14, Color(0.17, 0.13, 0.12), "hand", 296)
 	v.add_child(Ui.button("Back", notebook, 20))
 
 
 func _found_button(v: Control) -> void:
 	var lore: Array = Game.run.get("lore", [])
 	if not lore.is_empty():
-		v.add_child(Ui.button("Found: %d of %d pages" % [lore.size(), RowsLore.PAGES.size()], found, 18))
+		v.add_child(Ui.button("Found: %d of %d pages" % [lore.size(), Lore.PAGES.size()], found, 18))
 
 
 func notebook() -> void:
@@ -462,7 +464,7 @@ func open_mirror() -> void:
 		if has:
 			b.add_theme_color_override("font_disabled_color", Ui.GREEN)
 		g.add_child(b)
-	var hats := Data.HATS.keys().filter(func(k: String) -> bool: return RowsLore.has_all(Data.HATS[k][1], Game.run.get("lore", [])))
+	var hats := Data.HATS.keys().filter(func(k: String) -> bool: return Lore.has_all(Data.HATS[k][1], Game.run.get("lore", [])))
 	if not hats.is_empty():
 		var row := Ui.cols(12)
 		v.add_child(row)

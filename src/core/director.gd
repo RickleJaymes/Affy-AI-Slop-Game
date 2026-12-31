@@ -79,7 +79,7 @@ func _feel(dt: float) -> void:
 		log.append("rest")
 
 
-## The hour slips off its hook: dark at four in the afternoon, for under a minute.
+## The hour slips off its hook, or the power fails: dark for under a minute.
 func _slips(delta: float) -> void:
 	if world.st.hour:
 		return
@@ -92,7 +92,7 @@ func _slips(delta: float) -> void:
 		return
 	if rest <= 0.0:
 		_slip -= delta
-	if _slip <= 0.0 and world.rows.ready_to_slip():
+	if _slip <= 0.0 and world.local.ready_to_slip():
 		slip()
 
 
@@ -104,11 +104,11 @@ func slip(long := SLIP_LONG) -> void:
 
 
 func _something() -> void:
-	var can := ["scream", "herd", "dark", "watch", "herd", "watch"]
+	var can := world.local.events()
 	if stress > 0.45:
-		can = ["scream", "dark"]
+		can = can.filter(func(e: String) -> bool: return e in ["scream", "dark", "train"])
 	can = can.filter(func(e: String) -> bool: return e != _last)
 	_last = can[_rng.randi() % can.size()]
-	if world.rows.happen(_last, _rng):
+	if world.local.happen(_last, _rng):
 		log.append(_last)
 		quiet = 0.0

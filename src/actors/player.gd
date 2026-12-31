@@ -435,6 +435,8 @@ func _sounds(delta: float) -> void:
 	_air = _air + delta if not is_on_floor() else 0.0
 	if world.plan and loud > 0.0 and world.plan.corn.has(world.plan.tile(position)):
 		loud += 2.0                                       # it rustles
+	if world.plan and loud > 0.0 and world.plan.on_steel(position):                # and steel rings, unless one has the shoes for it
+		loud = maxf(loud * 2.0, 8.5) * (0.4 if "galoshes" in Game.run.gear else 1.0)
 	loud *= quietness()
 	_noise_left -= delta
 	if loud > 1.0 and _noise_left <= 0.0:

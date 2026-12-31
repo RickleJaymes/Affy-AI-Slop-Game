@@ -124,4 +124,5 @@ def crank():
     save("ratchet", room(x, .3, .3, r), .7)
 
 
-for f in (corn, feeding, bang, scream, engine, hogs, clock, omen, crank): f()
+if __name__ == "__main__":
+    for f in (corn, feeding, bang, scream, engine, hogs, clock, omen, crank): f()

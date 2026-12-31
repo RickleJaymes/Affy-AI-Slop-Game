@@ -21,8 +21,10 @@ var _parts := {}                      ## edge -> [[MultiMesh, index, Transform3D
 var _bodies := {}
 var _shades := {}
 var _moving: Array[Array] = []        ## [edge, up, t]
-var rows: Places                      ## what is put there by hand in The Rows
+var site: Site                        ## what is put there by hand; null in zones that have nothing yet
+var rows: Places                      ## the same, in The Rows
 var _wheel: MeshInstance3D
+var street_lamps: Array = []          ## [at, light, model] of those that work
 var _vault_door: Node3D
 var _vault_lights: Array[MeshInstance3D] = []
 
@@ -42,10 +44,11 @@ func build(p: MazePlan) -> void:
 	_inner_walls()
 	_posts()
 	_rooms()
-	if plan.zone == 0:
-		rows = Places.new()
-		add_child(rows)
-		rows.build(self)
+	if plan.zone in MazePlan.BY_HAND:
+		site = Places.new() if plan.zone == 0 else Depot.new()
+		rows = site as Places
+		add_child(site)
+		site.build(self)
 	_corners()
 	_plants()
 	_contents()
@@ -53,7 +56,7 @@ func build(p: MazePlan) -> void:
 		_water()
 	if look.has("roof"):
 		_roof()
-	for i in 2 if plan.parts.is_empty() else 0:                # The Rows mix their own (mood.gd)
+	for i in 2 if plan.parts.is_empty() else 0:                # zones made by hand mix their own (mood.gd)
 		Sound.loop(look["loop" if i == 0 else "loop2"], self, -9.0 if i == 0 else -15.0)
 
 
@@ -112,14 +115,10 @@ func _inner_walls() -> void:
 	var lists := {}                      # [block, variant] -> edges
 	var tall: float = look.tall
 	for e in plan.open.size():
-		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge or e == plan.extra.get("silo", -1):
+		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge or e in [plan.extra.get("silo", -1), plan.extra.get("bay", -1)]:
 			continue
 		var c := plan.xy(e / 2) / BLOCK
-		var v := hash([plan.rng.seed, e]) % Looks.VARIANTS
-		if not plan.parts.is_empty():
-			var walls: Array = Looks.PARTS[part_of(e)].walls
-			v = walls[hash([plan.rng.seed, e]) % walls.size()]
-		lists.get_or_add([c, v], []).append(e)
+		lists.get_or_add([c, variant(e)], []).append(e)
 	for key: Array in lists:
 		var edges: Array = lists[key]
 		var at := edges.map(func(e: int) -> Transform3D:
@@ -160,6 +159,14 @@ func _inner_walls() -> void:
 		if plan.open[e]:
 			_place(e, 0.0)
 			_block(e, false)
+
+
+## Which of its zone's walls stands there.
+func variant(e: int) -> int:
+	if plan.parts.is_empty():
+		return hash([plan.rng.seed, e]) % Looks.VARIANTS
+	var walls: Array = Looks.parts(plan.zone)[part_of(e)].walls
+	return walls[hash([plan.rng.seed, e]) % walls.size()]
 
 
 func part_of(e: int) -> int:
@@ -237,8 +244,8 @@ func _rooms() -> void:
 						_wheel.position = Vector3(0, 24.2, -0.7)
 						m.add_child(_wheel)
 			"lantern":
-				if r.get("place", "") == "house":                    # by the bed, under a roof
-					_lantern(plan.origin("house") + Vector3(15.5, 0, 9.5), 0, false)
+				if r.get("place", "") in ["house", "office"]:        # by the bed, under a roof
+					_lantern(plan.origin(r.place) + Vector3(15.5, 0, 9.5), lanterns.size(), false)
 				else:
 					_lantern(at, lanterns.size())
 			"vault":
@@ -361,8 +368,10 @@ func _corners() -> void:
 			continue
 		if plan.extra.values().any(func(e: int) -> bool: return c in [plan.ends(e).x, plan.ends(e).y]):
 			continue                                                # a wall will open here, or a harvester come through
+		if c in plan.tunnels or plan.boxes.any(func(b: Dictionary) -> bool: return b.cell == c):
+			continue
 		count += 1
-		var part: Dictionary = Looks.PARTS[plan.parts[c]] if not plan.parts.is_empty() else look
+		var part: Dictionary = Looks.parts(plan.zone)[plan.parts[c]] if not plan.parts.is_empty() else look
 		if look.has("lamps") and (count + plan.zone) % lamp_every == 0:
 			var spot := plan.corner(c, 1.95)
 			if not spot.is_empty():
@@ -370,11 +379,15 @@ func _corners() -> void:
 				if look.has("roof"):
 					_cage_lamp(spot.at, works)
 				else:
-					Build.prop(self, "lamp", 0 if works else 1, spot.at, spot.yaw, 1.0, false)
+					var post := Build.prop(self, "lamp", 0 if works else 1, spot.at, spot.yaw, 1.0, false)
 					Build.solid(self, Vector3(0.25, 5, 0.25), Transform3D(Basis.IDENTITY, spot.at + Vector3(0, 2.5, 0)), Build.THINGS)
 					plan.block(spot.at, 0.3)
+					if works:
+						street_lamps.append([spot.at, null, post])
 				if works:
-					Build.lamp_light(self, spot.at + Basis(Vector3.UP, spot.yaw) * Vector3(0, 4.3, -1.0), look.lamps, 2.6, 9.5)
+					var light := Build.lamp_light(self, spot.at + Basis(Vector3.UP, spot.yaw) * Vector3(0, 4.3, -1.0), look.lamps, 2.6, 9.5)
+					if not look.has("roof"):
+						street_lamps.back()[1] = light
 		if room >= 0 and plan.rooms[room].kind == "puzzle":        # a clear view of the puzzle
 			var off: Vector3 = plan.middle(c) - plan.room_middle(plan.rooms[room])
 			if absf(off.x) < 1.0 or absf(off.z) < 1.0:
@@ -450,7 +463,7 @@ func _plants() -> void:
 	for c in plan.size * plan.size:
 		var in_room := plan.room_of(c) >= 0
 		var mid := plan.middle(c)
-		for i in int(count * (Looks.PARTS[plan.parts[c]].grass if not plan.parts.is_empty() else 1.0)):
+		for i in int(count * (Looks.parts(plan.zone)[plan.parts[c]].grass if not plan.parts.is_empty() else 1.0)):
 			var p := Vector2(r.randf_range(-2.4, 2.4), r.randf_range(-2.4, 2.4))
 			if not in_room and i % 5 != 0:                  # mostly along the walls; the middle is trodden down
 				var way := r.randi() % 4

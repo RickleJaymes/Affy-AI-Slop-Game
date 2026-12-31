@@ -1,4 +1,4 @@
-## Light, fog and the sounds around one, by where in The Rows one stands, whether there's a roof, and what time it thinks it is.
+## Light, fog and the sounds around one, by where in a hand-made zone one stands, whether there's a roof, and what time it thinks it is.
 ## Everybody has their own; it only listens to `night` and `hush`.
 class_name Mood
 extends Node3D
@@ -8,6 +8,7 @@ const MOON := Color(0.55, 0.66, 1.0)
 
 var world: World
 var night := 0.0                 ## 0 day, 1 night; follows st.night
+var out := false                  ## dark for another reason
 var hush := 0.0                  ## seconds of silence, before it happens
 var part := -1
 var _env: Environment
@@ -17,11 +18,18 @@ var _loops := {}
 var _now := {}
 var _sky_in := 0.0
 var _mist: CPUParticles3D
-var _day: Dictionary = Looks.ALL[0]
+var _day: Dictionary
+var _dark: Dictionary               ## what night does here
+
+const NIGHT := [{"fog": Color(0.1, 0.14, 0.27), "thick": 0.016, "ambient": Color(0.42, 0.54, 0.86), "light": 0.62, "energy": 1.0, "top": Color(0.02, 0.03, 0.09), "low": Color(0.1, 0.15, 0.3), "cloud": Color(0.12, 0.16, 0.28)},
+	{"fog": Color(0.045, 0.055, 0.1), "thick": 0.022, "ambient": Color(0.36, 0.42, 0.7), "light": 0.5, "energy": 0.5, "top": Color(0.01, 0.012, 0.04), "low": Color(0.06, 0.05, 0.1), "cloud": Color(0.06, 0.06, 0.11)}]
+const ROOFS := {"barn": 0.5, "house": 0.72, "office": 0.72, "cold": 0.62}
 
 
 func setup(w: World) -> void:
 	world = w
+	_day = Looks.ALL[w.zone]
+	_dark = NIGHT[w.zone]
 	_env = (w.maze.get_node("Weather") as WorldEnvironment).environment
 	_sun = w.maze.get_node("Sun")
 	_sky = _env.sky.sky_material
@@ -76,16 +84,16 @@ func setup(w: World) -> void:
 
 func _process(delta: float) -> void:
 	hush = maxf(hush - delta, 0.0)
-	night = move_toward(night, 1.0 if world.st.night else 0.0, delta / 3.2)
+	night = move_toward(night, 1.0 if world.st.night or out else 0.0, delta / (0.35 if out else 3.2))
 	_move(1.0 - exp(-1.1 * delta))
 	_sky_in -= delta
 	if _sky_in <= 0.0 and (night > 0.0 or _now.get("sky", 0.0) > 0.0):        # the sky is dear to redraw: a few times a second will do
 		_sky_in = 0.12
 		if _now.get("sky", -1.0) != night:
 			_now.sky = night
-			_sky.set_shader_parameter("top", (_day.top as Color).lerp(Color(0.02, 0.03, 0.09), night))
-			_sky.set_shader_parameter("low", (_day.low as Color).lerp(Color(0.1, 0.15, 0.3), night))
-			_sky.set_shader_parameter("cloud", (_day.cloud as Color).lerp(Color(0.12, 0.16, 0.28), night))
+			_sky.set_shader_parameter("top", (_day.top as Color).lerp(_dark.top, night))
+			_sky.set_shader_parameter("low", (_day.low as Color).lerp(_dark.low, night))
+			_sky.set_shader_parameter("cloud", (_day.cloud as Color).lerp(_dark.cloud, night))
 			_sky.set_shader_parameter("stars", night)
 
 
@@ -94,15 +102,15 @@ func _move(share: float) -> void:
 	var plan := world.plan
 	var at := plan.tile(eye)
 	part = plan.parts[plan.cell_at(eye)]
-	var p: Dictionary = Looks.PARTS[part]
-	var roof: float = {"barn": 0.5, "house": 0.72}.get(plan.indoors.get(at, ""), 1.0)
+	var p: Dictionary = Looks.parts(world.zone)[part]
+	var roof: float = ROOFS.get(plan.indoors.get(at, ""), 1.0)
 	var want := {
-		"fog": (p.fog as Color).lerp(Color(0.1, 0.14, 0.27), night),
-		"thick": lerpf(p.fog_density, 0.016, night) * (0.4 if roof < 1.0 else 1.0),
-		"ambient": (p.get("ambient", _day.ambient) as Color).lerp(Color(0.42, 0.54, 0.86), night),
-		"light": lerpf(p.get("ambient_energy", _day.ambient_energy), 0.62, night) * roof,
+		"fog": (p.fog as Color).lerp(_dark.fog, night),
+		"thick": lerpf(p.fog_density, _dark.thick, night) * (0.4 if roof < 1.0 else 1.0),
+		"ambient": (p.get("ambient", _day.ambient) as Color).lerp(_dark.ambient, night),
+		"light": lerpf(p.get("ambient_energy", _day.ambient_energy), _dark.light, night) * roof,
 		"sun": (p.get("sun", _day.sun) as Color).lerp(MOON, night),
-		"energy": lerpf(p.energy, 1.0, night) * (0.35 + 0.65 * absf(sin(hush * 9.0)) if hush > 0.0 and night < 0.1 and fmod(hush, 1.7) < 0.35 else 1.0),
+		"energy": lerpf(p.energy, _dark.energy, night) * (0.35 + 0.65 * absf(sin(hush * 9.0)) if hush > 0.0 and night < 0.1 and fmod(hush, 1.7) < 0.35 else 1.0),
 	}
 	for k: String in want:
 		_now[k] = lerp(_now[k], want[k], share if hush <= 0.0 or k != "energy" else 0.6) if _now.has(k) else want[k]

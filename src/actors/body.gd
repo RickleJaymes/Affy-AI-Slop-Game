@@ -98,7 +98,7 @@ func wear(name: String) -> void:
 	sk.add_child(_hat)
 	_hat.bone_idx = HEAD
 	var m := MeshInstance3D.new()
-	m.mesh = Props.get_mesh("straw_hat", 0 if name == "straw" else 1)
+	m.mesh = Props.get_mesh("straw_hat" if name in ["straw", "cap"] else "hard_hat", 0 if name in ["straw", "hardhat"] else 1)
 	m.position = Vector3(0, 0.205, 0.005)
 	m.scale = Vector3.ONE * 1.12
 	_hat.add_child(m)

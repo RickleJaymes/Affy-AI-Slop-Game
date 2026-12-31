@@ -50,16 +50,9 @@ const SAY := {
 	"fooled": [["affy", "That ain't his S. Scrappy makes a big one. Like it owes him money."], ["bd", "(sign: SCRAPPY DOES NOT SAY PLEASE)"], ["blank", "you read it, though. you always read it."]],
 	"rubbed": [["blank", "that was rude."], ["affy", "Little s. Nice try, whoever the fuck you are."]],
 	"night": [["lapper", "That wall wasn't a wall a minute ago."], ["rick", "Somebody left a light on. In a wall."]],
-	"try40": [["rick", "That's my suit. ...That's my size."]],
+	"us-4": [["rick", "That's my suit. ...That's my size."]],
 	"silo": [["affy", "Takes two. Or one with no sense and good knees."], ["bunny", "And we're in. Told you. Everybody opens for me."]],
 	"fifth": [["blank", "don't mind dell. he's just counting."], ["moist", "There was a guy. In a hat. THERE WAS A GUY."]],
 	"hush": [["tdog", "Hogs quit talkin'. That's bad. That's real bad."]],
 }
 
-
-static func of(set_: String) -> Array:
-	return PAGES.keys().filter(func(k: String) -> bool: return k.begins_with(set_ + "-"))
-
-
-static func has_all(set_: String, lore: Array) -> bool:
-	return of(set_).all(func(k: String) -> bool: return k in lore)

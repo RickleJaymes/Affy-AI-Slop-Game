@@ -122,9 +122,11 @@ func _compare_often() -> void:
 					h[d.id] = d.position
 			var st := Game.world.st
 			var more := {}
+			if Game.world.local:
+				for k: String in ["night", "mow", "found", "lies", "pages", "home", "fall", "slips", "surge", "boxes", "rider"]:
+					if st.has(k):
+						more[k] = st[k]
 			if Game.world.rows:
-				for k: String in ["night", "mow", "found", "lies", "pages", "home", "fall", "slips"]:
-					more[k] = st[k]
 				more["corn"] = Game.world.plan.corn.size() if st.mow != 1 else -1
 			_same.rpc(Game.world.serial, {"phase": st.phase, "open": Game.world.plan.open, "solved": st.solved, "riddles": st.riddles, "taken": st.taken.keys(), "read": st.read.keys(), "lanterns": st.lanterns.keys(), "vault": st.vault, "hour": st.hour, "bags": st.bags}.merged(more), h, Game.world.player.position)
 
