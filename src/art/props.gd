@@ -693,6 +693,17 @@ static func hour(s: Shape, k: int) -> void:               ## one of the four hou
 	s.loft([[Vector3(0, -0.12, 0), 0.02, 0.02, tone], [Vector3(0, -0.02, 0), 0.12, 0.05, tone], [Vector3(0, 0.08, 0), 0.02, 0.02, tone]], 8)
 
 
+static func farm_gate(s: Shape, _k: int) -> void:         ## a gate in a field, and no field to go with it
+	for x: float in [-0.95, 0.95]:
+		s.box(Vector3(x, 0.95, 0), Vector3(0.2, 1.9, 0.2), WOOD.darkened(0.2), Vector2(0.9, 0.9))
+		s.box(Vector3(x, 1.93, 0), Vector3(0.27, 0.08, 0.27), WOOD.darkened(0.35))
+	for i in 5:
+		s.box(Vector3(0, 0.55 + i * 0.27, -0.02), Vector3(1.66, 0.13, 0.05), Color(0.86, 0.84, 0.77).darkened(0.06 * (i % 3)))
+	for x: float in [-0.76, 0.76]:
+		s.box(Vector3(x, 1.09, 0.02), Vector3(0.12, 1.24, 0.05), Color(0.8, 0.78, 0.7))
+	s.box(Vector3(0, 1.09, 0.03), Vector3(1.85, 0.11, 0.04), Color(0.8, 0.78, 0.7), Vector2.ONE, Vector3(0, 0, 0.62))
+
+
 static func boards(s: Shape, _k: int) -> void:            ## what the old man nails up
 	for i in 7:
 		var tone := WOOD.lightened(0.05 + 0.05 * (i % 3))

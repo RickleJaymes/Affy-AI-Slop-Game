@@ -23,7 +23,7 @@ func setup(i: int, riddle: Dictionary, p: MazePlan) -> void:
 	call("_make_" + it.kind)
 	# A post by the middle says what this is, and turns green when it's done.
 	var post := Node3D.new()
-	post.position = Vector3(0, 0, 4.6)
+	post.position = Vector3(2.7, 0, 5.2) if it.kind == "scarecrows" else Vector3(0, 0, 4.6)       # four markers stand round the scarecrows
 	add_child(post)
 	Build.prop(post, "post", 4, Vector3.ZERO, PI, 1.0, true)
 	plan.block(global_position + post.position, 0.3)
@@ -119,10 +119,7 @@ func _make_scarecrows() -> void:
 			"church":
 				Build.prop(side, "steeple", 0, Vector3.ZERO, 0, 0.13, false)
 			"gate":
-				var m := MeshInstance3D.new()
-				m.mesh = Maze.gate_mesh(0)
-				m.scale = Vector3.ONE * 0.2
-				side.add_child(m)
+				Build.prop(side, "farm_gate", 0, Vector3.ZERO, 0, 1.0, false)
 		Build.solid(side, Vector3(0.8, 3, 0.6), Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0)), Build.THINGS)
 		plan.block(global_position + way, 0.45)
 		_label(side, name.to_upper(), Vector3(0, 0.35, -0.6), 0.26).rotation.y = PI

@@ -27,7 +27,7 @@ func _ready() -> void:
 				if Game.run.is_empty():
 					Game.run = Game.fresh()
 					Game.run.seed = 5
-				await main.call("show_level", {"zone": 5 if w[0] == "yard" else int(w[1]), "seed": 3, "heat": 0, "serial": 1})
+				await main.call("show_level", {"zone": 5 if w[0] == "yard" else int(w[1]), "seed": int(w[2]) if w.size() > 2 else 3, "heat": 0, "serial": 1})
 			"wait":
 				await get_tree().create_timer(float(w[1])).timeout
 			"quiet":
