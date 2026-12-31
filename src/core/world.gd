@@ -654,7 +654,8 @@ func _ask_gate(peer: int) -> void:
 	_leave_zone()
 
 
-func _leave_zone() -> void:
+## Home, or down a way that leads on to another zone.
+func _leave_zone(to := Game.YARD) -> void:
 	_count_down = -1.0
 	for id: int in friends:
 		_owed[id] = true
@@ -664,7 +665,7 @@ func _leave_zone() -> void:
 		if not friends.is_empty():                   # their pockets are on the way
 			await get_tree().create_timer(0.6).timeout
 		Game.run.visit[zone] = snapshot()
-		Game.travel(Game.YARD)
+		Game.travel(to)
 		return
 	over = true
 	var first: bool = not Game.run.hours[zone]
@@ -686,7 +687,7 @@ func _leave_zone() -> void:
 	Game.run.kills += int(st.count.kills)
 	Net.tell("bank")
 	Game.update()
-	Net.tell("done", [{"zone": zone, "time": int(st.clock), "fast": fast, "clean": clean, "marks": marks, "dare": dare, "scrap": scrap, "nerve": nerve, "kills": st.count.kills, "deaths": st.count.deaths, "first": first}])
+	Net.tell("done", [{"zone": zone, "time": int(st.clock), "fast": fast, "clean": clean, "marks": marks, "dare": dare, "scrap": scrap, "nerve": nerve, "kills": st.count.kills, "deaths": st.count.deaths, "first": first, "to": to}])
 
 # --- Everybody: it happened ---------------------------------------------------------------------------------------------------------------------------------
 

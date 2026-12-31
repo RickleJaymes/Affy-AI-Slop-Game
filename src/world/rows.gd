@@ -86,6 +86,8 @@ static func fresh(plan_: MazePlan, run: Dictionary) -> Dictionary:
 
 ## Everybody: how it stands, all at once.
 func catch_up() -> void:
+	if int(Game.run.clears[0]) > 0:
+		places.cellar.mesh = Props.get_mesh("cellar", 1)
 	for i in places.page_things.size():
 		_page_shown(i, st.pages[i] != "")
 	for i in places.lie_things.size():
@@ -162,6 +164,13 @@ func ask(peer: int, what: String, a: Array) -> void:
 				Net.tell("fall", [st.fall, peer])
 				Net.tell_to(peer, "got", [{"scrap": 14, "bandage": 1}])
 				Game.run.falls.erase(0)
+		"cellar":
+			if int(Game.run.clears[0]) == 0:
+				Net.tell_to(peer, "note", ["Barred from below. It'll open for whoever brings this hour home."])
+			elif not world._everybody_near(places.cellar.position, 9.0):
+				Net.tell("note", ["%s is at the storm cellar. Everybody there, and it goes down to The Freight." % Net.name_of(peer)])
+			else:
+				world._leave_zone(1)
 		"knife":
 			if "corn_knife" not in Game.run.gear:
 				Game.run.gear.append("corn_knife")

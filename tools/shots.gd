@@ -38,7 +38,9 @@ func _ready() -> void:
 			"god":
 				Game.world.player.god = true
 			"slip":
+				Game.world.director._slip_left = 999.0
 				Net.tell("slip", [w[1] == "1"])
+				Game.world.rows.mood.night = float(w[1])
 			"mow":                                      # so many seconds in
 				if Game.world.st.mow == 0:
 					Net.tell("mow", [])
@@ -47,6 +49,22 @@ func _ready() -> void:
 				Game.world.maze.rows.cut_until(float(w[1]))
 			"tell":
 				Net.tell(w[1], [int(w[2])] if w.size() > 2 else [])
+			"by":                                       # in front of a wall the story opens
+				var e: int = Game.world.plan.extra[w[1]]
+				var cs := Game.world.plan.ends(e)
+				var from := Game.world.plan.middle(cs.x if Game.world.plan.room_of(cs.x) < 0 else cs.y)
+				var to := Game.world.plan.edge_at(e) - from
+				Game.world.player.position = from - to * 0.55 + Vector3(0, 0.1, 0)
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, atan2(-to.x, -to.z))
+			"lore":
+				Game.run.lore = RowsLore.PAGES.keys()
+				Game.run.wear = {String(Game.character): "straw"}
+				Game.world.player.refit()
+			"page_":
+				Game.world.hud.read_page(RowsLore.PAGES[w[1]][0], RowsLore.PAGES[w[1]][1])
+			"watch":
+				Net.tell("watch", [Game.world.player.position + Game.world.player.flat_way() * 9.0, Game.world.player.cam.yaw + PI])
 			"extra":
 				Net.tell("found", [w[1]])
 			"at", "cell", "puzzle", "in":

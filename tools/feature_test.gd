@@ -789,6 +789,16 @@ func _rows2() -> void:
 	p.hp = p.hp_most * 0.3
 	await wait(0.1)
 	ok("it has mercy on the badly hurt", dir.mercy())
+	# The storm cellar.
+	p.position = w.rows.places.cellar.position + Vector3(0, 0.1, -1.6)
+	Net.ask("cellar", [])
+	ok("the storm cellar is barred at first", not w.over)
+	Game.run.clears[0] = 1
+	Net.ask("cellar", [])
+	await wait(3.0)
+	ok("later it leads on to The Freight", Game.world.zone == 1 and Game.run.visit.has(0), Game.world.zone)
+	Game.run.clears[0] = 0
+	Game.run.visit = {}
 	# Whoever dies leaves something for the next visit.
 	Game.run.falls[0] = "tdog"
 	await level(0)

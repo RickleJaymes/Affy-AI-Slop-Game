@@ -982,3 +982,19 @@ static func straw_hat(s: Shape, k: int) -> void:          ## sits on a head: the
 		s.loft([[Vector3(0, 0.02, 0), 0.148, 0.165, c], [Vector3(0, 0.1, 0), 0.145, 0.16, c], [Vector3(0, 0.17, 0), 0.08, 0.1, c.lightened(0.05)]], 10)
 		s.box(Vector3(0, 0.035, -0.2), Vector3(0.21, 0.018, 0.16), c.darkened(0.2), Vector2(0.9, 1), Vector3(0.12, 0, 0))
 		s.box(Vector3(0, 0.1, -0.152), Vector3(0.12, 0.07, 0.012), Color(0.93, 0.9, 0.8), Vector2.ONE, Vector3(0.2, 0, 0))
+
+
+static func cellar(s: Shape, k: int) -> void:            ## storm cellar doors in the ground, opens towards -Z; k = 1: open
+	for x: float in [-1.0, 1.0]:
+		s.box(Vector3(1.15 * x, 0.25, 0), Vector3(0.25, 0.5, 2.3), CONCRETE, Vector2(1, 1))
+	s.box(Vector3(0, 0.45, 1.1), Vector3(2.5, 0.9, 0.25), CONCRETE.darkened(0.05))
+	s.box(Vector3(0, 0.03, 0), Vector3(2.05, 0.06, 2.1), Color(0.03, 0.03, 0.04))
+	if k:
+		for i in 4:
+			s.box(Vector3(0, 0.08 + i * 0.012, -0.8 + i * 0.4), Vector3(2.0, 0.03, 0.3), CONCRETE.darkened(0.25 + i * 0.17))
+	for x: float in [-1.0, 1.0]:
+		var turn := Vector3(0.3, 0, 0) if k == 0 else Vector3(0.3, 0, -1.9 * x)
+		var at := Vector3(0.52 * x, 0.6, 0) if k == 0 else Vector3(1.55 * x, 0.95, 0)
+		s.box(at, Vector3(1.0, 0.07, 2.2), Color(0.32, 0.4, 0.36), Vector2.ONE, turn)
+	if k == 0:
+		s.box(Vector3(0, 0.72, -0.1), Vector3(1.6, 0.1, 0.12), WOOD.lightened(0.1), Vector2.ONE, Vector3(0.3, 0, 0))

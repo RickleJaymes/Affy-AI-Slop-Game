@@ -529,6 +529,8 @@ func results(r: Dictionary) -> void:
 	if Net.guest:
 		v.add_child(Ui.label("Waiting for the host to go home.", 18, Ui.DIM))
 	else:
+		if r.get("to", Game.YARD) != Game.YARD:
+			v.add_child(Ui.button("On to %s" % Data.ZONES[r.to], func() -> void: Game.travel(r.to)))
 		var b := Ui.button("Back to the Yard", func() -> void: Game.travel(Game.YARD))
 		v.add_child(b)
 		b.grab_focus()

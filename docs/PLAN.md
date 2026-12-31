@@ -41,3 +41,22 @@ Warm ones have fed: tougher, quicker, and they hear better. Dukes can't be kille
 - The dead find their way over the grid (one flow field per player), so moving walls need no navigation mesh.
 - One low-poly look: faceted shapes with plain colours, made in code, one shader. Repeated things are drawn as instances.
 - Tests play it: mazes from many seeds, every puzzle solved through the same calls the players use, a bot that walks a whole campaign, two and three copies over the net and through a pretend relay.
+
+## The Rows, the first finished zone (the model for the others)
+Laid out by hand on a 17 x 17 grid; mirrored and nudged by the seed, the corridors between are new every time (`plan.gd`, `_rooms_rows`).
+
+| Place | What it is for |
+|---|---|
+| Gate, cornfield | first look, first sleeper behind a fence, scarecrow puzzle, then the harvester starts by itself and breaks a way through the north wall for good |
+| Farmhouse | safe: the dead only knock. Something in it is different every time one comes back (five steps) |
+| Barn, mill | feed scale and bells. The hogs fall silent before something comes |
+| Chapel, camp | lanterns, the hands' graves, the storm cellar to The Freight (opens once The Rows is beaten) |
+| Silo | two cranks within nine seconds: two people, or one who runs |
+| The room that's there at night | a wall that is only a wall by day |
+
+- **The hour slips** (`director.gd`, `rows.gd`, `mood.gd`): the first time after about three minutes, then every four to six. Five seconds of silence, 48 seconds of night: sleepers rise, one wall opens. Once the hour is taken it stays night.
+- **The director** counts blows and pursuers as stress. High stress: nobody new, no events, bandages in chests. Low stress: herds, screams, power cuts, the one in the straw hat.
+- **False chalk**: a small "s.", and the line through the four leans the other way. Reading it calls the dead, rubbing it out (crouched) pays.
+- **Finds** (`rows_lore.gd`): three sets, 13 pages, kept for good. The Pickards: straw hat. Before us: feed cap. The polite one: nerve. Old tries turn up over several visits.
+- All of it lives in `World.st` (night, slips, mow, found, lies, home, pages, fall), so late joiners and a visit that is resumed see the same.
+- Places are built in `places.gd`, in metres from a room's north-west corner; a new zone needs a layout, a `places` file and a `rows` file of its own.

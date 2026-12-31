@@ -359,6 +359,8 @@ func _corners() -> void:
 		var room := plan.room_of(c)
 		if room >= 0 and (plan.rooms[room].kind == "vault" or plan.rooms[room].get("place", "") != ""):
 			continue
+		if plan.extra.values().any(func(e: int) -> bool: return c in [plan.ends(e).x, plan.ends(e).y]):
+			continue                                                # a wall will open here, or a harvester come through
 		count += 1
 		var part: Dictionary = Looks.PARTS[plan.parts[c]] if not plan.parts.is_empty() else look
 		if look.has("lamps") and (count + plan.zone) % lamp_every == 0:

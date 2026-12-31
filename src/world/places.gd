@@ -34,6 +34,7 @@ var lie_things: Array[Thing] = []
 var fall_thing: Thing
 var knife_thing: Thing
 var mill_lamp: OmniLight3D
+var cellar: MeshInstance3D              ## the way on to the next zone
 var _wheel: Node3D
 var _stalks: Array = []                ## [seconds into the harvest, MultiMesh, index, Transform3D, square]
 var _cut := 0
@@ -67,6 +68,8 @@ func _put(name: String, k: int, at: Vector3, yaw := 0.0, block := 0.0, scale_ :=
 	var p := Build.prop(self, name, k, at, yaw, scale_, solid and block > 0.0)
 	if block > 0.0:
 		plan.block(at, block)
+	if p.mesh.get_aabb().size.y * scale_ < 3.0:                               # walls hide it from further away anyway
+		p.visibility_range_end = 48.0
 	return p
 
 
@@ -602,6 +605,12 @@ func _chapel() -> void:
 	add_child(tree)
 	plan.block(tree.position, 0.4)
 	Build.solid(self, Vector3(0.6, 6, 0.6), Transform3D(Basis.IDENTITY, tree.position + Vector3(0, 3, 0)), Build.THINGS)
+	var c := o + Vector3(8.6, 0, 15.2)
+	cellar = _put("cellar", 0, c, 0.0, 0.9)
+	plan.block(c + Vector3(0.9, 0, 0), 0.6)
+	plan.block(c - Vector3(0.9, 0, 0), 0.6)
+	Build.label(self, "FREIGHT  >", Transform3D(Basis(Vector3.UP, PI), c + Vector3(0, 0.55, 0.96)), 0.26, Color(0.25, 0.23, 0.2))
+	Thing.make(self, c + Vector3(0, 0, -0.9), "Down the storm cellar", "cellar", [], 0.8, 2.4).mark = 0.7
 	_body(&"dummy", 3, plan.meals[0] + Vector3(0.2, 0, -0.9), 1.4)
 	_body(&"dummy", 9, plan.meals[1] + Vector3(-0.1, 0, -0.9), 0.4)
 
@@ -629,6 +638,11 @@ func _night() -> void:
 	for i in 40:                                                               # on the floor, in rows of ten
 		s.box(o + Vector3(4.6 + (i % 10) * 0.28, 0.1, 6.2 + i / 10 * 0.55), Vector3(0.05, 0.02, 0.4), Color(0.95, 0.92, 0.82), Vector2.ONE, Vector3(0, s.rand(-0.12, 0.12), 0))
 	_mesh(s)
+	# On the ground outside: somebody knew. It's his handwriting.
+	var e: int = plan.extra.night
+	var a := plan.ends(e)
+	var out := plan.middle(a.x if plan.room_of(a.x) < 0 else a.y) - plan.edge_at(e)
+	Build.label(self, "COME BACK WHEN IT'S DARK.  R.", Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -PI / 2), plan.edge_at(e) + out.normalized() * 1.15 + Vector3(0, 0.07, 0)), 0.26, Color(0.95, 0.92, 0.82))
 	night_glow = Build.lamp_light(self, o + Vector3(6, 2.4, 5), Color(0.55, 0.75, 1.0), 2.6, 9.0)
 
 
