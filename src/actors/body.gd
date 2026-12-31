@@ -32,6 +32,8 @@ var roll_way := Vector3.FORWARD
 var sit := 0.0
 var talk := 0.0
 var held := ""
+var _worn := ""
+var _hat: BoneAttachment3D
 
 var sk: Skeleton3D
 var mesh: MeshInstance3D
@@ -80,6 +82,26 @@ func hold(name: String) -> void:
 		return
 	held = name
 	_item.mesh = Props.get_mesh(name) if name != "" else null
+
+
+## Something on the head: "" takes it off.
+func wear(name: String) -> void:
+	if name == _worn:
+		return
+	_worn = name
+	if _hat:
+		_hat.queue_free()
+		_hat = null
+	if name == "":
+		return
+	_hat = BoneAttachment3D.new()
+	sk.add_child(_hat)
+	_hat.bone_idx = HEAD
+	var m := MeshInstance3D.new()
+	m.mesh = Props.get_mesh("straw_hat", 0 if name == "straw" else 1)
+	m.position = Vector3(0, 0.205, 0.005)
+	m.scale = Vector3.ONE * 1.12
+	_hat.add_child(m)
 
 
 func flash(much := 1.0) -> void:
@@ -291,7 +313,7 @@ func animate(delta: float) -> void:
 	sk.transform = whole
 	_hand.transform = whole * _hand.transform
 	if not dead:                                       # carried low and out to the side, so one sees it; straight for the blow
-		_carry = _damp(_carry, 1.0 if swing < 0.0 and aim < 0.1 and held in ["board", "pipe", "machete", "axe"] else 0.0, 14.0, delta)
+		_carry = _damp(_carry, 1.0 if swing < 0.0 and aim < 0.1 and held in ["board", "pipe", "machete", "axe", "corn_knife"] else 0.0, 14.0, delta)
 		_item.basis = Basis.from_euler(Vector3(0.5, -0.75, -0.2) * _carry)
 
 

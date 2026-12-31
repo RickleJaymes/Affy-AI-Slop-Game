@@ -778,3 +778,207 @@ static func torch(s: Shape, _k: int) -> void:
 	s.rod(Vector3(0, 0, -0.1), Vector3(0, 0, -0.16), 0.032, DARK, 7)
 	s.glow = 2.5
 	s.rod(Vector3(0, 0, -0.155), Vector3(0, 0, -0.165), 0.026, Color(1, 0.95, 0.8), 7)
+
+# --- The Rows --------------------------------------------------------------------------------------------------------------------
+
+static func harvester(s: Shape, _k: int) -> void:         ## looks to -Z, 5.6 m long, the reel turns on its own (`reel_bar`)
+	var red := Color(0.62, 0.15, 0.1)
+	s.shade = 0.06
+	s.box(Vector3(0, 1.75, 0.9), Vector3(2.5, 1.7, 3.2), red, Vector2(0.94, 0.96))
+	s.box(Vector3(0, 2.85, 1.3), Vector3(2.1, 0.55, 2.0), red.darkened(0.2), Vector2(0.8, 0.85))
+	s.box(Vector3(0, 2.45, -1.15), Vector3(1.6, 1.7, 1.1), red.darkened(0.1))
+	s.box(Vector3(0, 2.6, -1.72), Vector3(1.4, 1.1, 0.04), Color(0.1, 0.12, 0.13))
+	s.box(Vector3(0, 3.38, -1.2), Vector3(1.9, 0.12, 1.5), DARK)
+	s.box(Vector3(0, 0.95, -1.9), Vector3(1.1, 0.7, 1.4), DARK, Vector2.ONE, Vector3(0.25, 0, 0))
+	s.box(Vector3(0, 0.45, -2.85), Vector3(4.3, 0.55, 0.9), red.darkened(0.25))
+	for x: float in [-1.0, 1.0]:
+		s.box(Vector3(2.2 * x, 0.75, -3.0), Vector3(0.12, 1.1, 1.5), red)
+		s.disc(Vector3(1.25 * x, 0.95, -0.7), 0.95, 0.55, DARK, 12)
+		s.disc(Vector3(1.55 * x, 0.95, -0.7), 0.45, 0.06, Color(0.75, 0.6, 0.15), 8)
+		s.disc(Vector3(1.05 * x, 0.5, 2.1), 0.5, 0.35, DARK, 10)
+	for i in 13:
+		s.box(Vector3(-2.05 + i * 0.342, 0.28, -3.5), Vector3(0.07, 0.08, 0.6), STEEL, Vector2(1, 0.4))
+	s.rod(Vector3(0.9, 2.6, 1.9), Vector3(0.9, 4.0, 1.9), 0.08, RUST)
+	s.rod(Vector3(-1.1, 2.9, 1.0), Vector3(-2.6, 3.7, 1.6), 0.16, red.darkened(0.3))
+	s.glow = 1.8
+	for x: float in [-0.65, 0.65]:
+		s.rock(Vector3(x, 3.25, -1.98), Vector3(0.26, 0.2, 0.12), Color(1.0, 0.92, 0.7))
+
+
+static func reel_bar(s: Shape, _k: int) -> void:
+	for i in 6:
+		var a := TAU * i / 6
+		var at := Vector3(0, sin(a) * 0.62, cos(a) * 0.62)
+		s.box(at, Vector3(4.2, 0.07, 0.07), Color(0.75, 0.6, 0.2))
+		for x: float in [-1.7, 0.0, 1.7]:
+			s.rod(Vector3(x, 0, 0), Vector3(x, at.y, at.z), 0.025, STEEL, 4)
+
+
+static func hog(s: Shape, k: int) -> void:
+	var skin: Color = [Color(0.78, 0.55, 0.5), Color(0.35, 0.29, 0.27), Color(0.72, 0.5, 0.44)][k % 3]
+	s.at = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.55, 0))
+	s.loft([[Vector3(0, -0.65, 0), 0.12, 0.14, skin], [Vector3(0, -0.45, 0), 0.31, 0.32, skin], [Vector3(0, 0.15, -0.02), 0.34, 0.35, skin], [Vector3(0, 0.42, 0.0), 0.25, 0.26, skin], [Vector3(0, 0.66, -0.03), 0.15, 0.16, skin.lightened(0.06)], [Vector3(0, 0.8, -0.05), 0.1, 0.09, Color(0.62, 0.38, 0.36)]], 8)
+	s.at = Transform3D.IDENTITY
+	for x: float in [-1.0, 1.0]:
+		s.box(Vector3(0.14 * x, 0.83, -0.5), Vector3(0.13, 0.18, 0.04), skin.darkened(0.15), Vector2(0.3, 1), Vector3(-0.6, 0, -0.3 * x))
+		s.box(Vector3(0.12 * x, 0.68, -0.63), Vector3(0.03, 0.03, 0.03), DARK)
+		for z: float in [-0.35, 0.35]:
+			s.box(Vector3(0.18 * x, 0.16, z), Vector3(0.12, 0.34, 0.13), skin.darkened(0.2), Vector2(1.3, 1.3))
+
+
+static func supper(s: Shape, k: int) -> void:             ## the table; k = how many plates have been eaten off
+	s.box(Vector3(0, 0.76, 0), Vector3(2.5, 0.07, 1.1), WOOD.lightened(0.05))
+	s.box(Vector3(0, 0.8, 0), Vector3(0.5, 0.015, 1.12), Color(0.75, 0.25, 0.2))
+	for x: float in [-1.1, 1.1]:
+		for z: float in [-0.42, 0.42]:
+			s.box(Vector3(x, 0.37, z), Vector3(0.09, 0.74, 0.09), WOOD.darkened(0.2))
+	var i := 0
+	for p: Vector2 in [Vector2(-0.8, -0.36), Vector2(0, -0.36), Vector2(0.8, -0.36), Vector2(-0.45, 0.36), Vector2(0.45, 0.36)]:
+		s.at = Transform3D(Basis.IDENTITY, Vector3(p.x, 0.805, p.y))
+		s.loft([[Vector3.ZERO, 0.09, 0.09, Color(0.92, 0.9, 0.84)], [Vector3(0, 0.02, 0), 0.15, 0.15, Color(0.92, 0.9, 0.84)]], 9)
+		if i >= k:
+			s.rock(Vector3(-0.03, 0.04, 0), Vector3(0.12, 0.05, 0.1), Color(0.42, 0.25, 0.14))
+			s.rock(Vector3(0.06, 0.035, 0.03), Vector3(0.07, 0.04, 0.07), Color(0.4, 0.5, 0.2))
+		else:
+			s.box(Vector3(0.02, 0.028, 0.0), Vector3(0.12, 0.006, 0.09), Color(0.35, 0.05, 0.04))
+		s.box(Vector3(0.21, 0.005, 0), Vector3(0.02, 0.01, 0.2), STEEL.lightened(0.2))
+		i += 1
+	s.at = Transform3D.IDENTITY
+
+
+static func chair(s: Shape, k: int) -> void:              ## sits towards -Z; k = 1 rocks
+	var c := WOOD.darkened(0.08) if k == 0 else WOOD.lightened(0.08)
+	s.box(Vector3(0, 0.45, 0), Vector3(0.44, 0.05, 0.44), c)
+	for x: float in [-0.19, 0.19]:
+		s.box(Vector3(x, 0.22, -0.18), Vector3(0.05, 0.45, 0.05), c.darkened(0.15))
+		s.box(Vector3(x, 0.55, 0.2), Vector3(0.05, 1.1, 0.05), c.darkened(0.15))
+		if k:
+			for i in 5:
+				var a := -0.5 + i * 0.25
+				s.box(Vector3(x, 0.09 * a * a * 4.0 + 0.02, a), Vector3(0.05, 0.045, 0.27), c.darkened(0.2), Vector2.ONE, Vector3(-a * 0.7, 0, 0))
+	for y: float in [0.68, 0.84, 1.0]:
+		s.box(Vector3(0, y, 0.2), Vector3(0.36, 0.08, 0.03), c)
+
+
+static func stove(s: Shape, _k: int) -> void:
+	s.box(Vector3(0, 0.45, 0), Vector3(1.0, 0.9, 0.65), Color(0.17, 0.17, 0.18))
+	s.box(Vector3(0, 0.92, 0), Vector3(1.08, 0.06, 0.72), DARK)
+	s.rod(Vector3(0.3, 0.9, 0.2), Vector3(0.3, 3.2, 0.2), 0.09, DARK, 7)
+	s.loft([[Vector3(-0.2, 0.95, 0), 0.2, 0.2, STEEL], [Vector3(-0.2, 1.2, 0), 0.2, 0.2, STEEL.darkened(0.2)]], 9)
+	s.glow = 0.9
+	s.box(Vector3(-0.1, 0.42, -0.33), Vector3(0.5, 0.25, 0.02), Color(1.0, 0.42, 0.12))
+
+
+static func wall_clock(s: Shape, _k: int) -> void:        ## faces -Z, middle at the origin; it is four o'clock
+	s.box(Vector3.ZERO, Vector3(0.5, 0.9, 0.12), WOOD.darkened(0.15))
+	s.glow = 0.15
+	s.at = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0.18, -0.07))
+	s.disc(Vector3.ZERO, 0.19, 0.02, Color(0.93, 0.9, 0.8), 14)
+	s.at = Transform3D.IDENTITY
+	s.box(Vector3(0, 0.25, -0.09), Vector3(0.018, 0.15, 0.01), DARK)
+	s.box(Vector3(-0.045, 0.155, -0.09), Vector3(0.02, 0.1, 0.01), DARK, Vector2.ONE, Vector3(0, 0, PI * 2 / 3))
+
+
+static func shelf(s: Shape, k: int) -> void:              ## jars: preserves, mostly
+	for x: float in [-0.95, 0.95]:
+		s.box(Vector3(x, 1.0, 0), Vector3(0.06, 2.0, 0.35), WOOD.darkened(0.2))
+	for y: float in [0.3, 0.85, 1.4, 1.95]:
+		s.box(Vector3(0, y, 0), Vector3(1.9, 0.05, 0.36), WOOD)
+		if y > 1.9:
+			continue
+		for i in 6:
+			if (i * 7 + int(y * 10) + k) % 5 == 0:
+				continue
+			var c: Color = s.pick([Color(0.6, 0.18, 0.1), Color(0.72, 0.5, 0.14), Color(0.35, 0.42, 0.16), Color(0.45, 0.14, 0.24)])
+			s.loft([[Vector3(-0.75 + i * 0.3, y + 0.03, 0), 0.075, 0.075, c], [Vector3(-0.75 + i * 0.3, y + 0.21, 0), 0.07, 0.07, Color(0.7, 0.62, 0.35)], [Vector3(-0.75 + i * 0.3, y + 0.25, 0), 0.06, 0.06, Color(0.7, 0.62, 0.35)]], 7)
+
+
+static func bedroll(s: Shape, k: int) -> void:
+	var c: Color = [Color(0.45, 0.2, 0.18), Color(0.24, 0.32, 0.4), Color(0.36, 0.4, 0.24)][k % 3]
+	s.box(Vector3(0, 0.05, 0), Vector3(0.8, 0.1, 1.9), c, Vector2(0.94, 0.97))
+	s.box(Vector3(0.05, 0.12, 0.35), Vector3(0.84, 0.06, 1.1), c.lightened(0.12), Vector2(0.9, 0.95), Vector3(0, 0.12, 0.03))
+	s.disc(Vector3(0, 0.16, -0.78), 0.14, 0.6, c.darkened(0.2), 8)
+
+
+static func tarp(s: Shape, _k: int) -> void:              ## a lean-to, open to -Z
+	var c := Color(0.32, 0.4, 0.46)
+	for x: float in [-1.5, 1.5]:
+		s.rod(Vector3(x, 0, -0.9), Vector3(x, 1.9, -0.9), 0.04, WOOD)
+	s.box(Vector3(0, 1.1, 0.25), Vector3(3.3, 0.03, 2.95), c, Vector2.ONE, Vector3(0.68, 0, 0))
+	s.box(Vector3(-0.8, 1.35, -0.08), Vector3(0.6, 0.035, 0.7), c.darkened(0.2), Vector2.ONE, Vector3(0.68, 0.1, 0))
+
+
+static func well(s: Shape, _k: int) -> void:
+	s.loft([[Vector3.ZERO, 0.95, 0.95, CONCRETE], [Vector3(0, 0.8, 0), 0.9, 0.9, CONCRETE.lightened(0.05)]], 10)
+	s.loft([[Vector3(0, 0.78, 0), 0.7, 0.7, Color(0.03, 0.03, 0.04)], [Vector3(0, 0.81, 0), 0.7, 0.7, Color(0.03, 0.03, 0.04)]], 10)
+	for x: float in [-0.85, 0.85]:
+		s.box(Vector3(x, 1.2, 0), Vector3(0.1, 2.4, 0.1), WOOD)
+		s.box(Vector3(x * 0.55, 2.55, 0), Vector3(1.15, 0.06, 1.3), WOOD.darkened(0.25), Vector2.ONE, Vector3(0, 0, -0.5 * signf(x)))
+	s.rod(Vector3(-0.85, 1.9, 0), Vector3(0.85, 1.9, 0), 0.05, WOOD)
+	s.rod(Vector3(0.1, 1.9, 0), Vector3(0.1, 0.9, 0), 0.012, Color(0.6, 0.5, 0.3), 4)
+
+
+static func picket(s: Shape, _k: int) -> void:            ## 3 m along x
+	for y: float in [0.3, 0.75]:
+		s.box(Vector3(0, y, 0.04), Vector3(3.0, 0.08, 0.04), Color(0.78, 0.76, 0.7))
+	for i in 10:
+		if s.rand(0, 1) < 0.1:
+			continue
+		s.box(Vector3(-1.35 + i * 0.3, 0.5, 0), Vector3(0.11, s.rand(0.95, 1.05), 0.03), Color(0.84, 0.82, 0.76).darkened(s.rand(0, 0.15)), Vector2(0.6, 1), Vector3(0, 0, s.rand(-0.05, 0.05)))
+
+
+static func crank(s: Shape, _k: int) -> void:             ## turns round x, the handle out in front (-Z side is where one stands)
+	s.disc(Vector3.ZERO, 0.28, 0.08, RUST, 10)
+	s.box(Vector3(0.1, 0.0, -0.2), Vector3(0.05, 0.08, 0.5), STEEL)
+	s.rod(Vector3(0.1, 0, -0.42), Vector3(0.38, 0, -0.42), 0.04, WOOD.lightened(0.15))
+
+
+static func post_cross(s: Shape, k: int) -> void:         ## what a scarecrow hangs on; k = 1: somebody's white suit is buttoned round it
+	s.box(Vector3(0, 1.0, 0), Vector3(0.11, 2.0, 0.11), WOOD.darkened(0.1))
+	s.box(Vector3(0, 1.45, 0), Vector3(1.5, 0.09, 0.09), WOOD)
+	for x: float in [-0.6, 0.6]:
+		s.box(Vector3(x, 1.45, 0), Vector3(0.12, 0.13, 0.13), Color(0.3, 0.2, 0.12))
+	if k:
+		var white := Color(0.86, 0.85, 0.82)
+		s.blood = 0.8
+		s.box(Vector3(0, 1.2, 0), Vector3(0.48, 0.62, 0.26), white, Vector2(1.06, 1))
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.45 * x, 1.44, 0), Vector3(0.5, 0.17, 0.18), white.darkened(0.04), Vector2.ONE, Vector3(0, 0, -0.14 * x))
+			s.box(Vector3(0.1 * x, 1.33, -0.14), Vector3(0.09, 0.32, 0.02), white.lightened(0.05), Vector2(0.5, 1), Vector3(0, 0, 0.18 * x))
+		s.blood = 0.0
+		s.box(Vector3(0, 1.36, -0.13), Vector3(0.11, 0.26, 0.02), Color(0.98, 0.32, 0.6))
+
+
+static func chalk_lie(s: Shape, _k: int) -> void:         ## like Scrappy's mark, but the line through the four leans the other way
+	s.box(Vector3(0, 0.75, 0), Vector3(0.9, 1.5, 0.16), Color(0.3, 0.31, 0.32), Vector2(0.92, 1), Vector3(-0.12, 0, 0))
+	s.glow = 0.25
+	for i in 5:
+		s.box(Vector3(-0.22 + i * 0.11 if i < 4 else 0.0, 1.0, -0.13 if i < 4 else -0.14), Vector3(0.03, 0.42 if i < 4 else 0.62, 0.02), Color(0.98, 0.95, 0.85), Vector2.ONE, Vector3(-0.12, 0, 0.0 if i < 4 else -1.05))
+	s.box(Vector3(0, 0.55, -0.1), Vector3(0.22, 0.03, 0.02), Color(0.98, 0.95, 0.85), Vector2.ONE, Vector3(-0.12, 0, -0.3))
+
+
+static func page(s: Shape, k: int) -> void:               ## torn paper held down by a stone: not a clue, somebody's own words
+	s.glow = 0.12
+	s.box(Vector3(0, 0.02, 0), Vector3(0.36, 0.012, 0.46), Color(0.93, 0.88, 0.74), Vector2.ONE, Vector3(0, 0.2, 0))
+	s.box(Vector3(0.05, 0.034, 0.03), Vector3(0.3, 0.01, 0.4), Color(0.97, 0.93, 0.8), Vector2.ONE, Vector3(0, -0.15, 0))
+	s.glow = 0.0
+	s.rock(Vector3(-0.1, 0.07, -0.13), Vector3(0.16, 0.1, 0.13), CONCRETE.darkened(0.1 * (k % 3)))
+
+
+static func corn_knife(s: Shape, _k: int) -> void:
+	s.box(Vector3(0, 0, 0.02), Vector3(0.036, 0.045, 0.24), Color(0.5, 0.33, 0.18))
+	s.box(Vector3(0, 0, -0.12), Vector3(0.045, 0.06, 0.04), Color(0.75, 0.6, 0.2))
+	for i in 5:
+		var a := i * 0.17
+		s.box(Vector3(0, -0.02 - i * i * 0.012, -0.2 - i * 0.125), Vector3(0.014, 0.085 - i * 0.008, 0.15), STEEL.lightened(0.3), Vector2.ONE, Vector3(-a * 0.55, 0, 0))
+
+
+static func straw_hat(s: Shape, k: int) -> void:          ## sits on a head: the origin is its middle
+	var c := Color(0.82, 0.66, 0.34) if k == 0 else Color(0.2, 0.36, 0.24)
+	if k == 0:
+		s.loft([[Vector3(0, 0.055, 0), 0.31, 0.33, c.darkened(0.12)], [Vector3(0, 0.075, 0), 0.3, 0.32, c]], 12)
+		s.loft([[Vector3(0, 0.06, 0), 0.155, 0.17, Color(0.4, 0.12, 0.1)], [Vector3(0, 0.1, 0), 0.153, 0.168, c], [Vector3(0, 0.2, 0), 0.12, 0.14, c.lightened(0.05)], [Vector3(0, 0.215, 0), 0.06, 0.08, c]], 10)
+	else:                                                 # a feed cap
+		s.loft([[Vector3(0, 0.02, 0), 0.148, 0.165, c], [Vector3(0, 0.1, 0), 0.145, 0.16, c], [Vector3(0, 0.17, 0), 0.08, 0.1, c.lightened(0.05)]], 10)
+		s.box(Vector3(0, 0.035, -0.2), Vector3(0.21, 0.018, 0.16), c.darkened(0.2), Vector2(0.9, 1), Vector3(0.12, 0, 0))
+		s.box(Vector3(0, 0.1, -0.152), Vector3(0.12, 0.07, 0.012), Color(0.93, 0.9, 0.8), Vector2.ONE, Vector3(0.2, 0, 0))

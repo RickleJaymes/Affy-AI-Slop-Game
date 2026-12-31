@@ -7,7 +7,7 @@ const ALL: Array[Dictionary] = [
 		"sun": Color(1.0, 0.82, 0.56), "energy": 2.5, "angle": Vector3(-1.08, 0.62, 0), "top": Color(0.3, 0.5, 0.74), "low": Color(0.95, 0.78, 0.55), "cloud": Color(1.0, 0.93, 0.82), "cover": 0.5,
 		"ambient": Color(0.62, 0.7, 0.84), "ambient_energy": 1.0, "fog": Color(0.84, 0.74, 0.58), "fog_density": 0.003, "tall": 12.0, "exposure": 1.18,
 		"ground": [Color(0.42, 0.34, 0.2), Color(0.46, 0.39, 0.23), Color(0.36, 0.38, 0.18)], "grass": [Color(0.37, 0.43, 0.16), Color(0.5, 0.5, 0.22), Color(0.62, 0.55, 0.26), Color(0.31, 0.38, 0.15)], "grass_count": 40,
-		"ivy": [Color(0.27, 0.36, 0.14), Color(0.36, 0.42, 0.17), Color(0.5, 0.44, 0.16)], "loop": "wind", "loop2": "crickets", "landmarks": ["windmill", "silo", "steeple"],
+		"ivy": [Color(0.27, 0.36, 0.14), Color(0.36, 0.42, 0.17), Color(0.5, 0.44, 0.16)], "loop": "wind", "loop2": "crickets", "landmarks": [],
 		"corners": [["hay", 2], ["hay", 2], ["fence", 1], ["barrel", 4], ["crate", 3], ["boulder", 2], ["scarecrow", 5], ["CORN", 1], ["CORN", 1], ["CORN", 1], ["BUSH", 3]], "steps": "dirt", "trees": 0.09},
 	{"name": "THE FREIGHT", "hour": "9:00 PM", "sub": "Last light. It will not finish going.",
 		"sun": Color(1.0, 0.5, 0.32), "energy": 1.7, "angle": Vector3(-0.85, -0.75, 0), "top": Color(0.13, 0.17, 0.36), "low": Color(0.86, 0.38, 0.27), "cloud": Color(0.82, 0.45, 0.42), "cover": 0.56,
@@ -38,6 +38,19 @@ const ALL: Array[Dictionary] = [
 		"ambient": Color(0.6, 0.66, 0.8), "ambient_energy": 0.92, "fog": Color(0.86, 0.74, 0.58), "fog_density": 0.0022, "tall": 16.0, "exposure": 1.15,
 		"ground": [Color(0.43, 0.36, 0.22), Color(0.4, 0.38, 0.2), Color(0.47, 0.41, 0.26)], "grass": [Color(0.37, 0.43, 0.16), Color(0.5, 0.5, 0.22), Color(0.6, 0.54, 0.26)], "grass_count": 30,
 		"ivy": [Color(0.27, 0.36, 0.14), Color(0.36, 0.42, 0.17), Color(0.5, 0.44, 0.16)], "loop": "wind", "loop2": "birds", "steps": "dirt"},
+]
+## The Rows in five parts. What a part doesn't say is as in ALL[0]. `walls`: which wall variants; `loops`: how loud each surrounding is.
+const PARTS: Array[Dictionary] = [
+	{"name": "THE FIELD", "walls": [3, 3, 0], "ground": [Color(0.5, 0.38, 0.19), Color(0.54, 0.43, 0.22), Color(0.44, 0.36, 0.17)], "fog": Color(0.95, 0.76, 0.46), "fog_density": 0.006, "energy": 2.7, "grass": 0.7, "trees": 0.0,
+		"corners": [["CORN", 1], ["CORN", 1], ["CORN", 1], ["scarecrow", 5], ["fence", 1], ["hay", 2]], "loops": {"wind": -11.0, "crickets": -9.0}},
+	{"name": "THE HOUSE", "walls": [4, 4, 1], "ground": [Color(0.33, 0.39, 0.18), Color(0.4, 0.42, 0.21), Color(0.29, 0.36, 0.16)], "fog": Color(0.86, 0.8, 0.68), "fog_density": 0.002, "energy": 2.5, "grass": 1.3, "trees": 0.1,
+		"corners": [["BUSH", 3], ["BUSH", 3], ["picket", 1], ["barrel", 4], ["bench_seat", 1]], "loops": {"wind": -17.0, "crickets": -17.0, "birds": -14.0}},
+	{"name": "THE BARN", "walls": [5, 5, 1], "ground": [Color(0.31, 0.22, 0.14), Color(0.36, 0.26, 0.16), Color(0.27, 0.2, 0.13)], "fog": Color(0.72, 0.52, 0.36), "fog_density": 0.007, "ambient": Color(0.7, 0.62, 0.62), "ambient_energy": 0.85, "energy": 2.2, "grass": 0.35, "trees": 0.0,
+		"corners": [["hay", 2], ["hay", 2], ["pallet", 4], ["barrel", 4], ["crate", 3], ["reel", 1]], "loops": {"wind": -14.0, "place_creak": -13.0, "flies": -17.0}},
+	{"name": "THE MILL", "walls": [0, 2, 6], "ground": [Color(0.47, 0.44, 0.36), Color(0.52, 0.48, 0.4), Color(0.42, 0.41, 0.33)], "fog": Color(0.7, 0.77, 0.82), "fog_density": 0.004, "ambient": Color(0.6, 0.72, 0.88), "sun": Color(1.0, 0.88, 0.7), "energy": 2.4, "grass": 0.6, "trees": 0.12,
+		"corners": [["boulder", 2], ["boulder", 2], ["reel", 1], ["fence", 1], ["BUSH", 3]], "loops": {"wind": -4.0, "place_creak": -12.0}},
+	{"name": "THE BACK FORTY", "walls": [7, 7, 2], "ground": [Color(0.27, 0.25, 0.22), Color(0.31, 0.28, 0.24), Color(0.23, 0.24, 0.2)], "fog": Color(0.55, 0.53, 0.52), "fog_density": 0.02, "ambient": Color(0.56, 0.6, 0.7), "ambient_energy": 0.8, "sun": Color(0.95, 0.78, 0.62), "energy": 1.5, "grass": 0.5, "trees": 0.22, "dead_trees": true,
+		"corners": [["grave", 3], ["grave", 3], ["boulder", 2], ["rubble", 1], ["fence", 1]], "loops": {"wind": -15.0, "place_hum": -13.0}},
 ]
 const OUTER := 22.0
 const THICK := 1.2
@@ -154,6 +167,57 @@ static func pillar(zone: int) -> ArrayMesh:
 static func _wall_0(s: Shape, k: int, tall: float) -> void:        ## big stone, a timber foot, moss
 	s.shade = 0.05
 	var stone := Color(0.52, 0.5, 0.45)
+	if k == 5:                                # barn boards, once red
+		s.box(Vector3(0, tall * 0.5, 0), Vector3(6, tall, 0.9), Color(0.2, 0.12, 0.09))
+		for z: float in [-1.0, 1.0]:
+			for i in 12:
+				var red := Color(0.47, 0.17, 0.11).darkened(s.rand(0.0, 0.3)).lerp(Color(0.42, 0.36, 0.3), s.rand(0.0, 0.45))
+				var cut := s.rand(3.4, 6.5)
+				s.box(Vector3(-2.75 + i * 0.5, cut * 0.5, 0.5 * z), Vector3(0.47, cut - 0.03, 0.12), red)
+				s.box(Vector3(-2.75 + i * 0.5, (cut + tall) * 0.5, 0.49 * z), Vector3(0.47, tall - cut - 0.03, 0.12), red.darkened(0.12))
+			for y: float in [0.5, 4.0, 8.0, 11.6]:
+				s.box(Vector3(0, y, 0.59 * z), Vector3(5.9, 0.28, 0.1), Color(0.72, 0.68, 0.6).darkened(s.rand(0.05, 0.25)))
+			s.box(Vector3(0, 2.25, 0.59 * z), Vector3(4.6, 0.24, 0.09), Color(0.68, 0.64, 0.56), Vector2.ONE, Vector3(0, 0, 0.7 * z))
+		return
+	if k == 4:                                # whitewashed brick with a trellis on it: somebody had a garden
+		for y in int(tall / 1.0):
+			var x := -3.0 - (y % 2) * 0.5
+			while x < 3.0:
+				var a := maxf(x, -3.0)
+				var b := minf(x + 1.5, 3.0)
+				if b - a > 0.05:
+					s.box(Vector3((a + b) * 0.5, y + 0.5, 0), Vector3(b - a - 0.02, 0.98, THICK - 0.06), Color(0.77, 0.74, 0.67).lerp(Color(0.55, 0.34, 0.27), 0.75 if s.rand(0, 1) < 0.2 else s.rand(0.0, 0.12)).darkened(maxf(0.0, 0.18 - y * 0.05)))
+				x += 1.5
+		for z: float in [-1.0, 1.0]:
+			for i in 6:
+				s.box(Vector3(-1.5 + i * 0.6, 1.8, 0.63 * z), Vector3(0.05, 3.4, 0.03), Props.WOOD.lightened(0.15))
+			for i in 5:
+				s.box(Vector3(0, 0.6 + i * 0.7, 0.65 * z), Vector3(3.2, 0.05, 0.03), Props.WOOD.lightened(0.15))
+			for i in 9:
+				s.rock(Vector3(s.rand(-1.5, 1.5), s.rand(0.5, 3.4), 0.7 * z), Vector3.ONE * s.rand(0.12, 0.22), Color(0.72, 0.16, 0.2).darkened(s.rand(0, 0.4)))
+		return
+	if k == 3:                                # a bank of earth and roots, and stone on top of it: the field grew over the wall
+		for i in 7:
+			for z: float in [-1.0, 1.0]:
+				s.rock(Vector3(-2.6 + i * 0.87, s.rand(0.4, 1.3), 0.42 * z), Vector3(1.3, s.rand(1.6, 3.0), 0.62), Color(0.4, 0.29, 0.16).darkened(s.rand(0, 0.25)))
+				var at := Vector3(-2.7 + i * 0.9, s.rand(2.5, 4.4), 0.66 * z)
+				for j in 4:
+					var to := Vector3(at.x + s.rand(-0.35, 0.35), at.y - s.rand(0.5, 0.9), 0.72 * z)
+					s.rod(at, to, 0.035 - j * 0.006, Color(0.34, 0.25, 0.15), 4)
+					at = to
+		stone = Color(0.6, 0.52, 0.38)
+	elif k == 6:                              # patched with tin
+		for z: float in [-1.0, 1.0]:
+			for i in 4:
+				var c: Color = [Props.STEEL.lightened(0.1), Props.RUST.lightened(0.1), Color(0.42, 0.5, 0.52)][i % 3]
+				s.box(Vector3(-2.2 + i * 1.45, 1.6 + s.rand(-0.3, 0.4), 0.67 * z), Vector3(1.5, s.rand(2.6, 3.4), 0.05), c.darkened(s.rand(0, 0.2)), Vector2.ONE, Vector3(0, 0, s.rand(-0.06, 0.06)))
+		stone = Color(0.56, 0.55, 0.51)
+	elif k == 7:                              # nearly black, split, and things have been scratched into it
+		stone = Color(0.32, 0.31, 0.31)
+		for z: float in [-1.0, 1.0]:
+			for i in 14:
+				var x0 := -1.9 + (i / 5) * 1.3
+				s.box(Vector3(x0 + (i % 5) * 0.12, 1.75 - (i / 5) * 0.12, 0.665 * z), Vector3(0.025, 0.4, 0.02), Color(0.62, 0.6, 0.56), Vector2.ONE, Vector3(0, 0, s.rand(-0.08, 0.08) + (1.05 if i % 5 == 4 else 0.0)))
 	var rows := int(tall / 2.0)
 	for y in rows:
 		var x := -3.0
@@ -305,7 +369,8 @@ static func outer(zone: int) -> ArrayMesh:
 
 
 ## The floor in squares of 2 m, coloured by what is walked on and what grows.
-static func ground(zone: int, wide: float, deep: float, p_seed: int) -> ArrayMesh:
+## `part_at`: which part of The Rows a place belongs to; the edges run into each other.
+static func ground(zone: int, wide: float, deep: float, p_seed: int, part_at := Callable()) -> ArrayMesh:
 	var s := Shape.new(p_seed)
 	s.shade = 0.035
 	var noise := FastNoiseLite.new()
@@ -318,6 +383,8 @@ static func ground(zone: int, wide: float, deep: float, p_seed: int) -> ArrayMes
 	for z in nz:
 		for x in nx:
 			var v := noise.get_noise_2d(x * 2.0, z * 2.0) + s.rand(-0.16, 0.16)
+			if part_at.is_valid():
+				tones = PARTS[part_at.call(Vector3(x * 2.0 + 1.0 + s.rand(-2.5, 2.5), 0, z * 2.0 + 1.0 + s.rand(-2.5, 2.5)))].ground
 			var tone: Color = tones[0] if absf(v) < 0.15 else tones[1] if v < 0 else tones[2]
 			var a := Vector3(x * 2.0, h.call(x, z), z * 2.0)
 			var b := Vector3(x * 2.0 + 2, h.call(x + 1, z), z * 2.0)

@@ -92,7 +92,7 @@ func start() -> void:
 	_black_to = 0.0
 	var look: Dictionary = Looks.ALL[world.zone]
 	if world.zone != Game.YARD:
-		big(look.name, "%s.  %s" % [look.hour, Data.DARES[world.st.dare][0]] if world.heat > 0 else "%s.  %s" % [look.hour, look.sub], 5.5)
+		big(look.name, "%s.  %s" % [look.hour, Data.dares(world.zone)[world.st.dare][0]] if world.heat > 0 else "%s.  %s" % [look.hour, look.sub], 5.5)
 	else:
 		big(look.name, "%d of 5 hours home" % Game.run.hours.count(true), 4.0)
 	if Settings.get_value("show_hints"):
@@ -101,7 +101,7 @@ func start() -> void:
 			_hints = ["%s %s %s %s to walk, %s to sprint" % [k.call("move_forward"), k.call("move_left"), k.call("move_back"), k.call("move_right"), k.call("sprint")], "%s to talk and to use things" % k.call("interact"), "The first gate is open: THE ROWS"]
 		elif world.zone == 0 and Game.run.clears[0] == 0:
 			_hints = ["Clues lie where paths end. %s: notebook   %s: map" % [k.call("notebook"), k.call("map")], "%s: light blow. Hold it: heavy blow. %s: shove. %s: roll away" % [k.call("attack"), k.call("shove"), k.call("dodge")],
-				"%s: sneak, they don't hear it. From behind, %s ends it quietly" % [k.call("crouch"), k.call("interact")], "%s: throw a bottle, they go and look. %s: bandage" % [k.call("throw"), k.call("heal")], "%s: %s. %s" % [k.call("ability"), Data.CAST[Game.character].ability, Data.CAST[Game.character].ability_text], "When the horn sounds, walls are about to move"]
+				"%s: sneak, they don't hear it. From behind, %s ends it quietly" % [k.call("crouch"), k.call("interact")], "%s: throw a bottle, they go and look. %s: bandage" % [k.call("throw"), k.call("heal")], "%s: %s. %s" % [k.call("ability"), Data.CAST[Game.character].ability, Data.CAST[Game.character].ability_text], "When the horn sounds, walls are about to move", "Corn hides you. It hides them as well"]
 	_hint_time = 8.0
 
 
@@ -313,6 +313,56 @@ func read(n: Dictionary) -> void:
 	_para(v, "For: %s.   It stays in the notebook (%s).   %s to put it away" % [world.plan.riddles[n.puzzle].title, Controls.key_name("notebook"), Controls.key_name("interact")], 16, Color(0.42, 0.34, 0.27))
 
 
+## Something that isn't a clue.
+func read_page(title: String, text: String) -> void:
+	var v := _open("note", 600, Ui.PAPER.darkened(0.07), 44)
+	Sound.ui("note", -6.0)
+	_para(v, title, 23, Color(0.3, 0.16, 0.1), "title", 510)
+	v.add_child(Ui.gap(6))
+	_para(v, text, 24, Color(0.17, 0.13, 0.12), "hand", 510)
+	v.add_child(Ui.gap(14))
+	_para(v, "Kept in the notebook, under \"Found\".   %s to put it away" % Controls.key_name("interact"), 16, Color(0.42, 0.34, 0.27))
+
+
+## Everything found so far, by set. What's missing is only counted.
+func found() -> void:
+	var v := _open("notebook", 1060)
+	var head := Ui.cols(20)
+	v.add_child(head)
+	head.add_child(Ui.label("FOUND IN THE ROWS", 38, Ui.BONE, "title"))
+	var lore: Array = Game.run.get("lore", [])
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(990, 500)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var all := Ui.rows(10)
+	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(all)
+	for set_: String in RowsLore.SETS:
+		var ids := RowsLore.of(set_)
+		var have := ids.filter(func(k: String) -> bool: return k in lore)
+		all.add_child(Ui.label("%s   %d of %d%s" % [RowsLore.SETS[set_], have.size(), ids.size(), "   " + RowsLore.REWARD[set_] if have.size() == ids.size() else ""], 21, Ui.GREEN if have.size() == ids.size() else Ui.AMBER, "bold"))
+		var g := GridContainer.new()
+		g.columns = 3
+		g.add_theme_constant_override("h_separation", 12)
+		g.add_theme_constant_override("v_separation", 12)
+		all.add_child(g)
+		for id: String in have:
+			var p := Ui.panel(Ui.PAPER, 10)
+			g.add_child(p)
+			var pv := Ui.rows(2)
+			p.add_child(pv)
+			_para(pv, RowsLore.PAGES[id][0], 15, Color(0.35, 0.18, 0.1), "bold", 296)
+			_para(pv, RowsLore.PAGES[id][1], 14, Color(0.17, 0.13, 0.12), "hand", 296)
+	v.add_child(Ui.button("Back", notebook, 20))
+
+
+func _found_button(v: Control) -> void:
+	var lore: Array = Game.run.get("lore", [])
+	if not lore.is_empty():
+		v.add_child(Ui.button("Found: %d of %d pages" % [lore.size(), RowsLore.PAGES.size()], found, 18))
+
+
 func notebook() -> void:
 	if world.zone == Game.YARD:
 		_yard_book()
@@ -321,7 +371,7 @@ func notebook() -> void:
 	var head := Ui.cols(20)
 	v.add_child(head)
 	head.add_child(Ui.label(Looks.ALL[world.zone].name, 38, Ui.BONE, "title"))
-	var sub := Ui.label("%s   Dare: %s" % [Ui.clock(world.st.clock), Data.DARES[world.st.dare][0]], 18, Ui.DIM)
+	var sub := Ui.label("%s   Dare: %s" % [Ui.clock(world.st.clock), Data.dares(world.zone)[world.st.dare][0]], 18, Ui.DIM)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(sub)
 	var goal := "Take the hour to the gate." if world.st.hour else "Take the hour out of the vault." if world.st.vault else "Open the vault." if world.st.solved.count(true) == 3 else "Solve three puzzles. Each gives a piece for the vault."
@@ -350,6 +400,7 @@ func notebook() -> void:
 	v.add_child(Ui.gap(2))
 	var it := world.player.items
 	v.add_child(Ui.label("Scrap %d (+%d at home)    Bandages %d    Bottles %d%s    Boxes %d    Marks %d of 5" % [world.player.pocket, Game.run.scrap, it.bandage, it.bottle, "    Rounds %d+%d" % [world.player.loaded, it.ammo] if world.player.has_gun else "", world.st.count.boxes, world.marks_here()], 17, Ui.DIM))
+	_found_button(v)
 
 
 func _found(i: int) -> Array:
@@ -379,6 +430,7 @@ func _yard_book() -> void:
 	v.add_child(Ui.gap(6))
 	_para(v, "Scrap %d.   Nerve %d (%d to spend as %s).   Scrappy's marks %d of 25.   %d dead put down." % [Game.run.scrap, Game.run.nerve, Game.nerve_left(Game.character), Data.CAST[Game.character].name, Game.run.marks.size(), Game.run.kills], 18, Ui.BONE)
 	_para(v, "Scrap builds things in the Yard. Nerve makes you better: use the mirror by the trailer. Medals: out in time, nobody dead, all five chalk marks.", 16, Ui.DIM, "text", 780)
+	_found_button(v)
 
 # --- The mirror: who one is, and what they have learned -----------------------------------------------------------------------------------------------
 
@@ -410,6 +462,18 @@ func open_mirror() -> void:
 		if has:
 			b.add_theme_color_override("font_disabled_color", Ui.GREEN)
 		g.add_child(b)
+	var hats := Data.HATS.keys().filter(func(k: String) -> bool: return RowsLore.has_all(Data.HATS[k][1], Game.run.get("lore", [])))
+	if not hats.is_empty():
+		var row := Ui.cols(12)
+		v.add_child(row)
+		row.add_child(Ui.label("HAT:", 20, Ui.AMBER, "bold"))
+		var on: String = Game.run.get("wear", {}).get(Game.character, "")
+		for k: String in [""] + hats:
+			var b := Ui.button("No hat" if k == "" else Data.HATS[k][0], func() -> void:
+				Net.ask("wear", [Game.character, k])
+				open_mirror.call_deferred(), 17)
+			b.disabled = k == on
+			row.add_child(b)
 	v.add_child(Ui.button("Done", close, 20))
 
 
@@ -452,7 +516,7 @@ func results(r: Dictionary) -> void:
 	v.add_child(Ui.label("%s IS OUT" % (Looks.ALL[r.zone].hour if r.zone < 4 else "THE LAST HOUR"), 46, Ui.AMBER, "title"))
 	v.add_child(Ui.label("%s in %s.   %d put down.   %d deaths." % [Data.ZONES[r.zone], Ui.clock(r.time), r.kills, r.deaths], 20, Ui.DIM))
 	v.add_child(Ui.gap(8))
-	for m: Array in [["FAST", "Out within %s" % Ui.clock(Data.PAR[r.zone]), r.fast], ["ALIVE", "Nobody died", r.clean], ["CHALK", "All five of Scrappy's marks", r.marks], ["DARE", Data.DARES[world.st.dare][0], r.dare]]:
+	for m: Array in [["FAST", "Out within %s" % Ui.clock(Data.PAR[r.zone]), r.fast], ["ALIVE", "Nobody died", r.clean], ["CHALK", "All five of Scrappy's marks", r.marks], ["DARE", Data.dares(world.zone)[world.st.dare][0], r.dare]]:
 		var h := Ui.cols(16)
 		var a := Ui.label(m[0], 22, Ui.AMBER if m[2] else Color(Ui.DIM, 0.4), "bold")
 		a.custom_minimum_size.x = 110

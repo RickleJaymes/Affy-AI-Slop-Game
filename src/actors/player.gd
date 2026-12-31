@@ -134,6 +134,9 @@ func refit() -> void:
 		hp += hp_most - before
 	hp = minf(hp, hp_most)
 	weapon = Data.WEAPONS[Game.yard("bench")]
+	if "corn_knife" in Game.run.get("gear", []) and Game.yard("bench") < 3:
+		weapon = Data.CORN_KNIFE
+	body.wear(Game.run.get("wear", {}).get(id, ""))
 	has_gun = Game.yard("locker") > 0
 	if _aim < 0.5:
 		body.hold(weapon.model if world.zone != Game.YARD else "")
@@ -430,6 +433,8 @@ func _sounds(delta: float) -> void:
 		loud = 9.0
 		Sound.at("step_%s_1" % world.step_sound(), position, 0.0, 4.0)
 	_air = _air + delta if not is_on_floor() else 0.0
+	if world.plan and loud > 0.0 and world.plan.corn.has(world.plan.tile(position)):
+		loud += 2.0                                       # it rustles
 	loud *= quietness()
 	_noise_left -= delta
 	if loud > 1.0 and _noise_left <= 0.0:
@@ -441,6 +446,8 @@ func _sounds(delta: float) -> void:
 		seen = 1.15
 	if id == &"bd":
 		seen *= 0.7
+	if world.plan and world.plan.corn.has(world.plan.tile(position)):
+		seen *= 0.4 if _crouch else 0.7
 	if world.dark() and not torch_on():
 		seen *= 0.65
 	if hp < hp_most * 0.3 and state == UP:
@@ -559,7 +566,7 @@ func _choose() -> void:
 			target = t
 	if world.horde and _aim < 0.1 and (target == null or target.what != "help"):
 		for d in world.horde.in_front(position, flat_way(), 2.2, 0.35):
-			if d.open_to_quiet() and (d.kind == 1 or (-d.basis.z).dot((position - d.position).normalized()) < 0.35):
+			if d.open_to_quiet() and (d.kind == 1 or d.state == Dead.SLEEP or (-d.basis.z).dot((position - d.position).normalized()) < 0.35):
 				prey = d
 				target = null
 				break

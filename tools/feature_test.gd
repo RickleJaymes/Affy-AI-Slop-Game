@@ -33,6 +33,10 @@ func alone() -> void:
 
 
 func hall() -> int:
+	for c in range(41, w.plan.size * w.plan.size):              # best: open to the north and the south, nothing in the way
+		var at := w.plan.middle(c)
+		if w.plan.room_of(c) < 0 and at.distance_to(w.plan.gate) > 20.0 and w.plan.clear(at, at + Vector3(0, 0, 5)) and w.plan.clear(at, at - Vector3(0, 0, 5)):
+			return c
 	for c in w.plan.size * w.plan.size:
 		if w.plan.room_of(c) < 0 and c > 40:
 			var n: Array = w.plan.neighbours(c).filter(func(x: int) -> bool: return w.plan.open[w.plan.edge(c, x)] and w.plan.room_of(x) < 0)
@@ -49,7 +53,7 @@ func _ready() -> void:
 	await main.ready
 	# Which parts: all of them, or the ones named after "--". They don't need each other.
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
-	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end"]:
+	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end", "rows", "rows2"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	if done == 0:
@@ -460,6 +464,7 @@ func _powers() -> void:
 				ok("they stand there", d.state == Dead.STAGGER, d.state)
 			&"affy":
 				w.horde.frozen = false
+				p.unseen = 5.0                               # it's about what it hears, not what it sees
 				await wait(2.5)
 				ok("Noisemaker calls them", d.state in [Dead.LOOK, Dead.WANDER], d.state)
 			&"old_man":
@@ -579,3 +584,223 @@ func _end() -> void:
 	for pg: String in ["main", "slots", "who", "friends", "invite", "settings", "keys"]:
 		main.menu.show_page(pg)
 		ok("page " + pg, main.menu._box.get_child_count() > 1)
+
+
+## What only happens in The Rows.
+func _rows() -> void:
+	print("The Rows: the dead, the house, the hour")
+	Game.run = Game.fresh()
+	await level(0)
+	var r := w.rows
+	var pl := w.plan
+	var h := w.horde
+	w.director.set_process(false)
+	ok("the zone has its own hand-made places", r != null and pl.rooms.size() == 10)
+	var asleep := h.all.values().filter(func(d: Dead) -> bool: return d.state == Dead.SLEEP)
+	var eating := h.all.values().filter(func(d: Dead) -> bool: return d.state == Dead.FEED)
+	ok("some are asleep, some are eating", asleep.size() == pl.beds.size() and eating.size() == pl.meals.size(), [asleep.size(), eating.size()])
+	for d: Dead in h.all.values():
+		if d not in asleep:
+			h.all.erase(d.id)
+			d.free()
+	# Sneaking past one, then not sneaking.
+	p.hp_most = 9999.0
+	p.hp = 9999.0
+	var one: Dead = asleep.filter(func(d: Dead) -> bool: return not d.penned)[0]
+	p.position = one.position + Vector3(1.6, 0, 0)
+	p.reset_physics_interpolation()
+	p._crouch = true
+	await wait(2.0)
+	ok("one can creep past a sleeper", one.state == Dead.SLEEP, one.state)
+	p._crouch = false
+	await wait(1.0)
+	ok("walking next to it wakes it", one.state != Dead.SLEEP)
+	await wait(2.2)
+	ok("and then it comes", one.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER], one.state)
+	var two: Dead = asleep.filter(func(d: Dead) -> bool: return not d.penned and d.state == Dead.SLEEP)[0]
+	h.noise(two.position + Vector3(3, 0, 0), 9.0, 1)
+	await wait(0.2)
+	ok("a loud noise wakes one", two.state != Dead.SLEEP)
+	var three: Dead = asleep.filter(func(d: Dead) -> bool: return not d.penned and d.state == Dead.SLEEP)[0]
+	p.position = three.position + Vector3(0.9, 0, 0)
+	ok("a sleeper can be killed quietly", three.open_to_quiet())
+	Net.ask("quiet", [three.id, true])
+	await wait(1.6)
+	ok("and stays dead", not is_instance_valid(three) or not three.is_up())
+	# The one behind the fence.
+	var caged: Dead = asleep.filter(func(d: Dead) -> bool: return d.penned)[0]
+	var was := caged.position
+	p.position = pl.origin("field") + Vector3(15.5, 0, 26)
+	h.wake(caged, 1)
+	await wait(4.0)
+	ok("the one behind the fence gets nowhere", caged.position.distance_to(was) < 0.6)
+	# The house.
+	for d: Dead in h.all.values():
+		d.free()
+	h.all.clear()
+	h.frozen = false
+	var o := pl.origin("house")
+	var d1 := h.spawn(o + Vector3(12, 0, 17.0), 0)
+	p.position = o + Vector3(12, 0.1, 15.0)
+	h.wake(d1, 1)
+	await wait(0.4)
+	p.position = o + Vector3(12, 0.1, 9.0)
+	p.reset_physics_interpolation()
+	var hp := p.hp
+	ok("the house is safe", w.is_safe(p.position))
+	await wait(6.0)
+	ok("nobody follows inside", not pl.safe.has(pl.tile(d1.position)) and p.hp == hp, d1.position)
+	ok("but it knocks", r._bangs > 0, [Dead.keys_state(d1.state), d1.position.distance_to(r.places.door_at), d1.heard.distance_to(r.places.door_at)])
+	p.god = true
+	for d: Dead in h.all.values():
+		d.free()
+	h.all.clear()
+	h.frozen = true
+	for i in 5:
+		p.position = o + Vector3(12, 0.1, 9.0)
+		await wait(0.2)
+		p.position = pl.gate + Vector3(0, 0.1, 0)
+		r._away = 15.9
+		await wait(0.4)
+	ok("the house changes every time", int(w.st.home) == 5, w.st.home)
+	# The hour slips.
+	h.frozen = false
+	r.settle(h)
+	var night := pl.place("night")
+	var c: int = pl.ends(pl.extra.night).x
+	var n: int = pl.ends(pl.extra.night).y
+	ok("the hidden room is shut by day", pl.path(c, n).size() != 2)
+	w.director.set_process(true)
+	w.director.slip(4.0)
+	await wait(5.5)
+	ok("the hour slips: it's night", w.st.night and w.dark())
+	ok("and a wall is open that wasn't", pl.open[pl.extra.night] == 1)
+	await wait(6.0)
+	var up := h.all.values().filter(func(d: Dead) -> bool: return d.bed and d.state != Dead.SLEEP)
+	ok("those asleep got up", up.size() >= 2 or not w.st.night, up.size())
+	await wait(3.0)
+	ok("and then it's four o'clock again", not w.st.night and pl.open[pl.extra.night] == 0)
+	w.director.set_process(false)
+	Net.tell("slip", [true])
+	p.position = pl.origin("night") + Vector3(6, 0.1, 6)
+	await wait(0.4)
+	Net.tell("slip", [false])
+	ok("found once, it stays open", w.st.found.has("night") and pl.open[pl.extra.night] == 1)
+	await wait(1.2)
+	Game.run = Game.fresh()
+
+
+func _rows2() -> void:
+	print("The Rows: machines, paper, chalk, pacing")
+	Game.run = Game.fresh()
+	await level(0)
+	alone()
+	w.director.set_process(false)
+	var r := w.rows
+	var pl := w.plan
+	p.god = true
+	# Paper.
+	var most := 0
+	for i in pl.pages.size():
+		if w.st.pages[i] != "":
+			most += 1
+			p.position = pl.pages[i].at + Vector3(0, 0.1, 0.8)
+			Net.ask("page", [i])
+			w.hud.close()
+	ok("all pages can be picked up", w.st.pages.all(func(s: String) -> bool: return s == "") and Game.run.lore.size() == most and most == 8, [Game.run.lore, most])
+	ok("the Pickards' set is whole and pays", RowsLore.has_all("pickards", Game.run.lore) and Game.run.nerve >= 1)
+	w.hud.found()
+	await wait(0.2)
+	w.hud.close()
+	w._ask_yard(1, "wear", ["rick", "straw"])
+	w._ask_yard(1, "wear", ["rick", "cap"])
+	p.refit()
+	ok("the straw hat can be worn, the other not yet", Game.run.wear.get("rick", "") == "straw" and p.body._worn == "straw", Game.run.wear)
+	# Chalk.
+	Net.ask("lie", [0, true])
+	ok("a lie can be rubbed out", w.st.lies.has(0) and w.st.count.get("fooled", 0) == 0)
+	Net.ask("lie", [1, false])
+	ok("believing one is remembered", w.st.count.get("fooled", 0) == 1)
+	await wait(2.6)
+	ok("and somebody comes", w.horde.all.size() > 0)
+	Net.ask("lie", [2, true])
+	ok("the third set is whole", RowsLore.has_all("polite", Game.run.lore))
+	alone()
+	# The silo.
+	Net.ask("crank", [0])
+	ok("one crank isn't enough", not w.st.found.has("silo"))
+	await wait(Rows.HOLD_CRANK + 0.6)
+	Net.ask("crank", [1])
+	ok("nor both, too slowly", not w.st.found.has("silo"))
+	await wait(1.0)
+	Net.ask("crank", [0])
+	ok("both in time open the silo", w.st.found.has("silo") and pl.open[pl.extra.silo] == 1)
+	Net.ask("knife", [])
+	ok("the corn knife is theirs", p.weapon.model == "corn_knife", p.weapon)
+	# The harvester.
+	var d := w.horde.spawn(r.places.mow_at(3.0)[0], 0)
+	d.state = Dead.STILL
+	var corn := pl.corn.size()
+	p.position = r.places.mow_at(8.0)[0] + Vector3(0, 0.1, 0)
+	p.god = false
+	p.hp = p.hp_most
+	for i in 3:
+		if pl.riddles[i % 3].kind == "scarecrows" and not w.st.solved[i % 3]:
+			r.on_solved(i % 3)
+	await wait(3.8)
+	ok("the harvester starts by itself", int(w.st.mow) == 1)
+	await wait(4.2 + 8.3)
+	ok("it hurts whoever stands in its way", p.hp < p.hp_most, p.hp)
+	p.god = true
+	ok("it kills the dead", not is_instance_valid(d) or not d.is_up())
+	await wait(r.places.mow_time() - 7.4)
+	ok("it goes through the wall and stays there", int(w.st.mow) == 2 and pl.open[pl.extra.mow] == 1)
+	ok("the corn it cut is gone", pl.corn.size() < corn - 60, [corn, pl.corn.size()])
+	var e := pl.ends(pl.extra.mow)
+	ok("one can walk through the hole", not pl.walk(pl.middle(e.x), pl.middle(e.y)).is_empty() and pl.path(e.x, e.y).size() == 2)
+	# Leaving and coming back finds it as it was.
+	var kept := w.snapshot()
+	Game.run.visit = {0: kept}
+	await level(0)
+	w.director.set_process(false)
+	ok("all of it is still so after a break", int(w.st.mow) == 2 and w.st.found.has("silo") and w.plan.open[w.plan.extra.silo] == 1 and w.st.lies.size() == 3)
+	Game.run.visit = {}
+	# Pacing.
+	alone()
+	w.horde.frozen = false
+	var dir := w.director
+	var calm := dir.crowd()
+	dir.stress = 0.95
+	dir._feel(0.25)
+	ok("after a peak it lets them breathe", dir.resting())
+	ok("and sends fewer", dir.crowd() < calm)
+	dir.rest = 0.0
+	p.position = w.plan.origin("field") + Vector3(15, 0.1, 20)
+	p.reset_physics_interpolation()
+	p.cam.yaw = 0.0
+	await wait(0.3)
+	ok("somebody stands there and watches", _watch_tries())
+	await wait(0.2)
+	p.position = w.rows.watcher.position if w.rows.watcher else p.position
+	await wait(0.2)
+	ok("and is gone when one goes there", w.rows.watcher == null)
+	ok("a scream far off", w.rows.happen("scream", RandomNumberGenerator.new()))
+	ok("the lights fail", w.rows.happen("dark", RandomNumberGenerator.new()) and w.rows._dark > 0.0)
+	p.hp = p.hp_most * 0.3
+	await wait(0.1)
+	ok("it has mercy on the badly hurt", dir.mercy())
+	# Whoever dies leaves something for the next visit.
+	Game.run.falls[0] = "tdog"
+	await level(0)
+	ok("the next visit finds what the last one left", w.st.fall == "tdog" and w.rows.places.fall_thing.visible)
+	Net.ask("fall", [])
+	w.hud.close()
+	ok("and it's taken along", w.st.fall == "" and not Game.run.falls.has(0))
+	Game.run = Game.fresh()
+
+
+func _watch_tries() -> bool:
+	for i in 30:
+		if w.rows.happen("watch", RandomNumberGenerator.new()):
+			return true
+	return false

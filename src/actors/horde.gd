@@ -3,6 +3,7 @@
 class_name Horde
 extends Node3D
 
+const ROWS_BEDS := 6
 const MOST := [15, 16, 19, 20, 24]
 const RESPAWN := Vector2(70.0, 120.0)
 const EVERY := 1.0 / 12.0
@@ -27,12 +28,15 @@ func setup(w: World) -> void:
 	plan = w.plan
 	_rng.randomize()
 	if not Net.guest:
-		for i in target_count():
-			spawn_somewhere(14.0)
+		if world.rows:
+			world.rows.settle(self)
+		while up_count() < target_count():
+			if spawn_somewhere(14.0) == null:
+				break
 
 
 func target_count() -> int:
-	return int((MOST[plan.zone] + world.heat * 3) * (0.82 + 0.18 * Net.headcount()))
+	return int((MOST[plan.zone] + world.heat * 3) * (0.82 + 0.18 * Net.headcount()) * (world.director.crowd() if world.director else 1.0))
 
 
 func pick_kind() -> int:
@@ -55,7 +59,7 @@ func spawn_somewhere(away: float, kind := -1) -> Dead:
 		if room >= 0 and plan.rooms[room].kind in ["gate", "vault", "lantern"]:
 			continue
 		var at := plan.middle(c) + Vector3(_rng.randf_range(-1.3, 1.3), 0, _rng.randf_range(-1.3, 1.3))
-		if plan.tiles.is_point_solid(plan.tile(at)) or at.distance_to(plan.gate) < 13.0:
+		if plan.tiles.is_point_solid(plan.tile(at)) or at.distance_to(plan.gate) < 13.0 or plan.safe.has(plan.tile(at)) or room >= 0 and plan.rooms[room].kind == "secret":
 			continue
 		var fine := true
 		for p: Dictionary in world.people():
@@ -132,6 +136,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _refill(delta: float) -> void:
+	if world.director and world.director.resting():         # nobody new while they catch their breath
+		return
 	var want := target_count()
 	var missing := want - up_count() - _slots.size()
 	for i in missing:
@@ -152,7 +158,19 @@ func _go(d: Dead, s: int) -> void:
 func _live(d: Dead, delta: float, folk: Array) -> void:
 	var stats: Array = Dead.STATS[d.kind]
 	d.next_think -= delta
+	if d.doomed:
+		return
 	match d.state:
+		Dead.SLEEP:
+			if d.next_think <= 0.0:
+				d.next_think = 0.25
+				_sleeps(d, folk)
+			return
+		Dead.RISE:
+			if d.since > Dead.RISING:
+				_go(d, Dead.CHASE if d.prey > 0 else Dead.IDLE)
+				d.lost = 0.0
+			return
 		Dead.WINDUP:
 			var p := _person(folk, d.prey)
 			if not p.is_empty():
@@ -190,6 +208,8 @@ func _live(d: Dead, delta: float, folk: Array) -> void:
 					_turn_slowly(d, d.heard, 1.6 * delta)
 				if d.stood > 9.0 + d.id % 5 and not (d.stood < 25.0 and _stalked(d, folk)):
 					_go_home(d)
+		Dead.FEED:                                             # back turned, mouth full
+			pass
 		Dead.STILL:
 			_pretend(d, delta, folk)
 		Dead.CHASE:
@@ -212,6 +232,34 @@ func _stalked(d: Dead, folk: Array) -> bool:
 	return false
 
 
+## Lies there until somebody treads next to it, makes a real noise, or holds a light in its face. Sneaking past is safe.
+func _sleeps(d: Dead, folk: Array) -> void:
+	for p: Dictionary in folk:
+		if p.hidden or p.state != Player.UP:
+			continue
+		var to: Vector3 = d.position - p.at
+		var dist := to.length()
+		if not p.low and dist < 2.3 and plan.clear(p.at, d.position, true):
+			rise(d, p.id)
+			return
+		if p.torch and dist < 7.5 and (p.look as Vector3).dot(to.normalized()) > 0.96 and plan.sight(p.at, d.position):
+			d.lit += 0.25
+			if d.lit > 1.6:
+				rise(d, p.id)
+				return
+	d.lit = maxf(d.lit - 0.08, 0.0)
+
+
+func rise(d: Dead, by := 0) -> void:
+	if d.state != Dead.SLEEP:
+		return
+	d.prey = by
+	d.aware = 1.0 if by > 0 else 0.0
+	if by > 0:
+		world.count("woken")
+	_go(d, Dead.RISE)
+
+
 ## Eyes. They only see what is in front of them, however close; what is behind them they have to hear.
 ## Don't-Knows have both eyes and ears and use neither.
 func _sense(d: Dead, folk: Array) -> void:
@@ -219,20 +267,20 @@ func _sense(d: Dead, folk: Array) -> void:
 	var best_d := 1e9
 	var sees := false
 	for p: Dictionary in folk:
-		if p.hidden:
+		if p.hidden or p.safe:
 			continue
 		var dist := d.position.distance_to(p.at)
 		if d.kind == 1 and not d.turned:
 			if dist < 0.8 and not p.low:                                  # walked into: now it knows
 				wake(d, p.id)
 			continue
-		var reach: float = SIGHT * p.seen * (1.25 if d.state == Dead.CHASE else 1.0) * (1.25 if d.kind in [3, 4] else 1.0)
+		var reach: float = SIGHT * p.seen * (1.25 if d.state == Dead.CHASE else 1.0) * (1.25 if d.kind in [3, 4] else 1.0) * (1.3 if p.torch and world.dark() else 1.0) * (0.45 if d.state == Dead.FEED else 1.0)
 		if dist > reach:
 			continue
 		var ahead := (-d.basis.z).dot((p.at - d.position).normalized())
 		if d.state != Dead.CHASE and ahead < (0.4 if p.low else 0.2):
 			continue
-		if not plan.clear(d.position, p.at, true):
+		if not plan.sight(d.position, p.at):
 			continue
 		sees = true
 		if dist < best_d:
@@ -249,7 +297,7 @@ func _sense(d: Dead, folk: Array) -> void:
 				call_out(d, 7.0)
 			d.prey = best.id
 			_go(d, Dead.CHASE)
-		elif d.aware > 0.35 and d.state in [Dead.IDLE, Dead.WANDER]:
+		elif d.aware > 0.35 and d.state in [Dead.IDLE, Dead.WANDER, Dead.FEED]:
 			_listen(d, best.at, 10.0)
 	else:
 		d.aware = maxf(d.aware - 0.05, 0.0)
@@ -268,6 +316,9 @@ func wake(d: Dead, by: int) -> void:
 		Sound.at("wail", d.position + Vector3(0, 1.6, 0), 0.0, 8.0)
 		noise(d.position, 14.0, by)
 	d.aware = 1.0
+	if d.state == Dead.SLEEP:
+		rise(d, by)
+		return
 	if by > 0:
 		d.prey = by
 		if d.state not in [Dead.WINDUP, Dead.STAGGER]:
@@ -285,6 +336,12 @@ func noise(at: Vector3, reach: float, by := 0) -> void:
 		if d.kind == 1 and not d.turned and reach < 30.0:
 			continue
 		var dist := d.position.distance_to(at)
+		if d.state in [Dead.SLEEP, Dead.RISE]:                     # it takes a sprint, a bottle or worse
+			if d.state == Dead.SLEEP and reach > 8.0 and dist < reach * 0.45 and plan.clear(d.position, at, true):
+				rise(d, by)
+			continue
+		if d.state == Dead.FEED and dist > reach * 0.6:
+			continue
 		if d.state == Dead.LOOK and reach < d.loud * 0.5 and dist > 3.0:      # busy with something louder
 			continue
 		if dist > reach or dist > reach * 0.55 and not plan.clear(d.position, at, true):
@@ -325,7 +382,7 @@ func lure(at: Vector3, reach: float) -> void:
 ## Told to go home: they stand there and don't know where that is.
 func hush(at: Vector3, reach: float, secs: float) -> void:
 	for d: Dead in all.values():
-		if d.is_up() and d.kind != 4 and (d.kind != 1 or d.turned) and d.position.distance_to(at) < reach:
+		if d.is_up() and d.kind != 4 and d.state not in [Dead.SLEEP, Dead.RISE] and (d.kind != 1 or d.turned) and d.position.distance_to(at) < reach:
 			d.goal = Vector3.ZERO
 			d.set_state(Dead.IDLE)
 			_go(d, Dead.STAGGER)
@@ -338,7 +395,7 @@ func hush(at: Vector3, reach: float, secs: float) -> void:
 ## Everything with ears on the way to one place: alarms, Showtime, the hour being taken.
 func rally(at: Vector3, reach: float, prey := 0) -> void:
 	for d: Dead in all.values():
-		if d.is_up() and d.position.distance_to(at) < reach and d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.RECOVER]:
+		if d.is_up() and d.position.distance_to(at) < reach and d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.RECOVER, Dead.SLEEP, Dead.RISE]:
 			if prey > 0:
 				wake(d, prey)
 			elif d.kind != 1 or d.turned:
@@ -351,7 +408,7 @@ func _stroll(d: Dead) -> void:
 	var c := plan.cell_at(d.position)
 	var near: Array[int] = []
 	for n in plan.neighbours(c):
-		if plan.open[plan.edge(c, n)]:
+		if plan.open[plan.edge(c, n)] and not plan.safe.has(plan.tile(plan.middle(n))):
 			near.append(n)
 	if near.is_empty():
 		d.since = 0.0
@@ -378,7 +435,7 @@ func _pretend(d: Dead, delta: float, folk: Array) -> void:
 	var near := {}
 	var best := 24.0
 	for p: Dictionary in folk:
-		if p.hidden:
+		if p.hidden or p.safe:
 			continue
 		var to: Vector3 = d.position - p.at
 		var dist := to.length()
@@ -409,6 +466,9 @@ func _go_home(d: Dead) -> void:
 	if d.kind == 2:
 		_go(d, Dead.STILL)
 		return
+	if d.penned:
+		_go(d, Dead.SLEEP)
+		return
 	d.goal = plan.middle(d.home)
 	d.way.clear()
 	_go(d, Dead.WANDER)
@@ -429,6 +489,15 @@ func _chase(d: Dead, delta: float, folk: Array) -> void:
 	var p := _person(folk, d.prey)
 	if p.is_empty() or p.hidden:
 		_go_home(d)
+		return
+	if p.safe:                                               # behind a door. It goes and stands at the door.
+		d.aware = 0.3
+		_listen(d, world.rows.places.door_at, 6.0)
+		return
+	if d.penned:                                             # through the fence, as far as the arms go
+		_face(d, p.at, delta * 4.0)
+		if d.position.distance_to(p.at) > 9.0 or d.lost > 5.0:
+			_go(d, Dead.SLEEP)
 		return
 	d.lost += delta
 	if d.lost > (7.0 if d.kind != 4 else 14.0):              # hasn't seen anybody for a while: the last place it knew
@@ -513,7 +582,7 @@ func _push(d: Dead, by: Vector3) -> void:
 
 
 func _solid(p: Vector3) -> bool:
-	return plan.tiles.is_point_solid(plan.tile(p))
+	return plan.tiles.is_point_solid(plan.tile(p)) or plan.safe.has(plan.tile(p))
 
 
 ## A wall came up where it stood.
@@ -530,7 +599,7 @@ func _keep_apart() -> void:
 			continue
 		for k in range(i + 1, list.size()):
 			var b: Dead = list[k]
-			if not b.is_up():
+			if not b.is_up() or a.penned or b.penned or a.state == Dead.SLEEP or b.state == Dead.SLEEP:
 				continue
 			var d := b.position - a.position
 			if absf(d.x) < 0.75 and absf(d.z) < 0.75:
@@ -570,7 +639,8 @@ func hurt(id: int, damage: float, way: Vector3, how: String, by: int) -> void:
 				d.shoved = _clock
 			long *= 0.7 if d.kind == 3 else 1.0
 		d.goal = way * (5.5 if how == "shove" else 2.5)
-		d.set_state(Dead.IDLE)
+		if d.state not in [Dead.SLEEP, Dead.RISE]:
+			d.set_state(Dead.IDLE)
 		_go(d, Dead.STAGGER)
 		d.hold = maxf(long, left)
 

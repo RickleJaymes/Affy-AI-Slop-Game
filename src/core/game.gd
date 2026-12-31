@@ -27,7 +27,7 @@ func _ready() -> void:
 
 static func fresh() -> Dictionary:
 	return {"v": 1, "seed": randi(), "scrap": 0, "nerve": 0, "hours": [false, false, false, false, false], "clears": [0, 0, 0, 0, 0], "best": [0, 0, 0, 0, 0], "medals": [0, 0, 0, 0, 0],
-		"yard": {"bench": 0, "locker": 0, "kitchen": 0, "tower": 0, "bunks": 0}, "traits": {}, "marks": [], "told": {}, "visit": {}, "time": 0.0, "deaths": 0, "kills": 0, "ending": "", "tries": 0}
+		"yard": {"bench": 0, "locker": 0, "kitchen": 0, "tower": 0, "bunks": 0}, "traits": {}, "marks": [], "told": {}, "visit": {}, "time": 0.0, "deaths": 0, "kills": 0, "ending": "", "tries": 0, "lore": [], "gear": [], "wear": {}, "falls": {}}
 
 # --- Saves -----------------------------------------------------------------------------------------------------------------------
 

@@ -69,6 +69,10 @@ func dress(p_id: StringName) -> void:
 		body.setup(People.survivor(id))
 
 
+func torch_on() -> bool:
+	return _flags & 16 != 0
+
+
 func take(s: Array) -> void:
 	if not heard or position.distance_to(s[0]) > 7.0:
 		position = s[0]
@@ -89,6 +93,7 @@ func take(s: Array) -> void:
 	hidden = _flags & 32 != 0
 	look = Vector3(-sin(s[9]), 0, -cos(s[9]))
 	dress(s[10])
+	body.wear(Game.run.get("wear", {}).get(id, ""))
 
 
 func act(what: String, more: Array) -> void:

@@ -2,11 +2,12 @@
 class_name Dead
 extends Node3D
 
-enum {IDLE, WANDER, LOOK, CHASE, WINDUP, RECOVER, STAGGER, STILL, DOWN}
+enum {IDLE, WANDER, LOOK, CHASE, WINDUP, RECOVER, STAGGER, STILL, DOWN, SLEEP, FEED, RISE}
 
 const KINDS: Array[StringName] = [&"dummy", &"dont_know", &"pretender", &"warm", &"dukes"]
 ## health, walk, chase, lunge, damage, wind-up
 const STATS := [[100.0, 0.7, 2.0, 5.0, 24, 0.6], [100.0, 0.6, 2.2, 5.0, 24, 0.6], [90.0, 0.0, 3.6, 4.5, 30, 0.42], [190.0, 0.9, 3.1, 6.0, 34, 0.5], [99999.0, 0.9, 2.7, 6.0, 50, 0.6]]
+const RISING := 1.7               ## seconds until one that lay there is on its feet
 const HOLD := {WINDUP: 0.6, RECOVER: 0.9, STAGGER: 1.0}
 
 var id := 0
@@ -27,6 +28,10 @@ var lost := 0.0
 var speed := 0.0
 var turned := false              ## a Don't-Know that knows now
 var struck := false
+var penned := false              ## behind a fence: it wakes, it reaches, it gets nowhere
+var doomed := false              ## somebody is on it with a knife
+var bed := false                 ## one of those that lie down again
+var lit := 0.0                   ## how long a torch has been on it
 var slot_time := 0.0
 var hold := 1.0                  ## how long this stagger lasts
 var shoved := -99.0              ## when it was last thrown off balance by a shove, in seconds of play
@@ -61,13 +66,17 @@ func setup(p_id: int, p_kind: int, p_look: int, at: Vector3) -> void:
 		_glow = Build.lamp_light(self, Vector3(0, 1.9, -0.4), Color(0.5, 0.95, 1.0), 1.0, 5.0)
 
 
+static func keys_state(s: int) -> String:
+	return ["IDLE", "WANDER", "LOOK", "CHASE", "WINDUP", "RECOVER", "STAGGER", "STILL", "DOWN", "SLEEP", "FEED", "RISE"][s]
+
+
 func is_up() -> bool:
 	return state != DOWN
 
 
 ## Can still be put down quietly: it knows nothing, or has only this moment noticed.
 func open_to_quiet(late := 0.45) -> bool:
-	return kind != 4 and (state in [IDLE, WANDER, LOOK, STILL] or state == CHASE and since < late)
+	return kind != 4 and (state in [IDLE, WANDER, LOOK, STILL, SLEEP, FEED, RISE] or state == CHASE and since < late)
 
 
 func set_state(s: int) -> void:
@@ -82,6 +91,9 @@ func set_state(s: int) -> void:
 				Sound.at("zombie_alert", position + Vector3(0, 1.6, 0), 0.0 if kind != 4 else 6.0, 6.0, _voice())
 		WINDUP:
 			Sound.at("zombie_attack", position + Vector3(0, 1.6, 0), 0.0, 5.0, _voice())
+		RISE:
+			Sound.at("zombie_groan_3", position + Vector3(0, 0.5, 0), -2.0, 6.0, _voice() * 0.8)
+			Sound.at("corn_rustle", position, -4.0, 5.0)
 		DOWN:
 			Sound.at("zombie_death", position + Vector3(0, 1.0, 0), -2.0, 5.0, _voice())
 
@@ -127,8 +139,31 @@ func show_frame(delta: float, eye: Vector3, seen: bool) -> void:
 	var strike := windup()
 	body.lunge = Body._damp(body.lunge, sin(clampf(since / strike, 0.0, 1.0) * PI) if state == WINDUP else 0.0, 14.0, dt)
 	body.stagger = Body._damp(body.stagger, (1.0 if since < 0.35 else 0.6) if state == STAGGER else 0.0, 12.0, dt)
-	body.fall = minf(body.fall + dt * 2.6, 1.0) if state == DOWN else 0.0
+	match state:
+		DOWN:
+			body.fall = minf(body.fall + dt * 2.6, 1.0)
+		SLEEP:
+			body.fall = minf(body.fall + dt * 1.1, 1.0)
+		RISE:
+			body.fall = 1.0 - smoothstep(0.15, 0.95, since / RISING)
+		_:
+			body.fall = maxf(body.fall - dt * 3.5, 0.0)
+	body.crouch = Body._damp(body.crouch, 1.25 if state == FEED else 0.0, 6.0, dt)
+	if state == FEED:
+		body.lunge = 0.45 + sin(since * 5.0 + id) * 0.18
 	body.animate(dt)
+	if state == SLEEP:                             # one can hear them breathe, if one listens
+		_moan -= dt
+		if _moan <= 0.0 and d < 9.0:
+			_moan = randf_range(3.2, 4.6)
+			Sound.at("zombie_groan_%d" % (id % 2 + 2), position + Vector3(0, 0.3, 0), -17.0, 2.5, 0.5, 0.02)
+		return
+	if state == FEED:
+		_moan -= dt
+		if _moan <= 0.0 and d < 26.0:
+			_moan = randf_range(1.7, 2.6)
+			Sound.at("feeding", position + Vector3(0, 0.5, 0), -5.0, 4.5)
+		return
 	if state == DOWN:
 		if since > 7.0:
 			position.y = -(since - 7.0) * 0.25

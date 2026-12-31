@@ -81,8 +81,13 @@ const WEAPONS := [
 	{"model": "axe", "name": "Fire axe", "light": 56.0, "heavy": 130.0, "time": 0.68, "reach": 2.75},
 ]
 
+## Found, not built. Better than anything short of an axe, and quick.
+const CORN_KNIFE := {"model": "corn_knife", "name": "Corn knife", "light": 50.0, "heavy": 92.0, "time": 0.48, "reach": 2.6}
+## What can be worn, and what has to be complete for it.
+const HATS := {"straw": ["Dell's straw hat", "pickards"], "cap": ["Pickard Feed cap", "us"]}
+
 const ZONES := ["The Rows", "The Freight", "Main Street", "The Drains", "The Wall"]
-const PAR := [900, 1020, 1080, 1140, 1320]               ## seconds for the medal
+const PAR := [1080, 1020, 1080, 1140, 1320]               ## seconds for the medal
 
 ## One per visit. [what the card says, counter, most (or least when negative)]
 const DARES := [
@@ -95,8 +100,19 @@ const DARES := [
 	["Be out before the fourth shift.", "shifts", 3],
 ]
 
+## Only The Rows ask for these.
+const ROWS_DARES := [
+	["Don't wake a single sleeper.", "woken", 0],
+	["Never set foot in the farmhouse.", "house", 0],
+	["Believe nothing that isn't signed right.", "fooled", 0],
+]
+
+
+static func dares(zone: int) -> Array:
+	return DARES + ROWS_DARES if zone == 0 else DARES
+
 
 static func dare_done(i: int, count: Dictionary) -> bool:
-	var d: Array = DARES[i]
+	var d: Array = (DARES + ROWS_DARES)[i]
 	var n := int(count.get(d[1], 0))
 	return n >= -int(d[2]) if int(d[2]) < 0 else n <= int(d[2])

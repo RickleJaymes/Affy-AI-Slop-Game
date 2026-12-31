@@ -37,12 +37,27 @@ func _ready() -> void:
 				Game.world.hud._hints.clear()
 			"god":
 				Game.world.player.god = true
-			"at", "cell", "puzzle":
+			"slip":
+				Net.tell("slip", [w[1] == "1"])
+			"mow":                                      # so many seconds in
+				if Game.world.st.mow == 0:
+					Net.tell("mow", [])
+				Game.world.rows.mow_t = float(w[1])
+				Game.world.maze.rows.put_harvester(float(w[1]))
+				Game.world.maze.rows.cut_until(float(w[1]))
+			"tell":
+				Net.tell(w[1], [int(w[2])] if w.size() > 2 else [])
+			"extra":
+				Net.tell("found", [w[1]])
+			"at", "cell", "puzzle", "in":
 				var p := Vector3.ZERO
 				var yaw := 0.0
 				if w[0] == "at":
 					p = Vector3(float(w[1]), 0.1, float(w[2]))
 					yaw = deg_to_rad(float(w[3]))
+				elif w[0] == "in":                          # place:x:z:yaw:pitch, in the place's own metres
+					p = Game.world.plan.origin(w[1]) + Vector3(float(w[2]), 0.1, float(w[3]))
+					yaw = deg_to_rad(float(w[4]))
 				elif w[0] == "puzzle":
 					p = Game.world.plan.room_middle(Game.world.plan.room("puzzle", int(w[1]))) + Vector3(0.6, 0.1, 5.0)
 				else:
@@ -59,6 +74,8 @@ func _ready() -> void:
 				pl.cam.reset(p, yaw)
 				if w[0] == "at" and w.size() > 4:
 					pl.cam.pitch = float(w[4])
+				elif w[0] == "in" and w.size() > 5:
+					pl.cam.pitch = float(w[5])
 			"swing":
 				Game.world.player.cam.yaw += deg_to_rad(float(w[1]))
 				Game.world.player.cam.pitch = float(w[2])

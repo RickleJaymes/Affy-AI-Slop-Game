@@ -14,6 +14,11 @@ func _ready() -> void:
 		if plan.tiles.is_point_solid(plan.tile(plan.gate)):
 			bad += 1
 			print("something stands on the gate, seed ", s)
+		for name: String in plan.extra:                   # what the story opens is open; the harvester is where it ends up
+			m.open_extra(name, true, true)
+		if m.rows and s % 2 == 0:
+			m.rows.start_harvest()
+			m.rows.end_harvest()
 		for ph in 7:
 			if ph > 0:
 				m.shift_to(ph, true)
@@ -27,6 +32,9 @@ func _ready() -> void:
 					goals.append(["%s part %d" % [plan.riddles[i].title, k], m.puzzles[i].parts[k].global_position, m.puzzles[i].parts[k].reach])
 			for l in m.lanterns:
 				goals.append(["lantern", l.at, 2.2])
+			if m.rows:
+				for k: Thing in m.rows.page_things + m.rows.lie_things + m.rows.crank_things + [m.rows.fall_thing, m.rows.knife_thing]:
+					goals.append([k.what, k.position, k.reach])
 			goals.append(["vault", m.vault_thing.global_position, 2.8])
 			for g: Array in goals:
 				var p: Vector3 = g[1]

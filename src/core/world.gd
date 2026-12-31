@@ -33,6 +33,8 @@ var _heard := {}
 var _alarm := 0.0
 var _count_down := -1.0
 var _owed := {}                        ## host: whose pockets haven't been emptied yet
+var rows: Rows                        ## what happens in The Rows; null elsewhere
+var director: Director
 var _show_map := {}                    ## cells everybody has walked
 
 
@@ -45,7 +47,7 @@ func build(p: Dictionary) -> void:
 	hud.world = self
 	add_child(hud)
 	st = {"seed": seed_, "phase": 0, "vault": false, "hour": false, "solved": [false, false, false], "riddles": [], "taken": {}, "read": {}, "lanterns": {}, "bags": {}, "cells": {}, "clock": 0.0,
-			"count": {"shots": 0, "wrong": 0, "downs": 0, "kills": 0, "boxes": 0, "quiet": 0, "shifts": 0, "deaths": 0}, "dare": hash([seed_, 5]) % Data.DARES.size(), "met": {}}
+			"count": {"shots": 0, "wrong": 0, "downs": 0, "kills": 0, "boxes": 0, "quiet": 0, "shifts": 0, "deaths": 0}, "map": 2, "dare": hash([seed_, 5]) % Data.dares(zone).size(), "met": {}}
 	if zone == Game.YARD:
 		yard = Yard.new()
 		yard.world = self
@@ -59,11 +61,28 @@ func build(p: Dictionary) -> void:
 		for r in plan.riddles:
 			st.riddles.append(Riddles.fresh(r))
 		maze.show_pieces(st.solved)
-		var kept: Dictionary = Game.run.get("visit", {}).get(zone, {})
-		if not Net.guest and not kept.is_empty():
-			catch_up(kept)
-		_shift = SHIFT_EVERY[zone]
+		if maze.rows:
+			st.merge(Rows.fresh(plan, Game.run))
 	_add_player()
+	if plan:
+		if maze.rows:
+			rows = Rows.new()
+			add_child(rows)
+			rows.setup(self)
+			director = Director.new()
+			add_child(director)
+			director.setup(self)
+		var kept: Dictionary = Game.run.get("visit", {}).get(zone, {})
+		if zone == 0 and int(kept.get("map", 1)) != 2:          # left behind in the old Rows, which are gone
+			kept = {}
+		if not Net.guest and not kept.is_empty():
+			kept = kept.duplicate(true)
+			if not kept.get("hour", false):
+				kept.night = false                              # nobody comes back in the middle of that
+			catch_up(kept)
+		elif rows:
+			rows.catch_up()
+		_shift = SHIFT_EVERY[zone]
 	caught_up = not Net.guest or zone == Game.YARD
 	if plan:
 		horde = Horde.new()
@@ -127,12 +146,16 @@ func eye() -> Vector3:
 func people() -> Array:
 	var out := []
 	if player and player.is_inside_tree():
-		out.append({"id": Net.my_id(), "at": player.position, "look": player.flat_way(), "seen": player.seen, "hidden": player.hidden(), "low": player.is_low(), "state": player.state})
+		out.append({"id": Net.my_id(), "at": player.position, "look": player.flat_way(), "seen": player.seen, "hidden": player.hidden(), "low": player.is_low(), "state": player.state, "torch": player.torch_on(), "hp": player.hp / player.hp_most, "safe": is_safe(player.position)})
 	for id: int in friends:
 		var f: Friend = friends[id]
 		if f.heard:
-			out.append({"id": id, "at": f.position, "look": f.look, "seen": f.seen, "hidden": f.hidden, "low": f.is_low(), "state": f.state})
+			out.append({"id": id, "at": f.position, "look": f.look, "seen": f.seen, "hidden": f.hidden, "low": f.is_low(), "state": f.state, "torch": f.torch_on(), "hp": f.health, "safe": is_safe(f.position)})
 	return out
+
+
+func is_safe(at: Vector3) -> bool:
+	return plan != null and plan.safe.has(plan.tile(at))
 
 
 func nearest_person(at: Vector3) -> Vector3:
@@ -159,15 +182,25 @@ func played() -> Array:
 
 
 func dark() -> bool:
-	return maze != null and maze.look.get("dark", false)
+	return maze != null and (maze.look.get("dark", false) or st.get("night", false))
 
 
 func wet() -> bool:
 	return maze != null and maze.look.has("water")
 
 
+func receive(got: Dictionary) -> void:
+	_receive(got)
+
+
+func count(what: String) -> void:
+	_count(what)
+
+
 func step_sound() -> String:
 	var s: String = maze.look.steps if maze else "dirt"
+	if plan and plan.indoors.get(plan.tile(player.position), "") == "house":
+		return "wood"
 	return s
 
 
@@ -321,6 +354,14 @@ func say_once(what: String, again := 0.0, by := "") -> void:
 				line = l
 	hud.talk([line])
 
+## The same for lines that belong to one zone.
+func say_line(what: String, lines: Array, again := 0.0) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if _heard.has(what) and (again == 0.0 or now - _heard[what] < again):
+		return
+	_heard[what] = now
+	hud.talk([lines.pick_random()])
+
 # --- Host: somebody wants something -----------------------------------------------------------------------------------------------------------------------
 
 func _count(what: String, much := 1) -> void:
@@ -338,7 +379,7 @@ func on_ask(peer: int, what: String, a: Array) -> void:
 				_owed.erase(peer)
 				Game.run.scrap += clampi(a[0], 0, 400)
 				Game.update()
-		"talk", "mirror", "radio", "build", "learn", "start", "ending", "switch":
+		"talk", "mirror", "radio", "build", "learn", "wear", "start", "ending", "switch":
 			if yard:
 				_ask_yard(peer, what, a)
 		_:
@@ -367,6 +408,11 @@ func _ask_yard(peer: int, what: String, a: Array) -> void:
 			Game.run.yard[a[0]] = level + 1
 			Game.update()
 			Net.tell("built", [a[0], level + 1])
+		"wear":
+			var hat: String = a[1]
+			if Data.CAST.has(a[0]) and (hat == "" or Data.HATS.has(hat) and RowsLore.has_all(Data.HATS[hat][1], Game.run.lore)):
+				Game.run.wear[a[0]] = hat
+				Game.update()
 		"learn":
 			var who: StringName = a[0]
 			var t: String = a[1]
@@ -397,7 +443,8 @@ func _everybody_near(at: Vector3, reach: float) -> bool:
 func _ask_zone(peer: int, what: String, a: Array) -> void:
 	match what:
 		"noise":
-			horde.noise(a[0], a[1], peer)
+			if not (is_safe(a[0]) and a[1] < 40.0):               # behind that door only a shot is heard
+				horde.noise(a[0], a[1], peer)
 		"part":
 			var i: int = a[0]
 			var state: Dictionary = st.riddles[i]
@@ -458,8 +505,11 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 		"quiet":
 			var d: Dead = horde.all.get(a[0])
 			if d and d.is_up() and d.open_to_quiet(0.8):
-				d.set_state(Dead.IDLE)
-				d.since = -9.0
+				if d.state in [Dead.SLEEP, Dead.FEED]:
+					d.doomed = true
+				else:
+					d.set_state(Dead.IDLE)
+					d.since = -9.0
 				d.next_think = 9.0                                # too late to notice anything
 				var silent: bool = a[1]
 				get_tree().create_timer(0.42 if silent else 0.8).timeout.connect(func() -> void:
@@ -490,6 +540,9 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 		"died":
 			_count("deaths")
 			Game.run.deaths += 1
+			if rows:
+				var id: StringName = Game.character if peer == Net.my_id() else Net.roster[peer].character if Net.roster.has(peer) else &"rick"
+				Game.run.falls[0] = String(id)
 			if horde:
 				get_tree().create_timer(2.5).timeout.connect(horde.drift_off.bind(a[0]))
 			if int(a[1]) > 0:
@@ -504,6 +557,9 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 				var much: int = st.bags[a[0]][1]
 				st.bags.erase(a[0])
 				Net.tell("bag_gone", [a[0], peer, much])
+		_:
+			if rows:
+				rows.ask(peer, what, a)
 
 
 func _take(peer: int, i: int) -> void:
@@ -518,6 +574,8 @@ func _take(peer: int, i: int) -> void:
 			got = {"scrap": r.randi_range(3, 6)}
 		"chest":
 			got = {"scrap": r.randi_range(9, 16), ["bandage", "ammo", "bottle"][r.randi() % 3]: r.randi_range(1, 2)}
+			if director and director.mercy():                       # it watches, and it isn't always unkind
+				got = {"scrap": got.scrap, "bandage": 2}
 			if got.has("ammo"):
 				got.ammo += 2
 			_count("boxes")
@@ -705,6 +763,8 @@ func _tell_zone(what: String, a: Array) -> void:
 			maze.show_pieces(st.solved)
 			hud.big("%s" % plan.riddles[a[1]].title, "Piece %d of 3   +1 nerve" % st.solved.count(true))
 			hud.talk([Lines.pick("last_piece" if st.solved.count(true) == 3 else "piece")])
+			if rows:
+				rows.on_solved(a[1])
 		"read":
 			st.read[a[0]] = true
 			if a[1] == Net.my_id():
@@ -737,6 +797,8 @@ func _tell_zone(what: String, a: Array) -> void:
 			player.cam.shake(1.0)
 			hud.big(Looks.ALL[zone].hour if zone < 4 else "THE LAST HOUR", "Everybody to the gate. They know.")
 			hud.talk(Lines.HOUR[zone])
+			if rows:
+				rows.on_hour()
 		"warn":
 			Sound.ui("horn", -10.0, 0.5)
 			hud.note("The maze shifts in %d seconds" % int(a[0]))
@@ -789,6 +851,9 @@ func _tell_zone(what: String, a: Array) -> void:
 			over = true
 			hud.results(a[0])
 			Sound.ui("reward", 0.0)
+		_:
+			if rows:
+				rows.told(what, a)
 
 
 func _receive(got: Dictionary) -> void:
@@ -1038,6 +1103,8 @@ func catch_up(s: Dictionary) -> void:
 	if st.hour:
 		maze.hour_thing.enabled = false
 		maze.hour_thing.visible = false
+	if rows:
+		rows.catch_up()
 	for id: int in st.bags:
 		if not bags.has(id):
 			_bag(id, st.bags[id][0], st.bags[id][1])

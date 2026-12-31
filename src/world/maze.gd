@@ -21,6 +21,7 @@ var _parts := {}                      ## edge -> [[MultiMesh, index, Transform3D
 var _bodies := {}
 var _shades := {}
 var _moving: Array[Array] = []        ## [edge, up, t]
+var rows: Places                      ## what is put there by hand in The Rows
 var _wheel: MeshInstance3D
 var _vault_door: Node3D
 var _vault_lights: Array[MeshInstance3D] = []
@@ -34,13 +35,17 @@ func build(p: MazePlan) -> void:
 	if not look.has("roof"):
 		Looks.horizon(self, look, Vector3(wide * 0.5, 0, wide * 0.5), wide * 0.7)
 	var floor_node := MeshInstance3D.new()
-	floor_node.mesh = Looks.ground(p.zone, wide, wide, p.rng.seed)
+	floor_node.mesh = Looks.ground(p.zone, wide, wide, p.rng.seed, (func(at: Vector3) -> int: return p.parts[p.cell_at(at)]) if not p.parts.is_empty() else Callable())
 	add_child(floor_node)
 	Build.solid(self, Vector3(wide + 40, 2, wide + 40), Transform3D(Basis.IDENTITY, Vector3(wide * 0.5, -1, wide * 0.5)))
 	_outer_walls()
 	_inner_walls()
 	_posts()
 	_rooms()
+	if plan.zone == 0:
+		rows = Places.new()
+		add_child(rows)
+		rows.build(self)
 	_corners()
 	_plants()
 	_contents()
@@ -48,7 +53,7 @@ func build(p: MazePlan) -> void:
 		_water()
 	if look.has("roof"):
 		_roof()
-	for i in 2:
+	for i in 2 if plan.parts.is_empty() else 0:                # The Rows mix their own (mood.gd)
 		Sound.loop(look["loop" if i == 0 else "loop2"], self, -9.0 if i == 0 else -15.0)
 
 
@@ -107,10 +112,13 @@ func _inner_walls() -> void:
 	var lists := {}                      # [block, variant] -> edges
 	var tall: float = look.tall
 	for e in plan.open.size():
-		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge:
+		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge or e == plan.extra.get("silo", -1):
 			continue
 		var c := plan.xy(e / 2) / BLOCK
 		var v := hash([plan.rng.seed, e]) % Looks.VARIANTS
+		if not plan.parts.is_empty():
+			var walls: Array = Looks.PARTS[part_of(e)].walls
+			v = walls[hash([plan.rng.seed, e]) % walls.size()]
 		lists.get_or_add([c, v], []).append(e)
 	for key: Array in lists:
 		var edges: Array = lists[key]
@@ -127,6 +135,8 @@ func _inner_walls() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = plan.rng.seed
 		for e: int in _parts:
+			if not plan.parts.is_empty() and part_of(e) in [2, 4] and r.randf() < 0.8:      # little grows on the barn, less out the back
+				continue
 			for side: float in [-1.0, 1.0]:
 				for i in 2:
 					if r.randf() < share:
@@ -152,9 +162,13 @@ func _inner_walls() -> void:
 			_block(e, false)
 
 
+func part_of(e: int) -> int:
+	return plan.parts[plan.ends(e)[hash(e) % 2]]
+
+
 ## 1 = standing, 0 = gone into the ground.
 func _place(e: int, up: float) -> void:
-	for part: Array in _parts[e]:
+	for part: Array in _parts.get(e, []):
 		var xf: Transform3D = part[2]
 		if up <= 0.0:
 			xf = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), xf.origin + Vector3(0, -3, 0))
@@ -165,7 +179,8 @@ func _place(e: int, up: float) -> void:
 
 func _block(e: int, on: bool) -> void:
 	(_bodies[e] as StaticBody3D).collision_layer = Build.WALLS if on else 0
-	(_shades[e] as Node3D).visible = on
+	if _shades.has(e):
+		(_shades[e] as Node3D).visible = on
 
 
 func _posts() -> void:
@@ -222,7 +237,10 @@ func _rooms() -> void:
 						_wheel.position = Vector3(0, 24.2, -0.7)
 						m.add_child(_wheel)
 			"lantern":
-				_lantern(at, lanterns.size())
+				if r.get("place", "") == "house":                    # by the bed, under a roof
+					_lantern(plan.origin("house") + Vector3(15.5, 0, 9.5), 0, false)
+				else:
+					_lantern(at, lanterns.size())
 			"vault":
 				_vault(at)
 
@@ -239,18 +257,19 @@ func _quiet_corner(r: Dictionary) -> Vector3:
 	return Vector3.ZERO
 
 
-func _lantern(at: Vector3, i: int) -> void:
+func _lantern(at: Vector3, i: int, bench := true) -> void:
 	var t := Thing.make(self, at, "Light the lantern", "lantern", [i], 0.7, 2.4)
 	t.mark = 1.7
 	var m := t.model(Props.get_mesh("lantern", 0), Transform3D(Basis(Vector3.UP, i * 1.3), Vector3.ZERO))
 	Build.solid(self, Vector3(0.3, 2.2, 0.3), Transform3D(Basis.IDENTITY, at + Vector3(0, 1.1, 0)), Build.THINGS)
 	plan.block(at, 0.4)
 	plan.block(at, 0.3)
-	Build.prop(self, "bench_seat", 0, at + Vector3(0, 0, 3.2), 0.0)
-	plan.block(at + Vector3(0, 0, 3.2), 0.8)
+	if bench:
+		Build.prop(self, "bench_seat", 0, at + Vector3(0, 0, 3.2), 0.0)
+		plan.block(at + Vector3(0, 0, 3.2), 0.8)
 	var l := Build.lamp_light(self, at + Vector3(0, 2.3, 0), Color(1.0, 0.72, 0.36), 3.2, 11.0)
 	l.visible = false
-	lanterns.append({"at": at + Vector3(0, 0, 1.4), "thing": t, "model": m, "light": l})
+	lanterns.append({"at": at + (Vector3(0, 0, 1.4) if bench else Vector3(-2.2, 0, -0.6)), "thing": t, "model": m, "light": l})
 
 
 func light_lantern(i: int) -> void:
@@ -338,9 +357,10 @@ func _corners() -> void:
 	var lots := {}                            # [name, k, block] -> transforms
 	for c in plan.size * plan.size:
 		var room := plan.room_of(c)
-		if room >= 0 and plan.rooms[room].kind == "vault":
+		if room >= 0 and (plan.rooms[room].kind == "vault" or plan.rooms[room].get("place", "") != ""):
 			continue
 		count += 1
+		var part: Dictionary = Looks.PARTS[plan.parts[c]] if not plan.parts.is_empty() else look
 		if look.has("lamps") and (count + plan.zone) % lamp_every == 0:
 			var spot := plan.corner(c, 1.95)
 			if not spot.is_empty():
@@ -357,11 +377,11 @@ func _corners() -> void:
 			var off: Vector3 = plan.middle(c) - plan.room_middle(plan.rooms[room])
 			if absf(off.x) < 1.0 or absf(off.z) < 1.0:
 				continue
-		elif r.randf() < look.trees:
+		elif r.randf() < part.trees:
 			var spot := plan.corner(c, 1.9)
 			if not spot.is_empty():
 				var tree := MeshInstance3D.new()
-				tree.mesh = Flora.dead_tree(r.randi() % 3) if look.has("dead_trees") else _pine(r.randi() % 5)
+				tree.mesh = Flora.dead_tree(r.randi() % 3) if part.has("dead_trees") else _pine(r.randi() % 5)
 				tree.transform = Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.9, 1.25)), spot.at)
 				add_child(tree)
 				Build.solid(self, Vector3(0.5, 6, 0.5), Transform3D(Basis.IDENTITY, spot.at + Vector3(0, 3, 0)), Build.THINGS)
@@ -370,7 +390,7 @@ func _corners() -> void:
 		for i in tries:
 			if r.randf() > 0.62:
 				continue
-			var kind: Array = look.corners[r.randi() % look.corners.size()]
+			var kind: Array = part.corners[r.randi() % part.corners.size()]
 			var spot := plan.corner(c, 1.8)
 			if spot.is_empty():
 				continue
@@ -428,12 +448,14 @@ func _plants() -> void:
 	for c in plan.size * plan.size:
 		var in_room := plan.room_of(c) >= 0
 		var mid := plan.middle(c)
-		for i in count:
+		for i in int(count * (Looks.PARTS[plan.parts[c]].grass if not plan.parts.is_empty() else 1.0)):
 			var p := Vector2(r.randf_range(-2.4, 2.4), r.randf_range(-2.4, 2.4))
 			if not in_room and i % 5 != 0:                  # mostly along the walls; the middle is trodden down
 				var way := r.randi() % 4
 				var d := 2.45 - absf(r.randfn(0.0, 0.55))
 				p = [Vector2(d, p.y), Vector2(-d, p.y), Vector2(p.x, d), Vector2(p.x, -d)][way]
+			if plan.indoors.has(plan.tile(mid + Vector3(p.x, 0, p.y))) or plan.corn.has(plan.tile(mid + Vector3(p.x, 0, p.y))):
+				continue
 			lists.get_or_add([plan.xy(c) / BLOCK, r.randi() % 3], []).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.35)), mid + Vector3(p.x, -0.02, p.y)))
 	for key: Array in lists:
 		Build.many(self, Flora.grass(key[1] + 1, look.grass, [0.35, 0.5, 0.7][key[1]]), lists[key], 45.0, false)
@@ -572,6 +594,25 @@ func shift_to(phase: int, at_once := false) -> void:
 				Fx.dust(self, _edge_xf(e))
 	if not at_once:
 		Sound.ui("incoming", -8.0, 0.6)
+
+
+## A wall only the story moves: it sinks, or it's gone at once.
+func open_extra(name: String, on := true, at_once := false) -> void:
+	var e: int = plan.extra[name]
+	if plan.open[e] == int(on):
+		return
+	plan.set_extra(name, on)
+	for i in range(_moving.size() - 1, -1, -1):
+		if _moving[i][0] == e:
+			_moving.remove_at(i)
+	if at_once or not _parts.has(e):
+		if _parts.has(e):
+			_place(e, 0.0 if on else 1.0)
+		_block(e, not on)
+	else:
+		_moving.append([e, not on, 0.0])
+		if not on:
+			(_bodies[e] as StaticBody3D).collision_layer = 0
 
 
 func shifting() -> bool:
