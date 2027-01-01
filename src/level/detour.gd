@@ -494,7 +494,8 @@ func _west_wing() -> void:
 				opening(Vector3(x, y, z - 2.3), Vector3(x, y, z - 0.8))
 				vault(Vector3(x + 1.0, y, z - 4.2), Vector3(x - 1.0, y, z - 4.2))
 				_s.box(Vector3(x - 0.3, y + 1.9, z - 5.3), Vector3(0.05, 1.5, 0.5), Color(0.5, 0.3, 0.24))             # what is left of the curtain
-				lair(Vector3(-29.2, y, z - 4.6))
+				if Vector2i(f, int(z)) not in [Vector2i(0, -98), Vector2i(1, -74)]:          # no way out of those two
+					lair(Vector3(-29.2, y, z - 4.6))
 				lamp(Vector3(-25.5, y + 2.5, z - 3.0), WARM if (i + f) % 2 else COLD, 1.25, 6.0, (i + f) % 3 == 0)
 			else:
 				slab(back, z - 6, x, z, y + 0.03, carpet[0], 0.26) if f else null

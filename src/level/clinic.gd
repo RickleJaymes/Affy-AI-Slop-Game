@@ -60,7 +60,7 @@ func make() -> void:
 	start_row = Vector3(0, 0, -1.3)
 	leave_at = 9.5
 	route = PackedVector3Array([Vector3(-13.5, LOW, 2.0), Vector3(-11.1, LOW, -6), Vector3(-2, LOW, -14), Vector3(0, LOW, -24), Vector3(0, 0, -48), Vector3(0, 0, -100), Vector3(-14, 0, -112), Vector3(0, 0, -129.5), Vector3(12, 0, -131), Vector3(12.5, ROOF, -143), Vector3(4, ROOF, -130), Vector3(21, ROOF, -128)])
-	s = {"stage": 0, "met": 0, "file": 0, "power": 0, "left": HOLD, "big": 0}
+	s = {"stage": 0, "met": 0, "file": 0, "power": 0, "left": HOLD}
 	var way := rng.randi() % 3
 	kennel_open = way != 0
 	xray_open = way != 1
@@ -894,8 +894,8 @@ func tick(delta: float) -> void:
 						break
 		4:
 			s.left -= delta
-			if s.left < HOLD * 0.55 and s.big == 0:
-				s.big = 1
+			if s.left < HOLD * 0.55 and not _passed.has("big"):
+				_passed["big"] = true
 				_send_big()
 			_told -= delta
 			if _told <= 0.0:

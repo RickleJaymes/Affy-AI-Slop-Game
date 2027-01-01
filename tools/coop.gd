@@ -11,6 +11,7 @@ var _worst := 0.0
 var _far := 0
 var _done := false
 var _step := 0
+var _map := StringName(OS.get_environment("COOP_MAP") if OS.has_environment("COOP_MAP") else "detour")
 
 
 func _ready() -> void:
@@ -92,8 +93,8 @@ func _host(file: String, p_mode: String, relay: String) -> void:
 	if not await until("friend in the Yard", func() -> bool: return Net.headcount() == 2 and Game.world and not Game.world.friends.is_empty() and Game.world.friends.values()[0].heard):
 		return
 	Game.run.hard = 1
-	Game.travel(&"detour")
-	await until("into the map", func() -> bool: return Game.world and Game.world.map == &"detour" and Net.headcount() == 2 and not Game.world.friends.is_empty())
+	Game.travel(_map)
+	await until("into the map", func() -> bool: return Game.world and Game.world.map == _map and Net.headcount() == 2 and not Game.world.friends.is_empty())
 	_mode.rpc(mode)
 	if mode == "duo":
 		await _duo_host()
@@ -111,13 +112,14 @@ func _host(file: String, p_mode: String, relay: String) -> void:
 	await real(1.2)
 	var had: Dictionary = w.player.kit.duplicate()
 	var scraps: int = w.st.scrap.values().count(true)
-	Net.ask("next", [1])                                                  # all together to the next map
-	await until("on to Main Street", func() -> bool: return Game.world and Game.world.map == &"main_street" and Net.headcount() == Net.roster.size() and Game.world.friends.size() == Net.roster.size() - 1)
-	ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
-	ok("four people again, all standing", Game.world.people.size() == 4 and Game.world.people.values().all(func(q: Survivor) -> bool: return q.state == Survivor.UP), Game.world.people.keys())
-	brain(true)
-	_compare_often()
-	await real(7.0)
+	if Game.next_map(_map) != &"":
+		Net.ask("next", [1])                                                  # all together to the next map
+		await until("on to the next map", func() -> bool: return Game.world and Game.world.map == Game.next_map(_map) and Net.headcount() == Net.roster.size() and Game.world.friends.size() == Net.roster.size() - 1)
+		ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
+		ok("four people again, all standing", Game.world.people.size() == 4 and Game.world.people.values().all(func(q: Survivor) -> bool: return q.state == Survivor.UP), Game.world.people.keys())
+		brain(true)
+		_compare_often()
+		await real(7.0)
 	Game.travel(&"base")
 	await until("all home", func() -> bool: return Game.world and Game.world.map == &"base" and Net.headcount() == Net.roster.size())
 	await real(0.6)
@@ -225,7 +227,7 @@ func _join(file: String) -> void:
 	Net.join(FileAccess.get_file_as_string(via) if via != "" else words[0] if OS.has_environment("COOP_CODE") else words[1])
 	if not await until("in", func() -> bool: return Game.world != null and Net.active and not Net.is_joining()):
 		return
-	await until("into the map", func() -> bool: return Game.world and Game.world.map == &"detour" and Game.world.caught_up)
+	await until("into the map", func() -> bool: return Game.world and Game.world.map == _map and Game.world.caught_up)
 	var w := Game.world
 	print("%s: in %s, %d people, lead %.0f" % [role, w.map, w.people.size(), w.level.along(w.player.position, 0.0)])
 	if role == "late":
@@ -244,11 +246,12 @@ func _join(file: String) -> void:
 	brain(false)
 	await until("the end", func() -> bool: return w.over, 95.0)
 	await real(0.9)
-	var had: Dictionary = w.player.kit.duplicate()
-	await until("on to Main Street", func() -> bool: return Game.world and Game.world.map == &"main_street" and Game.world.caught_up, 30.0)
-	ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
-	_bad.clear()
-	brain(false)
+	if Game.next_map(_map) != &"":
+		var had: Dictionary = w.player.kit.duplicate()
+		await until("on to the next map", func() -> bool: return Game.world and Game.world.map == Game.next_map(_map) and Game.world.caught_up, 30.0)
+		ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
+		_bad.clear()
+		brain(false)
 	await until("home and compared", func() -> bool: return _done, 95.0)
 	ok("results came", Game.world.map == &"base")
 
@@ -406,7 +409,7 @@ func _duo_join() -> void:
 	await real(0.5)
 	_step = 0
 	Net.join(_way_in())
-	await until("in again", func() -> bool: return Game.world and Game.world.map == &"detour" and Game.world.caught_up, 30.0)
+	await until("in again", func() -> bool: return Game.world and Game.world.map == _map and Game.world.caught_up, 30.0)
 	w = Game.world
 	await real(0.8)
 	ok("the same map as it was", w.st.scrap.values().count(true) == 1 and w.pieces.gadgets.size() == 1, [w.st.scrap.values().count(true), w.pieces.gadgets.size(), words])

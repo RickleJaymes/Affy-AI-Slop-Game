@@ -370,6 +370,8 @@ func _diamond(p: Player, at: Vector3, c: Color, text: String) -> void:
 	if p.cam.is_position_behind(at):
 		return
 	var q := p.cam.unproject_position(at) * size / get_viewport_rect().size
+	if not Rect2(Vector2(-40, -40), size + Vector2(80, 80)).has_point(q):      # right beside the camera it's a million pixels away
+		return
 	draw_colored_polygon(PackedVector2Array([q + Vector2(0, -9), q + Vector2(7, 0), q + Vector2(0, 9), q + Vector2(-7, 0)]), Color(0, 0, 0, 0.5))
 	draw_colored_polygon(PackedVector2Array([q + Vector2(0, -6), q + Vector2(4.5, 0), q + Vector2(0, 6), q + Vector2(-4.5, 0)]), c)
 	if text != "":

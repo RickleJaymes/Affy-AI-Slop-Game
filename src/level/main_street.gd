@@ -208,7 +208,6 @@ func _back_lots() -> void:
 	bang(&"barrel", Vector3(-3.6, 0, -27.6))
 	_stain(Vector3(-6.0, 0, -17.0), 1.3)
 	lair(Vector3(-24.9, 0, -28.7))
-	lair(Vector3(12.9, 0, -44.0))
 	lair(Vector3(12.6, 0, -23.4))
 	roam(Vector3(-16, 0, -24), 4.0, 4)
 	roam(Vector3(4, 0, -28), 2.6, 2, &"feed")
@@ -482,7 +481,6 @@ func _cinema() -> void:
 	find(Vector3(-35.0, 3.22, -63.4), 0.3, ["gun", "gadget"])
 	find(Vector3(-20.6, 0.82, -62.9), 0.3, ["small", "ammo"])
 	scrap(Vector3(-33.0, 3.2, -62.9), 15)
-	lair(Vector3(-29.2, 0, -64.0))
 	# The big room
 	for r in 7:
 		var z := -79.6 - r * 2.0
@@ -687,6 +685,7 @@ func _east_roofs() -> void:
 	wall_z(30, -118, -58, 5.25, 3.0, BRICK, BRICK)
 	slab(9, -88, 30, -84, 0.0, CONC.darkened(0.3), 0.3)
 	lair(Vector3(24, 0, -86))
+	over(Vector3(10.2, 0, -86), Vector3(7.0, 0, -86))
 	# Up: what the painters left
 	stairs(Vector3(26.0, 0, -57.0), Vector3(16.6, 5.25, -57.0), 1.6, WOOD, true)
 	slab(14.0, -58.1, 16.6, -56.1, 5.25, WOOD, 0.14)
@@ -750,6 +749,7 @@ func _plaza() -> void:
 		var x: float = -36.6 if p[0] < 0.0 else 36.6
 		box(Vector3(x * 0.92, 1.1, (p[2] + p[3]) * 0.5), Vector3(1.0, 2.2, 2.4), Color(0.25, 0.36, 0.3))
 		lair(Vector3(x, 0, (p[2] + p[3]) * 0.5))
+		over(Vector3(x * 0.965, 0, (p[2] + p[3]) * 0.5), Vector3(x * 0.865, 0, (p[2] + p[3]) * 0.5))
 	# The bandstand
 	for i in 8:
 		var a := TAU * i / 8.0 + PI / 8

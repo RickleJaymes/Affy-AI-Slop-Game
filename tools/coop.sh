@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies of the game on one computer go through Detour together (tools/coop.gd).
+# Copies of the game on one computer go through a map (COOP_MAP, without it Detour) and into the next one together (tools/coop.gd).
 # Usage: [RELAY=1] [LAG=1] [LATE=1] tools/coop.sh <play|duo> [command to start the game...]
 #   RELAY  through a pretend playit.gg with the join code it gives      LAG  over a bad line      LATE  a third one comes in half way
 set -u
