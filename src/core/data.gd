@@ -35,11 +35,14 @@ const CAST := {
 
 ## Later campaigns are in docs/CAMPAIGN_PLAN.md; the game shows only what can be played.
 const CAMPAIGNS := [
-	{"name": "Closed for Business", "text": "The old clinic in town still has its records, and maybe a vet who can read them.", "maps": [&"detour"]},
+	{"name": "Closed for Business", "text": "The old clinic in town still has its records, and maybe a vet who can read them.", "maps": [&"detour", &"main_street", &"aisle_nine", &"clinic"]},
 ]
 const MAPS := {
 	&"base": {"name": "The Yard", "sub": "You're safe here."},
 	&"detour": {"name": "Detour", "sub": "Closed for Business, part 1"},
+	&"main_street": {"name": "Main Street", "sub": "Closed for Business, part 2"},
+	&"aisle_nine": {"name": "Aisle Nine", "sub": "Closed for Business, part 3"},
+	&"clinic": {"name": "The Clinic", "sub": "Closed for Business, part 4"},
 }
 
 const LEVELS: Array[String] = ["Chill", "Rough", "Brutal", "No Pulse"]

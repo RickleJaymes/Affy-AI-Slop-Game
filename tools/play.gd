@@ -61,6 +61,17 @@ func _ready() -> void:
 		w.director.on = true
 		Net.tell.call_deferred("stage", [1, 1])
 		Net.tell.call_deferred("stage", [2, 1])
+	if opt.has("put"):                                   # somewhere on the way: put=x,y,z [stage=n]
+		var q := String(opt.put).split_floats(",")
+		w.st.start = 1
+		for pid: int in w.mine:
+			(w.mine[pid] as Player).position = Vector3(q[0], q[1] + 0.1, q[2]) + Vector3(absi(pid) % 4 * 0.9, 0, absi(pid) / 4 * 0.9)
+			w.people[pid].at = (w.mine[pid] as Player).position
+			w.people[pid].along = w.level.along(w.people[pid].at, -1.0)
+		w.director.on = true
+	if opt.has("stage"):
+		for n in range(1, int(opt.stage) + 1):
+			Net.tell.call_deferred("stage", [n, 1])
 	_last = Time.get_ticks_usec()
 
 

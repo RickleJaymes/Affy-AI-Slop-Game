@@ -48,6 +48,8 @@ static func of(map: StringName) -> Level:
 	match map:
 		&"detour":
 			return Detour.new()
+		&"main_street":
+			return MainStreet.new()
 		&"base":
 			return Base.new()
 	return (load("res://tools/proving.gd") as GDScript).new()
@@ -134,6 +136,18 @@ func catch_up() -> void:
 
 func broken(_id: int) -> void:
 	pass
+
+
+## Host: one of the dead is down for good.
+func fell(_z: Zed, _by: int) -> void:
+	pass
+
+
+## Where nobody is meant to look: [AABB, name]. The first one in there finds it for everybody.
+var secrets: Array = []
+
+func secret(room: AABB, name_: String) -> void:
+	secrets.append([room, name_])
 
 
 ## Where to go and what to do there, for those the computer plays when nobody leads them: {"at", "thing", "wait"}

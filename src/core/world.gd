@@ -43,7 +43,7 @@ func build(l: Dictionary) -> void:
 	seed_ = l.seed
 	level_no = l.hard
 	friendly = Game.run.get("friendly", false)
-	st = {"items": {}, "gadgets": {}, "doors": {}, "spent": {}, "score": {}, "scrap": {}, "notes": {}, "secrets": {}, "level": {}, "shut": {}, "start": 0}
+	st = {"items": {}, "gadgets": {}, "doors": {}, "spent": {}, "score": {}, "scrap": {}, "notes": {}, "secrets": {}, "eggs": [], "level": {}, "shut": {}, "start": 0}
 	hud = Hud.new()
 	hud.world = self
 	add_child(hud)
@@ -666,6 +666,7 @@ func _hits(p: Survivor, gun: StringName, hits: Array, way: Vector3) -> void:
 
 
 func died(z: Zed, by: int) -> void:
+	level.fell(z, by)
 	if people.has(by):
 		score(by, "kills" if z.kind == Zed.COMMON else "specials" if z.kind < Zed.CARL else "bosses", 1)
 		if z.kind != Zed.COMMON:

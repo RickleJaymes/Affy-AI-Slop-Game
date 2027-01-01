@@ -14,7 +14,7 @@ static func get_mesh(name: String, p_seed := 0) -> ArrayMesh:
 	var key := "%s/%d" % [name, p_seed]
 	if not _made.has(key):
 		var s := Shape.new(hash(key))
-		((Town if name in Town.ALL else Props) as GDScript).call(name, s, p_seed)
+		((Town if name in Town.ALL else Shop if name in Shop.ALL else Props) as GDScript).call(name, s, p_seed)
 		_made[key] = s.commit(name in LEAFY)
 	return _made[key]
 
