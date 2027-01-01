@@ -1060,33 +1060,7 @@ func _jeweler() -> void:
 	_bulb(Vector3(-4, 4.3, -233.0), SODIUM, 1.9, 9.0)
 	scrap(Vector3(24.4, 0, -255.4), 20)
 	find(Vector3(7.4, 0.84, -236.4), 0.4, ["ammo", "medical"])
-	# Last Carat
-	var inn := Color(0.34, 0.4, 0.44)
-	house(-20, -250, -8, -238, 0.0, 3.8, NAVY, inn, {"e": [[-245.2, -243.5, 0, 2.3, STEEL]]})
-	slab(-20, -250, -8, -238, 0.02, CONC, 0.1)
-	tiles(-19.9, -249.9, -8.1, -238.1, 0.02, Color(0.3, 0.32, 0.38), Color(0.26, 0.28, 0.34), 1.0)
-	slab(-20.3, -250.3, -7.7, -237.7, 4.05, NAVY.darkened(0.2), 0.28, Color(0.5, 0.5, 0.5))
-	wall_z(-20, -252, -250, 0.0, 3.8, BRICK, BRICK)
-	_door(90, Vector3(-8, 0, -245.2), Vector3(-8, 0, -243.5), Color(0.34, 0.4, 0.42), 1)
-	for z: float in [-241.0, -247.8]:
-		prop("shutter", 1, Vector3(-7.8, 0.3, z), PI / 2, 0.92, false)
-	_neon("LAST CARAT", Vector3(-7.7, 4.9, -244.3), PI / 2, 1.0, AQUA, 2.4, 12.0)
-	deco(Vector3(-7.9, 4.9, -244.3), Vector3(0.16, 1.5, 8.0), DARK)
-	sign_text("JEWELER", Vector3(-7.7, 3.2, -244.3), PI / 2, 0.4, PAPER, true)
-	_bulb(Vector3(-7.6, 2.75, -244.3), Color(0.5, 1.0, 0.6), 1.5, 6.0)
-	_bulb(Vector3(-14, 3.7, -241), WARM, 1.8, 7.5)
-	_bulb(Vector3(-14, 3.7, -247.5), WARM, 1.8, 7.5)
-	for i in 3:
-		prop("glass_case", i, Vector3(-18.9, 0.02, -247.0 + i * 2.1), -PI / 2)
-	prop("safe_box", 0, Vector3(-14.0, 0.02, -249.6), PI)
-	for p: Array in [["cot", 0, -9.2, -239.6, 0.0], ["cot", 1, -10.6, -239.6, 0.05], ["table", 1, -12.0, -248.6, 0.0], ["chair", 0, -12.6, -246.8, 0.4], ["locker", 0, -16.6, -238.7, 0.0], ["lantern", 1, -18.8, -240.0, 0.0]]:
-		prop(p[0], p[1], Vector3(p[2], 0.02, p[3]), p[4], 0.45 if p[0] == "lantern" else 1.0, p[0] != "lantern")
-	ammo_pile(Vector3(-9.3, 0.02, -248.6), 0.6)
-	for i in 4:
-		find(Vector3(-18.9, 1.02, -247.2 + i * 1.3), 0.3 + i, [["medical"], ["medical"], ["gadget"], ["medical"]][i], true)
-	scrawl("she said yes.\nthen she said braaah", Vector3(-19.84, 2.3, -240.6), PI / 2, 0.24, PAPER)
-	scrawl("the store's still open.\nDON'T go for the chips.\nit's never worth it.", Vector3(-13.5, 2.5, -238.16), PI, 0.22)
-	note(Vector3(-12.0, 0.85, -248.5), 0.6, "Left by the radio", "Heard the vet again tonight, clear as a bell.\n\nDoc says they've got patients who can't be moved and a list of things they can't get. Says if anybody passes Big Deal Foods, call in from the service desk.\n\nI was going to go. I packed and everything.")
+	last_carat(-242.0, false)
 
 # --- How it goes -------------------------------------------------------------------------------------------------------------------------------------------------
 

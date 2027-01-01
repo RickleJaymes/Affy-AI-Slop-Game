@@ -90,7 +90,7 @@ func _ready() -> void:
 	_panels.hud = self
 	for who: StringName in Data.ORDER:
 		Ui.face(self, String(who))
-	for who: String in ["gob", "old_man"]:
+	for who: String in ["gob", "old_man", "doc"]:
 		Ui.face(self, who)
 
 
@@ -163,7 +163,7 @@ func _speak(delta: float) -> void:
 	_left -= delta
 	if _left <= 0.0 and not _queue.is_empty():
 		var l: Array = _queue.pop_front()
-		_talk_name.text = Data.CAST[l[0]].name if Data.CAST.has(l[0]) else {"gob": "Gob", "old_man": "This Old Man"}.get(String(l[0]), "")
+		_talk_name.text = Data.name_of(StringName(l[0]))
 		_talk_name.add_theme_color_override("font_color", Ui.color_of(String(l[0])))
 		_talk_name.add_theme_font_size_override("font_size", Ui.pt(15))
 		_talk_text.text = l[1]

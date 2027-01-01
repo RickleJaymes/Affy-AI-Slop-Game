@@ -153,7 +153,7 @@ static func full(c: Control) -> Control:
 static func color_of(who: String) -> Color:
 	if Data.CAST.has(StringName(who)):
 		return Data.CAST[StringName(who)].color
-	return {"gob": Color(0.95, 0.72, 0.25), "dukes": Color(0.5, 0.88, 0.95), "scrappy": Color(0.95, 0.93, 0.85), "blank": Color(0.75, 0.72, 0.8)}.get(who, BONE)
+	return {"gob": Color(0.95, 0.72, 0.25), "doc": Color(0.45, 0.85, 0.75), "old_man": Color(0.9, 0.84, 0.7), "dukes": Color(0.5, 0.88, 0.95), "scrappy": Color(0.95, 0.93, 0.85), "blank": Color(0.75, 0.72, 0.8)}.get(who, BONE)
 
 
 static func clock(seconds: float) -> String:

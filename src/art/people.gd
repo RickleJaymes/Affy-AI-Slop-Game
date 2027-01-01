@@ -27,6 +27,8 @@ const CAST := {
 			"collar": Color(0.14, 0.15, 0.27), "legs": Color(0.07, 0.072, 0.1), "belt": Color(0.03, 0.03, 0.03), "shoes": Color(0.05, 0.05, 0.05), "belly": 0.03, "wide": 1.3, "jacket": true, "cuffs": Color(0.14, 0.15, 0.27)},
 	&"old_man": {"skin": Color(0.8, 0.6, 0.51), "hair": Color(0.88, 0.87, 0.84), "style": "old", "long_beard": true, "glasses": Color(0.62, 0.5, 0.25), "top": Color(0.34, 0.19, 0.15), "collar": Color(0.4, 0.24, 0.19), "legs": Color(0.29, 0.26, 0.2),
 			"belt": Color(0.36, 0.22, 0.12), "tools": true, "straps": Color(0.25, 0.17, 0.11), "shoes": Color(0.24, 0.16, 0.1), "wide": 0.98, "belly": 0.03},
+	&"doc": {"skin": Color(0.55, 0.36, 0.25), "hair": Color(0.62, 0.61, 0.6), "style": "tail", "glasses": Color(0.2, 0.2, 0.22), "top": Color(0.8, 0.8, 0.74), "inner": Color(0.3, 0.5, 0.46), "open": true, "collar": Color(0.8, 0.8, 0.74), "stains": true,
+			"jacket": true, "gloves": Color(0.85, 0.62, 0.16), "legs": Color(0.3, 0.36, 0.34), "shoes": Color(0.2, 0.26, 0.18), "belt": Color(0.3, 0.2, 0.12), "wide": 0.97},
 	&"lapper": {"skin": Color(0.89, 0.68, 0.54), "hair": Color(0.6, 0.42, 0.22), "style": "spikes", "beard": 0.3, "glasses": Color(0.12, 0.11, 0.11), "top": Color(0.37, 0.31, 0.27), "inner": Color(0.9, 0.87, 0.78), "open": true, "collar": Color(0.92, 0.89, 0.8),
 			"legs": Color(0.33, 0.28, 0.245), "belt": Color(0.26, 0.15, 0.08), "shoes": Color(0.5, 0.29, 0.14), "jacket": true, "cuffs": Color(0.9, 0.87, 0.78), "wide": 1.04},
 }

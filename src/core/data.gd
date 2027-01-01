@@ -33,6 +33,9 @@ const CAST := {
 		"team": "Heads Up", "team_text": "Specials get marked for everybody when they come close."},
 }
 
+## Who talks but isn't played.
+const FRIENDS := {&"gob": "Gob", &"old_man": "This Old Man", &"doc": "Doc Hollis"}
+
 ## Later campaigns are in docs/CAMPAIGN_PLAN.md; the game shows only what can be played.
 const CAMPAIGNS := [
 	{"name": "Closed for Business", "text": "The old clinic in town still has its records, and maybe a vet who can read them.", "maps": [&"detour", &"main_street", &"aisle_nine", &"clinic"]},
@@ -60,3 +63,7 @@ const DOWNS := 3                                              ## the third time 
 
 static func team_bonus(world_cast: Array, who: StringName) -> bool:
 	return who in world_cast
+
+
+static func name_of(who: StringName) -> String:
+	return CAST[who].name if CAST.has(who) else FRIENDS.get(who, "")

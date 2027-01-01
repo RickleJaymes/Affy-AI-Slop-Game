@@ -427,7 +427,7 @@ func _person(id: StringName) -> void:
 
 
 static func name_of(id: StringName) -> String:
-	return Data.CAST[id].name if Data.CAST.has(id) else "Gob" if id == &"gob" else "This Old Man"
+	return Data.name_of(id)
 
 
 func people_changed() -> void:

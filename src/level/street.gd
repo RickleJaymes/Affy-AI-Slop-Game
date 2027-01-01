@@ -227,6 +227,64 @@ func room_goal(room: AABB, at: Vector3, door_id: int, by_door: Vector3) -> Dicti
 		return {"thing": world.pieces.doors[door_id].thing, "at": by_door}
 	return {"at": at, "near": 1.5, "rush": true}
 
+## The jeweler's at the end of Main Street, where Aisle Nine begins. Its middle is at (-14, 0, z - 2), its door on the east side.
+func last_carat(z: float, first: bool) -> void:
+	section("jeweler")
+	var navy := Color(0.2, 0.26, 0.36)
+	var inn := Color(0.34, 0.4, 0.44)
+	house(-20, z - 8, -8, z + 4, 0.0, 3.8, navy, inn, {"e": [[z - 3.2, z - 1.5, 0, 2.3, STEEL]]})
+	slab(-20, z - 8, -8, z + 4, 0.02, CONC, 0.1)
+	tiles(-19.9, z - 7.9, -8.1, z + 3.9, 0.02, Color(0.3, 0.32, 0.38), Color(0.26, 0.28, 0.34), 1.0)
+	slab(-20.3, z - 8.3, -7.7, z + 4.3, 4.05, navy.darkened(0.2), 0.28, Color(0.5, 0.5, 0.5))
+	_door(1 if first else 90, Vector3(-8, 0, z - 3.2), Vector3(-8, 0, z - 1.5), Color(0.34, 0.4, 0.42), 0 if first else 1)
+	for dz: float in [1.0, -5.8]:
+		prop("shutter", 1, Vector3(-7.8, 0.3, z + dz), PI / 2, 0.92, false)
+	_neon("LAST CARAT", Vector3(-7.7, 4.9, z - 2.3), PI / 2, 1.0, AQUA, 2.4, 12.0)
+	deco(Vector3(-7.9, 4.9, z - 2.3), Vector3(0.16, 1.5, 8.0), DARK)
+	sign_text("JEWELER", Vector3(-7.7, 3.2, z - 2.3), PI / 2, 0.4, PAPER, true)
+	_bulb(Vector3(-7.6, 2.75, z - 2.3), Color(0.5, 1.0, 0.6), 1.5, 6.0)
+	_bulb(Vector3(-14, 3.7, z + 1.0), WARM, 1.8, 7.5)
+	_bulb(Vector3(-14, 3.7, z - 5.5), WARM, 1.8, 7.5)
+	for i in 3:
+		prop("glass_case", i, Vector3(-18.9, 0.02, z - 5.0 + i * 2.1), -PI / 2)
+	prop("safe_box", 0, Vector3(-14.0, 0.02, z - 7.6), PI)
+	for p: Array in [["cot", 0, -9.2, 2.4, 0.0], ["cot", 1, -10.6, 2.4, 0.05], ["table", 1, -12.0, -6.6, 0.0], ["chair", 0, -12.6, -4.8, 0.4], ["locker", 0, -16.6, 3.3, 0.0], ["lantern", 1, -18.8, 2.0, 0.0]]:
+		prop(p[0], p[1], Vector3(p[2], 0.02, z + p[3]), p[4], 0.45 if p[0] == "lantern" else 1.0, p[0] != "lantern")
+	ammo_pile(Vector3(-9.3, 0.02, z - 6.6), 0.6)
+	for i in 4:
+		find(Vector3(-18.9, 1.02, z - 5.2 + i * 1.3), 0.3 + i, [["medical"], ["medical"], ["gadget"], ["medical"]][i], true)
+	scrawl("she said yes.\nthen she said braaah", Vector3(-19.84, 2.3, z + 1.4), PI / 2, 0.24, PAPER)
+	scrawl("the store's still open.\nDON'T go for the chips.\nit's never worth it.", Vector3(-13.5, 2.5, z + 3.84), PI, 0.22)
+	note(Vector3(-12.0, 0.85, z - 6.5), 0.6, "Left by the radio", "Heard the vet again tonight, clear as a bell.\n\nDoc says they've got patients who can't be moved and a list of things they can't get. Says if anybody passes Big Deal Foods, call in from the service desk.\n\nI was going to go. I packed and everything.")
+
+
+## The room behind the car wash where Aisle Nine ends and The Clinic begins. Middle at (-14, y, z), its door on the east side, and a
+## second one to the north that only opens from in here.
+func suds_room(y: float, z: float, first: bool) -> void:
+	section("suds")
+	var inn := Color(0.5, 0.58, 0.56)
+	var out := Color(0.3, 0.48, 0.56)
+	house(-20, z - 6, -8, z + 6, y, 3.8, out, inn, {"e": [[z - 1.0, z + 0.7, 0, 2.3, STEEL]], "n": [[-12.0, -10.3, 0, 2.3, STEEL]]})
+	slab(-20, z - 6, -8, z + 6, y + 0.02, CONC, 0.1)
+	tiles(-19.9, z - 5.9, -8.1, z + 5.9, y + 0.02, Color(0.5, 0.56, 0.56), Color(0.42, 0.5, 0.52), 0.8)
+	slab(-20.3, z - 6.3, -7.7, z + 6.3, y + 4.05, out.darkened(0.3), 0.28, Color(0.5, 0.5, 0.5))
+	_door(91 if first else 90, Vector3(-8, y, z - 1.0), Vector3(-8, y, z + 0.7), Color(0.34, 0.4, 0.42), 2 if first else 1)
+	_door(1 if first else 91, Vector3(-12.0, y, z - 6), Vector3(-10.3, y, z - 6), Color(0.34, 0.4, 0.42), 0 if first else 2)
+	_bulb(Vector3(-7.6, y + 2.75, z - 0.1), Color(0.5, 1.0, 0.6), 1.5, 6.0)
+	_bulb(Vector3(-11.1, y + 2.75, z - 6.4), Color(0.5, 1.0, 0.6), 1.5, 6.0)
+	_bulb(Vector3(-14, y + 3.7, z + 2.8), WARM, 1.8, 7.5)
+	_bulb(Vector3(-14, y + 3.7, z - 3.0), WARM, 1.8, 7.5)
+	sign_text("STAFF", Vector3(-7.8, y + 3.2, z - 0.1), PI / 2, 0.5, PAPER, true)
+	for p: Array in [["locker", 0, -19.2, 4.6, -PI / 2], ["locker", 1, -19.2, 3.6, -PI / 2], ["locker", 0, -19.2, 2.6, -PI / 2], ["washer", 0, -17.4, 5.3, 0.0], ["dryer", 1, -16.4, 5.3, 0.0], ["cot", 0, -9.1, 4.2, 0.0], ["cot", 1, -10.5, 4.2, 0.05], ["table", 1, -18.9, -2.0, PI / 2], ["chair", 0, -17.6, -2.0, 1.4],
+			["mop", 0, -8.8, -5.2, 0.4], ["wet_sign", 0, -13.0, -3.0, 0.4], ["sink", 0, -15.4, 5.5, 0.0], ["vending", 1, -14.0, -5.4, PI]]:
+		prop(p[0], p[1], Vector3(p[2], y + 0.02, z + p[3]), p[4])
+	ammo_pile(Vector3(-16.6, y + 0.02, z - 5.0), 0.3)
+	for i in 4:
+		find(Vector3(-18.9, y + 0.87, z - 2.9 + i * 0.5), 0.3 + i, [["medical"], ["medical"], ["gadget"], ["medical"]][i], true)
+	scrawl("employee of the month\nate employee of the week", Vector3(-19.84, y + 2.5, z - 1.0), PI / 2, 0.24, DARK)
+	scrawl("CLINIC IS UP THE HILL.\nthey put tents on the lawn.\nnobody in the tents is sick anymore", Vector3(-13.6, y + 2.5, z + 5.84), PI, 0.2)
+	sign_text("WASH YOUR HANDS\nWASH EVERYTHING", Vector3(-8.16, y + 2.4, z - 3.4), -PI / 2, 0.26, RED)
+
 # --- Talk -------------------------------------------------------------------------------------------------------------------------------------------
 
 func _say(key: String, after := 0.0) -> void:
@@ -246,3 +304,18 @@ func _say(key: String, after := 0.0) -> void:
 func _say_now(key: String) -> void:
 	_passed[key] = true
 	world.banter(key, 0)
+
+
+## Somebody on the radio, or a few of them: [[who, line], ...]. A name that isn't here, or is down, is left out.
+func _chat(lines: Array, after := 0.5) -> void:
+	await get_tree().create_timer(after).timeout
+	for l: Array in lines:
+		if not is_inside_tree() or world.over:
+			return
+		var here := not Data.CAST.has(StringName(l[0]))
+		for p: Survivor in world.people.values():
+			here = here or p.in_play() and p.who == StringName(l[0])
+		if here:
+			Net.tell("line", [StringName(l[0]), l[1]])
+			world.hush(3.0 + String(l[1]).length() * 0.055)
+			await get_tree().create_timer(2.1 + String(l[1]).length() * 0.053).timeout

@@ -245,6 +245,40 @@ const SAY := {
 		&"rick": ["Jeweler's on the left. Keep your hands where I can see 'em, Moist."],
 		&"affy": ["There's the Big Deal. I still got a coupon."],
 	},
+	"aisle_lot": {
+		&"affy": ["Don't shoot the cars. Half of 'em still got the alarm on, and every one of 'em's mad."],
+		&"rick": ["Somebody strapped a truck to a ramp and pointed it at the store. I'd have liked that man."],
+		&"moist": ["I ain't been to the Big Deal since they banned me. Long story. Short ham."],
+		&"lapper": ["Little red lights on the dashboards mean they holler. Aim somewhere else."],
+	},
+	"aisle_strap": {
+		&"affy": ["Brakes are for quitters! Go, baby, GO!"],
+		&"bunny": ["That's one way to knock."],
+		&"rick": ["And that's why I don't lend people things."],
+	},
+	"aisle_store": {
+		&"moist": ["Aisle four's chips. I'm not goin'. I'm just sayin' where it is."],
+		&"tdog": ["I wouldn't feed that meat counter to a dog. I wouldn't feed the DOG."],
+		&"bd": ["The lights are still on. Nobody asked them to be."],
+		&"bunny": ["Service desk's on the right. Radio's on. Somebody's breathin' on it."],
+	},
+	"aisle_good": {
+		&"moist": ["Shoppin' with a list. My mama would cry."],
+		&"rick": ["Got it. If the doc wants a receipt, the doc can come down here."],
+		&"affy": ["Check it off! We're doin' great! Don't look behind us!"],
+		&"tdog": ["I know exactly what that's for and I'm not tellin' a soul."],
+	},
+	"aisle_run": {
+		&"affy": ["MOVE! MOVE! I ain't dyin' next to the frozen peas!"],
+		&"rick": ["Run now, look cool later!"],
+		&"moist": ["I don't run! I DON'T RUN! I'm RUNNIN'!"],
+		&"bunny": ["Anybody who stops gets carried out by the ear!"],
+	},
+	"aisle_wash": {
+		&"moist": ["I'm gettin' the deluxe! Wax and EVERYTHING!"],
+		&"lapper": ["Green light, back of the car wash! That's the door!"],
+		&"affy": ["Keep your arms in, them brushes don't know you from a Buick!"],
+	},
 }
 
 

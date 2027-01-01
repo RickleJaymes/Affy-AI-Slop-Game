@@ -2,7 +2,7 @@
 class_name Shop
 
 const ALL := ["cinema_seats", "barber_chair", "barber_pole", "popcorn", "projector", "statue", "scanner", "parade_float", "podium", "glass_case", "teller", "gondola", "checkout", "freezer", "produce", "pallet_rack",
-	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck"]
+	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck", "gnome", "baster", "fish_pills", "vodka"]
 const DARK := Color(0.13, 0.13, 0.14)
 const STEEL := Color(0.5, 0.52, 0.54)
 const WOOD := Color(0.45, 0.32, 0.2)
@@ -472,3 +472,31 @@ static func hat_duck(s: Shape, _k: int) -> void:
 		s.box(Vector3(x, 0.3, -0.135), Vector3(0.025, 0.03, 0.02), DARK)
 	s.box(Vector3(0, 0.36, -0.05), Vector3(0.1, 0.08, 0.1), DARK)
 	s.box(Vector3(0, 0.325, -0.05), Vector3(0.18, 0.012, 0.18), DARK)
+
+
+static func gnome(s: Shape, k: int) -> void:
+	s.loft([[Vector3.ZERO, 0.1, 0.1, [Color(0.2, 0.34, 0.5), Color(0.24, 0.42, 0.26)][k % 2]], [Vector3(0, 0.2, 0), 0.08, 0.08, [Color(0.2, 0.34, 0.5), Color(0.24, 0.42, 0.26)][k % 2]]], 7, true, true)
+	s.rock(Vector3(0, 0.25, 0), Vector3(0.14, 0.13, 0.13), Color(0.85, 0.62, 0.48))
+	s.rock(Vector3(0, 0.19, -0.06), Vector3(0.13, 0.16, 0.08), Color(0.92, 0.9, 0.86))
+	s.box(Vector3(0, 0.25, -0.075), Vector3(0.035, 0.035, 0.04), Color(0.85, 0.5, 0.42))
+	s.loft([[Vector3(0, 0.29, 0), 0.085, 0.085, RED], [Vector3(0, 0.46, 0.03), 0.008, 0.008, RED]], 7, true, true)
+
+
+static func baster(s: Shape, _k: int) -> void:
+	s.rod(Vector3(-0.2, 0.05, 0), Vector3(0.1, 0.05, 0), 0.022, Color(0.75, 0.85, 0.88), 7)
+	s.rod(Vector3(-0.3, 0.05, 0), Vector3(-0.2, 0.05, 0), 0.01, Color(0.75, 0.85, 0.88), 6)
+	s.rock(Vector3(0.17, 0.06, 0), Vector3(0.17, 0.11, 0.11), RED)
+
+
+static func fish_pills(s: Shape, _k: int) -> void:
+	s.disc(Vector3(0, 0.1, 0), 0.07, 0.2, Color(0.2, 0.5, 0.66), 9)
+	s.disc(Vector3(0, 0.22, 0), 0.072, 0.05, PAPER, 9)
+	s.box(Vector3(0, 0.1, -0.068), Vector3(0.09, 0.08, 0.01), Color(0.95, 0.6, 0.2))
+	s.tri(Vector3(0.045, 0.14, -0.07), Vector3(0.045, 0.06, -0.07), Vector3(0.0, 0.1, -0.075), Color(0.95, 0.6, 0.2))
+
+
+static func vodka(s: Shape, _k: int) -> void:
+	s.disc(Vector3(0, 0.12, 0), 0.05, 0.24, Color(0.7, 0.82, 0.86), 8)
+	s.disc(Vector3(0, 0.29, 0), 0.02, 0.1, Color(0.7, 0.82, 0.86), 7)
+	s.disc(Vector3(0, 0.35, 0), 0.025, 0.03, RED, 7)
+	s.box(Vector3(0, 0.12, -0.05), Vector3(0.07, 0.12, 0.01), PAPER)

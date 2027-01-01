@@ -1364,6 +1364,10 @@ func point_at() -> void:
 
 
 ## Host: somebody has something to say about it. Never in the middle of a fight, never twice in a row.
+func hush(secs: float) -> void:
+	_say_wait = maxf(_say_wait, secs)
+
+
 func banter(key: String, about: int) -> void:
 	if Net.guest or over or frozen:
 		return

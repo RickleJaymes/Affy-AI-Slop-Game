@@ -50,6 +50,10 @@ static func of(map: StringName) -> Level:
 			return Detour.new()
 		&"main_street":
 			return MainStreet.new()
+		&"aisle_nine":
+			return AisleNine.new()
+		&"clinic":
+			return Clinic.new()
 		&"base":
 			return Base.new()
 	return (load("res://tools/proving.gd") as GDScript).new()
