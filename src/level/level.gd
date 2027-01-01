@@ -432,7 +432,7 @@ func planks(at: Transform3D, wide: float, high: float) -> void:
 
 ## A level slab whose top is at y.
 func slab(x0: float, z0: float, x1: float, z1: float, y: float, color: Color, thick := 0.3, under: Variant = null) -> void:
-	if y > 2.4:
+	if y > rain_from:
 		_dry.append([Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5, 0, (z1 - z0) * 0.5)])
 	var size := Vector3(absf(x1 - x0), thick, absf(z1 - z0))
 	var mid := Vector3((x0 + x1) * 0.5, y - thick * 0.5, (z0 + z1) * 0.5)
@@ -465,7 +465,7 @@ func tiles(x0: float, z0: float, x1: float, z1: float, y: float, a: Color, b: Co
 
 ## Ground in triangles of changing tones, top at y; `h` lifts corners a little.
 func ground(x0: float, z0: float, x1: float, z1: float, y: float, tones: Array, rough := 0.02, size := 2.0) -> void:
-	if y > 2.4:
+	if y > rain_from:
 		_dry.append([Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5, 0, (z1 - z0) * 0.5)])
 	var noise := FastNoiseLite.new()
 	noise.seed = 5
@@ -837,6 +837,7 @@ void fragment() {
 """
 var _rain: GPUParticles3D
 var _rain_mat: ShaderMaterial
+var rain_from := 2.4                               ## what lies higher than this keeps the rain off
 var _dry: Array = []                                ## [middle, half the size]
 var _dry_for := Vector3(9999, 0, 0)
 

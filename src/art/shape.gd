@@ -208,6 +208,11 @@ func disc(center: Vector3, radius: float, wide: float, color: Color, sides := 10
 	at = keep
 
 
+## Round thing that stands on its flat side: a drum, a mark on the ground.
+func plate(center: Vector3, radius: float, high: float, color: Color, sides := 12) -> void:
+	loft([[center - Vector3(0, high * 0.5, 0), radius, radius, color], [center + Vector3(0, high * 0.5, 0), radius, radius, color]], sides)
+
+
 ## A pole or cable from one point to another.
 func rod(from: Vector3, to: Vector3, thick: float, color: Color, sides := 5) -> void:
 	var d := to - from

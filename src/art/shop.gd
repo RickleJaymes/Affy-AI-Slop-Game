@@ -2,7 +2,7 @@
 class_name Shop
 
 const ALL := ["cinema_seats", "barber_chair", "barber_pole", "popcorn", "projector", "statue", "scanner", "parade_float", "podium", "glass_case", "teller", "gondola", "checkout", "freezer", "produce", "pallet_rack",
-	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck", "gnome", "baster", "fish_pills", "vodka"]
+	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck", "gnome", "piggy", "deckchair", "parasol", "telescope", "solar_rack", "baster", "fish_pills", "vodka"]
 const DARK := Color(0.13, 0.13, 0.14)
 const STEEL := Color(0.5, 0.52, 0.54)
 const WOOD := Color(0.45, 0.32, 0.2)
@@ -500,3 +500,54 @@ static func vodka(s: Shape, _k: int) -> void:
 	s.disc(Vector3(0, 0.29, 0), 0.02, 0.1, Color(0.7, 0.82, 0.86), 7)
 	s.disc(Vector3(0, 0.35, 0), 0.025, 0.03, RED, 7)
 	s.box(Vector3(0, 0.12, -0.05), Vector3(0.07, 0.12, 0.01), PAPER)
+
+
+static func piggy(s: Shape, _k: int) -> void:
+	var c := Color(0.92, 0.55, 0.6)
+	s.rock(Vector3(0, 0.15, 0), Vector3(0.22, 0.2, 0.3), c)
+	s.box(Vector3(0, 0.155, -0.155), Vector3(0.08, 0.06, 0.04), c.darkened(0.15))
+	for x: float in [-0.06, 0.06]:
+		s.box(Vector3(x, 0.25, -0.07), Vector3(0.05, 0.06, 0.03), c.darkened(0.12), Vector2(0.3, 1))
+		s.box(Vector3(x * 0.6, 0.2, -0.14), Vector3(0.02, 0.02, 0.02), DARK)
+		for z: float in [-0.08, 0.08]:
+			s.box(Vector3(x, 0.03, z), Vector3(0.05, 0.07, 0.05), c.darkened(0.1))
+	s.box(Vector3(0, 0.25, 0.03), Vector3(0.02, 0.012, 0.08), DARK)
+
+
+static func deckchair(s: Shape, _k: int) -> void:
+	for x: float in [-0.3, 0.3]:
+		s.rod(Vector3(x, 0, 0.35), Vector3(x, 0.75, -0.25), 0.025, WOOD)
+		s.rod(Vector3(x, 0, -0.4), Vector3(x, 0.9, 0.5), 0.025, WOOD)
+	for i in 6:
+		s.box(Vector3(0, 0.3 + absf(i - 1.0) * 0.1 + 0.02 * i, -0.28 + i * 0.13), Vector3(0.56, 0.025, 0.15), [Color(0.86, 0.4, 0.32), PAPER][i % 2], Vector2.ONE, Vector3(-0.7 if i > 1 else 0.3, 0, 0))
+
+
+static func parasol(s: Shape, _k: int) -> void:
+	s.rod(Vector3.ZERO, Vector3(0, 2.2, 0), 0.03, PAPER, 5)
+	s.plate(Vector3(0, 0.05, 0), 0.28, 0.1, Color(0.5, 0.5, 0.48), 9)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var b := TAU * (i + 1) / 8.0
+		var c: Color = [Color(0.86, 0.4, 0.32), PAPER][i % 2]
+		var p := Vector3(cos(a) * 1.25, 1.85, sin(a) * 1.25)
+		var q := Vector3(cos(b) * 1.25, 1.85, sin(b) * 1.25)
+		s.tri(Vector3(0, 2.25, 0), q, p, c)
+		s.tri(Vector3(0, 2.25, 0), p, q, c.darkened(0.25))
+
+
+static func telescope(s: Shape, _k: int) -> void:
+	for a: float in [0.2, 2.3, 4.4]:
+		s.rod(Vector3(sin(a) * 0.35, 0, cos(a) * 0.35), Vector3(0, 1.1, 0), 0.02, WOOD)
+	s.rod(Vector3(0, 1.05, 0.35), Vector3(0, 1.4, -0.5), 0.06, Color(0.8, 0.6, 0.25), 8)
+	s.rod(Vector3(0, 1.01, 0.45), Vector3(0, 1.06, 0.33), 0.035, DARK, 8)
+
+
+static func solar_rack(s: Shape, _k: int) -> void:
+	for i in 3:
+		var z := -1.5 + i * 1.5
+		s.box(Vector3(0, 0.62, z), Vector3(3.6, 0.05, 1.1), Color(0.13, 0.18, 0.34), Vector2.ONE, Vector3(0.45, 0, 0))
+		for x in 6:
+			s.box(Vector3(-1.5 + x * 0.6, 0.65, z), Vector3(0.02, 0.05, 1.1), STEEL, Vector2.ONE, Vector3(0.45, 0, 0))
+		for x: float in [-1.5, 1.5]:
+			s.rod(Vector3(x, 0, z - 0.4), Vector3(x, 0.82, z - 0.4), 0.03, STEEL)
+			s.rod(Vector3(x, 0, z + 0.4), Vector3(x, 0.42, z + 0.4), 0.03, STEEL)

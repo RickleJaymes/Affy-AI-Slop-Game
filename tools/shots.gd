@@ -2,7 +2,7 @@
 ## Without `at` the level's own list of spots.
 extends Node
 
-var opt := {"map": "detour", "seed": "3", "hard": "1", "at": "", "hud": "0", "zeds": "1", "fov": "75", "size": "1"}
+var opt := {"map": "detour", "seed": "3", "hard": "1", "at": "", "hud": "0", "zeds": "1", "fov": "75", "size": "1", "stage": "0"}
 
 
 func _enter_tree() -> void:
@@ -28,6 +28,8 @@ func _ready() -> void:
 	for i in 4:
 		await get_tree().process_frame
 	w.player.god = true
+	for n in int(opt.stage):
+		w.level.on_tell("stage", [n + 1, 1])
 	for s: String in String(opt.at).split(";", false):
 		var v := s.get_slice(":", 1).split_floats(",")
 		var at := Vector3(v[0], v[1], v[2])

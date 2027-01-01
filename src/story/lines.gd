@@ -279,6 +279,48 @@ const SAY := {
 		&"lapper": ["Green light, back of the car wash! That's the door!"],
 		&"affy": ["Keep your arms in, them brushes don't know you from a Buick!"],
 	},
+	"clinic_hill": {
+		&"affy": ["Clinic's up top. I graded this hill myself. Badly."],
+		&"rick": ["A funeral home right under a clinic. Somebody was honest about their odds."],
+		&"moist": ["A HILL? After the RUNNIN'? There's a hill?"],
+	},
+	"clinic_lawn": {
+		&"bunny": ["They put sick folks in TENTS. In the RAIN. Who was runnin' this?"],
+		&"bd": ["The beds have straps. Not all of the straps worked."],
+		&"tdog": ["Smells like a hospital cafeteria. I mean that as an insult."],
+		&"lapper": ["Lot of movement in them tents. None of it's breathin'."],
+	},
+	"clinic_in": {
+		&"rick": ["Doc! Rick, from the radio! Don't shoot, I'm wearin' white!"],
+		&"affy": ["I hate clinics. Went in with a cough once, came out with a bill and a different cough."],
+		&"moist": ["If there's a scale in here, nobody look at me."],
+	},
+	"clinic_file": {
+		&"rick": ["Got his file. Thick as a phone book and half of it's complaints."],
+		&"affy": ["This him? Says here, \"patient bit thermometer.\" That's him!"],
+		&"tdog": ["Allergies: \"opinions.\" Yep. That's our guy."],
+	},
+	"clinic_power": {
+		&"affy": ["LET THERE BE LIGHT, bitches!"],
+		&"lapper": ["Well, they can see us from the moon now."],
+		&"bunny": ["Every dead thing in town just looked up. Move."],
+	},
+	"clinic_both": {
+		&"rick": ["That's both. Back to the lab. Doc better be quick."],
+		&"bunny": ["Doc's got what Doc wanted. Let's go hear the bad news."],
+		&"moist": ["Can we go back to the nice doctor now? The MEAN one? Whatever!"],
+	},
+	"clinic_doc": {
+		&"moist": ["A cow vet. He's gonna be so mad."],
+		&"bunny": ["Keep the doc breathin'. I don't care what it costs."],
+		&"bd": ["Slow is good. I'm slow."],
+	},
+	"clinic_truck": {
+		&"affy": ["There she is! Jump! Aim for the roof and keep your knees soft!"],
+		&"moist": ["I ain't jumpin'! I AIN'T JUM- okay, I'm jumpin'!"],
+		&"rick": ["That's our ride. Everybody off my roof."],
+		&"tdog": ["Watch the PAINT when you land!"],
+	},
 }
 
 
