@@ -17,16 +17,15 @@ LINUX="$HOME/.local/share/godot/export_templates/$("$GODOT" --version | cut -d. 
 if [ -f "$LINUX" ]; then
   T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
   cp "$LINUX" "$T/game"; chmod +x "$T/game"; ln -s "$EXE" "$T/game.pck"
-  n=0                                              # in eight parts at once: they don't need each other
-  for part in "yard sneak death" "fight powers" "zone saves end rows" rows2 freight freight2 street street2; do
+  n=0                                              # in parts at once: they don't need each other
+  for part in guns powers gadgets specials bosses body saves crowd; do
     n=$((n + 1))
-    # shellcheck disable=SC2086
-    ( cd "$T" && XDG_DATA_HOME="$T/$n" timeout 110 ./game --headless --fixed-fps 60 -- --test=feature_test $part >"features$n.log" 2>&1 ) || true &
+    ( cd "$T" && XDG_DATA_HOME="$T/$n" timeout 115 ./game --headless --fixed-fps 60 -- --test=feature_test part=$part >"features$n.log" 2>&1 ) || true &
   done
   wait
-  grep -hE "FAIL|FEATURES|SCRIPT ERROR" "$T"/features*.log || true
-  [ "$(grep -l "FEATURES PASSED" "$T"/features*.log | wc -l)" = "$n" ] || { echo "the packed game fails its test"; exit 1; }
+  grep -hE "FAIL|ALL GOOD|SCRIPT ERROR" "$T"/features*.log || true
+  [ "$(grep -l "ALL GOOD" "$T"/features*.log | wc -l)" = "$n" ] || { echo "the packed game fails its test"; exit 1; }
 else
   echo "no Linux template: the packed data wasn't played"
 fi
-python3 -I tools/make_zip.py "$ZIP" "NO PULSE" "$EXE" release/README.txt
+python3 -I tools/make_zip.py "$ZIP" "NO PULSE" "$EXE" release/README.txt src/core/director.cfg

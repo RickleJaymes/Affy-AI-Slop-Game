@@ -49,6 +49,18 @@ func _ready() -> void:
 		p.god = opt.god == "1"
 		if pid == 1 and opt.style == "runaway":
 			p.brain.style = "runaway"
+	if opt.has("gate"):                                  # straight into the fight at the gate
+		w.st.start = 1
+		w.level.s.fuel = [1, 1]
+		w.level.s.poured = 2
+		var i := 0
+		for pid: int in w.mine:
+			(w.mine[pid] as Player).position = Vector3(-3 + i * 2, 0.1, -203 + i % 2)
+			(w.mine[pid] as Player).yaw = PI * (i % 2)
+			i += 1
+		w.director.on = true
+		Net.tell.call_deferred("stage", [1, 1])
+		Net.tell.call_deferred("stage", [2, 1])
 	_last = Time.get_ticks_usec()
 
 

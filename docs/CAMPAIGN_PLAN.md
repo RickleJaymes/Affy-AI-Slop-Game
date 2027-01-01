@@ -1,6 +1,6 @@
 # No Pulse: campaign shooter, plan
 
-Status: **waiting for an OK. Nothing here is built yet.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
+Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step 1, the core and the map Detour, is built in 6.0.0. Everything after it isn't.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
 
 ## 1. Keep, rework, remove
 
@@ -95,7 +95,7 @@ Common zombies sprint at 5 to 6 m/s, a little slower than a sprinting player (6.
 | TDOG | Order Up: three plates of food | Healing others heals him a bit | Medical items heal 10% more |
 | Lapper | Ping: shows zombies and items through walls | His gadgets last longer | Specials get marked sooner for all |
 
-Gob runs the campaign board at the base. She stays there unless the answer to question 3 is different. Two players may pick the same character, as now.
+Gob runs the campaign board at the base. She stays there and can't be played. Two players may pick the same character, as now.
 
 ## 7. Guns and loadout
 Two guns per type at first: pistols (revolver, 9 mm), SMGs, shotguns (pump, auto), rifles (burst, full auto), marksman (lever, bolt), heavy (machine gun, grenade tube). Melee can take the place of the secondary.

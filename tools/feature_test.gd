@@ -319,8 +319,15 @@ func _specials() -> void:
 				w.horde.wound(z, 20.0, Zed.WEAK, Vector3.FORWARD, 0.3, 1, &"nine")
 				await secs(0.3)
 				fine = z.ablaze or not z.alive()
-			Zed.CART:
-				await until(func() -> bool: return z.phase == 3, 25.0)
+			Zed.CART:                                                            # a wall at one's back
+				p.god = true
+				p.position = Vector3(-8, 0.05, 28.6)
+				z.at = Vector3(-8, 0, 15)
+				z.phase = 0
+				z.mem.wait = 0.0
+				await until(func() -> bool:
+					p.position = Vector3(-8, 0.05, 28.6)
+					return z.phase == 3, 25.0)
 				fine = z.phase == 3
 				var hp := z.hp
 				w.horde.wound(z, 100.0, Zed.TORSO, Vector3.FORWARD, 0.3, 1, &"nine")
@@ -381,7 +388,8 @@ func _bosses() -> void:
 			break
 		await secs(0.05)
 	ok("  enough into the back brings him to his knees", knees, [z.phase, z.mem.get("soft")])
-	p.god = false
+	for m: Player in w.mine.values():
+		m.god = false
 	ok("  and he hits whoever he chases", await until(func() -> bool: return p.hp < 90.0 or w.mine[-1].since_hurt < 1.0 or w.mine[-2].since_hurt < 1.0, 25.0), [z.phase, z.at, p.position])
 	p.god = true
 	w.horde.wound(z, 99999.0, Zed.WEAK, Vector3.FORWARD, 1.0, 1, &"deputy")
