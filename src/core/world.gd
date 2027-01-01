@@ -153,6 +153,20 @@ func _match_roster() -> void:
 		level.people_changed()
 
 
+## Host: fills the place of somebody who left, if there are to be computer teammates at all.
+func _stand_in() -> void:
+	var bots: Array = Game.run.get("bots", [])
+	if people.size() >= TEAM or bots.size() >= int(Game.profile.bots):
+		return
+	var taken := people.values().map(func(p: Survivor) -> StringName: return p.who)
+	for id: StringName in Data.ORDER:
+		if id not in taken:
+			Game.run.bots = bots + [id]
+			Game.update()
+			_match_roster()
+			return
+
+
 func _add(pid: int, who: StringName) -> void:
 	var p := Survivor.new()
 	p.pid = pid
@@ -162,6 +176,13 @@ func _add(pid: int, who: StringName) -> void:
 	people[pid] = p
 	var n := people.size() - 1
 	p.at = level.start + level.start_step * float(n % 4) + level.start_row * float(n / 4)
+	if fight() and st.start:                                   # the map is under way: next to somebody who is up
+		var up := any_up()
+		for o: Survivor in people.values():
+			if o != p and o.is_up() and (up == p or up == null or o.pid > 0 and up.pid < 0):
+				up = o
+		if up and up != p:
+			p.at = up.at + Vector3(0.4, 0.1, 0.4)
 	p.along = level.along(p.at, 0.0)
 	if pid == Net.my_id() or pid < 0 and not Net.guest:
 		var l := Player.new()
@@ -1090,6 +1111,8 @@ func on_tell(what: String, a: Array) -> void:
 				_match_roster()
 		"left":
 			hud.note("%s left" % a[1])
+			if not Net.guest and fight() and not over:                  # the computer takes over
+				_stand_in.call_deferred()
 		"over":
 			over = true
 			_end(a)
