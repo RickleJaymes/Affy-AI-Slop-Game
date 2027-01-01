@@ -514,7 +514,7 @@ func _store() -> void:
 	for c: Array in [[2.6, 2.6, 0], [4.0, 2.2, 1], [5.6, 2.0, 2]]:
 		_put("crate", c[2], o + Vector3(c[0], 0, c[1]), c[0], 0.6)
 	Build.lamp_light(self, o + Vector3(6, 3.6, 6), Color(1.0, 0.88, 0.66), 2.4, 10.0)
-	Build.label(self, "THANK YOU FOR BEING A MEMBER", Transform3D(Basis.IDENTITY, o + Vector3(6, 2.9, 0.95)), 0.34, Color(1.0, 0.9, 0.55))
+	Build.label(self, "THANK YOU FOR BEING A MEMBER", Transform3D(Basis.IDENTITY, o + Vector3(6, 2.9, 1.25)), 0.24, Color(1.0, 0.9, 0.55))
 	var at := o + Vector3(6, 0, 6)
 	gear_thing = Thing.make(self, at, "Take the flour", "flour", [], 0.5, 2.0)
 	gear_thing.sub = "TDOG needs this"

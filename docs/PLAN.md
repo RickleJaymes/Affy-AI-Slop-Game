@@ -104,3 +104,22 @@ The same way: `_rooms_freight` in `plan.gd`, built in `depot.gd`, told in `freig
 - **The power fails** the way the hour slips in The Rows, and comes back lamp by lamp. Once the hour is taken it's out for good and lamps light up for whoever walks by.
 - **Finds**: the night shift (hard hat), more of us (railroad cap), the riders (nerve). 13 pages.
 - In `World.st` besides: surge, boxes, rider. The crane and the vents run by the shared clock.
+
+## Main Street, the third finished zone
+The same way: `_rooms_main` in `plan.gd`, built in `street.gd`, told in `mainstreet.gd`, written in `main_lore.gd`.
+
+| Place | What it is for |
+|---|---|
+| Gate | the lesson: a shop window with mannequins on plates, and one without a plate that moves while nobody looks |
+| The square | clock puzzle under the clock tower. When it's solved the bell strikes six, shutters jump and show feet, and after the sixth every shop in the zone opens at once. Four have somebody in them; one on the north side goes right through |
+| Bunny's bar | safe: the dead only knock. A jukebox that plays the owner's songs only when asked. The bar changes with every visit (five steps) |
+| Town hall | portrait puzzle, the judge, an audience of mannequins |
+| Truck lot | taco puzzle, and the cook who sells them |
+| Church | lantern, graves, the manhole to The Drains (opens once Main Street is beaten) |
+| Members' store | opens for a photo with two people in it: a friend, one of the dead, or the mannequin dragged over in three pulls |
+| Lost & Found | only there when it's dark (5:59 AM) |
+
+- **Mannequins**: a real one stands on a round plate. Pretenders here wear the same look and have none. Now and then the real ones turn round to whoever isn't looking (everybody sees their own).
+- **Cashiers** (three Don't-Knows): bottle 8, bandage 14, taco 12 scrap (+40 health at once). Hit one and his stand is shut for that run.
+- **Finds**: the mayor's town (top hat), even more old tries (taco hat), receipts. TDOG's flour (bandages heal 15 more, for everybody). 13 pages.
+- In `World.st` besides: open, bought, shut, dummy, juke.

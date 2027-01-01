@@ -41,6 +41,8 @@ One zombie is a fight. Two are dangerous. Three will kill you if you just click.
 - Some stand still and only move when you look away. Don't look away.
 - In The Freight, metal floors are loud. Walk around them or crouch.
   Crouch at a sealed container to listen before you open it.
+- On Main Street, real mannequins stand on a round plate. No plate means zombie.
+  You can buy things from the dead cashiers with scrap. Don't hit them.
 
 
 CHARACTERS (change at the mirror in the Yard; Q uses the ability)

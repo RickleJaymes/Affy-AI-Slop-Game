@@ -85,7 +85,10 @@ func _host(file: String, zone: int, relay: String) -> void:
 	Net.ask("start", [zone])
 	await until("into the zone", func() -> bool: return Game.world and Game.world.zone == zone and Net.headcount() == 2)
 	if OS.has_environment("COOP_DUO"):
-		await _duo_host()
+		if zone == 2:
+			await _street_host()
+		else:
+			await _duo_host()
 		return
 	var b := Bot.new()
 	add_child(b)
@@ -194,7 +197,10 @@ func _join(file: String) -> void:
 		await until("into the zone", func() -> bool: return Game.world and Game.world.zone != Game.YARD)
 	await until("caught up", func() -> bool: return Game.world and Game.world.caught_up)
 	if OS.has_environment("COOP_DUO"):
-		await _duo_join()
+		if Game.world.zone == 2:
+			await _street_join()
+		else:
+			await _duo_join()
 		return
 	var b := Bot.new()
 	add_child(b)
@@ -339,3 +345,65 @@ func _duo_join() -> void:
 	ok("ending on both screens", Game.world.hud.panel_kind == "ending", Game.world.hud.panel_kind)
 	await until("host gone, title screen", func() -> bool: return not Net.active and Game.world == null or Game.main.menu != null and is_instance_valid(Game.main.menu), 30.0)
 	ok("back at the title", Game.main.menu != null)
+
+# --- Main Street with two (COOP_DUO=1, zone 2): buying, a real group photo, every shop at once, the bar ------------------------------------------
+
+func _street_host() -> void:
+	var w := Game.world
+	var m := w.street
+	w.player.bot = true
+	w.director.set_process(false)
+	for d: Dead in w.horde.all.values():
+		if not d.penned:
+			w.horde.all.erase(d.id)
+			d.free()
+	w.horde._slots.resize(w.horde.target_count())
+	w.horde._slots.fill(9999.0)
+	w.player.position = m.street.photo_at + m.street.photo_turn * Vector3(1.2, 0.1, 0)
+	await until("friend pays", func() -> bool: return w.st.bought.has(0), 30.0)
+	ok("the friend's receipt is everybody's", "gum-0" in Game.run.lore)
+	await until("a real group photo", func() -> bool: return w.st.found.has("store"), 40.0)
+	w.player.position = w.plan.gate + Vector3(0, 0.1, 0)
+	w.player.god = true
+	m.on_solved(w.plan.riddles.map(func(r: Dictionary) -> String: return r.kind).find("clocks"))
+	await until("all open", func() -> bool: return int(w.st.open) == 2, 40.0)
+	await until("friend in the bar", func() -> bool: return int(w.st.juke) == 2, 30.0)
+	await real(1.0)
+	_final.rpc(Game.run)
+	await real(1.5)
+
+
+func _street_join() -> void:
+	var w := Game.world
+	var m := w.street
+	var p := w.player
+	p.bot = true
+	p.god = true
+	await real(1.5)
+	var t := m.street.clerk_things[0]
+	p.position = t.position + Basis(Vector3.UP, w.plan.clerks[0].yaw) * Vector3(0, 0.1, -1.0)
+	p.pocket = 30
+	p.items.bottle = 0
+	await real(1.0)
+	Net.ask("buy", t.args)
+	await until("gum from a dead man", func() -> bool: return p.items.bottle == 1)
+	ok("paid once", p.pocket == 22 and w.st.bought.has(0), p.pocket)
+	w.hud.close()
+	p.position = m.street.photo_at + m.street.photo_turn * Vector3(-1.2, 0.1, 0)
+	await real(1.0)
+	Net.ask("photo", [])
+	await until("the store opens", func() -> bool: return w.st.found.has("store"), 15.0)
+	ok("two people, three in the picture", m.street.photo.text.begins_with("3") and w.plan.open[w.plan.extra.store] == 1, m.street.photo.text)
+	p.position = w.plan.origin("square") + Vector3(15, 0.1, 15)
+	await until("the bell", func() -> bool: return int(w.st.open) == 1, 15.0)
+	await until("four behind the shutters", func() -> bool: return w.horde.all.values().filter(func(d: Dead) -> bool: return not d.penned).size() >= 4, 20.0)
+	await until("open here too", func() -> bool: return int(w.st.open) == 2, 30.0)
+	ok("every shop is open, and the way through", m.street.shutters.all(func(s: MeshInstance3D) -> bool: return s.position.y > 2.4) and w.plan.open[w.plan.extra.arcade] == 1)
+	p.position = m.street.juke.position + Vector3(1.0, 0.1, 0.4)
+	await real(1.0)
+	Net.ask("juke", [])
+	await real(0.6)
+	Net.ask("juke", [])
+	await until("the jukebox", func() -> bool: return int(w.st.juke) == 2, 10.0)
+	ok("it plays here", is_instance_valid(m._song))
+	await until("home and compared", func() -> bool: return _done, 20.0)
