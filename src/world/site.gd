@@ -141,11 +141,11 @@ func _body(kind: StringName, look: int, at: Vector3, yaw: float) -> void:
 func _papers() -> void:
 	for i in plan.pages.size():
 		var p := plan.pages[i]
-		var t := Thing.make(self, p.at + Vector3(0, 0.05, 0), "Pick up the page", "page", [i], 0.0, 1.9)
+		var t := Thing.make(self, p.at + Vector3(0, 0.05, 0), "Read page", "page", [i], 0.0, 1.9)
 		t.mark = 0.25
 		t.model(Props.get_mesh("page", i % 3), Transform3D(Basis(Vector3.UP, p.yaw).scaled(Vector3.ONE * 1.25), Vector3.ZERO))
 		page_things.append(t)
-	fall_thing = Thing.make(self, plan.fall.at, "Look at what's left here", "fall", [], 0.4, 2.2)
+	fall_thing = Thing.make(self, plan.fall.at, "Search", "fall", [], 0.4, 2.2)
 	fall_thing.mark = 0.4
 	fall_thing.model(Props.get_mesh("bag"), Transform3D(Basis(Vector3.UP, 0.6), Vector3(0.3, 0, 0.2)))
 	fall_thing.model(Props.get_mesh("bedroll", 1), Transform3D(Basis(Vector3.UP, plan.fall.yaw), Vector3(-0.3, 0.02, 0)))

@@ -108,10 +108,24 @@ func _defend(delta: float) -> bool:
 	var best := 3.4
 	for d: Dead in w.horde.all.values():
 		var l := d.position.distance_to(p.position)
-		if d.is_up() and (d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER] or d.state == Dead.STILL and l < 1.8) and l < best and w.plan.clear(p.position, d.position) and d.get_meta("bored", 0.0) < 12.0:
+		if d.is_up() and (d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER, Dead.GRAB, Dead.GRIP, Dead.CHARGE] or d.state == Dead.STILL and l < 1.8) and l < best and w.plan.clear(p.position, d.position, true) and d.get_meta("bored", 0.0) < 12.0:
 			best = l
 			near = d
+	if p.held_by > 0:                                  # the player tears loose by itself as long as `bot` is set
+		if p.id == &"rick" and p.wait <= 0.0:
+			p.use_ability()
+		return true
+	var low := w.horde.on_floor(p.position, p.flat_way())
+	if low and p._swing < 0.0 and (near == null or best > 2.4 or near.state == Dead.STAGGER):
+		p.finish(low)
+		return true
 	if near == null:
+		for d: Dead in w.horde.all.values():            # one lies there still: over to it, before it gets up
+			if d.state == Dead.FLOOR and d.position.distance_to(p.position) < 3.0 and w.plan.clear(p.position, d.position):
+				var over := d.position - p.position
+				p.cam.yaw = lerp_angle(p.cam.yaw, atan2(-over.x, -over.z), 1.0 - exp(-14.0 * delta))
+				p.bot_move = over.normalized() * Vector3(1, 0, 1)
+				return true
 		if p.hp < p.hp_most * 0.6 and p.items.bandage > 0 and p._heal < 0.0:
 			p.heal()
 		return p._heal >= 0.0
@@ -121,7 +135,11 @@ func _defend(delta: float) -> bool:
 	if near.kind == 4:                                 # nobody fights him
 		return false
 	# The way somebody plays who has understood it: a lunge is shoved or rolled away from, and what reels gets the heavy blow.
-	if near.state == Dead.WINDUP and near.since > near.windup() * 0.3 and best < 2.4:
+	if near.state == Dead.CHARGE:
+		if near.since > Dead.ROAR and best < 3.2 and randf() < 0.25:
+			p.bot_move = to.normalized().cross(Vector3.UP)
+			p.dodge()
+	elif (near.state == Dead.WINDUP and near.since > near.windup() * 0.3 or near.state == Dead.GRAB and near.since > 0.3) and best < 2.6:
 		if randf() < 0.12:                             # reacts late now and then, like people
 			if best < 2.0 and p.stamina > 18.0 and near.kind != 4:
 				p.shove()
@@ -129,7 +147,19 @@ func _defend(delta: float) -> bool:
 				p.dodge()
 	elif best < 2.3 and p._swing < 0.0:
 		if p.stamina > 35.0:
-			p.strike(near.state == Dead.STAGGER and near.hold - near.since > 0.6)
+			if near.kind == 2 and near.state != Dead.STAGGER:
+				if p._push <= 0.0 and best < 2.0:       # arms up: shove it open first
+					p.shove()
+				else:
+					p.strike(true)
+			elif near.state == Dead.STAGGER and near.hold - near.since > 0.6:
+				p.strike(true)
+			elif near.grit < 2 or w.horde._clock - near.last_hit > 1.7:
+				p.strike(false)
+			elif p.stamina > 45.0:                      # two light ones, then something heavy before it swings back
+				p.strike(true)
+			else:
+				p.bot_move = -to.normalized() * Vector3(1, 0, 1)
 	if p.stamina < 30.0 or best < 1.2:
 		p.bot_move = -to.normalized() * Vector3(1, 0, 1)
 	return true

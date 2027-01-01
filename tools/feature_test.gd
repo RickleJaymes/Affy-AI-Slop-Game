@@ -174,6 +174,13 @@ func _fight() -> void:
 	p.quiet_kill(q)
 	await wait(1.6)
 	ok("quiet kill", not q.is_up() and w.st.count.quiet == 1)
+	await _new_fight()
+	alone()
+	p.hp = p.hp_most
+	p._safe = 0.0
+	p.items.bandage = 0
+	p.cam.yaw = 0.0
+	await wait(0.3)
 	# It hits back.
 	w.horde.frozen = false
 	p.hp = p.hp_most
@@ -214,6 +221,8 @@ func _fight() -> void:
 	ok("and comes when one doesn't", s.position.distance_to(p.position) < 4.0, s.position.distance_to(p.position))
 	alone()
 	w.horde._slots.clear()
+	w.director.rest = 0.0
+	w.director.stress = 0.0
 	w.horde.frozen = false
 	await wait(0.2)
 	ok("they come back over time", w.horde._slots.size() == w.horde.target_count(), w.horde._slots.size())
@@ -426,6 +435,102 @@ func _blows(d: Dead) -> void:
 	p.stamina = 40.0
 
 
+## What the dead can do since 5.5: swing back on the third light blow, block, get up once more, grab and charge.
+func _new_fight() -> void:
+	alone()
+	p.hp = p.hp_most
+	p.stamina = 100.0
+	p._safe = 0.0
+	p.cam.yaw = 0.0
+	w.horde.frozen = true
+	var kills: int = w.st.count.kills
+	var way := Vector3(0, 0, -1)
+	var d := w.horde.spawn(p.position + Vector3(0, 0, -1.4), 0)
+	d.rotation.y = PI
+	d.hp = 500.0
+	for i in 2:
+		w.horde.hurt(d.id, 10.0, way, "light", 1)
+	ok("two light blows stun", d.state == Dead.STAGGER, d.state)
+	w.horde.hurt(d.id, 10.0, way, "light", 1)
+	ok("the third one swings back", d.state == Dead.WINDUP, d.state)
+	w.horde.hurt(d.id, 10.0, way, "heavy", 1)
+	d.hp = 5.0
+	w.horde.hurt(d.id, 10.0, way, "light", 1)
+	ok("light blows only floor it", d.state == Dead.FLOOR and w.st.count.kills == kills, d.state)
+	await wait(0.3)
+	ok("finish it is offered", p.fallen == d)
+	p.finish(d)
+	await wait(0.6)
+	ok("finished", d.state == Dead.DOWN and w.st.count.kills == kills + 1, [d.state, w.st.count.kills])
+	await wait(0.6)
+	alone()
+	d = w.horde.spawn(p.position + Vector3(0, 0, -1.4), 0)
+	d.hp = 5.0
+	w.horde.hurt(d.id, 10.0, way, "light", 1)
+	w.horde.frozen = false
+	await wait(6.5)
+	ok("left alone it gets up again", d.is_up(), d.state)
+	w.horde.frozen = true
+	w.horde.hurt(d.id, 500.0, way, "light", 1)
+	ok("but only once", d.state == Dead.DOWN, d.state)
+	alone()
+	d = w.horde.spawn(p.position + Vector3(0, 0, -1.4), 2)
+	d.rotation.y = PI
+	d.set_state(Dead.CHASE)
+	var hp := d.hp
+	w.horde.hurt(d.id, 26.0, way, "light", 1)
+	ok("a Pretender blocks light blows", d.hp > hp - 5.0 and d.state != Dead.STAGGER, [d.hp, d.state])
+	w.horde.hurt(d.id, 10.0, way, "shove", 1)
+	ok("a shove opens it", d.state == Dead.STAGGER, d.state)
+	# Grabbed.
+	alone()
+	p.hp = p.hp_most
+	p.bot = false
+	d = w.horde.spawn(p.position + Vector3(0, 0, -1.1), 0)
+	d.rotation.y = PI
+	d.prey = 1
+	w.horde.frozen = false
+	d.set_state(Dead.GRAB)
+	await wait(1.3)
+	ok("it gets hold of one", p.held_by == d.id and d.state == Dead.GRIP, [p.held_by, d.state])
+	var had := p.hp
+	await wait(1.0)
+	ok("and bites", p.hp < had - 6.0 and p.hp > had - 16.0, [had, p.hp])
+	for i in 9:
+		p.tear_loose(0.16)
+	await wait(0.1)
+	ok("mashing gets one loose", p.held_by == 0 and d.state == Dead.STAGGER, [p.held_by, d.state])
+	# Rolled away from in time.
+	alone()
+	p.stamina = 100.0
+	p._safe = 0.0
+	d = w.horde.spawn(p.position + Vector3(0, 0, -1.2), 0)
+	d.rotation.y = PI
+	d.prey = 1
+	d.set_state(Dead.GRAB)
+	w.horde.frozen = false
+	await wait(0.6)
+	p.dodge()
+	await wait(0.6)
+	ok("rolling gets one out of its arms", p.held_by == 0)
+	# The warm one's charge.
+	alone()
+	p.hp = p.hp_most
+	p._safe = 0.0
+	d = w.horde.spawn(p.position + Vector3(0, 0, -3.0), 3)
+	d.rotation.y = PI
+	d.prey = 1
+	d.goal = Vector3(0, 0, 1)
+	d.set_state(Dead.CHARGE)
+	w.horde.frozen = false
+	await wait(1.6)
+	ok("a charge hurts", p.hp < p.hp_most - 30.0 and p.hp > 0.0, [p.hp, d.state])
+	p.bot = true
+	p.hp = p.hp_most
+	p.state = Player.UP
+	p.position = w.plan.middle(hall())
+
+
 func _powers() -> void:
 	print("Abilities")
 	for id: StringName in Data.ORDER:
@@ -446,9 +551,27 @@ func _powers() -> void:
 			&"moist":
 				ok("Game's Over", p.show_time > 7.0 and d.prey == 1 and d.state == Dead.CHASE, [p.show_time, d.state])
 			&"rick":
-				await wait(0.7)
-				var gone := p.position.distance_to(w.plan.middle(c))
-				ok("Smooth Exit", gone > 3.5 and p.unseen > 6.0 and p.hidden(), [gone, p.unseen])
+				ok("Six Shot wants somebody in front", p.wait <= 0.0 and p._fan == 0, p.wait)
+				alone()
+				var ahead := p.flat_way()
+				d = w.horde.spawn(p.position + ahead * 3.0, 0)
+				var e := w.horde.spawn(p.position + ahead * 4.0, 0)
+				d.hp = 1000.0
+				e.hp = 1000.0
+				await wait(0.1)
+				p.use_ability()
+				await wait(1.4)
+				ok("Six Shot: six, shared out", d.hp == 880.0 and e.hp == 880.0 and d.state == Dead.STAGGER, [d.hp, e.hp, d.state])
+				ok("his own gun, and nothing used", p.has_gun and p.loaded == 6 and p.items.ammo == 6, [p.loaded, p.items.ammo])
+				alone()
+				d = w.horde.spawn(p.position + ahead * 1.4, 0)
+				d.rotation.y = atan2(ahead.x, ahead.z)
+				d.set_state(Dead.WINDUP)
+				p._safe = 0.0
+				p.stamina = 100.0
+				d.since = d.windup() * 0.6
+				p.dodge()
+				ok("Smooth Exit", p.stamina == 100.0 and p.hidden() and p.edge > 0.0, [p.stamina, p.unseen])
 			&"bd":
 				w.horde.frozen = false
 				d.position = p.position + Vector3(0, 0, 2.0)

@@ -8,7 +8,7 @@ const LAST := 34.0                       ## seconds, from the last breaker to th
 const FIRST_LAMP := 6.4
 const EACH := 2.3
 const STEAM := Vector2(11.0, 4.4)        ## a vent blows every so often, for so long
-const HEAR := {"loot": "Nothing. Not a sound.", "quiet": "Nothing. Not a sound.", "scratch": "Fingernails. Slow ones.", "knock": "Three knocks. A pause. Three knocks.\n\"Hello? Is it our stop?\"", "page": "Paper, moving. Nobody's in there to move it."}
+const HEAR := {"loot": "You hear nothing.", "quiet": "You hear nothing.", "scratch": "You hear scratching.", "knock": "You hear three knocks.\n\"Hello? Is this our stop?\"", "page": "You hear paper."}
 
 var depot: Depot
 var surge_t := -99.0
@@ -92,7 +92,7 @@ func ask(peer: int, what: String, a: Array) -> void:
 			else:
 				_open(peer, i)
 		"culvert":
-			_way_on(peer, depot.way_out.position, "The grate won't move. It'll open for whoever brings this hour home.", "culvert")
+			_way_on(peer, depot.way_out.position, "Locked. Beat this zone once to open it.", "culvert")
 		"galoshes":
 			_find_gear(peer, "galoshes")
 		_:
@@ -174,7 +174,7 @@ func told(what: String, a: Array) -> void:
 			mood.out = false
 			_all_lamps(true)
 			_open_wall(false)
-			world.hint("The crane has taken a wall out of the switchyard, to the north")
+			world.hint("Shortcut open: the crane moved a wall, north side")
 			say("lifted")
 		"box":
 			st.boxes[a[0]] = true
@@ -260,7 +260,7 @@ func _slip(on: bool) -> void:
 		world.maze.open_extra("siding", true)
 		Sound.at("power_dies", world.player.position + Vector3(0, 5, 0), 0.0, 14.0)
 		if not st.hour:
-			world.hud.big("9:00 PM", "The power's gone. So is the light.", 4.0)
+			world.hud.big("9:00 PM", "The power is out. Zombies are waking up.", 4.0)
 			say("slip", 30.0)
 	else:
 		if not st.found.has("siding"):
@@ -521,7 +521,7 @@ func _show(delta: float) -> void:
 	for i in depot.box_things.size():
 		var t := depot.box_things[i]
 		if t.enabled:
-			t.prompt = "Listen" if me.is_low() else "Break the seal"
+			t.prompt = "Listen first" if me.is_low() else "Open container"
 			t.hold = 0.5 if me.is_low() else 1.1
 			t.args[1] = me.is_low()
 	# The power comes back by and by; and on the way home it comes back where somebody walks.

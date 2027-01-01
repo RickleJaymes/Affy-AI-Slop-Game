@@ -3,6 +3,8 @@ class_name Thing
 extends Node3D
 
 var prompt := ""
+var sub := ""                   ## a second, smaller line: what it does, or how it stands
+var tint := Color.TRANSPARENT   ## the colour of the thing itself, when that is its name
 var hold := 0.0                 ## seconds the key is held
 var what := ""                  ## World.ask(what, args)
 var args: Array = []

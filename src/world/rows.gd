@@ -87,7 +87,7 @@ func ask(peer: int, what: String, a: Array) -> void:
 		"crank":
 			_turn_crank(int(a[0]))
 		"cellar":
-			_way_on(peer, places.cellar.position, "Barred from below. It'll open for whoever brings this hour home.", "storm cellar")
+			_way_on(peer, places.cellar.position, "Locked. Beat this zone once to open it.", "storm cellar")
 		"knife":
 			_find_gear(peer, "corn_knife")
 		_:
@@ -128,7 +128,7 @@ func told(what: String, a: Array) -> void:
 			Fx.burst(world, at + Vector3(0, 2.5, -2.5), Color(0.5, 0.48, 0.44), 40, 7.0, 0.3, 1.4)
 			Fx.dust(world, world.maze._edge_xf(plan.extra.mow))
 			world.player.cam.shake(clampf(26.0 / maxf(at.distance_to(world.player.position), 1.0), 0.0, 1.4))
-			world.hint("The combine went through the north wall of the field")
+			world.hint("Shortcut open: the combine broke a wall, north side")
 			say("harvested")
 		"found":
 			st.found[a[0]] = true
@@ -140,7 +140,7 @@ func told(what: String, a: Array) -> void:
 		"crank":
 			_crank_show[a[0]] = HOLD_CRANK
 			Sound.at("ratchet", places.cranks[a[0]].global_position, 0.0, 6.0)
-			world.hint("It slowly turns back. The other one, quick.")
+			world.hint("Turn the other crank too, before this one goes back")
 		"lie":
 			st.lies[a[0]] = true
 			_lie_gone(a[0])
@@ -154,7 +154,7 @@ func told(what: String, a: Array) -> void:
 		"gear":
 			_knife_gone()
 			world.player.refit()
-			world.hud.big("Corn knife", "Dell's. Everybody gets one like it from now on.", 5.0)
+			world.hud.big("New weapon", "Corn knife. Everybody gets one. You keep it.", 5.0)
 			Sound.ui("reward", -4.0)
 		"dark":
 			super(what, a)
@@ -178,7 +178,7 @@ func _slip(on: bool) -> void:
 		world.maze.open_extra("night", true)
 		Sound.ui("vanish", -8.0, 0.5)
 		if not st.hour:
-			world.hud.big("4:00 PM", "Stay low. They count who's standing.", 4.0)
+			world.hud.big("4:00 PM", "It's dark. Crouch. They go after whoever is standing.", 4.0)
 			say("slip", 30.0)
 	else:
 		if not st.found.has("night"):
@@ -189,7 +189,7 @@ func _start_mow() -> void:
 	mow_t = -4.2
 	places.start_harvest()
 	Sound.at("harvester_start", places.harvester.position + Vector3(0, 2, 0), 8.0, 22.0, 1.0, 0.0)
-	world.hint("Something in the corn has started up. The clearing is safe.")
+	world.hint("The combine started. Stay out of the corn!")
 	say("harvest")
 
 # --- How things look --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -302,7 +302,7 @@ func _show(delta: float) -> void:
 	for i in places.lie_things.size():
 		var t := places.lie_things[i]
 		if t.enabled:
-			t.prompt = "Rub it out" if me.is_low() else "Read Scrappy's mark"
+			t.prompt = "Wipe it off" if me.is_low() else "Read chalk"
 			t.hold = 0.9 if me.is_low() else 0.0
 			t.args[1] = me.is_low()
 	# The clock, the hogs: both know before anybody else does.

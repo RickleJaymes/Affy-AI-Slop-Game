@@ -2,13 +2,18 @@
 class_name Dead
 extends Node3D
 
-enum {IDLE, WANDER, LOOK, CHASE, WINDUP, RECOVER, STAGGER, STILL, DOWN, SLEEP, FEED, RISE}
+## GRAB: reaching for somebody. GRIP: has them. CHARGE: a warm one roars, then runs. FLOOR: knocked over, gets up again unless finished.
+enum {IDLE, WANDER, LOOK, CHASE, WINDUP, RECOVER, STAGGER, STILL, DOWN, SLEEP, FEED, RISE, GRAB, GRIP, CHARGE, FLOOR}
 
 const KINDS: Array[StringName] = [&"dummy", &"dont_know", &"pretender", &"warm", &"dukes"]
 ## health, walk, chase, lunge, damage, wind-up
-const STATS := [[100.0, 0.7, 2.0, 5.0, 24, 0.6], [100.0, 0.6, 2.2, 5.0, 24, 0.6], [90.0, 0.0, 3.6, 4.5, 30, 0.42], [190.0, 0.9, 3.1, 6.0, 34, 0.5], [99999.0, 0.9, 2.7, 6.0, 50, 0.6]]
+const STATS := [[135.0, 0.7, 2.0, 5.0, 28, 0.6], [135.0, 0.6, 2.2, 5.0, 28, 0.6], [110.0, 0.0, 3.6, 4.5, 32, 0.42], [190.0, 0.9, 2.6, 6.0, 38, 0.5], [99999.0, 0.9, 2.7, 6.0, 50, 0.6]]
 const RISING := 1.7               ## seconds until one that lay there is on its feet
 const HOLD := {WINDUP: 0.6, RECOVER: 0.9, STAGGER: 1.0}
+const GRAB_TIME := 0.95           ## from the arms going up until they close
+const ROAR := 0.75                ## a charge is announced this long
+const RUSH := 1.0                 ## and lasts this long
+const FLOORED := 5.0              ## lies there until it gets up again
 
 var id := 0
 var kind := 0
@@ -35,6 +40,15 @@ var lit := 0.0                   ## how long a torch has been on it
 var slot_time := 0.0
 var hold := 1.0                  ## how long this stagger lasts
 var shoved := -99.0              ## when it was last thrown off balance by a shove, in seconds of play
+var grit := 0                    ## light blows it has taken in a row; the third doesn't stop it any more
+var last_hit := -99.0
+var chain := 0                   ## swings still to come after this one
+var pause := 0.9                 ## how long it takes to recover from the last one
+var rose := false                ## has been on the floor once
+var next_grab := 0.0             ## not before, in seconds of play
+var mad := false                      ## this lunge can't be stopped with a light blow
+var next_lunge := 0.0
+var next_charge := 0.0
 var heard := Vector3.ZERO        ## what it went to look at, how loud that was, and how long it has stood there
 var loud := 0.0
 var stood := -1.0                ## below zero: still on the way
@@ -67,11 +81,16 @@ func setup(p_id: int, p_kind: int, p_look: int, at: Vector3) -> void:
 
 
 static func keys_state(s: int) -> String:
-	return ["IDLE", "WANDER", "LOOK", "CHASE", "WINDUP", "RECOVER", "STAGGER", "STILL", "DOWN", "SLEEP", "FEED", "RISE"][s]
+	return ["IDLE", "WANDER", "LOOK", "CHASE", "WINDUP", "RECOVER", "STAGGER", "STILL", "DOWN", "SLEEP", "FEED", "RISE", "GRAB", "GRIP", "CHARGE", "FLOOR"][s]
 
 
 func is_up() -> bool:
-	return state != DOWN
+	return state != DOWN and state != FLOOR
+
+
+## Holds its arms up in front of it: light blows from the front do next to nothing.
+func guards() -> bool:
+	return kind == 2 and state in [CHASE, RECOVER]
 
 
 ## Can still be put down quietly: it knows nothing, or has only this moment noticed.
@@ -94,6 +113,14 @@ func set_state(s: int) -> void:
 		RISE:
 			Sound.at("zombie_groan_3", position + Vector3(0, 0.5, 0), -2.0, 6.0, _voice() * 0.8)
 			Sound.at("corn_rustle", position, -4.0, 5.0)
+		GRAB:
+			Sound.at("zombie_attack", position + Vector3(0, 1.6, 0), 1.0, 6.0, _voice() * 0.68)
+		GRIP:
+			Sound.at("feeding", position + Vector3(0, 1.4, 0), 0.0, 6.0)
+		CHARGE:
+			Sound.at("zombie_alert", position + Vector3(0, 1.6, 0), 5.0, 10.0, 0.62)
+		FLOOR:
+			Sound.at("zombie_death", position + Vector3(0, 0.5, 0), -5.0, 5.0, _voice() * 1.15)
 		DOWN:
 			Sound.at("zombie_death", position + Vector3(0, 1.0, 0), -2.0, 5.0, _voice())
 
@@ -103,7 +130,7 @@ func _voice() -> float:
 
 
 func windup() -> float:
-	return STATS[kind][5]
+	return STATS[kind][5] * (0.72 if mad else 1.0)
 
 
 func hit(way_: Vector3, hard: bool) -> void:
@@ -135,15 +162,19 @@ func show_frame(delta: float, eye: Vector3, seen: bool) -> void:
 	if v.length() > 9.0:
 		v = Vector3.ZERO
 	body.velocity = body.velocity.lerp(basis.inverse() * v, 0.5)
-	body.reach = Body._damp(body.reach, 1.0 if state in [CHASE, WINDUP] else 0.0, 5.0, dt)
+	body.reach = Body._damp(body.reach, 1.0 if state in [CHASE, WINDUP, GRIP] or state == CHARGE and since > ROAR else 0.0, 5.0, dt)
+	body.grab = Body._damp(body.grab, 1.0 if state == GRAB and since < GRAB_TIME * 0.85 or state == CHARGE and since < ROAR else 0.0, 11.0, dt)
+	body.guard = Body._damp(body.guard, 1.0 if guards() else 0.0, 9.0, dt)
 	var strike := windup()
-	body.lunge = Body._damp(body.lunge, sin(clampf(since / strike, 0.0, 1.0) * PI) if state == WINDUP else 0.0, 14.0, dt)
+	body.lunge = Body._damp(body.lunge, sin(clampf(since / strike, 0.0, 1.0) * PI) if state == WINDUP else 0.75 + sin(since * 17.0) * 0.25 if state == GRIP else 0.5 if state == CHARGE and since > ROAR else 0.0, 14.0, dt)
 	body.stagger = Body._damp(body.stagger, (1.0 if since < 0.35 else 0.6) if state == STAGGER else 0.0, 12.0, dt)
 	match state:
 		DOWN:
 			body.fall = minf(body.fall + dt * 2.6, 1.0)
 		SLEEP:
 			body.fall = minf(body.fall + dt * 1.1, 1.0)
+		FLOOR:                                     # twitches, and more so when it's about to get up
+			body.fall = minf(body.fall + dt * 2.6, 1.0) - (absf(sin(since * 9.0)) * 0.1 if since > FLOORED - 1.4 else 0.0)
 		RISE:
 			body.fall = 1.0 - smoothstep(0.15, 0.95, since / RISING)
 		_:
@@ -163,6 +194,8 @@ func show_frame(delta: float, eye: Vector3, seen: bool) -> void:
 		if _moan <= 0.0 and d < 26.0:
 			_moan = randf_range(1.7, 2.6)
 			Sound.at("feeding", position + Vector3(0, 0.5, 0), -5.0, 4.5)
+		return
+	if state == FLOOR:
 		return
 	if state == DOWN:
 		if since > 7.0:

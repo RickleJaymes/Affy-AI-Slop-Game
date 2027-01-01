@@ -59,6 +59,11 @@ func is_low() -> bool:
 	return _flags & 4 != 0
 
 
+## One of the dead has hold of them.
+func is_held() -> bool:
+	return _flags & 64 != 0 and state == Player.UP
+
+
 func dress(p_id: StringName) -> void:
 	if id == p_id:
 		return
@@ -129,6 +134,7 @@ func _process(delta: float) -> void:
 	body.swing = _swing
 	body.swing_kind = _kind
 	body.roll = _roll
+	body.stagger = Body._damp(body.stagger, 0.5 if is_held() else 0.0, 12.0, delta)
 	body.animate(delta)
 	_torch.visible = _flags & 16 != 0
 	_torch.rotation.x = _pitch
@@ -136,5 +142,5 @@ func _process(delta: float) -> void:
 	help.prompt = "Get %s up" % Net.name_of(peer)
 	var d := position.distance_to(world.eye())
 	_tag.visible = d > 3.0
-	_tag.modulate = Net.color_of(peer) if state == Player.UP else Color(1.0, 0.25, 0.2)
-	_tag.text = Net.name_of(peer) + ("" if state == Player.UP else "\nDOWN" if state == Player.DOWN else "\nDEAD") + ("" if health > 0.35 or state != Player.UP else "\nhurt")
+	_tag.modulate = Net.color_of(peer) if state == Player.UP and not is_held() else Color(1.0, 0.25, 0.2)
+	_tag.text = Net.name_of(peer) + ("\nGRABBED" if is_held() else "" if state == Player.UP else "\nDOWN" if state == Player.DOWN else "\nDEAD") + ("" if health > 0.35 or state != Player.UP else "\nhurt")

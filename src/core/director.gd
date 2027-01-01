@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 func _feel(dt: float) -> void:
 	var after := 0
 	for d: Dead in world.horde.all.values():
-		after += int(d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER] and not d.penned)
+		after += int(d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.GRAB, Dead.GRIP, Dead.CHARGE] and not d.penned)
 	stress += minf(after, 4) * 0.022 * dt
 	for p: Dictionary in world.people():
 		var had: float = _was.get(p.id, p.hp)

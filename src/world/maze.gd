@@ -85,7 +85,7 @@ func _gate(at: Vector3) -> void:
 	m.mesh = gate_mesh(plan.zone)
 	m.transform = Transform3D(Basis.IDENTITY, at)
 	add_child(m)
-	gate_thing = Thing.make(self, at + Vector3(0, 0, -1.2), "Back to the Yard", "gate", [], 0.8, 3.4)
+	gate_thing = Thing.make(self, at + Vector3(0, 0, -1.2), "Leave through the gate", "gate", [], 0.8, 3.4)
 	Build.lamp_light(self, at + Vector3(0, 5.4, -1.6), Color(1.0, 0.8, 0.5), 2.5, 11.0)
 
 
@@ -265,7 +265,7 @@ func _quiet_corner(r: Dictionary) -> Vector3:
 
 
 func _lantern(at: Vector3, i: int, bench := true) -> void:
-	var t := Thing.make(self, at, "Light the lantern", "lantern", [i], 0.7, 2.4)
+	var t := Thing.make(self, at, "Light lantern", "lantern", [i], 0.7, 2.4)
 	t.mark = 1.7
 	var m := t.model(Props.get_mesh("lantern", 0), Transform3D(Basis(Vector3.UP, i * 1.3), Vector3.ZERO))
 	Build.solid(self, Vector3(0.3, 2.2, 0.3), Transform3D(Basis.IDENTITY, at + Vector3(0, 1.1, 0)), Build.THINGS)
@@ -324,7 +324,7 @@ func _vault(at: Vector3) -> void:
 	# Inside: the hour.
 	Build.prop(self, "pedestal", 1, at, 0.0)
 	plan.block(at, 0.6)
-	hour_thing = Thing.make(self, at, "Take the hour", "hour", [], 1.0, 2.6)
+	hour_thing = Thing.make(self, at, "Grab the clock", "hour", [], 1.0, 2.6)
 	var h := hour_thing.model(Props.get_mesh("hour", mini(plan.zone, 3)), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.3), Vector3(0, 1.45, 0)))
 	h.set_meta("spin", true)
 	Build.lamp_light(hour_thing, Vector3(0, 2.2, 0), [Color(1.0, 0.7, 0.3), Color(1.0, 0.45, 0.35), Color(0.8, 0.88, 1.0), Color(0.4, 0.9, 0.95), Color(1.0, 0.3, 0.2)][plan.zone], 4.0, 9.0)
@@ -336,7 +336,7 @@ func show_pieces(solved: Array) -> void:
 	for i in 3:
 		_vault_lights[i].visible = solved[i]
 	var n := solved.count(true)
-	vault_thing.prompt = "Open the vault" if n == 3 else "Three pieces. %d missing." % (3 - n)
+	vault_thing.prompt = "Open the vault" if n == 3 else "Vault locked"
 	vault_thing.hold = 1.2 if n == 3 else 0.0
 
 
@@ -540,7 +540,7 @@ const LOOT := {"scrap": ["scrap", 1.25, true], "bandage": ["bandage", 1.2, true]
 func _contents() -> void:
 	for i in plan.notes.size():
 		var n := plan.notes[i]
-		var t := Thing.make(self, n.at, "Read", "read", [i], 0.0, 2.3)
+		var t := Thing.make(self, n.at, "Read clue", "read", [i], 0.0, 2.3)
 		t.mark = 1.6
 		t.model(Props.get_mesh("note", i % 3), Transform3D(Basis(Vector3.UP, n.yaw), Vector3.ZERO))
 		note_things.append(t)
@@ -552,11 +552,11 @@ func _contents() -> void:
 		pickups[i] = t
 		match l.kind:
 			"chest":
-				t.prompt = "Open the box"
+				t.prompt = "Open loot box"
 				t.hold = 0.9
 				t.model(Props.get_mesh("chest", 0), Transform3D(Basis(Vector3.UP, l.yaw), Vector3.ZERO))
 			"mark":
-				t.prompt = "Read Scrappy's mark"
+				t.prompt = "Read Scrappy's chalk"
 				t.mark = 1.5
 				_mark(t, l.yaw, i)
 			_:

@@ -1,5 +1,5 @@
 NO PULSE
-Five mazes. Five stolen hours.
+Five mazes. Five stolen clocks. Get them back.
 
 A third-person maze survival game for one to eight players.
 
@@ -13,44 +13,45 @@ company. Click "More info", then "Run anyway".
 
 
 WHAT TO DO
-You start in the Yard. Behind each of its gates is a maze, and in each maze a vault with a stolen hour.
-1. Find the clues. They lie where paths end. They stay in your notebook (Tab).
-2. Solve three puzzles. Each one gives a piece for the vault door.
-3. Take the hour out of the vault and run back to the gate. All of them know by then.
-The walls move every few minutes. A horn warns you.
-Light the lanterns: whoever dies wakes up at the last one. What you solved stays solved.
-Scrap builds up the Yard. Nerve makes your character better (mirror by the trailer).
-You can leave a maze through the gate and go on later. The game saves by itself.
+You start in the Yard. Behind each gate is a maze. In each maze is a vault with a stolen clock.
+1. Find clues. They are in the dead ends. They get saved in your notebook (Tab).
+2. Solve 3 puzzles. That unlocks the vault.
+3. Go to the vault and grab the clock.
+4. Run back to the gate. Every zombie is awake now.
+The map (M) always shows what to do next. When you have somewhere to go, it's marked in green with the way there.
+The walls move every few minutes. A horn warns you first.
+Lanterns are checkpoints. If you die, you come back at the last one. Solved puzzles stay solved.
+Scrap builds things in the Yard. Skill points buy skills (mirror by the trailer).
+You can leave through the gate and come back later. The game saves by itself.
 
 
 FIGHTING
-Don't. One of them is a fight. Two are a mistake. Everything you do costs stamina, and four hits put you down.
-- They only see what is in front of them. Sneaking (C) makes no sound at all:
-  walk up behind one and press E. Jogging up behind it does make noise.
-- A thrown bottle (G) sends them to where it broke. They stand and stare at it
-  for ten seconds or so: that's the moment to get past, or to get behind them.
-- A click is a light blow, at once. Keep the button down and the weapon stays up, then comes down hard.
-  The blow goes to whoever is closest to the middle of the picture.
-- Hit one before it lunges and it stops. Once it lunges a light blow is too late:
-  roll away (Alt), shove it (F) or land a heavy blow (hold the mouse button).
-- A shove leaves it reeling for more than two seconds. Shoving the same one again
-  right away does less.
-- Some of them don't know they are dead. Leave those alone.
-- Some stand very still and only move when you look away. Don't look away.
-- New ones come in out of sight after a while. No place stays safe.
-- In The Freight the floor talks: steel plates ring when you walk on them. Go round, or sneak.
-  Crouch in front of a sealed box and you can listen before you open it.
+One zombie is a fight. Two are dangerous. Three will kill you if you just click.
+- Click: light hit. Hold the mouse button: heavy hit.
+- Two light hits stun a zombie. On the THIRD it swings back, and light hits can't stop that swing.
+  So: two light hits, then a heavy hit, a shove, or get out of the way.
+- Light hits knock a zombie down but don't kill it. Press E to finish it, or it gets back up.
+- Arms wide open: it's going to grab you. Roll (Alt), shove (F) or hit it. If it gets you, mash E.
+- Some block with their arms up. Light hits don't work. Shove them or hit them hard.
+- The big ones yell, then charge. Step aside. If one runs into a wall it's stunned.
+- Groups spread out and try to get behind you. Keep a wall at your back.
+- Crouch (C) is silent. Walk up behind one and press E for a stealth kill.
+- Throw a bottle (G). They go look at it.
+- Some don't know they're dead. Leave them alone and they leave you alone.
+- Some stand still and only move when you look away. Don't look away.
+- In The Freight, metal floors are loud. Walk around them or crouch.
+  Crouch at a sealed container to listen before you open it.
 
 
-WHO YOU CAN BE (change at the mirror in the Yard; Q uses the ability)
-Rick ............... sneaks fast, finds extra things       Smooth Exit: slides away, and they've lost him
-Affy ............... more scrap                            Noisemaker: they all go and see what screams
-BD ................. hard to see and hear                  One of Them: walks among them for 15 seconds
-Big Bunny Bar ...... tough, shoves further                 Last Call: everybody close by stands still
-TDOG ............... food and bandages do more             Order Up: three plates for the team
-This Old Man ....... the map fills itself in around him    Shore It Up: boards up a corridor
-Lapper ............. keeps everybody near him quiet        Ping: the dead and the clues through walls
-Big Moist .......... tough, saves rounds                   Game's Over: they all come, he hits far harder
+CHARACTERS (change at the mirror in the Yard; Q uses the ability)
+Rick ............... own revolver, dodges make him vanish  Six Shot: 6 free shots at zombies in front
+Affy ............... more scrap                            Noisemaker: zombies go to the noise
+BD ................. hard to see and hear                  One of Them: zombies ignore him for 15 seconds
+Big Bunny Bar ...... more health, stronger shove           Last Call: stuns everything close by
+TDOG ............... food and bandages heal more           Order Up: 3 plates of food for the team
+This Old Man ....... map shows nearby hallways             Board It Up: blocks a hallway
+Lapper ............. team makes less noise                 Ping: see zombies and clues through walls
+Big Moist .......... more health, saves ammo               Game's Over: more damage, takes half
 
 
 PLAY WITH FRIENDS (up to 8, no account needed)
@@ -67,8 +68,9 @@ Joining: Title screen > Play with friends, type the code, Join. In the same hous
 - Everybody needs the same version of the game.
 - Friends can come in at any time, also in the middle of a maze.
 - When you are down, a friend can get you up (hold E next to you).
-- Scrap, nerve, clues, puzzles and the Yard belong to all of you. The host's computer keeps the save.
-- Nothing stands still while you are in a menu.
+- Everybody shares scrap, clues, puzzles and the Yard. The host's computer keeps the save.
+- If a zombie grabs a friend, hit it. It lets go.
+- The game keeps running while you are in a menu.
 
 
 YOU NEED
@@ -78,14 +80,14 @@ Too slow? Settings: Graphics "Medium" or "Low", then 3D resolution 80% or 67%.
 
 KEYS (all of them can be changed under Keys)
 W A S D ............ move                 Shift ............. sprint
-C or Ctrl .......... sneak                Space ............. jump
-Left mouse ......... strike (hold: heavy) Right mouse ....... aim the revolver
+C or Ctrl .......... crouch               Space ............. jump
+Left mouse ......... hit (hold: heavy)    Right mouse ....... aim the revolver
 F .................. shove                Alt or V .......... roll away
 E .................. use, talk            Q ................. your ability
 G .................. throw a bottle       H ................. bandage
 R .................. reload               T ................. light
 Tab ................ notebook             M ................. map
-B .................. point (friends see)  Enter ............. skip what is being said
+B .................. mark (friends see)   Enter ............. skip dialogue
 Esc ................ menu                 F11 ............... full screen
 
 

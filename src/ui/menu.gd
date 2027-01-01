@@ -89,7 +89,7 @@ func _ready() -> void:
 		if root.visible and page == "invite":
 			show_page("invite"))
 	Net.join_failed.connect(_say.bind(true))
-	Net.joined.connect(_say.bind("In. Building the place...", false))
+	Net.joined.connect(_say.bind("Connected. Loading...", false))
 	Net.lan_found.connect(_on_lan)
 
 
@@ -163,25 +163,25 @@ func _say(text: String, bad := false) -> void:
 
 func _page_main() -> void:
 	if in_game:
-		_head("PAUSED" if not Net.active else "STILL RUNNING")
-		_add("Go on", func() -> void: main.call("resume"))
+		_head("PAUSED" if not Net.active else "MENU (GAME KEEPS RUNNING)")
+		_add("Resume", func() -> void: main.call("resume"))
 		_add("Friends", show_page.bind("invite"))
 		_add("Settings", show_page.bind("settings"))
 		_add("Keys", show_page.bind("keys"))
 		if not Net.guest and Game.world and Game.world.zone != Game.YARD:
-			_add("Give up and go back to the Yard", func() -> void:
+			_add("Leave and go back to the Yard", func() -> void:
 				main.call("resume")
 				if Game.world.over:
 					return
 				Game.world.player.pocket = 0
 				Game.run.visit[Game.world.zone] = Game.world.snapshot()
 				Game.travel(Game.YARD), 22)
-			_text("What is solved and found stays. The scrap in your pockets doesn't.", 15)
-		_add("To the title", func() -> void: Game.to_menu())
+			_text("You keep solved puzzles and clues. You lose the scrap you're carrying.", 15)
+		_add("Main menu", func() -> void: Game.to_menu())
 		return
 	var t := Ui.shadow(Ui.label("NO PULSE", 124, Ui.BONE, "title"))
 	_box.add_child(t)
-	_text("Five mazes. Five stolen hours. Read everything, fight nothing you can walk around.", 20, Ui.AMBER)
+	_text("Five mazes. Five stolen clocks. Get them back.", 20, Ui.AMBER)
 	_box.add_child(Ui.gap(22))
 	if Net.parting != "":
 		_text(Net.parting, 19, Ui.RED)
@@ -202,27 +202,27 @@ func _page_slots() -> void:
 	for i in Game.SLOTS:
 		var d := Game.saved(i)
 		if d.is_empty():
-			_add("%d.  New run" % (i + 1), func() -> void:
+			_add("%d.  New game" % (i + 1), func() -> void:
 				Game.slot = i
 				show_page("who"))
 		else:
-			_add("%d.  %d of 5 hours home   %d clears" % [i + 1, d.hours.count(true), d.clears.reduce(func(a: int, b: int) -> int: return a + b, 0)], _begin.bind(i, d))
-			var e := _add("       Erase this one", func() -> void: pass, 15)
+			_add("%d.  %d of 5 clocks   %d clears" % [i + 1, d.hours.count(true), d.clears.reduce(func(a: int, b: int) -> int: return a + b, 0)], _begin.bind(i, d))
+			var e := _add("       Delete save", func() -> void: pass, 15)
 			e.pressed.connect(func() -> void:
 				if e.has_meta("sure"):
 					Game.erase(i)
 					show_page("slots")
 				else:
 					e.set_meta("sure", true)
-					e.text = "       Really? Press again and it's gone")
+					e.text = "       Sure? Press again to delete")
 	_word = _text("", 18)
 	_box.add_child(Ui.gap(10))
 	_add("Back", back, 21)
 
 
 func _page_who() -> void:
-	_head("WHO ARE YOU?")
-	_text("You can change at the mirror in the Yard whenever you like.")
+	_head("PICK A CHARACTER")
+	_text("You can change any time at the mirror in the Yard.")
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 12)
@@ -298,8 +298,8 @@ func _on_lan(game: Dictionary) -> void:
 	if page != "friends" or not is_instance_valid(_lan) or _games.has(game.get("mark")) or Net.is_joining():
 		return
 	_games[game.get("mark")] = true
-	_lan.add_child(Ui.button("In your house: %s's game (%d in it)" % [game.get("host", "?"), int(game.get("players", 1))], func() -> void:
-		_say("Knocking...")
+	_lan.add_child(Ui.button("On your network: %s's game (%d players)" % [game.get("host", "?"), int(game.get("players", 1))], func() -> void:
+		_say("Connecting...")
 		Net.join_lan(game), 20))
 
 
@@ -415,8 +415,8 @@ func _slide(g: Control, text: String, key: String, from: float, to: float, step:
 		show_it.call())
 
 
-const ACTIONS := [["move_forward", "Forward"], ["move_back", "Back"], ["move_left", "Left"], ["move_right", "Right"], ["sprint", "Sprint"], ["crouch", "Sneak"], ["jump", "Jump"], ["dodge", "Roll away"], ["attack", "Strike (hold: heavy), shoot"], ["aim", "Aim the revolver"],
-	["shove", "Shove"], ["interact", "Use, talk, quiet kill"], ["ability", "Ability"], ["throw", "Throw a bottle"], ["heal", "Bandage"], ["reload", "Reload"], ["torch", "Light"], ["point", "Point at something"], ["notebook", "Notebook"], ["map", "Map"]]
+const ACTIONS := [["move_forward", "Forward"], ["move_back", "Back"], ["move_left", "Left"], ["move_right", "Right"], ["sprint", "Sprint"], ["crouch", "Crouch"], ["jump", "Jump"], ["dodge", "Roll away"], ["attack", "Hit (hold: heavy), shoot"], ["aim", "Aim the revolver"],
+	["shove", "Shove"], ["interact", "Use, talk, stealth kill"], ["ability", "Ability"], ["throw", "Throw a bottle"], ["heal", "Bandage"], ["reload", "Reload"], ["torch", "Light"], ["point", "Mark a spot"], ["notebook", "Notebook"], ["map", "Map"]]
 
 
 func _page_keys() -> void:
@@ -434,8 +434,8 @@ func _page_keys() -> void:
 			b.text = "press..."
 			_listening = a[0])
 		g.add_child(b)
-	_word = _text("Click one, then press the new key. Escape: menu. Enter: skip what's being said.", 16)
-	_add("Everything as it was", func() -> void:
+	_word = _text("Click one, then press the new key. Escape: menu. Enter: skip dialogue.", 16)
+	_add("Reset keys", func() -> void:
 		Controls.reset()
 		show_page("keys"), 20)
 	_add("Back", back, 21)
@@ -455,4 +455,4 @@ func _input(event: InputEvent) -> void:
 	var other := "" if spec == "key:Escape" else Controls.rebind(what, spec)
 	show_page("keys")
 	if other != "":
-		_say("That key was in use; the two have swapped.")
+		_say("That key was taken, so the two were swapped.")

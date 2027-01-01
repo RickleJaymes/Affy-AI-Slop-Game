@@ -22,8 +22,8 @@ func _ready() -> void:
 		var room: int = w.plan.room_of(c)
 		if room >= 0 and w.plan.rooms[room].kind == "gate":
 			start = w.plan.middle(c)
-	for clever: bool in [false, true]:
-		for n: int in [1, 2, 3, 4, 6]:
+	for clever: bool in [false, true] if a.size() < 4 else [a[3] == "1"]:
+		for n: int in [1, 2, 3, 4, 6] if a.size() < 3 else [int(a[2])]:
 			var won := 0
 			var lost := 0.0
 			var time := 0.0
@@ -40,7 +40,7 @@ func _ready() -> void:
 				for i in n:
 					w.horde.wake(w.horde.spawn(w.safe_spot(start + Vector3(4.0 + randf(), 0, 0).rotated(Vector3.UP, i * 0.9 + randf() * 0.4)), int(a[1])), 1)
 				var t := 0.0
-				while t < 45.0 and p.state == Player.UP and w.horde.all.values().any(func(d: Dead) -> bool: return d.is_up()):
+				while t < 45.0 and p.state == Player.UP and w.horde.all.values().any(func(d: Dead) -> bool: return d.is_up() or d.state == Dead.FLOOR):
 					await get_tree().physics_frame
 					var delta := get_physics_process_delta_time()
 					t += delta

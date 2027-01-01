@@ -476,7 +476,7 @@ func _chapel() -> void:
 		for z: float in [-0.8, 0.0, 1.0]:
 			plan.block(c + Vector3(x, 0, z), 0.65)
 	Build.label(self, "FREIGHT  >", Transform3D(Basis(Vector3.UP, PI), c + Vector3(0, 0.55, 0.96)), 0.26, Color(0.25, 0.23, 0.2))
-	Thing.make(self, c + Vector3(0, 0, -0.9), "Down the storm cellar", "cellar", [], 0.8, 2.4).mark = 0.7
+	Thing.make(self, c + Vector3(0, 0, -0.9), "Go to The Freight", "cellar", [], 0.8, 2.4).mark = 0.7
 	_body(&"dummy", 3, plan.meals[0] + Vector3(0.2, 0, -0.9), 1.4)
 	_body(&"dummy", 9, plan.meals[1] + Vector3(-0.1, 0, -0.9), 0.4)
 
@@ -506,7 +506,7 @@ func _night() -> void:
 	var e: int = plan.extra.night
 	var a := plan.ends(e)
 	var out := plan.middle(a.x if plan.room_of(a.x) < 0 else a.y) - plan.edge_at(e)
-	Build.label(self, "COME BACK WHEN IT'S DARK.  R.", Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -PI / 2), plan.edge_at(e) + out.normalized() * 1.15 + Vector3(0, 0.07, 0)), 0.26, Color(0.95, 0.92, 0.82))
+	Build.label(self, "COME BACK WHEN IT'S DARK", Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -PI / 2), plan.edge_at(e) + out.normalized() * 1.15 + Vector3(0, 0.07, 0)), 0.26, Color(0.95, 0.92, 0.82))
 	night_glow = Build.lamp_light(self, o + Vector3(6, 2.4, 5), Color(0.55, 0.75, 1.0), 2.6, 9.0)
 
 ## Two cranks, twelve steps apart, and a door that wants them both.
@@ -530,7 +530,7 @@ func _silo() -> void:
 		s.box(Vector3(0, 4.5, 0.5 * z), Vector3(5.6, 0.4, 0.2), Color(0.75, 0.55, 0.15))
 	_mesh(s, silo_door)
 	Build.label(silo_door, "PICKARD GRAIN", Transform3D(Basis(Vector3.UP, 0.0 if face > 0 else PI), Vector3(0, 5.3, 0.52 * face)), 0.55)
-	Build.label(silo_door, "TAKES TWO TO OPEN.  D.P.", Transform3D(Basis(Vector3.UP, 0.0 if face > 0 else PI), Vector3(0, 1.6, 0.56 * face)), 0.24, Color(0.95, 0.8, 0.4))
+	Build.label(silo_door, "NEEDS 2 PEOPLE. TURN BOTH CRANKS.", Transform3D(Basis(Vector3.UP, 0.0 if face > 0 else PI), Vector3(0, 1.6, 0.56 * face)), 0.24, Color(0.95, 0.8, 0.4))
 	maze._bodies[e] = Build.solid(self, Vector3(6, 12, 1.2), xf.translated_local(Vector3(0, 6, 0)))
 	# One crank on each side of the door, as far apart as the corridor cell lets them be.
 	for i in 2:
@@ -543,7 +543,7 @@ func _silo() -> void:
 		Build.prop(n, "crank", 0, Vector3.ZERO, 0.0, 1.0, false)
 		var turn := n.get_child(0) as Node3D
 		cranks.append(turn)
-		crank_things.append(Thing.make(self, at + out_way * 0.2, "Turn the crank", "crank", [i], 1.0, 1.7))
+		crank_things.append(Thing.make(self, at + out_way * 0.2, "Turn crank", "crank", [i], 1.0, 1.7))
 		crank_things[i].mark = 1.15
 	Build.lamp_light(self, plan.edge_at(e) + out_way * 1.6 + Vector3(0, 4.2, 0), Color(1.0, 0.75, 0.35), 1.8, 8.0)
 	var at := o + Vector3(6, 0, 5.4)
@@ -578,11 +578,11 @@ func _papers() -> void:
 	super()
 	for i in plan.lies.size():
 		var l := plan.lies[i]
-		var t := Thing.make(self, l.at, "Read Scrappy's mark", "lie", [i, false], 0.0, 2.2)
+		var t := Thing.make(self, l.at, "Read chalk", "lie", [i, false], 0.0, 2.2)
 		t.mark = 1.5
 		t.model(Props.get_mesh("chalk_lie"), Transform3D(Basis(Vector3.UP, l.yaw), Vector3.ZERO))
 		lie_things.append(t)
-	knife_thing = Thing.make(self, knife_at, "Take the corn knife", "knife", [], 0.5, 2.0)
+	knife_thing = Thing.make(self, knife_at, "Take corn knife", "knife", [], 0.5, 2.0)
 	knife_thing.mark = 1.1
 	Build.prop(knife_thing, "post", 1, Vector3.ZERO, 0.0, 1.0, false)
 	knife_thing.model(Props.get_mesh("corn_knife"), Transform3D(Basis.from_euler(Vector3(0, 1.2, PI / 2)), Vector3(0, 1.12, 0)))

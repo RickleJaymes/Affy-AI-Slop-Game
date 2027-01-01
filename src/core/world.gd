@@ -31,6 +31,7 @@ var _push := 0.0
 var _said := {}
 var _save := 0.0
 var _heard := {}
+static var _tips := {}               ## what has been explained since the game was started
 var _alarm := 0.0
 var _count_down := -1.0
 var _owed := {}                        ## host: whose pockets haven't been emptied yet
@@ -198,6 +199,20 @@ func receive(got: Dictionary) -> void:
 	_receive(got)
 
 
+## What is to be done now: {text, name, at}; no `at` as long as the puzzles aren't solved.
+func objective() -> Dictionary:
+	if plan == null:
+		return {}
+	if st.hour:
+		return {"text": "Run to the gate and get out!", "name": "GATE", "at": plan.gate}
+	if st.vault:
+		return {"text": "Grab the clock in the vault", "name": "CLOCK", "at": maze.hour_thing.global_position}
+	var n: int = st.solved.count(true)
+	if n == 3:
+		return {"text": "Vault unlocked. Go open it!", "name": "VAULT", "at": maze.vault_thing.global_position}
+	return {"text": "Solve 3 puzzles to open the vault  (%d of 3 done)" % n}
+
+
 func count(what: String) -> void:
 	_count(what)
 
@@ -217,6 +232,14 @@ func speaking() -> String:
 
 func hint(text: String) -> void:
 	hud.note(text)
+
+
+## How something works, the first time it happens to somebody.
+func tip(what: String, text: String) -> void:
+	if not Settings.get_value("show_hints") or _tips.has(what):
+		return
+	_tips[what] = true
+	hud.tip(text)
 
 
 func safe_spot(at: Vector3) -> Vector3:
@@ -409,7 +432,7 @@ func _ask_yard(peer: int, what: String, a: Array) -> void:
 				return
 			var price: int = info[level + 1][0]
 			if Game.run.scrap < price:
-				Net.tell_to(peer, "note", ["That takes %d scrap. There are %d." % [price, Game.run.scrap]])
+				Net.tell_to(peer, "note", ["Needs %d scrap. You have %d." % [price, Game.run.scrap]])
 				return
 			Game.run.scrap -= price
 			Game.run.yard[a[0]] = level + 1
@@ -431,9 +454,9 @@ func _ask_yard(peer: int, what: String, a: Array) -> void:
 			Game.update()
 		"start":
 			if a[0] > Game.reached():
-				Net.tell_to(peer, "note", ["That gate opens when %s's hour is home." % Data.ZONES[Game.reached()]])
+				Net.tell_to(peer, "note", ["Locked. Beat %s first." % Data.ZONES[Game.reached()]])
 			elif not _everybody_near(Yard.GATES[a[0]], 11.0):
-				Net.tell("note", ["%s wants to go into %s. Everybody to the gate." % [Net.name_of(peer), Data.ZONES[a[0]]]])
+				Net.tell("note", ["%s wants to enter %s. All players go to the gate." % [Net.name_of(peer), Data.ZONES[a[0]]]])
 			else:
 				Game.travel.call_deferred(a[0])
 		"ending":
@@ -484,7 +507,7 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 				Net.tell("lantern", [a[0]])
 		"vault":
 			if st.solved.count(true) < 3:
-				Net.tell_to(peer, "note", ["Three pieces go in here. %d missing. The puzzles give them." % (3 - st.solved.count(true))])
+				Net.tell_to(peer, "note", ["Vault locked. Solve %d more puzzle%s." % [3 - st.solved.count(true), "" if st.solved.count(true) == 2 else "s"]])
 			elif not st.vault:
 				st.vault = true
 				Net.tell("vault")
@@ -506,11 +529,17 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 			var d: Dead = horde.all.get(a[0])
 			if d and d.is_up():
 				var how: String = a[3]
-				if how == "shot":
-					pass
 				horde.hurt(a[0], clampf(a[1], 0.0, 1000.0), a[2], how, peer)
-				if not d.is_up():
+				if d.state == Dead.DOWN:
 					_count("kills")
+		"finish":
+			if horde.finish(a[0], peer):
+				_count("kills")
+				horde.noise(horde.all[a[0]].position, 5.0, peer)
+		"caught":
+			horde.caught(a[0], peer)
+		"broke":
+			horde.broke(a[0], peer)
 		"quiet":
 			var d: Dead = horde.all.get(a[0])
 			if d and d.is_up() and d.open_to_quiet(0.8):
@@ -531,7 +560,7 @@ func _ask_zone(peer: int, what: String, a: Array) -> void:
 		"fire":
 			_count("shots")
 			Net.tell("fire", [peer, a[0], a[1]])
-			horde.noise(a[0], 45.0, peer)
+			horde.noise(a[0], a[2] if a.size() > 2 else 45.0, peer)
 		"bottle":
 			Net.tell("bottle", [peer, a[0], a[1]])
 		"ability":
@@ -598,7 +627,7 @@ func _take(peer: int, i: int) -> void:
 				Game.run.marks.append(id)
 				if Game.run.marks.size() % 5 == 0:
 					Game.run.nerve += 1
-					Net.tell("note", ["Five more of Scrappy's marks. +1 nerve"])
+					Net.tell("note", ["5 chalk messages found. +1 skill point"])
 				Game.update()
 		var kind:
 			got = {kind: 1}
@@ -656,9 +685,9 @@ func _ask_gate(peer: int) -> void:
 	if not _everybody_near(plan.gate, 9.0):
 		if st.hour and _count_down < 0.0:
 			_count_down = 20.0
-			Net.tell("note", ["%s is at the gate. It shuts in 20 seconds." % Net.name_of(peer)])
+			Net.tell("note", ["%s is at the gate. It closes in 20 seconds!" % Net.name_of(peer)])
 		elif not st.hour:
-			Net.tell("note", ["%s wants to go back to the Yard. Everybody to the gate." % Net.name_of(peer)])
+			Net.tell("note", ["%s wants to leave. All players go to the gate." % Net.name_of(peer)])
 		return
 	_leave_zone()
 
@@ -771,7 +800,7 @@ func _tell_zone(what: String, a: Array) -> void:
 		"solved":
 			st.solved = a[0]
 			maze.show_pieces(st.solved)
-			hud.big("%s" % plan.riddles[a[1]].title, "Piece %d of 3   +1 nerve" % st.solved.count(true))
+			hud.big("Vault unlocked" if st.solved.count(true) == 3 else "Puzzle solved", "Go to the vault. It's on your map (%s)" % Controls.key_name("map") if st.solved.count(true) == 3 else "%d of 3   +1 skill point" % st.solved.count(true))
 			hud.talk([Lines.pick("last_piece" if st.solved.count(true) == 3 else "piece")])
 			if local:
 				local.on_solved(a[1])
@@ -780,7 +809,7 @@ func _tell_zone(what: String, a: Array) -> void:
 			if a[1] == Net.my_id():
 				hud.read(plan.notes[a[0]])
 			else:
-				hud.note("%s found a clue. It's in the notebook." % Net.name_of(a[1]))
+				hud.note("%s found a clue. It's in your notebook." % Net.name_of(a[1]))
 		"take":
 			st.taken[a[0]] = true
 			maze.taken(a[0])
@@ -792,12 +821,12 @@ func _tell_zone(what: String, a: Array) -> void:
 			st.lanterns[a[0]] = true
 			maze.light_lantern(a[0])
 			Sound.at("skill_ready", maze.lanterns[a[0]].at, 0.0, 8.0)
-			hud.note("Lantern lit. Whoever dies wakes up here.")
+			hud.note("Checkpoint. If you die, you come back here.")
 			say_once("lantern")
 		"vault":
 			st.vault = true
 			maze.open_vault()
-			hud.note("The vault opens")
+			hud.note("Vault open. Grab the clock!")
 		"hour":
 			st.hour = true
 			_warned = true
@@ -805,13 +834,13 @@ func _tell_zone(what: String, a: Array) -> void:
 			maze.hour_thing.visible = false
 			Sound.ui("dawn_breaks", 0.0)
 			player.cam.shake(1.0)
-			hud.big(Looks.ALL[zone].hour if zone < 4 else "THE LAST HOUR", "Everybody to the gate. They know.")
+			hud.big("You got the clock", "Run to the gate! It's on your map (%s)" % Controls.key_name("map"))
 			hud.talk(Lines.HOUR[zone])
 			if local:
 				local.on_hour()
 		"warn":
 			Sound.ui("horn", -10.0, 0.5)
-			hud.note("The maze shifts in %d seconds" % int(a[0]))
+			hud.note("Walls move in %d seconds" % int(a[0]))
 			_look_ahead()
 		"shift":
 			_count("shifts")
@@ -827,6 +856,18 @@ func _tell_zone(what: String, a: Array) -> void:
 			if a[3] and a[4] == Net.my_id():
 				player.killed_one()
 				hud.kill()
+		"gripped":
+			if a[1] != Net.my_id() and player.held_by == a[0]:
+				player._let_go()
+		"thud":
+			Sound.at("structure_hit_metal", a[0] + Vector3(0, 1.2, 0), 3.0, 9.0, 0.5)
+			Fx.burst(self, a[0] + Vector3(0, 1.2, 0), Color(0.6, 0.56, 0.5), 14, 3.0, 0.07, 0.5)
+		"angry":
+			if a[0] == Net.my_id():
+				tip("angry", "Two light hits stun a zombie. On the third it swings back.")
+		"floored":
+			if a[0] == Net.my_id():
+				tip("floor", "It's not dead. Press %s to finish it before it gets up." % Controls.key_name("interact"))
 		"fire":
 			_shot(a[0], a[1], a[2])
 		"bottle":
@@ -880,14 +921,6 @@ func _receive(got: Dictionary) -> void:
 		else:
 			player.items[kind] = mini(player.items[kind] + n, player.most(kind))
 		hud.gain(kind, n)
-	if Game.character == &"rick" and not got.has("mark") and randf() < 0.34:       # he looks twice
-		var more: String = ["bandage", "bottle", "scrap"].pick_random()
-		if more == "scrap":
-			player.pocket += 5
-			hud.gain(more, 5)
-		elif player.items[more] < player.most(more):
-			player.items[more] += 1
-			hud.gain(more, 1)
 	if not got.has("mark"):
 		Sound.ui("item_pickup", -8.0)
 
@@ -981,12 +1014,12 @@ func _drop_plate(i: int) -> void:
 
 
 func _platter(id: int, at: Vector3, n: int) -> void:
-	var t := Thing.make(self, at, "Eat a plate", "eat", [id], 0.35, 2.2)
+	var t := Thing.make(self, at, "Eat", "eat", [id], 0.35, 2.2)
 	t.mark = 0.2
 	t.model(Props.get_mesh("platter", n))
 	platters[id] = {"node": t, "left": n}
 	Sound.at("item_drop", at, 0.0, 5.0)
-	hud.note("Order up. %d plates." % n)
+	hud.note("Food is ready: %d plates" % n)
 
 
 func _eat(id: int, peer: int) -> void:
@@ -1011,8 +1044,7 @@ func _show_ability(peer: int, who: StringName, at: Vector3, more: float) -> void
 			Fx.burst(self, at + Vector3(0, 1.2, 0), Color(0.96, 0.6, 0.24), 26, 5.0, 0.07, 0.7)
 			_done("Game's over", peer)
 		&"rick":
-			Sound.at("cloth_rip", at + Vector3(0, 1.0, 0), -4.0, 6.0, 0.7)
-			_done("Smooth exit", peer)
+			_done("Six Shot", peer)
 		&"bd":
 			_done("One of them", peer)
 		&"bunny":
@@ -1063,7 +1095,7 @@ func lapper_near() -> bool:
 
 
 func _bag(id: int, at: Vector3, much: int) -> void:
-	var t := Thing.make(self, at, "Take the bag (%d scrap)" % much, "bag", [id], 0.3, 2.2)
+	var t := Thing.make(self, at, "Pick up your scrap (%d)" % much, "bag", [id], 0.3, 2.2)
 	t.mark = 0.3
 	t.model(Props.get_mesh("bag"))
 	Build.lamp_light(t, Vector3(0, 0.8, 0), Color(1.0, 0.6, 0.25), 1.2, 4.0)

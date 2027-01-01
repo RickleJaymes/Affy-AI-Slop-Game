@@ -126,7 +126,7 @@ func _middle() -> void:
 		Build.prop(self, p[0], p[1], Vector3(p[2], 0, p[3]), hash(p) % 6)
 	for x: float in [-6.0, 6.0]:
 		Build.lamp_light(self, Vector3(x, 4.3, -12), Color(1, 0.82, 0.5), 1.6, 9.0)
-	var glass := Thing.make(self, Vector3(-3, 0, 16.2), "Change who you are", "mirror", [], 0.0, 2.4)
+	var glass := Thing.make(self, Vector3(-3, 0, 16.2), "Character and skills", "mirror", [], 0.0, 2.4)
 	glass.model(Props.get_mesh("mirror"), Transform3D(Basis(Vector3.UP, 0.1), Vector3.ZERO))
 	for i in 2:
 		var d := Node3D.new()
@@ -196,8 +196,8 @@ func refresh() -> void:
 		var opened: bool = z <= reach
 		var done: bool = Game.run.hours[z]
 		g.name.text = (Data.ZONES[z] as String).to_upper()
-		g.sub.text = "%s home. Shift %d" % [Looks.ALL[z].hour, Game.run.clears[z] + 1] if done else "OPEN" if opened else "SHUT"
-		g.thing.prompt = "Into %s" % Data.ZONES[z] if opened else "It won't open yet"
+		g.sub.text = "DONE. Next run is harder (%d)" % (Game.run.clears[z] + 1) if done else "OPEN" if opened else "LOCKED"
+		g.thing.prompt = "Enter %s" % Data.ZONES[z] if opened else "Locked"
 		g.thing.enabled = true
 		g.thing.hold = 0.6 if opened else 0.0
 		(g.light as Light3D).visible = opened
@@ -226,10 +226,12 @@ func _place(what: String, level: int) -> void:
 	if level < info.size() - 1:
 		t.what = "build"
 		t.args = [what]
-		t.prompt = "%s: %d scrap. %s" % [info[0] if level == 0 else info[0] + " (better)", info[level + 1][0], info[level + 1][1]]
+		t.prompt = "%s %s  (%d scrap)" % ["Build" if level == 0 else "Upgrade", (info[0] as String).to_lower(), info[level + 1][0]]
+		t.sub = info[level + 1][1]
 		t.hold = 0.9
 	else:
-		t.prompt = "%s: as good as it gets" % info[0]
+		t.prompt = info[0]
+		t.sub = "Fully upgraded"
 	match what:
 		"bench":
 			n.rotation.y = PI / 2

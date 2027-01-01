@@ -149,6 +149,55 @@ static func solution(it: Dictionary, s: Dictionary) -> Array[int]:
 			out.append(it.goal)
 	return out
 
+# --- What the screen says about it -----------------------------------------------------------------------------------------
+
+const TASKS := {"scarecrows": "Turn all 4 to face the right way", "bells": "Ring all 4 in the right order", "feed": "Put the right weight on the scale, then pull the lever",
+	"breakers": "Get all 5 lamps green", "valves": "Set all 3 valves, then pull the lever", "keypad": "Enter the 4-number code", "clocks": "Set all 3 clocks to the right time",
+	"tacos": "Make the taco on the order", "portraits": "Press them in the order they died", "tanks": "Get the right amount of water in the right tank", "mirrors": "Turn the mirrors so the light hits the yellow ball",
+	"signs": "Press 4 stones in the right order", "hands": "Set all 4 clocks to the right time", "beams": "Get all 6 lights on", "liars": "Pull the lever with the true sign"}
+
+
+## How far it is, in a few words. "" when there's nothing to count.
+static func progress(it: Dictionary, s: Dictionary) -> String:
+	match it.rule:
+		"order":
+			return "%d of %d done" % [s.v.size(), it.goal.size()]
+		"flip":
+			return "%d of %d on" % [s.v.filter(func(x: Variant) -> bool: return int(x) == 1).size(), s.v.size()]
+		"sum":
+			return "%d lb on the scale" % weight(it, s)
+		"pour":
+			return "Pouring from: %s" % (it.parts[int(s.get("from", -1))] as String).to_lower() if int(s.get("from", -1)) >= 0 else ""
+	return ""
+
+
+## How one part of it stands now.
+static func now(it: Dictionary, s: Dictionary, part: int) -> String:
+	if part >= s.v.size() and it.rule not in ["order", "pick"]:
+		return ""
+	match it.kind:
+		"scarecrows":
+			return "Faces the " + SIDES[it.sides[int(s.v[part])]]
+		"valves":
+			return "Now at %d" % (int(s.v[part]) * 10)
+		"clocks":
+			return "Now at %d o'clock" % (12 if int(s.v[part]) == 0 else int(s.v[part]))
+		"hands":
+			return "Now at " + HOURS[int(s.v[part])]
+		"feed":
+			return "On the scale" if int(s.v[part]) == 1 else "Off the scale"
+		"tanks":
+			return "%d of %d full" % [s.v[part], it.room[part]]
+	return ""
+
+
+## The colour a part has in the world, if it has one.
+static func color(it: Dictionary, part: int) -> Color:
+	if it.kind in ["scarecrows", "bells", "liars", "valves"] and part < (3 if it.kind == "valves" else 4):
+		return [Color(0.93, 0.25, 0.18), Color(0.25, 0.5, 0.95), Color(0.98, 0.82, 0.2), Color(0.35, 0.8, 0.35)][part]
+	return Color.TRANSPARENT
+
+
 # --- The Rows ---------------------------------------------------------------------------------------------------------
 
 const SIDES := ["windmill", "silo", "church", "gate"]
@@ -163,21 +212,21 @@ static func _scarecrows(r: RandomNumberGenerator) -> Dictionary:
 	var say := func(i: int) -> String:
 		var way := SIDES[sides[goal[i]]] as String
 		var back := SIDES[sides[(goal[i] + 2) % 4]] as String
-		return [COLORS[i] + " can't take his eyes off the " + way + ".", COLORS[i] + " turned his back on the " + back + " and never forgave it.", "I set " + COLORS[i].to_lower() + " lookin' dead at the " + way + "."][r.randi() % 3]
-	return {"rule": "turn", "steps": 4, "title": "Four men in a field", "goal": goal, "start": _off(goal, 4, r), "sides": sides,
-		"parts": ["Turn the red one", "Turn the blue one", "Turn the yellow one", "Turn the green one"],
-		"notes": [{"title": "Farmhand's note", "text": "They move when I ain't looking so I wrote down how they GO.\n\n" + say.call(0) + "\n" + say.call(1)},
-			{"title": "Back of a seed packet", "text": "The other two.\n\n" + say.call(2) + "\n" + say.call(3) + "\n\nGet all four right and the ground lets go of what it's holding."}]}
+		return [COLORS[i].to_upper() + " faces the " + way.to_upper() + ".", COLORS[i].to_upper() + " faces AWAY from the " + back.to_upper() + "."][r.randi() % 2]
+	return {"rule": "turn", "steps": 4, "title": "Scarecrows", "goal": goal, "start": _off(goal, 4, r), "sides": sides,
+		"parts": ["Turn red scarecrow", "Turn blue scarecrow", "Turn yellow scarecrow", "Turn green scarecrow"],
+		"notes": [{"title": "Scarecrows, 1 of 2", "text": "How they stand:\n\n" + say.call(0) + "\n" + say.call(1)},
+			{"title": "Scarecrows, 2 of 2", "text": "The other two:\n\n" + say.call(2) + "\n" + say.call(3)}]}
 
 
 static func _bells(r: RandomNumberGenerator) -> Dictionary:
 	var goal := _mix([0, 1, 2, 3], r)
 	var facts := _facts(goal, COLORS, r)
 	var half := ceili(facts.size() / 2.0)
-	return {"rule": "order", "title": "Supper bells", "goal": goal, "start": [],
-		"parts": ["Ring the red bell", "Ring the blue bell", "Ring the yellow bell", "Ring the green bell"],
-		"notes": [{"title": "Hymn sheet, page 1", "text": "Four bells, each one rung once.\n\n" + "\n".join(facts.slice(0, half))},
-			{"title": "Hymn sheet, page 2", "text": "\n".join(facts.slice(half)) + "\n\nRing it wrong and it ain't supper that comes."}]}
+	return {"rule": "order", "title": "Bells", "goal": goal, "start": [],
+		"parts": ["Ring red bell", "Ring blue bell", "Ring yellow bell", "Ring green bell"],
+		"notes": [{"title": "Bells, 1 of 2", "text": "Ring each bell once, in the right order.\n\n" + "\n".join(facts.slice(0, half))},
+			{"title": "Bells, 2 of 2", "text": "\n".join(facts.slice(half)) + "\n\nGet it wrong and the dead hear it."}]}
 
 
 static func _feed(r: RandomNumberGenerator) -> Dictionary:
@@ -194,10 +243,10 @@ static func _feed(r: RandomNumberGenerator) -> Dictionary:
 	while weights.size() < 5:
 		weights.append(r.randi_range(2, 13))
 	weights = _mix(weights, r)
-	return {"rule": "sum", "title": "The feed scale", "goal": goal, "weights": weights, "start": [0, 0, 0, 0, 0],
-		"parts": weights.map(func(x: int) -> String: return "Move the %d lb sack" % x) + ["Pull the scale lever"],
-		"notes": [{"title": "Feed ledger", "text": "What they get, each, every night:\n\nCow   %d lb\nHog   %d lb\nGoat   %d lb" % [w.cow, w.hog, w.goat]},
-			{"title": "Chalkboard from the barn", "text": "STILL STANDIN' TONIGHT\n\nCows: %d\nHogs: %d\nGoats: %d\n\nWeigh it all out at once. Exact. The scale knows." % [n.cow, n.hog, n.goat]}]}
+	return {"rule": "sum", "title": "Feed scale", "goal": goal, "weights": weights, "start": [0, 0, 0, 0, 0],
+		"parts": weights.map(func(x: int) -> String: return "%d lb sack" % x) + ["Pull the lever"],
+		"notes": [{"title": "Feed, 1 of 2", "text": "What ONE animal eats:\n\nCow:  %d lb\nHog:  %d lb\nGoat:  %d lb" % [w.cow, w.hog, w.goat]},
+			{"title": "Feed, 2 of 2", "text": "Animals to feed:\n\nCows:  %d\nHogs:  %d\nGoats:  %d\n\nPut feed for ALL of them on the scale. Then pull the lever." % [n.cow, n.hog, n.goat]}]}
 
 # --- The Freight --------------------------------------------------------------------------------------------------------
 
@@ -229,15 +278,15 @@ static func _flip(r: RandomNumberGenerator, n: int) -> Dictionary:
 static func _wire_text(wires: Array, from: int, to: int) -> String:
 	var out := []
 	for i in range(from, to):
-		out.append("Breaker %d:  lamps %s" % [i + 1, ", ".join(wires[i].map(func(x: int) -> String: return str(x + 1)))])
+		out.append("Breaker %d flips lamps %s" % [i + 1, ", ".join(wires[i].map(func(x: int) -> String: return str(x + 1)))])
 	return "\n".join(out)
 
 
 static func _breakers(r: RandomNumberGenerator) -> Dictionary:
 	var it := _flip(r, 5)
-	it.merge({"title": "Yard power", "parts": ["Throw breaker 1", "Throw breaker 2", "Throw breaker 3", "Throw breaker 4", "Throw breaker 5"],
-		"notes": [{"title": "Wiring card, front", "text": "Each breaker flips more than one lamp. On goes off, off goes on.\n\n" + _wire_text(it.wires, 0, 3)},
-			{"title": "Wiring card, back", "text": _wire_text(it.wires, 3, 5) + "\n\nAll five green or the crane don't move. Whoever wired this hates us."}]})
+	it.merge({"title": "Power", "parts": ["Flip breaker 1", "Flip breaker 2", "Flip breaker 3", "Flip breaker 4", "Flip breaker 5"],
+		"notes": [{"title": "Breakers, 1 of 2", "text": "Get all 5 lamps green.\nA breaker turns its lamps on or off.\n\n" + _wire_text(it.wires, 0, 3)},
+			{"title": "Breakers, 2 of 2", "text": _wire_text(it.wires, 3, 5)}]})
 	return it
 
 
@@ -245,10 +294,10 @@ static func _valves(r: RandomNumberGenerator) -> Dictionary:
 	var red := r.randi_range(1, 3)
 	var up := r.randi_range(1, 2)
 	var goal := [red, red + up, red * 2 + up]
-	return {"rule": "turn", "steps": 10, "lever": true, "title": "Tank pressure", "goal": goal, "start": _off(goal, 10, r),
-		"parts": ["Open the red valve", "Open the blue valve", "Open the yellow valve", "Pull the release"],
-		"notes": [{"title": "Tag off the red tank", "text": "RED TANK\nHold at %d. Not %d. Not \"about\" %d.\n\nBlue runs %d over red." % [goal[0] * 10, goal[0] * 10 + 10, goal[0] * 10, up * 10]},
-			{"title": "Shift note", "text": "Yellow takes whatever red and blue take, put together. Dale did it by feel. We buried Dale in a coffee can.\n\nSet all three, THEN pull the release."}]}
+	return {"rule": "turn", "steps": 10, "lever": true, "title": "Tank valves", "goal": goal, "start": _off(goal, 10, r),
+		"parts": ["Turn red valve", "Turn blue valve", "Turn yellow valve", "Pull the lever"],
+		"notes": [{"title": "Valves, 1 of 2", "text": "RED = %d\n\nBLUE = red + %d" % [goal[0] * 10, up * 10]},
+			{"title": "Valves, 2 of 2", "text": "YELLOW = red + blue\n\nSet all three. Then pull the lever."}]}
 
 
 static func _keypad(r: RandomNumberGenerator) -> Dictionary:
@@ -256,12 +305,12 @@ static func _keypad(r: RandomNumberGenerator) -> Dictionary:
 	var bays := _mix([0, 1, 2, 3, 4, 5, 6, 7, 8], r)
 	var lines := []
 	for i in 6:
-		lines.append("%s:  bay %d" % [(goods[i] as String).capitalize(), bays[i] + 1])
+		lines.append("%s = %d" % [(goods[i] as String).capitalize(), bays[i] + 1])
 	var pick := _mix([0, 1, 2, 3, 4, 5], r).slice(0, 4)
-	return {"rule": "order", "title": "The locked box", "goal": pick.map(func(i: int) -> int: return bays[i]), "start": [],
+	return {"rule": "order", "title": "Keypad", "goal": pick.map(func(i: int) -> int: return bays[i]), "start": [],
 		"parts": DIGITS.map(func(d: String) -> String: return "Press " + d),
-		"notes": [{"title": "Manifest", "text": "\n".join(lines)},
-			{"title": "Scrappy's chalk, on a crate", "text": "Box wants four bays, in the order I got hungry, cold and scared:\n\n%s, %s, %s, %s." % pick.map(func(i: int) -> String: return goods[i])}]}
+		"notes": [{"title": "Keypad, 1 of 2", "text": "Every item has a number:\n\n" + "\n".join(lines)},
+			{"title": "Keypad, 2 of 2", "text": "The code, in this order:\n\n1. %s\n2. %s\n3. %s\n4. %s" % pick.map(func(i: int) -> String: return goods[i])}]}
 
 # --- Main Street ----------------------------------------------------------------------------------------------------------
 
@@ -275,10 +324,10 @@ static func _clocks(r: RandomNumberGenerator) -> Dictionary:
 		b += 1
 		diner = posmod(barber - b, 12)
 	var goal := [bank % 12, barber, diner]
-	return {"rule": "turn", "steps": 12, "title": "Three wrong clocks", "goal": goal, "start": _off(goal, 12, r),
-		"parts": ["Wind the bank clock", "Wind the barber clock", "Wind the diner clock"],
-		"notes": [{"title": "Bank notice", "text": "This branch closed at %d o'clock on the last day, and it stays closed at %d o'clock.\n\nThe barber across the street held out %d hours longer than us." % [bank, bank, a]},
-			{"title": "Diner napkin", "text": "Barber quit. We'd been shut %d hour%s by then. No pie since.\n\nPut every clock back to when its door closed. They hate being wrong." % [b, "" if b == 1 else "s"]}]}
+	return {"rule": "turn", "steps": 12, "title": "Clocks", "goal": goal, "start": _off(goal, 12, r),
+		"parts": ["Turn bank clock", "Turn barber clock", "Turn diner clock"],
+		"notes": [{"title": "Clocks, 1 of 2", "text": "Set each clock to when the place closed.\n\nThe BANK closed at %d o'clock.\n\nThe BARBER closed %d hours AFTER the bank." % [bank, a]},
+			{"title": "Clocks, 2 of 2", "text": "The DINER closed %d hour%s BEFORE the barber." % [b, "" if b == 1 else "s"]}]}
 
 
 const FILLING := ["tortilla", "beef", "beans", "salsa", "cheese", "onion"]
@@ -296,9 +345,9 @@ static func _tacos(r: RandomNumberGenerator) -> Dictionary:
 	var goal: Array = recipes[which].duplicate()
 	var gone: int = goal[out_]
 	goal.remove_at(out_)
-	return {"rule": "order", "title": "Order up", "goal": goal, "start": [], "parts": FILLING.map(func(f: String) -> String: return "Add " + f),
-		"notes": [{"title": "Big Moist's menu", "text": "BUILT FROM THE BOTTOM UP. DON'T ASK FOR IT ANY OTHER WAY.\n\n" + "\n\n".join(lines)},
-			{"title": "Ticket No. 48", "text": "One %s.\nNO %s. He's allergic. He's dead and he's still allergic.\n\nWindow opens when it's right." % [names[which], (FILLING[gone] as String).to_upper()]}]}
+	return {"rule": "order", "title": "Taco order", "goal": goal, "start": [], "parts": FILLING.map(func(f: String) -> String: return "Add " + f),
+		"notes": [{"title": "Tacos, 1 of 2", "text": "BIG MOIST'S MENU\nAdd things in this order:\n\n" + "\n\n".join(lines)},
+			{"title": "Tacos, 2 of 2", "text": "ORDER:\n\nOne %s.\nNO %s." % [names[which], (FILLING[gone] as String).to_upper()]}]}
 
 
 const FOUNDERS := ["Ellis Boone", "Mabel Tharp", "Ida Crowe", "Judge Pickett"]
@@ -310,10 +359,10 @@ static func _portraits(r: RandomNumberGenerator) -> Dictionary:
 	for i in 4:
 		years[goal[i]] = y
 		y += r.randi_range(3, 11)
-	var how := ["kicked by a mule he'd just insulted", "choked on a peach at her own birthday", "went down the well after her hat", "shot by a man he was about to hang"]
-	return {"rule": "order", "title": "The founders", "goal": goal, "start": [], "parts": FOUNDERS.map(func(n: String) -> String: return "Press " + n + "'s portrait"),
-		"notes": [{"title": "Two headstones, rubbed in pencil", "text": "%s, d. %d\n%s.\n\n%s, d. %d\n%s." % [FOUNDERS[0], years[0], how[0], FOUNDERS[2], years[2], how[2]]},
-			{"title": "Two more headstones", "text": "%s, d. %d\n%s.\n\n%s, d. %d\n%s.\n\nUnder it, in chalk: \"they line up in the order they quit breathing. S.\"" % [FOUNDERS[1], years[1], how[1], FOUNDERS[3], years[3], how[3]]}]}
+	var how := ["Kicked by a mule", "Choked on a peach", "Fell down a well", "Shot"]
+	return {"rule": "order", "title": "Founders", "goal": goal, "start": [], "parts": FOUNDERS.map(func(n: String) -> String: return "Press " + n),
+		"notes": [{"title": "Founders, 1 of 2", "text": "%s died in %d.\n%s.\n\n%s died in %d.\n%s." % [FOUNDERS[0], years[0], how[0], FOUNDERS[2], years[2], how[2]]},
+			{"title": "Founders, 2 of 2", "text": "%s died in %d.\n%s.\n\n%s died in %d.\n%s.\n\nPress them in the order they died, oldest first." % [FOUNDERS[1], years[1], how[1], FOUNDERS[3], years[3], how[3]]}]}
 
 # --- The Drains --------------------------------------------------------------------------------------------------------------
 
@@ -346,10 +395,10 @@ static func _tanks(r: RandomNumberGenerator) -> Dictionary:
 			if way.size() >= 6 and way.size() <= 14:
 				can.append([tank, much])
 	var goal: Array = can[r.randi() % can.size()]
-	return {"rule": "pour", "title": "Three tanks", "room": room, "goal": goal, "start": [8, 0, 0],
-		"parts": ["Open the tank that holds 8", "Open the tank that holds 5", "Open the tank that holds 3"],
-		"notes": [{"title": "Pump house card", "text": "Three tanks: 8, 5 and 3. Open one, then another, and the first runs into the second till one's empty or one's full. No stopping halfway.\n\nNothing gets in, nothing gets out. Just like the county."},
-			{"title": "Wet page", "text": "The hatch floats on EXACTLY %d in the %s tank.\n\nI did it in my head and then I threw up. S." % [goal[1], ["big", "middle"][goal[0]]]}]}
+	return {"rule": "pour", "title": "Water tanks", "room": room, "goal": goal, "start": [8, 0, 0],
+		"parts": ["Big tank", "Middle tank", "Small tank"],
+		"notes": [{"title": "Tanks, 1 of 2", "text": "Pick one tank, then another.\nThe first one pours into the second until it's empty or the other is full."},
+			{"title": "Tanks, 2 of 2", "text": "Get exactly %d in the %s tank." % [goal[1], ["big", "middle"][goal[0]]]}]}
 
 
 ## Mirrors on a grid of 5 x 5: "/" is 0, "\" is 1. The beam comes in from the left in row `row`.
@@ -407,9 +456,9 @@ static func _mirrors(r: RandomNumberGenerator) -> Dictionary:
 		it.start = it.goal.map(func(x: int) -> int: return x if r.randf() < 0.35 else 1 - x)
 		if it.mirrors.size() < 6 or not beam(it, it.goal).hit or beam(it, it.start).hit:
 			continue
-		it.title = "The long light"
+		it.title = "Mirrors"
 		it.parts = it.mirrors.map(func(_m: Vector2i) -> String: return "Turn the mirror")
-		it.notes = [{"title": "Maintenance tag", "text": "Lamp still works. Lens on the far side opens the grate if the light lands on it.\n\nEvery mirror has two ways to stand. Not every mirror matters."}]
+		it.notes = [{"title": "Mirrors", "text": "Turn the mirrors so the light hits the yellow ball.\n\nYou don't need all of them."}]
 		return it
 	return {}
 
@@ -419,10 +468,9 @@ const SIGNS := ["FISH", "KEY", "EYE", "MOON", "BOOT", "STAR", "SNAKE", "HAND"]
 static func _signs(r: RandomNumberGenerator) -> Dictionary:
 	var goal := _mix([0, 1, 2, 3, 4, 5, 6, 7], r).slice(0, 4)
 	var order := _mix([0, 1, 2, 3], r)
-	var tally := ["I", "II", "III", "IIII"]
-	var say := func(i: int) -> String: return "%s    %s" % [tally[order[i]], SIGNS[goal[order[i]]]]
-	return {"rule": "order", "title": "Eight stones", "goal": goal, "start": [], "parts": SIGNS.map(func(s: String) -> String: return "Press the " + s.to_lower()),
-		"notes": [{"title": "Chalk on a pipe", "text": "%s\n%s\n\nCount the lines. S." % [say.call(0), say.call(1)]}, {"title": "Chalk on a grate", "text": "%s\n%s\n\nPush 'em in the order they're counted. Don't lick the walls. S." % [say.call(2), say.call(3)]}]}
+	var say := func(i: int) -> String: return "%d = %s" % [order[i] + 1, SIGNS[goal[order[i]]]]
+	return {"rule": "order", "title": "Stones", "goal": goal, "start": [], "parts": SIGNS.map(func(s: String) -> String: return "Press the " + s.to_lower()),
+		"notes": [{"title": "Stones, 1 of 2", "text": "Press four stones in order.\n\n%s\n%s" % [say.call(0), say.call(1)]}, {"title": "Stones, 2 of 2", "text": "%s\n%s" % [say.call(2), say.call(3)]}]}
 
 # --- The Wall --------------------------------------------------------------------------------------------------------------------
 
@@ -430,17 +478,17 @@ const PLACES := ["THE ROWS", "THE FREIGHT", "MAIN STREET", "THE DRAINS"]
 
 static func _hands(r: RandomNumberGenerator) -> Dictionary:
 	var place := _mix([0, 1, 2, 3], r)
-	return {"rule": "turn", "steps": 4, "title": "Four hours", "places": place, "goal": place.duplicate(), "start": _off(place, 4, r),
-		"parts": place.map(func(p: int) -> String: return "Set the hour of " + (PLACES[p] as String).capitalize()),
-		"notes": [{"title": "Letter with no name on it", "text": "Every place you've been was stuck on its own hour. You stood in all four. Put each one back where you found it.\n\nI would help, but I'm the one who took them."},
-			{"title": "Scrappy's last chalk", "text": "Corn was gold: 4 PM.\nTrains went red: 9 PM.\nStreet had fog on it: 6 AM.\nWater was black: midnight.\n\nIf you're reading this I'm either rich or in a bag."}]}
+	return {"rule": "turn", "steps": 4, "title": "Four clocks", "places": place, "goal": place.duplicate(), "start": _off(place, 4, r),
+		"parts": place.map(func(p: int) -> String: return "Turn clock: " + (PLACES[p] as String).capitalize()),
+		"notes": [{"title": "Four clocks, 1 of 2", "text": "Every place was stuck at one time.\nSet each clock to the time of its place."},
+			{"title": "Four clocks, 2 of 2", "text": "The Rows = 4 PM\nThe Freight = 9 PM\nMain Street = 6 AM\nThe Drains = midnight"}]}
 
 
 static func _beams(r: RandomNumberGenerator) -> Dictionary:
 	var it := _flip(r, 6)
-	it.merge({"title": "Six searchlights", "parts": ["Throw switch 1", "Throw switch 2", "Throw switch 3", "Throw switch 4", "Throw switch 5", "Throw switch 6"],
-		"notes": [{"title": "Guard post card", "text": "Lights on the wall. A switch flips every light it's wired to.\n\n" + _wire_text(it.wires, 0, 3).replace("Breaker", "Switch").replace("lamps", "lights")},
-			{"title": "Guard post card, torn half", "text": _wire_text(it.wires, 3, 6).replace("Breaker", "Switch").replace("lamps", "lights") + "\n\nAll six on. It hates being looked at."}]})
+	it.merge({"title": "Searchlights", "parts": ["Flip switch 1", "Flip switch 2", "Flip switch 3", "Flip switch 4", "Flip switch 5", "Flip switch 6"],
+		"notes": [{"title": "Searchlights, 1 of 2", "text": "Get all 6 lights on.\nA switch turns its lights on or off.\n\n" + _wire_text(it.wires, 0, 3).replace("Breaker", "Switch").replace("lamps", "lights")},
+			{"title": "Searchlights, 2 of 2", "text": _wire_text(it.wires, 3, 6).replace("Breaker", "Switch").replace("lamps", "lights")}]})
 	return it
 
 
@@ -466,10 +514,10 @@ static func _liars(r: RandomNumberGenerator) -> Dictionary:
 		var text := []
 		for i in 4:
 			var o: String = (COLORS[signs[i][1]] as String).to_lower()
-			text.append({"is": "Pull the %s one." % o, "not": "Not the %s one." % o, "lies": "The %s sign lies." % o}[signs[i][0]] if signs[i][1] != i else "Don't pull me.")
-		return {"rule": "pick", "title": "Three liars", "goal": fits[0], "start": [], "says": text,
-			"parts": ["Pull the red lever", "Pull the blue lever", "Pull the yellow lever", "Pull the green lever"],
-			"notes": [{"title": "Stencil on the concrete", "text": "FOUR LEVERS. FOUR SIGNS.\nTHREE SIGNS LIE.\n\nThe lever under the only honest sign is the one that won't kill you."}]}
+			text.append({"is": "It's the %s lever." % o, "not": "It's not the %s lever." % o, "lies": "The %s sign lies." % o}[signs[i][0]] if signs[i][1] != i else "It's not this lever.")
+		return {"rule": "pick", "title": "Levers", "goal": fits[0], "start": [], "says": text,
+			"parts": ["Pull red lever", "Pull blue lever", "Pull yellow lever", "Pull green lever"],
+			"notes": [{"title": "Levers", "text": "Each lever has a sign.\nThree signs LIE. One tells the TRUTH.\n\nPull the lever with the TRUE sign."}]}
 	return {}
 
 # --- Helpers ----------------------------------------------------------------------------------------------------------------------
@@ -495,12 +543,12 @@ static func _facts(goal: Array, names: Array, r: RandomNumberGenerator) -> Array
 	for i in 4:
 		var n: String = names[goal[i]]
 		if i > 0:
-			all.append([n + " never goes first.", func(o: Array) -> bool: return o[0] != goal[i]])
-			all.append(["%s comes right on the heels of %s." % [n, (names[goal[i - 1]] as String).to_lower()], func(o: Array) -> bool: return o.find(goal[i]) == o.find(goal[i - 1]) + 1])
+			all.append([n.to_upper() + " is not first.", func(o: Array) -> bool: return o[0] != goal[i]])
+			all.append(["%s comes right after %s." % [n.to_upper(), (names[goal[i - 1]] as String).to_upper()], func(o: Array) -> bool: return o.find(goal[i]) == o.find(goal[i - 1]) + 1])
 		if i < 3:
-			all.append([n + " is never last.", func(o: Array) -> bool: return o[3] != goal[i]])
+			all.append([n.to_upper() + " is not last.", func(o: Array) -> bool: return o[3] != goal[i]])
 		for k in range(i + 1, 4):
-			all.append(["%s before %s." % [n, (names[goal[k]] as String).to_lower()], func(o: Array) -> bool: return o.find(goal[i]) < o.find(goal[k])])
+			all.append(["%s comes before %s." % [n.to_upper(), (names[goal[k]] as String).to_upper()], func(o: Array) -> bool: return o.find(goal[i]) < o.find(goal[k])])
 	all = _mix(all, r)
 	var left := []
 	for a in 4: for b in 4: for c in 4: for d in 4:

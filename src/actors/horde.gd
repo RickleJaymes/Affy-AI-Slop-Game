@@ -75,6 +75,7 @@ func spawn(at: Vector3, kind: int) -> Dead:
 	var d := _make(_next_id, kind, _rng.randi() % 20, at)
 	_next_id = _next_id % 60000 + 1
 	d.home = plan.cell_at(at)
+	d.hp *= 1.0 + plan.zone * 0.12 + world.heat * 0.1 if kind != 4 else 1.0
 	d.rotation.y = _rng.randf() * TAU
 	d.next_think = _rng.randf()
 	if kind == 2:
@@ -95,7 +96,7 @@ func _make(id: int, kind: int, look: int, at: Vector3) -> Dead:
 func up_count() -> int:
 	var n := 0
 	for d: Dead in all.values():
-		n += int(d.is_up() and d.kind != 4)
+		n += int(d.state != Dead.DOWN and d.kind != 4)
 	return n
 
 # --- Every frame ----------------------------------------------------------------------------------------------------------------------
@@ -125,7 +126,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	var folk := world.people()
 	for d: Dead in all.values():
-		if d.is_up():
+		if d.state != Dead.DOWN:
 			_live(d, delta, folk)
 	_keep_apart()
 	_refill(delta)
@@ -151,6 +152,7 @@ func _refill(delta: float) -> void:
 # --- What one of them does -----------------------------------------------------------------------------------------------------------------
 
 func _go(d: Dead, s: int) -> void:
+	d.mad = false
 	if d.state != s:
 		d.set_state(s)
 
@@ -179,13 +181,44 @@ func _live(d: Dead, delta: float, folk: Array) -> void:
 			if d.since > d.windup() * 0.35 and d.since < d.windup() and not close:
 				_push(d, -d.basis.z * stats[3] * delta)
 			if d.since > d.windup():
+				d.pause = 0.9
+				if d.chain > 0 and not p.is_empty() and d.position.distance_to(p.at) < 3.2:       # and again, before one has caught one's breath
+					d.chain -= 1
+					d.pause = 0.24
+				else:
+					d.chain = 0
 				_go(d, Dead.RECOVER)
+			return
+		Dead.GRAB:
+			var p := _person(folk, d.prey)
+			if not p.is_empty():
+				_face(d, p.at, delta * 5.0)
+				if d.since > Dead.GRAB_TIME * 0.45 and d.position.distance_to(p.at) > 0.85:
+					_push(d, -d.basis.z * 2.3 * delta)
+			if d.since > Dead.GRAB_TIME + 0.25:                       # got nobody, and stands there with its arms out
+				d.pause = 1.3
+				_go(d, Dead.RECOVER)
+			return
+		Dead.GRIP:
+			var p := _person(folk, d.prey)
+			if p.is_empty() or p.state != Player.UP or d.since > 7.0 or d.position.distance_to(p.at) > 2.2:
+				d.pause = 1.0
+				_go(d, Dead.RECOVER)
+			else:
+				_face(d, p.at, delta * 9.0)
+			return
+		Dead.CHARGE:
+			_charge(d, delta, folk)
+			return
+		Dead.FLOOR:
+			if d.since > Dead.FLOORED:
+				_go(d, Dead.RISE)
 			return
 		Dead.RECOVER, Dead.STAGGER:
 			if d.state == Dead.STAGGER and d.since < 0.25:
 				_push(d, d.goal * delta)
-			if d.since > (d.hold if d.state == Dead.STAGGER else Dead.HOLD[d.state] * (0.7 if d.kind == 3 else 1.0)):
-				_go(d, Dead.CHASE)
+			if d.since > (d.hold if d.state == Dead.STAGGER else d.pause * (0.7 if d.kind == 3 else 1.0)):
+				_go(d, Dead.WINDUP if d.state == Dead.RECOVER and d.pause < 0.3 else Dead.CHASE)
 			return
 	if d.next_think <= 0.0:
 		d.next_think = _rng.randf_range(0.18, 0.3)
@@ -294,7 +327,7 @@ func _sense(d: Dead, folk: Array) -> void:
 		d.lost = 0.0
 		if d.aware >= 1.0 or d.state == Dead.CHASE:
 			if d.state != Dead.CHASE:
-				call_out(d, 7.0)
+				call_out(d, 13.0)
 			d.prey = best.id
 			_go(d, Dead.CHASE)
 		elif d.aware > 0.35 and d.state in [Dead.IDLE, Dead.WANDER, Dead.FEED]:
@@ -321,7 +354,7 @@ func wake(d: Dead, by: int) -> void:
 		return
 	if by > 0:
 		d.prey = by
-		if d.state not in [Dead.WINDUP, Dead.STAGGER]:
+		if d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.GRAB, Dead.GRIP, Dead.CHARGE, Dead.FLOOR]:
 			_go(d, Dead.CHASE)
 	d.lost = 0.0
 
@@ -331,7 +364,7 @@ func noise(at: Vector3, reach: float, by := 0) -> void:
 	if Net.guest:
 		return
 	for d: Dead in all.values():
-		if not d.is_up() or d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER, Dead.STILL]:
+		if not d.is_up() or d.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER, Dead.STILL, Dead.GRAB, Dead.GRIP, Dead.CHARGE, Dead.FLOOR]:
 			continue
 		if d.kind == 1 and not d.turned and reach < 30.0:
 			continue
@@ -395,7 +428,7 @@ func hush(at: Vector3, reach: float, secs: float) -> void:
 ## Everything with ears on the way to one place: alarms, Showtime, the hour being taken.
 func rally(at: Vector3, reach: float, prey := 0) -> void:
 	for d: Dead in all.values():
-		if d.is_up() and d.position.distance_to(at) < reach and d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.RECOVER, Dead.SLEEP, Dead.RISE]:
+		if d.is_up() and d.position.distance_to(at) < reach and d.state not in [Dead.WINDUP, Dead.STAGGER, Dead.RECOVER, Dead.SLEEP, Dead.RISE, Dead.GRAB, Dead.GRIP, Dead.CHARGE, Dead.FLOOR]:
 			if prey > 0:
 				wake(d, prey)
 			elif d.kind != 1 or d.turned:
@@ -508,17 +541,133 @@ func _chase(d: Dead, delta: float, folk: Array) -> void:
 		return
 	var dist := d.position.distance_to(p.at)
 	if dist < 1.75 and plan.clear(d.position, p.at, true):
-		# Never more than two at once on the same person; the others crowd.
-		var busy := 0
-		for o: Dead in all.values():
-			busy += int(o.state == Dead.WINDUP and o.prey == d.prey)
-		if busy < 2:
-			_go(d, Dead.WINDUP)
+		_attack(d)
 		return
-	d.goal = p.at
+	if d.kind == 3 and dist > 3.2 and dist < 8.0 and _clock > d.next_charge and plan.clear(d.position, p.at, true) and _free_line(d.position, p.at):
+		d.next_charge = _clock + 8.0
+		_go(d, Dead.CHARGE)
+		return
+	# Not every one walks up into the blow: now and then one throws itself at somebody from further off.
+	if dist < 2.5 and _clock > d.next_lunge and plan.clear(d.position, p.at, true):
+		var first := d.next_lunge == 0.0
+		d.next_lunge = _clock + _rng.randf_range(1.6, 3.6)
+		if not first or _rng.randf() < 0.5:
+			_attack(d)
+			return
+	d.goal = _place_for(d, p, dist)
 	var pace: float = Dead.STATS[d.kind][2] * (1.0 + minf(world.heat * 0.04, 0.2))
 	if not _walk(d, pace, delta, true) and dist < 2.7 and d.since > 1.0 and plan.clear(d.position, p.at, true):
 		_go(d, Dead.WINDUP)                                # something low stands between: it reaches over
+
+
+## Close enough. What it does depends on what it is. Never more than two at once on the same person; the others crowd.
+func _attack(d: Dead) -> void:
+	var busy := 0
+	var held := false
+	for o: Dead in all.values():
+		if o.prey == d.prey and o.state in [Dead.WINDUP, Dead.GRAB, Dead.GRIP, Dead.CHARGE]:
+			busy += 1
+			held = held or o.state in [Dead.GRAB, Dead.GRIP]
+	if busy >= 2:
+		return
+	if d.kind in [0, 1, 4] and not held and _clock > d.next_grab and _rng.randf() < [0.34, 0.5, 0.0, 0.0, 0.25][d.kind]:
+		d.next_grab = _clock + 6.0
+		_go(d, Dead.GRAB)
+		return
+	d.chain = int(_rng.randf() < [0.35, 0.3, 0.45, 0.6, 0.5][d.kind])
+	_go(d, Dead.WINDUP)
+
+
+## The closest one comes straight on. The others go round: left, right, and behind.
+func _place_for(d: Dead, p: Dictionary, dist: float) -> Vector3:
+	if dist > 6.5 or d.kind == 4:
+		return p.at
+	var rank := 0
+	for o: Dead in all.values():
+		if o != d and o.prey == d.prey and o.is_up() and o.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.STAGGER, Dead.GRAB, Dead.GRIP]:
+			var l := o.position.distance_to(p.at)
+			rank += int(l < dist - 0.05 or absf(l - dist) <= 0.05 and o.id < d.id)
+	if rank == 0:
+		return p.at
+	var turn: float = [0.0, 1.9, -1.9, PI][mini(rank, 3)]
+	var spot: Vector3 = p.at + (p.look as Vector3).rotated(Vector3.UP, turn) * 1.5
+	# There already, or no way round: in it goes.
+	if d.position.distance_to(spot) < 0.9 or _solid(spot) or not plan.clear(p.at, spot) or not plan.clear(d.position, spot):
+		return p.at
+	return spot
+
+
+## Nobody of its own kind stands in the way of a charge.
+func _free_line(from: Vector3, to: Vector3) -> bool:
+	var way := (to - from).normalized()
+	for o: Dead in all.values():
+		var at := o.position - from
+		var along := at.dot(way)
+		if o.is_up() and along > 0.5 and along < from.distance_to(to) and (at - way * along).length() < 0.8:
+			return false
+	return true
+
+
+## Roars, turning to whoever it wants, then runs straight on. Into a wall it knocks itself silly.
+func _charge(d: Dead, delta: float, folk: Array) -> void:
+	if d.since < Dead.ROAR:
+		var p := _person(folk, d.prey)
+		if not p.is_empty() and d.since < Dead.ROAR - 0.12:
+			_face(d, p.at, delta * 8.0)
+		return
+	if d.since > Dead.ROAR + Dead.RUSH:
+		d.pause = 1.5
+		_go(d, Dead.RECOVER)
+		return
+	var step := -d.basis.z * 7.6 * delta
+	if _solid(d.position + step * 2.0) or not plan.clear(d.position, d.position + step * 2.0):
+		d.goal = -step / delta * 0.25
+		_go(d, Dead.STAGGER)
+		d.hold = 2.6
+		Net.tell("thud", [d.position])
+		return
+	_push(d, step)
+
+
+## Somebody's own computer says that it has them. The host decides whether that can be.
+func caught(id: int, by: int) -> void:
+	var d: Dead = all.get(id)
+	if d == null:
+		return
+	if d.state == Dead.GRAB or d.state == Dead.RECOVER and d.since < 0.6:
+		d.prey = by
+		_go(d, Dead.GRIP)
+	Net.tell("gripped", [id, d.prey if d.state == Dead.GRIP else 0])       # two can't be held by the same one
+
+
+## They tore themselves loose: it stumbles back.
+func broke(id: int, by: int) -> void:
+	var d: Dead = all.get(id)
+	if d and d.state in [Dead.GRIP, Dead.GRAB, Dead.RECOVER] and d.prey == by:
+		d.goal = d.basis.z * 4.0
+		_go(d, Dead.STAGGER)
+		d.hold = 1.5
+
+
+## The last of one that lies there and would get up again.
+func finish(id: int, by: int) -> bool:
+	var d: Dead = all.get(id)
+	if d == null or not (d.state == Dead.FLOOR or d.state == Dead.RISE and d.rose):
+		return false
+	Net.tell("struck", [id, -d.basis.z, "heavy", true, by])
+	return true
+
+
+## The closest one on the floor within reach.
+func on_floor(at: Vector3, way: Vector3) -> Dead:
+	var best: Dead
+	var near := 2.0
+	for d: Dead in all.values():
+		var to := (d.position - at) * Vector3(1, 0, 1)
+		if d.state == Dead.FLOOR and to.length() < near and (to.length() < 0.8 or way.dot(to.normalized()) > 0.1):
+			near = to.length()
+			best = d
+	return best
 
 
 ## Along the squares to `goal`. False when there.
@@ -619,9 +768,28 @@ func hurt(id: int, damage: float, way: Vector3, how: String, by: int) -> void:
 		return
 	if d.kind == 4:
 		damage = 0.0
+	# A Pretender remembers how to fight: arms up. Hit it hard, shove it, shoot it, or get behind it.
+	if how == "light" and d.guards() and way.dot(-d.basis.z) < -0.25:
+		d.hp = maxf(d.hp - damage * 0.15, 1.0)
+		Net.tell("struck", [id, way, "block", false, by])
+		wake(d, by)
+		if d.state == Dead.CHASE:                                       # and comes straight back at one
+			d.chain = 0
+			_go(d, Dead.WINDUP)
+			d.mad = true
+		return
 	d.hp -= damage
 	var hard := how in ["heavy", "shot", "shove"]
 	var dies := d.hp <= 0.0 or how == "quiet" and d.kind != 4
+	# Light blows only put it on the floor, once. Whoever doesn't finish it there meets it again.
+	if dies and how in ["light", "shove"] and not d.rose and d.kind != 2:
+		d.rose = true
+		d.hp = Dead.STATS[d.kind][0] * 0.4
+		d.prey = by
+		Net.tell("struck", [id, way, how, false, by])
+		_go(d, Dead.FLOOR)
+		Net.tell("floored", [by])
+		return
 	Net.tell("struck", [id, way, how, dies, by])
 	if dies:
 		return
@@ -629,8 +797,23 @@ func hurt(id: int, damage: float, way: Vector3, how: String, by: int) -> void:
 	# Every blow counts the same way every time: a light one stops it for a moment, a heavy one for longer, a shove leaves it reeling.
 	# Only the warm ones walk through light blows. A reeling one that is hit goes on reeling.
 	# Once one is lunging a light blow comes too late: shove it, hit it hard or get out of the way.
-	if how == "light" and d.state == Dead.WINDUP and d.since > d.windup() * 0.35:
+	if how == "light" and (d.state == Dead.WINDUP and (d.mad or d.since > d.windup() * 0.35) or d.state == Dead.CHARGE):
 		return
+	# Two light blows in a row stop it. The third one doesn't, and it swings back.
+	if how == "light":
+		d.grit = d.grit + 1 if _clock - d.last_hit < 1.7 else 1
+		d.last_hit = _clock
+		if d.grit >= 3 and d.kind != 4 and not d.penned and d.state not in [Dead.SLEEP, Dead.RISE, Dead.GRIP]:
+			d.grit = 0
+			d.prey = by
+			d.chain = 0
+			d.set_state(Dead.IDLE)
+			_go(d, Dead.WINDUP)
+			d.mad = true
+			Net.tell("angry", [by])
+			return
+	elif how != "quiet":
+		d.grit = 0
 	if hard and (d.kind != 4 or how == "shot") or how == "light" and d.kind not in [3, 4]:
 		var left := d.hold - d.since if d.state == Dead.STAGGER else 0.0
 		var long: float = {"light": 0.45, "heavy": 1.2, "shot": 1.0, "shove": 2.4}[how]
@@ -652,7 +835,12 @@ func struck(id: int, way: Vector3, how: String, dies: bool, mine := false) -> vo
 	var d: Dead = all.get(id)
 	if d == null:
 		return
-	if mine and how in ["light", "heavy"]:                  # seen already, the moment it landed
+	if how == "block":
+		Sound.at("structure_hit_metal", d.position + Vector3(0, 1.3, 0), -3.0, 5.0, 0.7)
+		d.body.jolt = 0.35
+		if mine:
+			world.tip("block", "This one blocks. Use a heavy hit or a shove.")
+	elif mine and how in ["light", "heavy"]:                  # seen already, the moment it landed
 		pass
 	elif how != "shove":
 		d.hit(way, how != "light")

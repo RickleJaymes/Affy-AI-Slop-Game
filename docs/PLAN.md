@@ -35,6 +35,29 @@ Slow. One is a real fight, two are a bad idea, three are a reason to leave.
 Dummies just walk. Don't-Knows haven't noticed they're dead and leave you alone until you make them notice. Pretenders stand still and only move while nobody looks.
 Warm ones have fed: tougher, quicker, and they hear better. Dukes can't be killed.
 
+## Words on the screen (since 5.5)
+Short and plain: one thought to a sentence, and the word everybody would use. The code still has the older names.
+
+| On the screen | In the code |
+|---|---|
+| clock (stolen) | `hour` |
+| skill points, skills | `nerve`, `traits` |
+| bonus goal | `dare` |
+| checkpoint | `lanterns` |
+| walls move | `shift` |
+| stealth kill | `quiet` |
+
+`World.objective()` says what to do next; the map, the marker and the notebook all ask it. `Riddles.TASKS`, `progress`, `now` and `color` say what the screen shows about a puzzle.
+
+## Fighting (since 5.5)
+- Each one remembers light hits in a row (`grit`). Two stun, the third makes it swing back, and light hits can't stop that swing (`mad`).
+- Killed with a light hit or a shove it only goes to the floor (`FLOOR`), once. Finish it, or it gets up with 40 % health.
+- `GRAB`, then `GRIP`: 10 health a second until somebody tears loose or a friend hits it. Whoever is grabbed judges it on their own computer (`player._check_blows`), the host decides (`caught`, `broke`).
+- Pretenders block light hits from the front. Warm ones charge (`CHARGE`) and stun themselves on walls.
+- In a group the closest comes straight on, the others go left, right and behind (`_place_for`). Never more than two attack one person at once.
+- `tools/brawl.tscn` measures it: clicking only loses 30 to 70 health against one or two and dies against three; somebody who plays well with a pipe beats one without a scratch.
+- Rick: a roll just before a blow lands is free, hides him and doubles his next hit; always has a revolver; Six Shot.
+
 ## How it is built
 - A maze is a grid from a seed. Host and guests build the same one, so only changes travel over the net.
 - The host runs the dead, the puzzles, the pickups and the shifts. Guests ask, the host answers.

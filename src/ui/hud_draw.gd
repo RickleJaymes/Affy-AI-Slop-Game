@@ -17,9 +17,19 @@ var _hp := 1.0
 var _stamina := 0.0
 var _vignette: GradientTexture2D
 var _t := 0.0
+var _box := StyleBoxFlat.new()
+var _cap := StyleBoxFlat.new()
+var _prompt_at := Vector2.ZERO
+var _prompt_of := 0
+var _puzzle_of := 0
+var _puzzle_a := 0.0
 
 
 func _ready() -> void:
+	_box.set_corner_radius_all(9)
+	_box.corner_detail = 5
+	_cap.set_corner_radius_all(5)
+	_cap.corner_detail = 4
 	_vignette = GradientTexture2D.new()
 	_vignette.fill = GradientTexture2D.FILL_RADIAL
 	_vignette.fill_from = Vector2(0.5, 0.5)
@@ -98,7 +108,7 @@ func _draw() -> void:
 		_word(Vector2(size.x - 190, size.y - 48), "+%d scrap" % _gain, 26, Color(Ui.AMBER, minf(_gain_time, 1.0)))
 	if p.state == Player.DOWN:
 		_word(mid + Vector2(0, -40), "DOWN", 60, Ui.RED, true, "title")
-		_word(mid + Vector2(0, 4), "Somebody has to get you up. %d s" % ceili(p.bleed) if w.others_up() else "", 22, Ui.BONE, true)
+		_word(mid + Vector2(0, 4), "A friend has to get you up. %d s" % ceili(p.bleed) if w.others_up() else "", 22, Ui.BONE, true)
 		return
 	if p.state == Player.DEAD:
 		return
@@ -120,31 +130,177 @@ func _draw() -> void:
 		var a := atan2(to.x, -to.z) + p.cam.yaw
 		draw_arc(mid, 120, a - PI / 2 - 0.3, a - PI / 2 + 0.3, 14, Color(Ui.RED, red), 7.0, true)
 	_marks(p.cam)
+	_goal(p.cam)
+	_puzzle(p, get_process_delta_time())
 	_prompt(p, mid)
+	if p.held_by > 0:
+		_grabbed(p, mid)
 
 
+# --- Boxes ------------------------------------------------------------------------------------------------------------------
+
+func _panel(r: Rect2, a := 1.0, edge := Color.TRANSPARENT) -> void:
+	_box.bg_color = Color(Ui.INK, 0.9 * a)
+	_box.border_color = Color(edge, edge.a * a)
+	_box.set_border_width_all(2 if edge.a > 0.0 else 0)
+	draw_style_box(_box, r)
+
+
+## A key as it looks on the keyboard. `share`: how far it has been held.
+func _key(at: Vector2, key: String, share := 0.0, px := 24) -> float:
+	var f := Ui.font("bold")
+	var wide := maxf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 22.0, px * 1.75)
+	var r := Rect2(at, Vector2(wide, px * 1.75))
+	_cap.bg_color = Ui.BONE
+	draw_style_box(_cap, r)
+	if share > 0.0:
+		_cap.bg_color = Ui.AMBER
+		draw_style_box(_cap, Rect2(r.position + Vector2(0, r.size.y * (1.0 - share)), Vector2(r.size.x, r.size.y * share)))
+	draw_string(f, at + Vector2(0, r.size.y * 0.5 + px * 0.36), key, HORIZONTAL_ALIGNMENT_CENTER, wide, px, Ui.INK)
+	return wide
+
+
+## What E does, in a box next to the thing itself.
 func _prompt(p: Player, mid: Vector2) -> void:
-	if hud.panel_kind != "":
+	if hud.panel_kind != "" or p.held_by > 0:
 		return
 	var text := ""
+	var more := ""
+	var tint := Color.TRANSPARENT
+	var at := Vector3.ZERO
+	var what := 0
 	if p.prey:
-		text = "Put it down quietly"
+		text = "Stealth kill"
+		at = p.prey.position + Vector3(0, 1.3, 0)
+		what = p.prey.get_instance_id()
+	elif p.fallen:
+		text = "Finish it"
+		more = "Before it gets back up"
+		tint = Ui.RED
+		at = p.fallen.position + Vector3(0, 0.3, 0)
+		what = p.fallen.get_instance_id()
 	elif p.target:
-		text = p.target.prompt
+		var t := p.target
+		text = t.prompt
+		more = t.sub
+		tint = t.tint
+		at = t.global_position + Vector3(0, t.mark if t.mark > 0.0 else 1.0, 0)
+		what = t.get_instance_id()
+		if t.what == "part":
+			var it: Dictionary = hud.world.plan.riddles[t.args[0]]
+			more = Riddles.now(it, hud.world.st.riddles[t.args[0]], t.args[1])
+			tint = Riddles.color(it, t.args[1])
+		if t.hold > 0.3 and more == "":
+			more = "Hold"
 	if text == "":
+		_prompt_of = 0
 		return
-	var key := Controls.key_name("interact")
 	var f := Ui.font("bold")
-	var kw := f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	var at := mid + Vector2(-(kw + 36 + tw) * 0.5, size.y * 0.17)
-	var cap := Rect2(at + Vector2(0, -23), Vector2(kw + 20, 32))
-	draw_rect(cap.grow(2), Color(0, 0, 0, 0.5))
-	draw_rect(cap, Ui.BONE)
-	if p.holding > 0.0:
-		draw_rect(Rect2(cap.position, Vector2(cap.size.x * p.holding, cap.size.y)), Ui.AMBER)
-	draw_string(f, at + Vector2(10, 0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Ui.INK)
-	_word(at + Vector2(kw + 32, 0), text, 21)
+	var key := Controls.key_name("interact")
+	var kw := maxf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 22.0, 42.0)
+	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
+	if more != "":
+		tw = maxf(tw, Ui.font("text").get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x)
+	var wide := 14.0 + kw + 16.0 + tw + 20.0 + (12.0 if tint.a > 0.0 else 0.0)
+	var high := 66.0
+	var s := _spot(p.cam, at)
+	# On the thing: four corners round it. The box stands to the right of that, and always wholly on the screen.
+	if s.x > -999.0:
+		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var c := s + d * 21.0
+			for w: Array in [[5.0, Color(0, 0, 0, 0.55)], [2.5, Ui.AMBER]]:
+				draw_polyline(PackedVector2Array([c - Vector2(d.x * 10.0, 0), c, c - Vector2(0, d.y * 10.0)]), w[1], w[0])
+	else:
+		s = mid + Vector2(-wide * 0.5 - 38.0, size.y * 0.2)
+	var to := Vector2(clampf(s.x + 38.0, 16.0, size.x - wide - 16.0), clampf(s.y - high * 0.5, 120.0, size.y - high - 110.0))
+	_prompt_at = to if _prompt_of != what else _prompt_at.lerp(to, 0.35)
+	_prompt_of = what
+	at = Vector3.ZERO
+	var o := _prompt_at
+	_panel(Rect2(o, Vector2(wide, high)))
+	_key(o + Vector2(14, (high - 42.0) * 0.5), key, p.holding)
+	var x := o.x + 14.0 + kw + 16.0
+	if tint.a > 0.0:
+		_cap.bg_color = tint
+		draw_style_box(_cap, Rect2(Vector2(x - 4.0, o.y + 13.0), Vector2(7, high - 26.0)))
+		x += 12.0
+	draw_string(f, Vector2(x, o.y + (42.0 if more == "" else 31.0)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Ui.BONE)
+	if more != "":
+		draw_string(Ui.font("text"), Vector2(x, o.y + 53.0), more, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.82, 0.8, 0.75))
+
+
+## In a puzzle's room: what it is called, what to do, how far one is. Nowhere else.
+func _puzzle(p: Player, delta: float) -> void:
+	var w := hud.world
+	var here := -1
+	if w.plan and p.state == Player.UP and hud.panel_kind == "" and hud._big <= 0.0 and not hud.tipping():
+		var room := w.plan.room_of(w.plan.cell_at(p.position))
+		if room >= 0 and w.plan.rooms[room].kind == "puzzle" and not w.st.solved[w.plan.rooms[room].puzzle]:
+			here = w.plan.rooms[room].puzzle
+	if here >= 0:
+		_puzzle_of = here
+	_puzzle_a = move_toward(_puzzle_a, 1.0 if here >= 0 else 0.0, delta * 4.0)
+	if _puzzle_a <= 0.01 or _puzzle_of >= w.plan.riddles.size():
+		return
+	var it: Dictionary = w.plan.riddles[_puzzle_of]
+	var task: String = Riddles.TASKS[it.kind]
+	var got := 0
+	for k in w.plan.notes.size():
+		got += int(w.plan.notes[k].puzzle == _puzzle_of and w.st.read.has(k))
+	var far := Riddles.progress(it, w.st.riddles[_puzzle_of])
+	var clues := "Clues found: %d of %d%s" % [got, it.notes.size(), "  (%s to read)" % Controls.key_name("notebook") if got > 0 else ""]
+	var f := Ui.font("bold")
+	var t := Ui.font("text")
+	var line := (far + "     " if far != "" else "") + clues
+	var wide := maxf(maxf(f.get_string_size(task, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, t.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x), 300.0) + 48.0
+	var at := Vector2((size.x - wide) * 0.5, 18.0)
+	_panel(Rect2(at, Vector2(wide, 74)), _puzzle_a)
+	draw_string(f, at + Vector2(0, 33), task, HORIZONTAL_ALIGNMENT_CENTER, wide, 24, Color(Ui.BONE, _puzzle_a))
+	var lw := t.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var x := at.x + (wide - lw) * 0.5
+	if far != "":
+		draw_string(t, Vector2(x, at.y + 59), far, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Ui.AMBER, _puzzle_a))
+		x += t.get_string_size(far + "     ", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	draw_string(t, Vector2(x, at.y + 59), clues, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.82, 0.8, 0.75, _puzzle_a))
+
+
+func _grabbed(p: Player, mid: Vector2) -> void:
+	var at := Vector2(mid.x - 170.0, size.y * 0.66)
+	_panel(Rect2(at, Vector2(340, 96)), 1.0, Ui.RED)
+	var key := Controls.key_name("interact")
+	var down := fmod(_t * 7.0, 1.0) < 0.5
+	_key(at + Vector2(20, 21 + (3.0 if down else 0.0)), key, 0.0, 26)
+	draw_string(Ui.font("bold"), at + Vector2(92, 42), "Mash %s to break free!" % key, HORIZONTAL_ALIGNMENT_LEFT, 236, 21, Ui.BONE)
+	draw_rect(Rect2(at + Vector2(92, 58), Vector2(226, 14)), Color(1, 1, 1, 0.16))
+	draw_rect(Rect2(at + Vector2(92, 58), Vector2(226 * clampf(p.struggle, 0.0, 1.0), 14)), Ui.AMBER)
+
+
+## Where to go now: on the place itself, or at the edge of the picture with an arrow towards it.
+func _goal(cam: Camera3D) -> void:
+	var w := hud.world
+	var o := w.objective()
+	if not o.has("at") or hud.panel_kind != "" or w.over:
+		return
+	var at: Vector3 = o.at + Vector3(0, 2.5, 0)
+	var far := int((o.at as Vector3).distance_to(w.player.position))
+	if far < 4:
+		return
+	var s := _spot(cam, at)
+	var mid := size * 0.5
+	var inside := s.x > 130.0 and s.x < size.x - 130.0 and s.y > 110.0 and s.y < size.y - 130.0
+	if not inside:
+		var v := cam.global_basis.inverse() * (at - cam.global_position)
+		var way := Vector2(v.x, -v.y if v.z < 0.0 else absf(v.z) * 0.6 + absf(v.y)).normalized()
+		var k := minf((size.x * 0.5 - 130.0) / maxf(absf(way.x), 0.01), (size.y * 0.5 - 130.0) / maxf(absf(way.y), 0.01))
+		s = mid + way * k
+	var text := "%s  %d m" % [o.name, far]
+	var f := Ui.font("bold")
+	var wide := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 30.0
+	_panel(Rect2(s - Vector2(wide * 0.5, 19), Vector2(wide, 38)), 0.95, Ui.GREEN)
+	draw_string(f, s + Vector2(-wide * 0.5, 7), text, HORIZONTAL_ALIGNMENT_CENTER, wide, 21, Ui.GREEN)
+	var out := Vector2.DOWN if inside else (s - mid).normalized()
+	var tip := s + out * (38.0 if absf(out.y) > 0.7 else wide * 0.5 + 20.0)
+	draw_colored_polygon(PackedVector2Array([tip, tip - out * 13.0 + out.orthogonal() * 10.0, tip - out * 13.0 - out.orthogonal() * 10.0]), Ui.GREEN)
 
 
 ## Where a place in the world is on the screen; far outside if behind.
@@ -156,11 +312,17 @@ func _spot(cam: Camera3D, at: Vector3) -> Vector2:
 
 func _marks(cam: Camera3D) -> void:
 	var w := hud.world
-	if w.player.target:
-		var t := w.player.target
-		var s := _spot(cam, t.global_position + Vector3(0, t.mark if t.mark > 0.0 else 1.0, 0))
-		draw_circle(s, 5.0, Color(0, 0, 0, 0.5))
-		draw_circle(s, 3.4, Ui.AMBER)
+	# The other parts of the same puzzle: a dot each, so one sees what there is to use.
+	if w.maze and hud.panel_kind == "":
+		for z: Puzzle in w.maze.puzzles:
+			if z.state.done or z.global_position.distance_to(w.player.position) > 9.0:
+				continue
+			for t in z.parts:
+				if t == w.player.target or t.global_position.distance_to(w.player.position) > 7.0:
+					continue
+				var s := _spot(cam, t.global_position + Vector3(0, t.mark, 0))
+				draw_circle(s, 6.0, Color(0, 0, 0, 0.5))
+				draw_circle(s, 4.0, Ui.BONE)
 	for id: int in points:
 		var s := _spot(cam, points[id][0])
 		var c: Color = Net.color_of(id) if Net.active else Ui.AMBER
@@ -171,19 +333,18 @@ func _marks(cam: Camera3D) -> void:
 		var a := clampf(twice, 0.0, 1.0)
 		for d: Dead in w.horde.all.values():
 			if d.is_up() and w.horde.is_revealed(d.id):
-				_diamond(_spot(cam, d.position + Vector3(0, 1.2, 0)), Color(Ui.RED if d.state in [Dead.CHASE, Dead.WINDUP] else Color(1.0, 0.55, 0.4), a), 8.0)
+				_diamond(_spot(cam, d.position + Vector3(0, 1.2, 0)), Color(Ui.RED if d.state in [Dead.CHASE, Dead.WINDUP, Dead.GRAB, Dead.GRIP, Dead.CHARGE] else Color(1.0, 0.55, 0.4), a), 8.0)
 		for i in w.plan.notes.size():
 			if not w.st.read.has(i) and w.plan.notes[i].at.distance_to(twice_at) < twice_reach:
 				_word(_spot(cam, w.plan.notes[i].at + Vector3(0, 1.3, 0)), "?", 32, Color(Ui.AMBER, a), true)
 		for i in w.plan.loot.size():
 			if not w.st.taken.has(i) and w.plan.loot[i].at.distance_to(twice_at) < twice_reach:
 				_diamond(_spot(cam, w.plan.loot[i].at + Vector3(0, 0.5, 0)), Color(Ui.GREEN, a), 6.0)
-	if w.plan and w.st.hour:
-		var g := _spot(cam, w.plan.gate + Vector3(0, 2.5, 0))
-		_word(g, "GATE  %d m" % int(w.plan.gate.distance_to(w.player.position)), 18, Ui.GREEN, true)
 	for f: Friend in w.friends.values():
 		if f.state == Player.DOWN:
 			_word(_spot(cam, f.position + Vector3(0, 1.4, 0)), "HELP  %d m" % int(f.position.distance_to(w.player.position)), 20, Ui.RED, true)
+		elif f.is_held():
+			_word(_spot(cam, f.position + Vector3(0, 2.3, 0)), "GRABBED! Hit it", 20, Ui.RED, true)
 
 
 func _diamond(at: Vector2, c: Color, r: float) -> void:

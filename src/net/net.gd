@@ -63,10 +63,10 @@ func _ready() -> void:
 	_meeting.heard.connect(_on_called)
 	multiplayer.peer_disconnected.connect(_on_gone)
 	multiplayer.connected_to_server.connect(_on_connected)
-	multiplayer.connection_failed.connect(func() -> void: _give_up("Nobody answered there."))
+	multiplayer.connection_failed.connect(func() -> void: _give_up("No answer."))
 	multiplayer.server_disconnected.connect(func() -> void:
 		if guest:
-			_kicked("The connection to the host is gone."))
+			_kicked("Lost connection to the host."))
 
 
 func my_id() -> int:

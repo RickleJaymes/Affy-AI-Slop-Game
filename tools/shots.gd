@@ -18,6 +18,9 @@ func _ready() -> void:
 			"as":
 				Game.character = StringName(w[1])
 			"rich":
+				if Game.run.is_empty():
+					Game.run = Game.fresh()
+					Game.run.seed = 5
 				Game.run.scrap = 900
 				Game.run.nerve = 12
 				Game.run.yard = {"bench": 3, "locker": 2, "kitchen": 2, "tower": 2, "bunks": 2}
@@ -35,6 +38,33 @@ func _ready() -> void:
 				Game.world.hud._next_line()
 				Game.world.hud._big = 0.0
 				Game.world.hud._hints.clear()
+			"solved":                                   # all three; "solved:1": and the clock is in somebody's pocket
+				Game.world.st.solved = [true, true, true]
+				if w.size() > 1:
+					Game.world.st.vault = true
+					Game.world.st.hour = true
+			"walked":                                   # a good part of the map
+				for i in Game.world.plan.size * Game.world.plan.size:
+					if i % 7 != 0:
+						Game.world.st.cells[i] = true
+			"part":                                     # right in front of one part of a puzzle: puzzle:part
+				var t := Game.world.maze.puzzles[int(w[1])].parts[int(w[2])]
+				var c := Game.world.plan.room_middle(Game.world.plan.room("puzzle", int(w[1])))
+				var way := ((c - t.global_position) * Vector3(1, 0, 1)).normalized()
+				Game.world.player.position = t.global_position * Vector3(1, 0, 1) + way * 1.5 + Vector3(0, 0.1, 0)
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, atan2(way.x, way.z))
+			"grabbed":
+				var g := Game.world.horde.spawn(Game.world.player.position + Game.world.player.flat_way() * 0.9, 0)
+				g.look_at(Game.world.player.position)
+				g.prey = 1
+				g.set_state(Dead.GRIP)
+				Game.world.player.bot = false
+				Game.world.player.held_by = g.id
+				Game.world.player.struggle = 0.45
+			"floored":
+				var g := Game.world.horde.spawn(Game.world.player.position + Game.world.player.flat_way() * 1.5, 0)
+				g.set_state(Dead.FLOOR)
 			"god":
 				Game.world.player.god = true
 			"slip":

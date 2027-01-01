@@ -21,6 +21,8 @@ var aim := 0.0                       ## the gun is up
 var pitch := 0.0                     ## where the eyes look, up is positive
 var reach := 0.0                     ## the dead: arms out
 var lunge := 0.0
+var grab := 0.0                      ## the dead: arms high and wide, about to take hold
+var guard := 0.0                     ## the dead: arms up in front
 var swing := -1.0                    ## 0..1 while a blow is under way
 var swing_kind := 0                  ## 0 right to left, 1 back, 2 heavy overhead, 3 shove, 4 quiet, 5 throw
 var stagger := 0.0
@@ -173,7 +175,7 @@ func animate(delta: float) -> void:
 		hips_yaw = -side * 0.6 * moving * (1.0 if way.z <= 0.15 else -1.0)
 	var roll_side := -_lean.x * 0.08
 	if dead:
-		fwd = 0.2 + 0.12 * style + lunge * 0.35 - stagger * 0.6 - absf(jolt) * 0.45 + sin(_t * 0.9 + style * 5.0) * 0.03
+		fwd = 0.2 + 0.12 * style - grab * 0.3 + lunge * 0.35 - stagger * 0.6 - absf(jolt) * 0.45 + sin(_t * 0.9 + style * 5.0) * 0.03
 		roll_side = sin(_phase + 0.6) * 0.09 * moving + (style - 0.5) * 0.24 + stagger * sin(_t * 5.0) * 0.22
 	_g[HIPS] = Basis(Vector3.UP, hips_yaw - twist * 0.4) * Basis(Vector3.RIGHT, -fwd * 0.35 + sit * 0.1) * Basis(Vector3.BACK, sin(_phase) * 0.03 * moving)
 
@@ -265,6 +267,8 @@ func animate(delta: float) -> void:
 			relaxed = Vector3(0.05 * x + sin(_t * 1.3 + i) * 0.02, -0.52, -0.06 - go * 0.09)
 			var out := Vector3(-0.06 * x, -0.08 - 0.16 * absf(style - (0.0 if i == 0 else 1.0)) + sin(_t * 2.3 + i * 2.0) * 0.035, -0.47)
 			relaxed = relaxed.lerp(out, clampf(reach * (1.0 if i == int(style > 0.5) else 0.75) + lunge, 0.0, 1.0))
+			relaxed = relaxed.lerp(Vector3(-0.12 * x, 0.06 + sin(_t * 3.0 + i) * 0.02, -0.3), guard * (1.0 - lunge))
+			relaxed = relaxed.lerp(Vector3(0.3 * x, 0.4, -0.16), grab)
 		var body_way := _g[CHEST] if (dead or crouch > 0.2 or down > 0.1) else _g[CHEST].slerp(Basis.IDENTITY, 0.5)
 		var target := sh + body_way * relaxed
 		var pole := _g[CHEST] * Vector3(0.45 * x, -0.4, 0.8)

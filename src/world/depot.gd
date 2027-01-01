@@ -221,7 +221,7 @@ func _office() -> void:
 	d.box(Vector3(0.97, 0.25, 0), Vector3(1.8, 0.3, 0.11), Color(0.8, 0.62, 0.2))
 	_mesh(d, door)
 	door_at = o + Vector3(12.0, 0, 14.4)
-	Build.label(self, "DISPATCH", Transform3D(Basis.IDENTITY, o + Vector3(12.0, 2.62, 11.72)), 0.36, Color(0.95, 0.85, 0.55))
+	Build.label(self, "OFFICE", Transform3D(Basis.IDENTITY, o + Vector3(12.0, 2.62, 11.72)), 0.36, Color(0.95, 0.85, 0.55))
 	_put("switchboard", 0, o + Vector3(14.4, 0.07, 6.9), PI, 0.0)
 	Build.solid(self, Vector3(2.6, 1.2, 0.9), Transform3D(Basis.IDENTITY, o + Vector3(14.4, 0.6, 6.9)), Build.THINGS)
 	for x in 3:
@@ -414,7 +414,7 @@ func _signal() -> void:
 	for x: float in [-1.0, 0.0, 1.0]:
 		plan.block(c + Vector3(x, 0, 0.5), 0.6)
 	Build.label(self, "MAIN ST.  >", Transform3D(Basis(Vector3.UP, PI), c + Vector3(0, 1.62, -0.22)), 0.24, Color(0.95, 0.85, 0.55))
-	way_out = Thing.make(self, c + Vector3(0, 0, -0.9), "Through the culvert", "culvert", [], 0.8, 2.4)
+	way_out = Thing.make(self, c + Vector3(0, 0, -0.9), "Go to Main Street", "culvert", [], 0.8, 2.4)
 	way_out.mark = 0.9
 	_body(&"dummy", 8, plan.meals[0] + Vector3(0.2, 0, -0.9), 1.4)
 
@@ -452,7 +452,7 @@ func _bay() -> void:
 			s.box(Vector3(-2.6 + i * 0.65, 0.3, 0.5 * z), Vector3(0.3, 0.55, 0.05), Color(0.85, 0.65, 0.12), Vector2.ONE, Vector3(0, 0, 0.6))
 	_mesh(s, bay_door)
 	Build.label(bay_door, "BAY 9", Transform3D(turn, turn * Vector3(0, 5.2, 0.6)), 1.0)
-	Build.label(bay_door, "TWO MEN ON THE SCALE.  NO EXCEPTIONS.", Transform3D(turn, turn * Vector3(0, 3.6, 0.6)), 0.19, Color(0.95, 0.8, 0.4))
+	Build.label(bay_door, "NEEDS 2 PEOPLE ON THE SCALE", Transform3D(turn, turn * Vector3(0, 3.6, 0.6)), 0.19, Color(0.95, 0.8, 0.4))
 	maze._bodies[e] = Build.solid(self, Vector3(6, 12, 1.2), xf.translated_local(Vector3(0, 6, 0)))
 	scale_at = plan.middle(out_cell)
 	var side := xf.basis.x * 1.95
@@ -472,7 +472,7 @@ func _bay() -> void:
 		_put("crate", c[2], o + Vector3(c[0], 0, c[1] - 0.2), c[0], 0.6)
 	Build.lamp_light(self, o + Vector3(6, 3.6, 6), Color(1.0, 0.75, 0.4), 2.4, 10.0)
 	var at := o + Vector3(6.0, 0, 6.0)
-	gear_thing = Thing.make(self, at, "Take the galoshes", "galoshes", [], 0.5, 2.0)
+	gear_thing = Thing.make(self, at, "Take the boots", "galoshes", [], 0.5, 2.0)
 	gear_thing.mark = 1.1
 	Build.prop(gear_thing, "crate", 1, Vector3.ZERO, 0.3, 0.8, false)
 	gear_thing.model(Props.get_mesh("galoshes"), Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3.ONE * 1.2), Vector3(0, 0.82, 0)))
@@ -492,7 +492,7 @@ func _siding() -> void:
 	var e: int = plan.extra.siding
 	var a := plan.ends(e)
 	var out := plan.middle(a.x if plan.room_of(a.x) < 0 else a.y) - plan.edge_at(e)
-	Build.label(self, "WAIT TILL THE POWER GOES.  A.", Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -PI / 2), plan.edge_at(e) + out.normalized() * 1.15 + Vector3(0, 0.07, 0)), 0.26, Color(0.95, 0.92, 0.82))
+	Build.label(self, "COME BACK WHEN THE POWER IS OUT", Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)) * Basis(Vector3.RIGHT, -PI / 2), plan.edge_at(e) + out.normalized() * 1.15 + Vector3(0, 0.07, 0)), 0.26, Color(0.95, 0.92, 0.82))
 
 
 ## The first one anybody meets: wide awake, behind wire, and with good ears.
@@ -515,7 +515,7 @@ func _cage() -> void:
 		for i in 5:
 			plan.block(a.lerp(b, i / 4.0), 0.4)
 	_mesh(s)
-	Build.label(self, "HE HEARS THE STEEL.", Transform3D(Basis.IDENTITY, cage_at + Vector3(0, 2.85, 1.68)), 0.24)
+	Build.label(self, "METAL FLOORS ARE LOUD", Transform3D(Basis.IDENTITY, cage_at + Vector3(0, 2.85, 1.68)), 0.24)
 
 # --- In the corridors --------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -581,7 +581,7 @@ func _sealed() -> void:
 			for k in 5:
 				s.box(Vector3(s.rand(-0.35, 0.35), 0.05, -1.05 - k * 0.13), Vector3(s.rand(0.3, 0.8), 0.012, s.rand(0.2, 0.4)), Color(0.24, 0.05, 0.035), Vector2.ONE, Vector3(0, s.rand(-0.6, 0.6), 0))
 			_mesh(s, m)
-		var t := Thing.make(self, at + turn * Vector3(0, 0, -1.05), "Break the seal", "box", [i, false], 1.1, 2.1)
+		var t := Thing.make(self, at + turn * Vector3(0, 0, -1.05), "Open container", "box", [i, false], 1.1, 2.1)
 		t.mark = 1.2
 		box_things.append(t)
 

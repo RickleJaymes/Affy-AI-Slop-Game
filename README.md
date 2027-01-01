@@ -2,7 +2,7 @@
 
 A third-person maze survival game for one to eight players, made with Godot 4.8 (GDScript).
 
-Rick, Affy, BD, Big Bunny Bar, TDOG, This Old Man, Lapper and Big Moist wake up in a yard with walls too high to see over. There are five gates. Behind each one is a maze full of the dead, and in each maze a vault with an hour somebody stole. Scrappy went in first and left chalk marks.
+Rick, Affy, BD, Big Bunny Bar, TDOG, This Old Man, Lapper and Big Moist wake up in a yard with walls too high to see over. There are five gates. Behind each one is a maze full of the dead, and in each maze a vault with a stolen clock. Scrappy went in first and left chalk marks.
 
 This branch is a rebuild from nothing. The game that came before (4.8.0) is on `main`.
 
@@ -14,11 +14,12 @@ Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11
 - **The Rows is the first finished zone** (5.3): a cornfield, a farmhouse nobody follows you into, a barn, a mill, a chapel, old camps and two hidden places. Corn hides you, and it hides them. Some of the dead are asleep: sneak, don't walk. When everything goes quiet, stay low.
 - **The Freight is the second** (5.4): a switchyard under a crane that moves by itself, a dispatch office, a cold store, tanks that blow steam, the end of the line, and two hidden places. Steel rings when you walk on it. Steam blinds the dead, a passing train deafens them. Listen before you open a sealed box.
 - **The walls move** about every two and a half minutes, after a horn. Everything stays reachable.
-- **Fighting is a last resort.** Stamina for every blow, four or five hits and one is down. Sneaking, bottles, doors of steel plate and running are better.
+- **Fighting is dangerous** (reworked in 5.5). Two light hits stun, the third makes them swing back. They grab, block, charge, come from several sides, and get back up unless somebody finishes them. Sneaking, bottles and running are better.
+- **Always clear what to do** (5.5): the map shows the objective, and the way to the vault or the gate as soon as there is one. Puzzle rooms say what to do. Every text is short and plain.
 - **Eight characters**, the same as in the game before: each with a passive and an ability of their own.
 - **The dead come back** out of sight, for as long as somebody is in there.
-- **The way out is the hard part**: taking the hour wakes everybody up.
-- **What it is for**: scrap builds the Yard (weapons, revolver, kitchen, watchtower, bunks), nerve buys traits (five for everybody, three of one's own), and every cleared maze can be done again, harder, for medals, dares and chalk marks. Four endings.
+- **The way out is the hard part**: taking the clock wakes everybody up.
+- **What it is for**: scrap builds the Yard (weapons, revolver, kitchen, watchtower, bunks), skill points buy skills (five for everybody, three of one's own), and every cleared maze can be done again, harder, for medals, bonus goals and chalk messages. Four endings.
 
 ## Work on it
 | | |

@@ -29,8 +29,8 @@ func setup(i: int, riddle: Dictionary, p: MazePlan) -> void:
 	plan.block(global_position + post.position, 0.3)
 	_status = MeshInstance3D.new()
 	var s := Shape.new()
-	s.glow = 1.3
-	s.rock(Vector3(0, 1.22, 0), Vector3(0.3, 0.3, 0.3), Color.WHITE)
+	s.glow = 0.15
+	s.rock(Vector3(0, 1.18, 0), Vector3(0.2, 0.2, 0.2), Color.WHITE)
 	_status.mesh = s.commit()
 	post.add_child(_status)
 	Build.label(post, it.title, Transform3D(Basis.IDENTITY, Vector3(0, 1.62, 0)), 0.13)
@@ -79,7 +79,7 @@ const ROUND := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
 
 
 func refresh(at_once := false) -> void:
-	_status.set_instance_shader_parameter("tint", Color(0.3, 1.0, 0.4) if state.done else Color(1.0, 0.4, 0.15))
+	_status.set_instance_shader_parameter("tint", Color(0.3, 0.8, 0.35) if state.done else Color(0.85, 0.5, 0.2))
 	for t in parts:
 		t.enabled = not state.done
 	call("_show_" + it.kind, at_once)
@@ -122,7 +122,10 @@ func _make_scarecrows() -> void:
 				Build.prop(side, "farm_gate", 0, Vector3.ZERO, 0, 1.0, false)
 		Build.solid(side, Vector3(0.8, 3, 0.6), Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0)), Build.THINGS)
 		plan.block(global_position + way, 0.45)
-		_label(side, name.to_upper(), Vector3(0, 0.35, -0.6), 0.26).rotation.y = PI
+		var sign := _label(side, name.to_upper(), Vector3(0, 2.3, -0.9), 0.42)          # the clues name them, so they have to be read from anywhere
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.outline_size = 14
+		sign.outline_modulate = Color(0.08, 0.07, 0.06)
 
 
 func _show_scarecrows(at_once: bool) -> void:
@@ -356,7 +359,7 @@ func _make_tacos() -> void:
 
 
 func _show_tacos(_at_once: bool) -> void:
-	_out.text = "ORDER UP" if state.done else ", ".join(state.v.map(func(x: Variant) -> String: return Riddles.FILLING[int(x)]))
+	_out.text = "DONE" if state.done else ", ".join(state.v.map(func(x: Variant) -> String: return Riddles.FILLING[int(x)]))
 
 
 func _make_portraits() -> void:

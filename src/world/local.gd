@@ -139,7 +139,7 @@ func _way_on(peer: int, at: Vector3, barred: String, called: String) -> void:
 	if int(Game.run.clears[plan.zone]) == 0:
 		Net.tell_to(peer, "note", [barred])
 	elif not world._everybody_near(at, 9.0):
-		Net.tell("note", ["%s is at the %s. Everybody there, and it goes on to %s." % [Net.name_of(peer), called, Data.ZONES[plan.zone + 1]]])
+		Net.tell("note", ["%s is at the %s. All players go there to continue to %s." % [Net.name_of(peer), called, Data.ZONES[plan.zone + 1]]])
 	else:
 		world._leave_zone(plan.zone + 1)
 
@@ -198,11 +198,11 @@ func told(what: String, a: Array) -> void:
 			if mine:
 				world.hud.read_page(Lore.PAGES[a[1]][0], Lore.PAGES[a[1]][1])
 			else:
-				world.hint("%s found a page. It's in the notebook." % Net.name_of(a[2]))
+				world.hint("%s found a page. It's in your notebook." % Net.name_of(a[2]))
 			if Lore.say(plan.zone).has(a[1]):
 				say(a[1])
 		"set":
-			world.hud.big(Lore.SETS[a[0]], "All of it.  +1 nerve.  " + Lore.REWARD[a[0]], 6.0)
+			world.hud.big(Lore.SETS[a[0]], "All pages found.  +1 skill point.  " + Lore.REWARD[a[0]], 6.0)
 			Sound.ui("reward", -4.0)
 		"got":
 			world.receive(a[0])
@@ -211,7 +211,7 @@ func told(what: String, a: Array) -> void:
 			st.fall = ""
 			_fall_shown(false)
 			if a[1] == Net.my_id() and Lore.falls(plan.zone).has(who):
-				world.hud.read_page("Where %s went down last time" % Data.CAST[StringName(who)].name, Lore.falls(plan.zone)[who])
+				world.hud.read_page("%s died here last time" % Data.CAST[StringName(who)].name, Lore.falls(plan.zone)[who])
 		"scream":
 			Sound.at("scream_far", a[0] + Vector3(0, 3, 0), 5.0, 14.0, _rng.randf_range(0.8, 1.05))
 		"groans":
