@@ -2,7 +2,8 @@ NO PULSE
 This Old Man got bit. Somebody has to find a cure.
 
 A co-op campaign zombie shooter for one to eight players.
-This is the first map of the first campaign: Detour. The rest isn't built yet.
+This is the whole first campaign: Detour, Main Street, Aisle Nine, The Clinic.
+The other three campaigns aren't built yet.
 
 
 START
@@ -11,16 +12,28 @@ START
 
 Windows may say "Windows protected your PC", because the game isn't signed by a registered
 company. Click "More info", then "Run anyway".
-Saves from the maze version are left alone. This version has its own.
+Saves from the maze version are left alone. This version has its own, and it keeps what you had in 6.0 and 6.1.
 
 
 WHAT TO DO
 You start in the Yard. Pick who you are at the mirror and what you carry at the bench.
-Then go to Gob's board, pick how hard it should be, and press Start.
+Then go to Gob's board, pick a map and how hard it should be, and press Start.
 On the map: get to the safe room at the other end. Top left always says what to do.
-Hold Tab to see what your skills do, what you carry and what your team does for you.
+Made it? "Go on" takes you to the next map with everything you carry. The dead come back at half health.
+If you all die, you start again from the last safe room, with what you had there.
+Hold Tab to see your skills, your perks, what you carry and what your team does for you.
 Too dark? Settings: Brightness.
 Look around on the way. Side rooms have ammo, medicine, better guns and scrap.
+
+Every map hides one secret room and a few things that want to be shot.
+
+
+WHAT YOU EARN (also when everybody dies)
+- Levels: every character has their own, up to 10. Pick one of two perks for each at the mirror.
+  You can change your mind there any time, for free.
+- Scrap: buys gun parts and better gadgets at the bench, things for the Yard at the work table,
+  and better medicine from Doc Hollis, once you got them out of The Clinic.
+- The wall by the gate shows your challenges, your secrets, and every note you found.
 
 
 FIGHTING

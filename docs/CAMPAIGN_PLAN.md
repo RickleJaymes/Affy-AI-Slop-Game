@@ -1,6 +1,6 @@
 # No Pulse: campaign shooter, plan
 
-Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step 1, the core and the map Detour, is built in 6.0.0; 6.1.0 answers the first play-test. Everything after it isn't.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
+Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step 1, the core and the map Detour, is built in 6.0.0; 6.1.0 answers the first play-test. Step 2, the rest of campaign 1, perks, parts, upgrades and challenges, is built in 6.2.0. Everything after it isn't.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
 
 ## 1. Keep, rework, remove
 

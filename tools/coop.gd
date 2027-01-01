@@ -107,11 +107,21 @@ func _host(file: String, p_mode: String, relay: String) -> void:
 	await until("the end", func() -> bool: return w.over, 95.0)
 	ok("they got through", w.level.s.get("stage", 0) == 6, [w.level.s, w.player.position])
 	print("host: %d s in the game, %d hordes, %d spawned, %d in view" % [w.clock, w.director.hordes, w.director.spawned, w.director.in_view])
-	await real(1.5)
+	await until("results", func() -> bool: return w.hud.panel_kind == "results")
+	await real(1.2)
+	var had: Dictionary = w.player.kit.duplicate()
+	var scraps: int = w.st.scrap.values().count(true)
+	Net.ask("next", [1])                                                  # all together to the next map
+	await until("on to Main Street", func() -> bool: return Game.world and Game.world.map == &"main_street" and Net.headcount() == Net.roster.size() and Game.world.friends.size() == Net.roster.size() - 1)
+	ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
+	ok("four people again, all standing", Game.world.people.size() == 4 and Game.world.people.values().all(func(q: Survivor) -> bool: return q.state == Survivor.UP), Game.world.people.keys())
+	brain(true)
+	_compare_often()
+	await real(7.0)
 	Game.travel(&"base")
 	await until("all home", func() -> bool: return Game.world and Game.world.map == &"base" and Net.headcount() == Net.roster.size())
 	await real(0.6)
-	_final.rpc(w.st.scrap.values().count(true) if is_instance_valid(w) else -1)
+	_final.rpc(scraps)
 	await real(1.0)
 
 
@@ -231,6 +241,13 @@ func _join(file: String) -> void:
 	if mode == "duo":
 		await _duo_join()
 		return
+	brain(false)
+	await until("the end", func() -> bool: return w.over, 95.0)
+	await real(0.9)
+	var had: Dictionary = w.player.kit.duplicate()
+	await until("on to Main Street", func() -> bool: return Game.world and Game.world.map == &"main_street" and Game.world.caught_up, 30.0)
+	ok("with what one had", Game.world.player.kit == had, [Game.world.player.kit, had])
+	_bad.clear()
 	brain(false)
 	await until("home and compared", func() -> bool: return _done, 95.0)
 	ok("results came", Game.world.map == &"base")

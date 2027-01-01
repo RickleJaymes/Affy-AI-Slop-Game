@@ -239,10 +239,13 @@ func _stress(delta: float) -> void:
 		if not p.in_play():
 			p.stress = 0.0 if p.state != Survivor.DOWN else p.stress
 			continue
-		for z: Zed in world.horde.around(p.at, 5.5):
+		var on_him := 0
+		for z: Zed in world.horde.around(p.at, 7.0):
 			if not z.asleep and (z.prey == p.pid or z.at.distance_to(p.at) < 2.5) and z.state != Zed.FLOORED:
-				p.fought = 0.0
-				break
+				on_him += 1
+		if on_him > 0:                                                  # a team that never gets hit gets tired of it too
+			p.fought = 0.0
+			p.stress = minf(p.stress + delta * minf(on_him, 6) * value("stress_hunted"), 1.0)
 		if p.held_by > 0 or p.state != Survivor.UP:
 			p.fought = 0.0
 		if p.fought > value("stress_waits"):

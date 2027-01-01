@@ -4,7 +4,7 @@ A third-person co-op campaign zombie shooter for one to eight players, made with
 
 This Old Man got bitten holding a door for the others, and he is turning slowly. Rick, Affy, Big Moist, BD, Big Bunny Bar, TDOG and Lapper go looking for a cure. Gob runs the campaign board.
 
-**State:** the core and the first map of campaign 1 ("Detour") are built. The other maps, base upgrades, perks and challenges aren't. The plan is in [docs/CAMPAIGN_PLAN.md](docs/CAMPAIGN_PLAN.md). The maze game (5.6.0) is on the branch `maze-rebuild`, the open-town shooter (4.8.0) on `main`.
+**State:** campaign 1, "Closed for Business", is built: Detour, Main Street, Aisle Nine and The Clinic, with perks, gun parts, upgrades, challenges and a clinic in the Yard. Campaigns 2 to 4, run modifiers and horde survival aren't. The plan is in [docs/CAMPAIGN_PLAN.md](docs/CAMPAIGN_PLAN.md). The maze game (5.6.0) is on the branch `maze-rebuild`, the open-town shooter (4.8.0) on `main`.
 
 ## Play
 Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11, nothing to install. How to play, keys and playing with friends: [release/README.txt](release/README.txt).
@@ -14,13 +14,14 @@ Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11
 - **Zombies** sprint, climb, vault and break things down. They come from places nobody can see. Six special ones, two bosses.
 - **Ten guns, five sidearms**, four medical items, five gadgets, three loadouts per character.
 - **Seven characters** with an ability, a passive and something for the team. Computer teammates fill up to four.
+- **Ten levels per character**, a choice of two perks at each. Scrap buys gun parts, better gadgets and medicine, and things for the Yard (`src/core/growth.gd`).
 - **Every run differs**: open routes, blocked doors, items, where the fuel and the generator are, who waits on the way.
 
 ## Work on it
 | | |
 |---|---|
 | `src/core` | the world and its rules, Director, guns, saves, settings, sound |
-| `src/level` | the walking mesh, tools to build maps, the Yard, Detour |
+| `src/level` | the walking mesh, tools to build maps, the Yard, the four maps of campaign 1 |
 | `src/actors` | player, camera, zombies, special ones, computer players |
 | `src/net` | connecting and keeping everybody's world the same |
 | `src/art` | every model, built from code |

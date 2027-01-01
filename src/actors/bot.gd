@@ -244,6 +244,10 @@ func _decide() -> void:
 			return
 	var meet := w.level.gather()
 	var going: bool = boss != null and not lead and not meet.is_empty() and ((meet.in as AABB).has_point(boss.at + Vector3(0, 0.3, 0)) or (meet.in as AABB).grow(6.0).has_point(boss.at))
+	for t: Thing in meet.get("up", []):                       # missed the truck
+		if p.position.y < 1.5 and t.global_position.distance_to(p.position) < 40.0 and (_thing not in meet.up or _thing == t):
+			_use(t)
+			return
 	if engaged < 3 and not going and _wants():
 		return
 	if style == "idle":

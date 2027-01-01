@@ -24,7 +24,7 @@ const TEXT := {
 	&"doorman": ["Doorman", "Your shove reaches further and keeps them down longer."],
 	&"cardio": ["Cardio", "You get your breath back from shoving twice as fast."],
 	&"medic": ["Steady Hands", "You heal yourself and friends a third faster."],
-	&"secondwind": ["Second Wind", "Below 40 health you slowly heal back to 40 once nothing has hit you for 8 seconds."],
+	&"secondwind": ["Second Wind", "After 8 seconds without a hit you slowly heal back up to 40."],
 	&"scav": ["Scavenger", "Every 25 kills put 1 gadget back in your pocket."],
 	&"hungry": ["Trophy", "Killing a special fills your magazine."],
 	&"nottoday": ["Not Today", "Once per map, the hit that would put you down leaves you standing."],

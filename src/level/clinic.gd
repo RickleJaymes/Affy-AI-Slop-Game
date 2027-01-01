@@ -43,6 +43,7 @@ var _up_look: Node3D
 var _mains: Array = []                             ## [lamp, how bright] once there is power
 var _truck: Node3D
 var _truck_body: AnimatableBody3D
+var _aboard: Array[Thing] = []
 var _deck: StaticBody3D
 var _arrived := false
 var _told := 0.0
@@ -959,6 +960,10 @@ func _park() -> void:
 		nav.link(Vector3(21.2, ROOF, z), Vector3(23.9, 3.0, z), Nav.DROP, false, 0.0)
 	drops.append(AABB(Vector3(21.5, -0.5, -132), Vector3(4, 6, 8)))
 	_doc.visible = false
+	for x: float in [-1.75, 1.75]:                     # for whoever missed it
+		var t := Thing.make(self, PARK + Vector3(x, 0, 0.6), "Climb on the truck", "aboard", [], 0.9, 2.0)
+		t.mark = 1.3
+		_aboard.append(t)
 	Sound.at("horn", _truck.position + Vector3(0, 2, 2), 0.0, 20.0, 1.1, 0.0)
 
 
@@ -985,6 +990,9 @@ func on_ask(p: Survivor, what: String, _a: Array) -> void:
 		"call":
 			if s.stage == 3 and s.met == 2:
 				Net.tell("stage", [4, p.pid])
+		"aboard":
+			if _arrived and p.at.distance_to(PARK) < 6.0:
+				Net.tell("aboard", [p.pid])
 
 
 func _both() -> void:
@@ -1025,6 +1033,13 @@ func on_tell(what: String, a: Array) -> void:
 				_say("clinic_doc", 6.0)
 		"truck_in":
 			s.left = a[0]
+		"aboard":
+			if world.mine.has(a[0]):
+				var p: Player = world.mine[a[0]]
+				p.position = PARK + Vector3(0, 3.05, randf_range(-1.8, 1.0))
+				p.velocity = Vector3.ZERO
+				p.reset_physics_interpolation()
+			Sound.at("step_metal_2", PARK + Vector3(0, 3, 0), -6.0, 10.0)
 		"stage":
 			_stage(a[0], a[1])
 
@@ -1117,11 +1132,11 @@ func objective() -> Array:
 		4:
 			return ["Hold the roof", "%s until the truck's here" % Ui.clock(maxf(s.left, 0.0))]
 	var c := count_in(BED)
-	return ["Jump on the truck", "East edge of the roof. %d of %d on it" % c] if _arrived else ["Get to the east edge", "Yellow lights. Here she comes."]
+	return ["Jump on the truck", "East edge of the roof, or climb on from the ground. %d of %d on it" % c] if _arrived else ["Get to the east edge", "Yellow lights. Here she comes."]
 
 
 func gather() -> Dictionary:
-	return {"at": Vector3(23.9, 3.0, -128.0), "in": BED} if s.stage == 5 and _arrived else {}
+	return {"at": Vector3(23.9, 3.0, -128.0), "in": BED, "up": _aboard} if s.stage == 5 and _arrived else {}
 
 
 func goal() -> Dictionary:

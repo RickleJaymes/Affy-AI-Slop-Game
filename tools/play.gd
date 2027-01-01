@@ -1,5 +1,5 @@
 ## Bots play a map and say how it went.
-## godot --headless --fixed-fps 60 --path . res://tools/play.tscn -- map=detour seed=3 hard=1 skill=0.6 team=4 style=lead|idle|runaway secs=900 every=15
+## godot --headless --fixed-fps 60 --path . res://tools/play.tscn -- map=detour seed=3 hard=1 skill=0.6 team=4 style=lead|idle|runaway linger=1 secs=900 every=15
 extends Node
 
 var w: World
@@ -113,6 +113,8 @@ func _physics_process(delta: float) -> void:
 		print("%6.1f  -> %s" % [w.clock, Director.PHASES[_phase]])
 	if opt.style == "idle" and w.director.lead > float(opt.hold):
 		w.player.brain.style = "idle"
+	if opt.has("linger"):                                  # people look around and patch themselves up when it's quiet; bots just run on
+		w.player.brain.style = "idle" if w.director.phase == Director.RELAX and w.director.event.is_empty() else "lead"
 	if t > said:
 		said += float(opt.every)
 		var line := "%6.1f %-8s stress %s  front %3d back %3d  alive %2d hunting %2d  form %+.2f |" % [w.clock, Director.PHASES[w.director.phase], ",".join(w.people.values().map(func(p: Survivor) -> String: return "%.1f" % p.stress)), w.director.lead, w.director.tail, w.horde.count(), w.horde.hunting(), w.director.form]
