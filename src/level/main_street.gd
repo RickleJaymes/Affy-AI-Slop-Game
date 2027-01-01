@@ -471,7 +471,13 @@ func _cinema() -> void:
 	rail(Vector3(-25.5, 0.02, -73.95), Vector3(-31.6, 3.2, -73.95), GOLD)
 	slab(-35.9, -75.9, -31.6, -62.1, 3.2, WOOD.darkened(0.2), 0.2)
 	rail(Vector3(-31.6, 3.2, -73.9), Vector3(-31.6, 3.2, -62.2), GOLD)
-	wall_z(-26.5, -73.8, -62, 0.02, 3.0, inn, inn)
+	wall_z(-26.5, -73.8, -62, 0.02, 3.0, inn, inn, [[-68.7, -67.1, 0, 2.2, GOLD]])
+	# Under the man with the film: where the old films live
+	for p: Array in [["shelf", 0, -35.3, -70.6, PI / 2], ["reel", 0, -34.2, -63.2, 0.4], ["reel", 1, -33.4, -62.9, 1.2], ["boxes", 0, -28.2, -62.9, 0.1], ["crate", 0, -34.9, -66.6, 0.2]]:
+		prop(p[0], p[1], Vector3(p[2], 0.02, p[3]), p[4])
+	_bulb(Vector3(-29.0, 2.8, -67.9), WARM, 1.0, 6.0, true)
+	find(Vector3(-34.9, 0.82, -66.6), 0.3, ["small", "gadget"])
+	lair(Vector3(-34.0, 0, -68.6))
 	prop("projector", 0, Vector3(-33.6, 3.2, -74.6), 0.0)
 	prop("reel", 1, Vector3(-35.0, 3.2, -72.0), 0.6, 0.8)
 	prop("stool", 0, Vector3(-32.6, 3.2, -73.4))
@@ -627,7 +633,7 @@ func _street() -> void:
 	car(4, Vector3(-3.4, 0, -79.0), -0.25, loud == 1)
 	car(2, Vector3(3.9, 0, -101.5), PI - 0.3, loud == 2)
 	car(5, Vector3(-3.3, 0, -109.4), 0.9, loud == 3)
-	for p: Array in [["bench_seat", 0, 7.9, -78.4, PI / 2], ["hydrant", 0, 6.4, -84.0, 0.0], ["news_box", 1, -8.3, -80.6, -PI / 2], ["trash", 0, 7.9, -95.4, 0.7], ["bin", 1, -8.2, -106.0, 0.0], ["boxes", 1, 8.0, -104.4, 0.4], ["suitcase", 2, -1.2, -74.6, 0.8], ["body_bag", 0, -7.4, -86.8, 0.1], ["body_bag", 0, -6.3, -86.9, 0.05], ["body_bag", 0, -6.9, -87.9, 1.4]]:
+	for p: Array in [["bench_seat", 0, 7.9, -78.4, PI / 2], ["hydrant", 0, 6.4, -81.6, 0.0], ["news_box", 1, -8.3, -80.6, -PI / 2], ["trash", 0, 7.9, -95.4, 0.7], ["bin", 1, -8.2, -106.0, 0.0], ["boxes", 1, 8.0, -104.4, 0.4], ["suitcase", 2, -1.2, -74.6, 0.8], ["body_bag", 0, -7.4, -86.8, 0.1], ["body_bag", 0, -6.3, -86.9, 0.05], ["body_bag", 0, -6.9, -87.9, 1.4]]:
 		prop(p[0], p[1], Vector3(p[2], 0.1 if absf(p[2]) > 5.9 else 0.0, p[3]), p[4])
 	_stain(Vector3(1.0, 0, -76.0), 1.6)
 	_stain(Vector3(-4.6, 0, -101.0), 1.5)
@@ -680,12 +686,11 @@ func _east_roofs() -> void:
 	slab(9, -84, 30, -58, 5.25, tar, 0.25, Color(0.6, 0.6, 0.56))
 	slab(9, -118, 30, -88, 5.25, tar, 0.25, Color(0.6, 0.6, 0.56))
 	section("east_roof_top")
-	wall_x(-84, 9, 30, 0.0, 5.0, BRICK, BRICK)
+	wall_x(-83.7, 9, 30, 0.0, 5.0, BRICK, BRICK)
 	wall_x(-88, 9, 30, 0.0, 5.0, BRICK, BRICK)
 	wall_z(30, -118, -58, 5.25, 3.0, BRICK, BRICK)
 	slab(9, -88, 30, -84, 0.0, CONC.darkened(0.3), 0.3)
 	lair(Vector3(24, 0, -86))
-	over(Vector3(10.2, 0, -86), Vector3(7.0, 0, -86))
 	# Up: what the painters left
 	stairs(Vector3(26.0, 0, -57.0), Vector3(16.6, 5.25, -57.0), 1.6, WOOD, true)
 	slab(14.0, -58.1, 16.6, -56.1, 5.25, WOOD, 0.14)

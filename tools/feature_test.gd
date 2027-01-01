@@ -27,6 +27,7 @@ var p: Player
 var b: Puppet
 var bad := 0
 var done := 0
+var _map := &"detour"                            ## map=: where part=rescue takes place
 const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow", "rescue", "mates", "perks", "growth", "campaign"]
 
 
@@ -61,6 +62,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("part="):
 			only = a.trim_prefix("part=")
+		if a.begins_with("map="):
+			_map = StringName(a.trim_prefix("map="))
 	for part: String in PARTS:
 		if only in ["", part]:
 			print("-- ", part)
@@ -628,7 +631,7 @@ func _flow() -> void:
 ## Hooked at many places of the map: the computer teammates have to get one loose, soon, everywhere.
 func _rescue() -> void:
 	for back: float in [2.5, 20.0]:
-		await open(&"rick", [&"affy", &"bunny", &"tdog"], &"detour")
+		await open(&"rick", [&"affy", &"bunny", &"tdog"], _map)
 		w.st.start = 1
 		w.frozen = false
 		w.director.on = false
