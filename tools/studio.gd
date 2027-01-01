@@ -1,4 +1,4 @@
-## Pictures of single models on a turntable, no maze needed.  godot --path . res://tools/studio.tscn -- <out dir> <name,name>
+## Pictures of single models on a turntable, no level needed.  godot --path . res://tools/studio.tscn -- <out dir> <name,name>
 extends Node3D
 
 func _ready() -> void:
@@ -30,7 +30,7 @@ func _ready() -> void:
 	var x := 0.0
 	var sheet: Array = args[1].split(",")
 	var wide := 0.0
-	var tall := 1.8
+	var tall := 0.3
 	for name: String in sheet:
 		var what := name.split(":")
 		var mesh: Mesh
@@ -38,6 +38,8 @@ func _ready() -> void:
 			mesh = People.survivor(StringName(what[0]))
 		elif what[0] in ["dummy", "dont_know", "pretender", "warm", "dukes"]:
 			mesh = People.dead(StringName(what[0]), int(what[1]) if what.size() > 1 else 0)
+		elif Arsenal.is_gun(StringName(what[0])):
+			mesh = Guns.whole(StringName(what[0]))
 		elif what[0] in ["deer", "crow", "rat"]:
 			mesh = (Critters as GDScript).call(what[0])
 		elif what[0] == "pine":
@@ -51,10 +53,14 @@ func _ready() -> void:
 		else:
 			mesh = Props.get_mesh(what[0], int(what[1]) if what.size() > 1 else 0)
 		var box := mesh.get_aabb()
-		var gap := maxf(box.size.x, 0.7) + 0.35
+		var gap := maxf(box.size.x, 0.1) + 0.3
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
 		node.position = Vector3(x - box.position.x, 0, 0)
+		if Arsenal.is_gun(StringName(what[0])):
+			node.rotation.y = PI / 2
+			node.position = Vector3(x - box.position.z, 0.3, 0)
+			gap = box.size.z + 0.15
 		if "back" in what:
 			node.rotation.y = PI
 			node.position.x = x + box.end.x

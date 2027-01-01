@@ -1346,3 +1346,99 @@ static func tray(s: Shape, k: int) -> void:               ## what a dead cashier
 				_taco(s, at + Vector3(0, 0.09, 0), 0.11)
 	s.box(Vector3(0.98, 0.14, 0.05), Vector3(0.36, 0.28, 0.36), Color(0.24, 0.25, 0.27))          # the till
 	s.box(Vector3(0.98, 0.34, 0.12), Vector3(0.3, 0.14, 0.12), Color(0.85, 0.82, 0.7))
+
+
+# --- The campaign: things to carry and put down ------------------------------------------------------------------------------------
+
+static func shell(s: Shape, k: int) -> void:              ## k = 0 shotgun, 1 a brass round; lies along z
+	if k == 0:
+		s.rod(Vector3(0, 0, 0.0), Vector3(0, 0, -0.045), 0.011, Color(0.72, 0.13, 0.1), 7)
+		s.rod(Vector3(0, 0, 0.012), Vector3(0, 0, 0.0), 0.012, Color(0.85, 0.62, 0.24), 7)
+	else:
+		s.rod(Vector3(0, 0, 0.0), Vector3(0, 0, -0.03), 0.007, Color(0.85, 0.62, 0.24), 6)
+		s.rod(Vector3(0, 0, -0.03), Vector3(0, 0, -0.045), 0.005, Color(0.72, 0.42, 0.26), 6)
+
+
+static func medkit(s: Shape, _k: int) -> void:
+	var red := Color(0.78, 0.16, 0.13)
+	s.box(Vector3(0, 0.12, 0), Vector3(0.36, 0.24, 0.16), red, Vector2(0.96, 0.9))
+	s.box(Vector3(0, 0.25, 0), Vector3(0.14, 0.02, 0.03), DARK)
+	for z: float in [-1.0, 1.0]:
+		s.box(Vector3(0, 0.12, 0.079 * z), Vector3(0.15, 0.045, 0.012), Color(0.96, 0.94, 0.9))
+		s.box(Vector3(0, 0.12, 0.079 * z), Vector3(0.045, 0.15, 0.012), Color(0.96, 0.94, 0.9))
+	s.box(Vector3(0.13, 0.13, 0), Vector3(0.04, 0.245, 0.17), red.darkened(0.3))
+
+
+static func pills(s: Shape, _k: int) -> void:
+	s.rod(Vector3(0, 0, 0), Vector3(0, 0.12, 0), 0.045, Color(0.92, 0.5, 0.14), 9)
+	s.rod(Vector3(0, 0.12, 0), Vector3(0, 0.155, 0), 0.05, Color(0.95, 0.94, 0.9), 9)
+	s.rod(Vector3(0, 0.035, 0), Vector3(0, 0.095, 0), 0.0465, Color(0.95, 0.94, 0.9), 9)
+
+
+static func shot(s: Shape, _k: int) -> void:
+	s.rod(Vector3(0, 0.03, 0.09), Vector3(0, 0.03, -0.09), 0.025, Color(0.95, 0.82, 0.2), 8)
+	s.rod(Vector3(0, 0.03, -0.09), Vector3(0, 0.03, -0.12), 0.014, Color(0.85, 0.3, 0.15), 6)
+	s.rod(Vector3(0, 0.03, 0.09), Vector3(0, 0.03, 0.12), 0.018, Color(0.25, 0.25, 0.27), 6)
+
+
+static func paddles(s: Shape, _k: int) -> void:            ## a car battery, two ladles, and optimism
+	s.box(Vector3(0, 0.11, 0), Vector3(0.3, 0.22, 0.18), Color(0.16, 0.17, 0.19))
+	s.box(Vector3(0, 0.1, -0.092), Vector3(0.22, 0.1, 0.006), Color(0.95, 0.8, 0.2))
+	for x: float in [-1.0, 1.0]:
+		s.rod(Vector3(0.09 * x, 0.22, 0), Vector3(0.09 * x, 0.26, 0), 0.018, [Color(0.8, 0.15, 0.1), Color(0.1, 0.1, 0.12)][int(x > 0)], 6)
+		s.rod(Vector3(0.09 * x, 0.26, 0), Vector3(0.2 * x, 0.1, 0.05), 0.008, [Color(0.8, 0.15, 0.1), Color(0.1, 0.1, 0.12)][int(x > 0)], 5)
+		s.rod(Vector3(0.2 * x, 0.02, 0.05), Vector3(0.2 * x, 0.2, 0.05), 0.012, STEEL, 6)
+		s.disc(Vector3(0.2 * x, 0.02, 0.05), 0.05, 0.02, STEEL.lightened(0.2), 8)
+
+
+static func turret(s: Shape, k: int) -> void:               ## k = 0 folded up, 1 the legs, 2 the head (turns, looks to -Z)
+	var pink := Color(0.95, 0.5, 0.6)
+	if k == 0:
+		s.box(Vector3(0, 0.14, 0), Vector3(0.22, 0.26, 0.4), pink.darkened(0.1), Vector2(0.9, 0.9))
+		s.rod(Vector3(0, 0.2, -0.15), Vector3(0, 0.2, -0.42), 0.02, DARK, 7)
+		return
+	if k == 1:
+		for a: float in [0.5, 2.6, 4.7]:
+			s.rod(Vector3(0, 0.62, 0), Vector3(sin(a) * 0.38, 0, cos(a) * 0.38), 0.02, DARK, 5)
+		s.rod(Vector3(0, 0.5, 0), Vector3(0, 0.78, 0), 0.03, STEEL, 7)
+		return
+	s.loft([[Vector3(0, -0.08, 0.04), 0.1, 0.16, pink.darkened(0.15)], [Vector3(0, 0.03, 0.02), 0.13, 0.2, pink], [Vector3(0, 0.12, 0.05), 0.07, 0.12, pink.lightened(0.1)]], 8)       # it was a flamingo
+	s.rod(Vector3(0, 0.1, -0.08), Vector3(0, 0.3, -0.12), 0.025, pink, 6)
+	s.rock(Vector3(0, 0.32, -0.13), Vector3(0.08, 0.08, 0.1), pink)
+	s.box(Vector3(0, 0.3, -0.2), Vector3(0.03, 0.03, 0.08), DARK, Vector2(0.6, 1))
+	for x: float in [-0.05, 0.05]:
+		s.rod(Vector3(x, 0.0, -0.1), Vector3(x, 0.0, -0.48), 0.016, DARK, 7)
+	s.box(Vector3(0.16, 0.0, 0.03), Vector3(0.1, 0.14, 0.14), Color(0.36, 0.4, 0.28))
+
+
+static func wire(s: Shape, k: int) -> void:                  ## k = 0 a roll, 1 a stake
+	if k == 1:
+		s.rod(Vector3.ZERO, Vector3(0, 0.5, 0), 0.02, RUST, 5)
+		s.box(Vector3(0, 0.42, 0), Vector3(0.07, 0.07, 0.07), Color(0.85, 0.7, 0.2))
+		return
+	for i in 5:
+		s.disc(Vector3(-0.05 + i * 0.025, 0.14, 0), 0.13 + 0.01 * (i % 2), 0.014, STEEL.darkened(0.05 * i), 10)
+	for i in 8:
+		var a := TAU * i / 8
+		s.box(Vector3(0, 0.14 + sin(a) * 0.15, cos(a) * 0.15), Vector3(0.12, 0.012, 0.012), STEEL.lightened(0.2), Vector2.ONE, Vector3(0, a, 0.5))
+
+
+static func ammobag(s: Shape, k: int) -> void:                ## k = 1 open on the ground
+	var c := Color(0.34, 0.36, 0.24)
+	s.box(Vector3(0, 0.15, 0), Vector3(0.52, 0.3, 0.3), c, Vector2(0.92, 0.85))
+	if k == 1:
+		for i in 6:
+			s.rod(Vector3(-0.18 + i * 0.07, 0.28, 0.02), Vector3(-0.18 + i * 0.07, 0.36, -0.02), 0.022, [Color(0.85, 0.62, 0.24), Color(0.72, 0.13, 0.1)][i % 2], 6)
+	else:
+		s.box(Vector3(0, 0.31, 0), Vector3(0.5, 0.03, 0.27), c.darkened(0.2))
+	s.rod(Vector3(-0.2, 0.3, 0.1), Vector3(0.2, 0.3, 0.1), 0.014, c.darkened(0.35), 5)
+	s.box(Vector3(0, 0.15, -0.153), Vector3(0.2, 0.1, 0.01), Color(0.88, 0.8, 0.55))
+
+
+static func ammo_pile(s: Shape, _k: int) -> void:              ## somebody was going to hold out here
+	s.box(Vector3(0, 0.16, 0), Vector3(0.8, 0.32, 0.45), Color(0.36, 0.39, 0.25), Vector2(1, 1))
+	s.box(Vector3(0.1, 0.46, 0.02), Vector3(0.6, 0.28, 0.4), Color(0.4, 0.42, 0.28), Vector2(1, 1), Vector3(0, 0.15, 0))
+	s.box(Vector3(0.1, 0.46, -0.19), Vector3(0.34, 0.08, 0.02), Color(0.95, 0.82, 0.3), Vector2.ONE, Vector3(0, 0.15, 0))
+	s.box(Vector3(0, 0.16, -0.23), Vector3(0.5, 0.09, 0.01), Color(0.95, 0.82, 0.3))
+	for i in 7:
+		s.rod(Vector3(-0.3 + i * 0.1, 0.0, -0.32 - 0.05 * (i % 3)), Vector3(-0.3 + i * 0.1, 0.07, -0.32 - 0.05 * (i % 3)), 0.016, Color(0.85, 0.62, 0.24), 6)
