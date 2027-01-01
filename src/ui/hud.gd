@@ -460,7 +460,12 @@ func _yard_book() -> void:
 
 func open_mirror() -> void:
 	var v := _open("mirror", 1120)
-	v.add_child(Ui.label("CHARACTER AND SKILLS", 38, Ui.BONE, "title"))
+	var top := Ui.cols(12)
+	v.add_child(top)
+	var title := Ui.label("CHARACTER AND SKILLS", 34, Ui.BONE, "title")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	top.add_child(Ui.button("Done", close, 22))
 	var h := GridContainer.new()
 	h.columns = 4
 	h.add_theme_constant_override("h_separation", 10)
@@ -498,7 +503,6 @@ func open_mirror() -> void:
 				open_mirror.call_deferred(), 17)
 			b.disabled = k == on
 			row.add_child(b)
-	v.add_child(Ui.button("Done", close, 20))
 
 
 static func card(into: Node, id: StringName, chosen: bool, act: Callable, wide := 240) -> Control:

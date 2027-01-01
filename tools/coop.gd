@@ -234,8 +234,31 @@ func _duo_host() -> void:
 	await real(1.0)
 	var d := w.horde.spawn(f.position + Vector3(0, 0, -1.3), 1)
 	var id := d.id
-	await until("friend kills it", func() -> bool: return not w.horde.all.has(id) or not w.horde.all[id].is_up(), 30.0)
+	await until("friend kills it", func() -> bool: return not w.horde.all.has(id) or w.horde.all[id].state == Dead.DOWN, 30.0)
 	ok("friend's blows count", w.st.count.kills == 1, w.st.count)
+	# Grabbed: the friend's own computer says so, everybody sees it. Then the quick, angry swing.
+	var clear := func() -> void:
+		for x: Dead in w.horde.all.values():
+			x.free()
+		w.horde.all.clear()
+	clear.call()
+	await real(1.0)
+	var g := w.horde.spawn(f.position + Vector3(0, 0, -1.1), 0)
+	g.rotation.y = PI
+	g.prey = f.peer
+	g.set_state(Dead.GRAB)
+	await until("friend seen grabbed", func() -> bool: return f.is_held() and is_instance_valid(g) and g.state == Dead.GRIP, 15.0)
+	await until("friend loose", func() -> bool: return not f.is_held(), 15.0)
+	ok("grabbed and loose again", not f.is_held() and is_instance_valid(g) and g.state != Dead.GRIP)
+	clear.call()
+	await real(0.7)
+	g = w.horde.spawn(f.position + Vector3(0, 0, -1.2), 0)
+	g.rotation.y = PI
+	g.prey = f.peer
+	g.set_state(Dead.WINDUP)
+	g.mad = true
+	await real(1.2)
+	clear.call()
 	var other := w.horde.spawn(w.plan.middle(w.plan.cell_at(f.position) - 3 * w.plan.size), 2)
 	await until("friend's ability", func() -> bool: return w.hud.draw.twice > 0.0, 30.0)
 	await real(0.4)
@@ -284,9 +307,28 @@ func _duo_join() -> void:
 				p.stamina = 100.0
 				p.cam.yaw = atan2(-(x.position - p.position).x, -(x.position - p.position).z)
 				p.strike(false)
+		var low := w.horde.on_floor(p.position, p.flat_way())
+		if low:                                  # light blows only floor it
+			p.finish(low)
+		elif not w.horde.all.values().any(func(x: Dead) -> bool: return x.state != Dead.DOWN and x.position.distance_to(p.position) < 3.0):
+			break
 		await real(0.3)
 	ok("killed it", w.horde.all.values().filter(func(x: Dead) -> bool: return x.is_up() and x.position.distance_to(p.position) < 3.0).is_empty())
-	await real(1.0)
+	p.bot = false
+	p._safe = 0.0
+	await until("grabbed", func() -> bool: return p.held_by > 0, 20.0)
+	p.hp = p.hp_most
+	await real(0.25)
+	ok("it bites while it holds on", p.held_by > 0 and p.hp < p.hp_most - 5.0, [p.held_by, p.hp])
+	for i in 12:
+		p.tear_loose(0.16)
+	ok("torn loose", p.held_by == 0)
+	p._safe = 0.0
+	p.hp = p.hp_most
+	await until("the angry swing lands", func() -> bool: return p.hp < p.hp_most - 20.0, 10.0)
+	p.bot = true
+	p.hp = p.hp_most
+	await real(1.5)
 	p.use_ability()
 	await real(0.5)
 	ok("ability waits", p.wait > 15.0, p.wait)

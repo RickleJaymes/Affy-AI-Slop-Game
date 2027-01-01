@@ -4,9 +4,9 @@ class_name Data
 const ORDER: Array[StringName] = [&"rick", &"affy", &"bd", &"bunny", &"tdog", &"old_man", &"lapper", &"moist"]
 const CAST := {
 	&"rick": {"name": "Rick", "tag": "Best dressed man in hell.", "color": Color(0.98, 0.32, 0.6), "speed": 1.0, "health": 100,
-		"passive": "Smooth Exit", "passive_text": "Roll right before you get hit. It's free, zombies lose you for 3 seconds, and your next hit does double damage.",
-		"passive2": "His Own Gun", "passive2_text": "Always has a revolver with 6 extra rounds. Reloads twice as fast.",
-		"ability": "Six Shot", "ability_text": "Shoots the zombies in front of you 6 times. Every shot stuns. Uses no ammo. Also works while you're grabbed.", "wait": 30.0},
+		"passive": "Smooth Exit", "passive_text": "Roll right before a hit lands. Zombies lose you for 3 seconds and your next hit does double.",
+		"passive2": "His Own Gun", "passive2_text": "Always has a revolver. Reloads twice as fast.",
+		"ability": "Six Shot", "ability_text": "6 free shots at zombies in front. Every shot stuns. Works while grabbed.", "wait": 30.0},
 	&"affy": {"name": "Affy", "tag": "Can fix anything. Don't ask about the sack.", "color": Color(0.88, 0.44, 0.26), "speed": 0.97, "health": 110,
 		"passive": "Road Crew", "passive_text": "Gets 33% more scrap.",
 		"ability": "Noisemaker", "ability_text": "Throw a noisy gadget. Zombies go to it for 10 seconds.", "wait": 40.0},

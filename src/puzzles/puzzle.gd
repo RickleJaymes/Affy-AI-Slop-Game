@@ -122,7 +122,7 @@ func _make_scarecrows() -> void:
 				Build.prop(side, "farm_gate", 0, Vector3.ZERO, 0, 1.0, false)
 		Build.solid(side, Vector3(0.8, 3, 0.6), Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0)), Build.THINGS)
 		plan.block(global_position + way, 0.45)
-		var sign := _label(side, name.to_upper(), Vector3(0, 2.3, -0.9), 0.42)          # the clues name them, so they have to be read from anywhere
+		var sign := _label(side, name.to_upper(), Vector3(0, 2.3, -0.9), 0.3)          # the clues name them, so they have to be read from anywhere
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.outline_size = 14
 		sign.outline_modulate = Color(0.08, 0.07, 0.06)

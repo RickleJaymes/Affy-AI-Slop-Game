@@ -49,6 +49,7 @@ var held_by := 0                      ## the one that has hold of this one; 0 = 
 var struggle := 0.0                   ## how far one has torn loose, 0..1
 var edge := 0.0                       ## Rick, after a smooth exit: the next blow does double
 var _held_time := 0.0
+var _held_sure := false               ## the host has said so too
 var _fan := 0                         ## Rick: shots of the six still to come
 var _fan_wait := 0.0
 var _fan_hits := {}
@@ -971,7 +972,7 @@ func _check_blows() -> void:
 	if world.horde == null:
 		return
 	for d: Dead in world.horde.all.values():
-		if d.state not in [Dead.WINDUP, Dead.GRAB, Dead.CHARGE]:
+		if d.state not in [Dead.WINDUP, Dead.GRAB, Dead.CHARGE] or d.since < 0.1:
 			_struck.erase(d.id)
 		elif d.state == Dead.CHARGE:
 			if not _struck.has(d.id) and d.since > Dead.ROAR and d.position.distance_to(position) < 1.2 and world.plan.clear(d.position, position, true):
@@ -1002,6 +1003,7 @@ func _taken(d: Dead) -> void:
 		return
 	held_by = d.id
 	struggle = 0.0
+	_held_sure = false
 	_held_time = 0.0
 	_swing = -1.0
 	_held = false
@@ -1042,7 +1044,8 @@ func _in_its_arms(delta: float) -> void:
 		return
 	_held_time += delta
 	var d: Dead = world.horde.all.get(held_by) if world.horde else null
-	if d == null or state != UP or d.state != Dead.GRIP and _held_time > 0.6:
+	_held_sure = _held_sure or d != null and d.state == Dead.GRIP
+	if d == null or state != UP or d.state != Dead.GRIP and (_held_sure or _held_time > 1.6):          # the host's word takes a moment to get here
 		_let_go()
 		return
 	var to := d.position - position

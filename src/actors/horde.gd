@@ -907,7 +907,7 @@ func pack() -> PackedByteArray:
 	for d: Dead in all.values():
 		b.put_u16(d.id)
 		b.put_u8(d.kind | d.look << 3)
-		b.put_u8(d.state)
+		b.put_u8(d.state | int(d.mad) << 7)
 		b.put_16(int(d.position.x * 100.0))
 		b.put_16(int(d.position.z * 100.0))
 		b.put_8(int(wrapf(d.rotation.y, -PI, PI) / PI * 127.0))
@@ -922,6 +922,8 @@ func take(data: PackedByteArray) -> void:
 		var id := b.get_u16()
 		var look := b.get_u8()
 		var state := b.get_u8()
+		var mad := state & 128 != 0
+		state &= 127
 		var at := Vector3(b.get_16() / 100.0, 0, b.get_16() / 100.0)
 		var yaw := b.get_8() / 127.0 * PI
 		here[id] = true
@@ -933,6 +935,9 @@ func take(data: PackedByteArray) -> void:
 			if d.kind == 4:
 				dukes = d
 		if d.state != Dead.DOWN:                    # falling is told on its own and is final
+			if mad and not d.mad:                   # a lunge that began anew, in the middle of another maybe
+				d.set_state(Dead.IDLE)
+			d.mad = mad
 			d.set_state(state)
 			if d.to.distance_to(at) > 6.0:
 				d.position = at

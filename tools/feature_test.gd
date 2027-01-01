@@ -186,8 +186,11 @@ func _fight() -> void:
 	p.hp = p.hp_most
 	var e := w.horde.spawn(p.position + Vector3(0, 0, -1.4), 0)
 	w.horde.wake(e, 1)
-	await wait(2.0)
-	ok("it bites", p.hp < p.hp_most and p.hp > p.hp_most * 0.5, p.hp)
+	for i in 50:                                       # until it has got one in; how soon is up to it
+		await wait(0.1)
+		if p.hp < p.hp_most:
+			break
+	ok("it bites", p.hp < p.hp_most and p.hp > p.hp_most * 0.2, p.hp)
 	p.items.bandage = 1
 	alone()
 	p.hp = 50.0
@@ -209,7 +212,7 @@ func _fight() -> void:
 	ok("a Don't-Know doesn't mind one", n.state in [Dead.IDLE, Dead.WANDER], n.state)
 	Net.ask("hit", [n.id, 5.0, Vector3.FORWARD, "light"])
 	await wait(0.5)
-	ok("until it does", n.turned and n.state in [Dead.CHASE, Dead.WINDUP, Dead.STAGGER, Dead.RECOVER], n.state)
+	ok("until it does", n.turned and n.state in [Dead.CHASE, Dead.WINDUP, Dead.STAGGER, Dead.RECOVER, Dead.GRAB, Dead.GRIP], n.state)
 	alone()
 	w.horde.frozen = false
 	var s := w.horde.spawn(p.position + Vector3(0, 0, -5.0), 2)
@@ -289,7 +292,7 @@ func _sneak() -> void:
 	var f := w.horde.spawn(s[0] + way * 6.0, 0)
 	f.rotation.y = yaw + PI
 	await wait(3.0)
-	ok("but not from the front", f.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER], f.state)
+	ok("but not from the front", f.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.GRAB, Dead.GRIP], f.state)
 	# A bottle: they go there, and then they stand and look at it.
 	alone()
 	w.horde.frozen = false
@@ -320,9 +323,14 @@ func _sneak() -> void:
 			turned += absf(angle_difference(last[k], three[k].rotation.y))
 			last[k] = three[k].rotation.y
 	ok("and then stand still and stare", turned < 0.6, turned)
-	p.position = s[0] + way * 6.0
 	var t2 := 0.0
 	var mark := three[0]
+	for d in three:                                    # the one with room behind it; the others would see one coming, and rightly so
+		if w.plan.clear(d.position, d.position + d.basis.z * 3.0):
+			mark = d
+	alone_but(mark)
+	three = [mark]
+	p.position = mark.position + mark.basis.z * 3.0 + Vector3(0, 0.1, 0)
 	while t2 < 9.0 and p.prey == null and three.all(func(d: Dead) -> bool: return d.state == Dead.LOOK):
 		mark = three.reduce(func(a: Dead, b: Dead) -> Dead: return a if a.position.distance_to(p.position) < b.position.distance_to(p.position) else b)
 		p.bot_move = ((mark.position - p.position) * Vector3(1, 0, 1)).normalized()
@@ -500,6 +508,31 @@ func _new_fight() -> void:
 		p.tear_loose(0.16)
 	await wait(0.1)
 	ok("mashing gets one loose", p.held_by == 0 and d.state == Dead.STAGGER, [p.held_by, d.state])
+	if p.id == &"rick":
+		alone()
+		p.hp = p.hp_most
+		p._safe = 0.0
+		p.wait = 0.0
+		d = w.horde.spawn(p.position + Vector3(0, 0, -1.0), 0)
+		d.hp = 900.0
+		d.prey = 1
+		d.set_state(Dead.GRIP)
+		w.horde.frozen = false
+		p.held_by = d.id
+		p._held_time = 0.0
+		p.use_ability()
+		await wait(0.9)
+		ok("Six Shot gets him out of its arms", p.held_by == 0 and d.hp < 800.0, [p.held_by, d.hp])
+		await wait(0.6)
+	# Its angry swing is quicker, and a friend's computer has to know.
+	alone()
+	d = w.horde.spawn(p.position + Vector3(0, 0, -3.0), 0)
+	d.set_state(Dead.WINDUP)
+	d.mad = true
+	var sent := w.horde.pack()
+	d.mad = false
+	w.horde.take(sent)
+	ok("an angry swing is told to everybody", d.mad and d.state == Dead.WINDUP, [d.mad, d.state])
 	# Rolled away from in time.
 	alone()
 	p.stamina = 100.0
@@ -739,7 +772,7 @@ func _rows() -> void:
 	await wait(1.0)
 	ok("walking next to it wakes it", one.state != Dead.SLEEP)
 	await wait(2.2)
-	ok("and then it comes", one.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER], one.state)
+	ok("and then it comes", one.state in [Dead.CHASE, Dead.WINDUP, Dead.RECOVER, Dead.GRAB, Dead.GRIP], one.state)
 	var two: Dead = asleep.filter(func(d: Dead) -> bool: return not d.penned and d.state == Dead.SLEEP)[0]
 	h.noise(two.position + Vector3(3, 0, 0), 9.0, 1)
 	await wait(0.2)

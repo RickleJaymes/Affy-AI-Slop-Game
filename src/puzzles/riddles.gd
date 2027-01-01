@@ -244,7 +244,7 @@ static func _feed(r: RandomNumberGenerator) -> Dictionary:
 		weights.append(r.randi_range(2, 13))
 	weights = _mix(weights, r)
 	return {"rule": "sum", "title": "Feed scale", "goal": goal, "weights": weights, "start": [0, 0, 0, 0, 0],
-		"parts": weights.map(func(x: int) -> String: return "%d lb sack" % x) + ["Pull the lever"],
+		"parts": weights.map(func(x: int) -> String: return "Move %d lb sack" % x) + ["Pull the lever"],
 		"notes": [{"title": "Feed, 1 of 2", "text": "What ONE animal eats:\n\nCow:  %d lb\nHog:  %d lb\nGoat:  %d lb" % [w.cow, w.hog, w.goat]},
 			{"title": "Feed, 2 of 2", "text": "Animals to feed:\n\nCows:  %d\nHogs:  %d\nGoats:  %d\n\nPut feed for ALL of them on the scale. Then pull the lever." % [n.cow, n.hog, n.goat]}]}
 

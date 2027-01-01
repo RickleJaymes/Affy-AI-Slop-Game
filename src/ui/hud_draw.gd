@@ -307,7 +307,8 @@ func _goal(cam: Camera3D) -> void:
 func _spot(cam: Camera3D, at: Vector3) -> Vector2:
 	if cam.is_position_behind(at):
 		return Vector2(-9999, 0)
-	return cam.unproject_position(at) * (size / get_viewport().get_visible_rect().size)
+	var s := cam.unproject_position(at) * (size / get_viewport().get_visible_rect().size)
+	return s if absf(s.x) < 9000.0 and absf(s.y) < 9000.0 else Vector2(-9999, 0)        # right beside the lens: nowhere
 
 
 func _marks(cam: Camera3D) -> void:
