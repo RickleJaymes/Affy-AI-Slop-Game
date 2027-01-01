@@ -30,6 +30,7 @@ var event := {}                           ## a fight that belongs to the map, se
 var bosses: Array = []                    ## [{"along", "kind", "at", "yaw", "done"}]
 var log: Array = []                       ## [time, phase] for tests
 var hordes := 0
+var alarms := 0                         ## breaks cut short by a car alarm
 var spawned := 0
 var in_view := 0                          ## tests: how often something came where somebody could see it
 var too_close := 0
@@ -139,9 +140,19 @@ func dealt(_by: int, _damage: float, _z: Zed) -> void:
 
 ## Somebody has rung for them.
 func called(at: Vector3) -> void:
-	if phase == RELAX:
-		_enter(BUILD)
+	if phase in [FADE, RELAX] and event.is_empty():                  # nobody new in a break; the bell still drives who is there
+		return
 	send_horde(int(randf_range(8, 14) * crowd()), at)
+
+
+## Somebody has set off something loud. One's own fault: it ends a break, but never adds to a fight that is being let run out.
+func alarm(at: Vector3) -> void:
+	if phase in [PEAK, FADE] and event.is_empty():
+		return
+	if phase == RELAX:
+		alarms += 1
+		_enter(BUILD)
+	send_horde(int(randf_range(12, 18) * crowd()), at)
 
 
 func boss_woke(_z: Zed) -> void:
@@ -294,7 +305,7 @@ func _loop(delta: float) -> void:
 				_enter(RELAX)
 		RELAX:
 			relax_left -= delta
-			if relax_left <= 0.0 or lead - relax_from > value("relax_push") or not event.is_empty():
+			if relax_left <= 0.0 and (s < value("fade_below") or relax_left < -15.0) or lead - relax_from > value("relax_push") or not event.is_empty():
 				_enter(BUILD)
 
 # --- Hordes ------------------------------------------------------------------------------------------------------------------------------------------
@@ -461,7 +472,7 @@ func _recycle() -> void:
 			continue
 		if z.stuck > 9.0 and gap > value("spawn_gap") and not world.seen(z.at):                 # it can't get to anybody
 			world.horde.recycle(z)
-			pending += 1 if z.hunts else 0
+			pending += 1 if z.hunts and phase in [BUILD, PEAK] else 0       # never into a break
 			spots = [] if z.hunts else spots
 			continue
 		var a := world.level.along(z.at, tail)

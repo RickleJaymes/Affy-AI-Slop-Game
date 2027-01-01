@@ -319,6 +319,8 @@ func _is_it_over(delta: float) -> void:
 	for p: Survivor in people.values():
 		if p.is_up() and (p.held_by == 0 or people.size() == 1 or mine.has(p.pid) and mine[p.pid].brain == null and _alone(p.pid)):
 			left = true
+		elif p.state == Survivor.DOWN and people.size() == 1 and p.medical != &"":      # can still get up by oneself
+			left = true
 	_lost_for = 0.0 if left else _lost_for + delta
 	if _lost_for > 2.5:
 		finish(false)
@@ -477,7 +479,7 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 			_hits(p, args[1], args[2], args[3])
 		"shove":
 			p.ignored = 0.0
-			var n := horde.shove(args[1], args[2], minf(args[3], 3.2), 0.1, pid, 1.5 if p.who == &"bunny" else 1.0)
+			var n := horde.shove(args[1], args[2], minf(args[3], 3.2), -1.1 if args.size() > 4 and people.size() == 1 else 0.1, pid, 1.5 if p.who == &"bunny" else 1.0)
 			pieces.shoved(args[1], args[2], args[3], pid)
 			if n > 0:
 				Net.tell("shoved", [args[1] + args[2]])

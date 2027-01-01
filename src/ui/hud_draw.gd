@@ -250,7 +250,9 @@ func _trouble(p: Player) -> void:
 			_text(c + Vector2(0, 28), "A friend has to shoot it or shove it off you", 18, Color.WHITE, 1)
 	elif p.state == Survivor.DOWN:
 		_text(c, "YOU'RE DOWN", 30, Ui.bad(), 1, "title")
-		_text(c + Vector2(0, 28), "Somebody is helping you" if helped else "Keep shooting. A friend can get you up" if not alone else "", 18, Color.WHITE, 1)
+		_text(c + Vector2(0, 28), "Somebody is helping you" if helped else "Hold [%s] to patch yourself up" % Controls.key_name("heal") if p.can_save_self() else "Keep shooting. A friend can get you up" if not alone else "", 18, Color.WHITE, 1)
+		if p.can_save_self() and p.healing() > 0.0:
+			_ring(c + Vector2(0, 62), p.healing())
 	elif p.state == Survivor.HANG:
 		_text(c, "HANG ON", 30, Ui.bad(), 1, "title")
 		_bar(c + Vector2(-100, 14), Vector2(200, 9), p.grip_left(), Ui.careful())

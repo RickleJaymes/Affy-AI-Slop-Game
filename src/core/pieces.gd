@@ -389,7 +389,7 @@ func shot(id: int, damage: float, by: int, _at: Vector3) -> void:
 			world.blast(at + Vector3(0, 0.4, 0), 2.6, 90.0, by)
 		&"alarm":
 			if world.fight() and world.director.event.is_empty():
-				world.director.send_horde(int(randf_range(12, 18) * world.director.crowd()), at)
+				world.director.alarm(at)
 				world.banter("alarm", by)
 			world.horde.noise(at, 40.0, by)
 
@@ -488,7 +488,7 @@ func _wire(id: int, g: Dictionary) -> void:
 		var l := n.transform.affine_inverse() * z.at
 		if absf(l.z) < 0.35 and absf(l.x) < 1.7 and absf(l.y) < 1.0 and not g.met.has(z.id) and z.state != Zed.LINK:
 			g.met[z.id] = true
-			world.horde.wound(z, 65.0 if z.kind == Zed.COMMON else 90.0, Zed.LEG, z.vel.normalized(), 2.0, g.by, &"wire")
+			world.horde.wound(z, 95.0 if z.kind == Zed.COMMON else 90.0, Zed.LEG, z.vel.normalized(), 2.0, g.by, &"wire")
 			if z.alive() and z.kind == Zed.COMMON:
 				world.horde.floor_(z, z.vel.normalized(), 0.6)
 			Net.tell("twang", [id])

@@ -1080,7 +1080,16 @@ func can_heal() -> bool:
 	return kit.medical != &"" and (kit.medical != &"medkit" or hp < most * 0.97 or downs > 0) and kit.medical != &"paddles"
 
 
+## On the ground with nobody else in the game: whatever one carries gets one up, once.
+func can_save_self() -> bool:
+	return state == Survivor.DOWN and world.people.size() == 1 and kit.get("medical", &"") != &"" and world.fight()
+
+
 func start_heal(who := 0) -> void:
+	if can_save_self() and _heal < 0.0:
+		_heal = 0.0
+		_heal_who = 0
+		return
 	if _heal >= 0.0 or not is_free() or kit.medical == &"" or _swap >= 0.0:
 		return
 	if who == 0 and not can_heal():
@@ -1096,6 +1105,15 @@ func start_heal(who := 0) -> void:
 
 func _healing(delta: float) -> void:
 	var keep: bool = brain != null or Input.is_action_pressed("heal")
+	if state == Survivor.DOWN:
+		_heal = _heal + delta / 3.0 if keep and can_save_self() else -1.0
+		if _heal >= 1.0:
+			_heal = -1.0
+			kit.medical = &""
+			Net.ask("shove", [pid, position, flat_way(), 3.2, true])        # room to stand
+			get_up(0.4)
+			_safe = 1.5
+		return
 	if not keep or not is_free() or since_hurt < 0.15 and kit.medical == &"medkit" and brain != null:
 		_heal = -1.0
 		_dress()
@@ -1637,7 +1655,9 @@ func _process(delta: float) -> void:
 		_choose()
 		_hold_key(delta)
 	_walk_over()
-	if is_free() and not busy and _heal < 0.0 and Input.is_action_just_pressed("heal"):
+	if can_save_self() and not busy and _heal < 0.0 and Input.is_action_just_pressed("heal"):
+		start_heal()
+	elif is_free() and not busy and _heal < 0.0 and Input.is_action_just_pressed("heal"):
 		var f := heal_target()
 		if kit.medical == &"paddles":
 			world.hud_note("paddles")

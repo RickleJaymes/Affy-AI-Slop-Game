@@ -82,6 +82,8 @@ func think(delta: float) -> void:
 	if p.state == Survivor.HANG or p.held_by > 0:
 		return
 	if p.state == Survivor.DOWN:
+		if p.can_save_self() and p.healing() < 0.0:
+			p.start_heal()
 		return
 	_step(delta)
 	_mind_self()
@@ -241,7 +243,9 @@ func _decide() -> void:
 		if t.enabled and t.global_position.distance_to(p.position) < (60.0 if lead else 22.0):
 			_use(t)
 			return
-	if engaged < 3 and _wants():
+	var meet := w.level.gather()
+	var going: bool = boss != null and not lead and not meet.is_empty() and ((meet.in as AABB).has_point(boss.at + Vector3(0, 0.3, 0)) or (meet.in as AABB).grow(6.0).has_point(boss.at))
+	if engaged < 3 and not going and _wants():
 		return
 	if style == "idle":
 		_go(p.position, 9.0)
@@ -263,8 +267,7 @@ func _decide() -> void:
 		return
 	var n := absi(p.pid) + 1
 	var a := n * 2.3
-	var meet := w.level.gather()
-	if not meet.is_empty() and ((meet.in as AABB).has_point(boss.at + Vector3(0, 0.3, 0)) or (meet.in as AABB).grow(6.0).has_point(boss.at)):
+	if going:
 		_go(w.nav.near(meet.at + Vector3(cos(a), 0, sin(a)) * 1.6), 1.0)                          # everybody in
 		sprint = p.position.distance_to(meet.at) > 6.0
 		return
@@ -422,6 +425,8 @@ func _step(delta: float) -> void:
 		var by: Dictionary = _way[_i - 1][1] if _i > 0 and _i <= _way.size() else {}
 		move = ((next - p.position) * Vector3(1, 0, 1))
 		move = move.normalized() if move.length() > 0.05 else Vector3.ZERO
+		if _i >= _way.size() - 1 and Vector2(next.x - p.position.x, next.z - p.position.z).length() < 0.6:          # the way ends here, on top of something
+			move = Vector3(gap.x, 0, gap.z).normalized()
 		if not by.is_empty():
 			if by.kind == Nav.DROP:
 				p._jumped = true                                                   # meant to
@@ -439,7 +444,7 @@ func _step(delta: float) -> void:
 	if not b.is_empty() and b.id >= 1000 and b.id < 5000 and w.st.doors.get(b.id - 1000, 1) == 0 and _said_done < w.clock:
 		_said_done = w.clock + 0.6
 		Net.ask("door", [p.pid, b.id - 1000])
-	if p.position.distance_to(_last) > 0.25:
+	if Vector2(p.position.x - _last.x, p.position.z - _last.z).length() > 0.25 or absf(p.position.y - _last.y) > 1.6:
 		_last = p.position
 		_stuck = 0.0
 	else:

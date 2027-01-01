@@ -16,6 +16,11 @@ var spent := 0.0
 var _last := 0
 var stats := {"most alive": 0, "most hunting": 0, "grabs": 0, "downs": 0, "deaths": 0}
 var _phase := -1
+var _since := 0.0
+var _count := [0, 0, 0]
+var breaks: Array = []                  ## every RELAX: how long, how far the team went, how calm it was
+var wrong := {}                         ## what must not happen while there's a break
+var most_gap := 0.0                     ## longest time without a horde, an event or a break
 
 
 func _enter_tree() -> void:
@@ -77,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	t += delta
 	stats["most alive"] = maxi(stats["most alive"], w.horde.count())
 	stats["most hunting"] = maxi(stats["most hunting"], w.horde.hunting())
+	_watch()
 	if w.director.phase != _phase:
 		_phase = w.director.phase
 		print("%6.1f  -> %s" % [w.clock, Director.PHASES[_phase]])
@@ -109,6 +115,32 @@ func _physics_process(delta: float) -> void:
 		_report()
 
 
+## The rules of a break, looked at in every step.
+func _watch() -> void:
+	var d := w.director
+	var special := w.horde.specials().filter(func(z: Zed) -> bool: return z.kind < Zed.CARL).size()
+	var awake := 0
+	for z: Zed in w.horde.all.values():
+		awake += 1 if z.hunts else 0
+	var now := [d.hordes, special, awake]
+	if _phase in [Director.FADE, Director.RELAX] and d.phase == _phase and d.event.is_empty():
+		for i in 3:
+			if now[i] > _count[i]:
+				var k := "%s in %s" % [["horde", "special", "hunter"][i], Director.PHASES[_phase]]
+				wrong[k] = wrong.get(k, 0) + 1
+	_count = now
+	if d.phase != _phase:
+		if _phase == Director.RELAX:
+			breaks.append("%ds/%dm/%.1f" % [w.clock - _since, d.lead - d.relax_from, d.stress()])
+			if w.clock - _since > d.value("relax_max") + 16.0 or w.clock - _since < d.value("relax_min") - 1.0 and d.lead - d.relax_from <= d.value("relax_push") and d.event.is_empty() and d.alarms == 0:
+				wrong["length"] = wrong.get("length", 0) + 1
+		if _phase == Director.PEAK and (w.clock - _since > d.value("peak_max") + 0.2 or w.clock - _since < d.value("peak_min") - 0.2):
+			wrong["peak"] = wrong.get("peak", 0) + 1
+		if _phase == Director.PEAK and d.phase != Director.FADE or _phase == Director.FADE and d.phase != Director.RELAX and d.event.is_empty():
+			wrong["order"] = wrong.get("order", 0) + 1
+		_since = w.clock
+
+
 func _report() -> void:
 	set_physics_process(false)
 	var d := w.director
@@ -116,6 +148,7 @@ func _report() -> void:
 	for p: Survivor in w.people.values():
 		print("  %-6s %s" % [p.who, w.st.score.get(p.pid, {})])
 	print("hordes %d  spawned %d  in view %d  too close %d  paths asked %d  %s" % [d.hordes, d.spawned, d.in_view, d.too_close, w.nav.asked, stats])
+	print("BREAKS %d %s   broken rules: %s" % [breaks.size(), " ".join(breaks), wrong if not wrong.is_empty() else "none"])
 	print("step: %.2f ms on average, worst %.1f, %d of %d over 16 ms" % [spent / maxf(frames, 1), worst, slow, frames])
 	await get_tree().create_timer(1.0).timeout
 	get_tree().quit()
