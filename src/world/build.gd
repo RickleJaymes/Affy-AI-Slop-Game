@@ -55,6 +55,7 @@ static func lamp_light(into: Node, at: Vector3, color: Color, energy := 2.2, rea
 	l.light_energy = energy
 	l.omni_range = reach
 	l.omni_attenuation = 1.2
+	l.light_specular = 0.2                          # wet ground catches it without glaring
 	l.shadow_enabled = false
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 32.0

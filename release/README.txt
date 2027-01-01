@@ -18,6 +18,8 @@ WHAT TO DO
 You start in the Yard. Pick who you are at the mirror and what you carry at the bench.
 Then go to Gob's board, pick how hard it should be, and press Start.
 On the map: get to the safe room at the other end. Top left always says what to do.
+Hold Tab to see what your skills do, what you carry and what your team does for you.
+Too dark? Settings: Brightness.
 Look around on the way. Side rooms have ammo, medicine, better guns and scrap.
 
 
@@ -28,9 +30,11 @@ FIGHTING
 - Red barrels blow up. Gas cans burn. Car alarms call a horde, so watch where you shoot.
 - Down? Keep shooting, a friend can get you up (hold E). The third time down, you're dead.
 - Dead? You turn up again further on, shut in somewhere. Your friends have to let you out.
+- Something has a friend? Shoot it, shove it, or hold E next to your friend to pull them loose.
+- Computer teammates can't hurt you. Not with bullets, bombs or fire.
 - Playing with nobody else: one medical item gets you back up. Hold H.
 - Six special zombies. Each one warns you first, and each one has a weak spot:
-  Repo Man ......... hooks you with a cable. Shoot the cable.
+  Repo Man ......... hooks you with a cable. Shoot him or the cable.
   Fry Cook ......... throws hot grease. Shoot the vat while it's over his head.
   Aisle Nine ....... runs you over with a shopping cart. Step aside, he hits the wall.
   Deacon ........... rings a bell and they all come. Shoot the bell.
@@ -83,7 +87,7 @@ E .................. use, help up         Q ................. your ability
 H .................. heal                 G ................. gadget
 Z .................. give to a friend     B ................. point something out
 V .................. other shoulder       T ................. flashlight
-Tab ................ scores               Esc ............... menu
+Tab ................ your skills, team    Esc ............... menu
 F11 ................ full screen          F3 ................ shows what the Director is doing
 
 

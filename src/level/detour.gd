@@ -4,8 +4,8 @@ class_name Detour
 extends Level
 
 const LOOK := {"name": "DETOUR",
-	"sun": Color(1.0, 0.58, 0.4), "energy": 0.85, "angle": Vector3(-0.42, 1.25, 0), "top": Color(0.13, 0.17, 0.26), "low": Color(0.72, 0.42, 0.33), "cloud": Color(0.3, 0.29, 0.36), "cover": 0.78,
-	"ambient": Color(0.5, 0.58, 0.76), "ambient_energy": 0.72, "fog": Color(0.3, 0.3, 0.37), "fog_density": 0.011, "exposure": 1.3}
+	"sun": Color(0.5, 0.62, 0.95), "energy": 0.2, "angle": Vector3(-0.72, 1.25, 0), "top": Color(0.025, 0.035, 0.065), "low": Color(0.13, 0.1, 0.12), "cloud": Color(0.085, 0.085, 0.115), "cover": 0.7,
+	"ambient": Color(0.42, 0.52, 0.8), "ambient_energy": 0.17, "fog": Color(0.05, 0.055, 0.08), "fog_density": 0.016, "exposure": 1.25}
 const ROAD := [Color(0.25, 0.26, 0.28), Color(0.28, 0.28, 0.3), Color(0.22, 0.23, 0.26)]
 const LOT := [Color(0.3, 0.3, 0.31), Color(0.33, 0.325, 0.32), Color(0.27, 0.27, 0.29)]
 const CONC := Color(0.5, 0.49, 0.47)
@@ -104,7 +104,7 @@ func _door(id: int, a: Vector3, b: Vector3, color: Color, state := 0, glass := f
 ## A lamp on a wall or a ceiling that can be seen as well.
 func _bulb(at: Vector3, color: Color, energy := 1.6, reach := 7.5, flicker := false, long := 0.0) -> void:
 	shine(at, Vector3(maxf(long, 0.22), 0.07, 0.16), color, 1.3)
-	lamp(at - Vector3(0, 0.25, 0), color, energy, reach, flicker)
+	lamp(at - Vector3(0, 0.25, 0), color, energy * 0.48, reach, flicker)
 
 
 ## Letters made of light tubes: the sign and the light it throws.
@@ -142,8 +142,15 @@ func _lines(x: float, z0: float, z1: float, y: float, dashed := true, color := C
 
 
 func _stain(at: Vector3, wide: float) -> void:
-	for i in 4:
-		deco(at + Vector3(_s.rand(-0.5, 0.5) * wide, 0.015 + 0.003 * i, _s.rand(-0.5, 0.5) * wide), Vector3(_s.rand(0.3, 0.9) * wide, 0.008, _s.rand(0.3, 0.9) * wide), Color(0.3, 0.05, 0.04), _s.rand(0, 3))
+	for i in 5:                                                    # one big blot and what dripped around it
+		var size := wide * (0.42 if i == 0 else _s.rand(0.06, 0.2))
+		var c := at + (Vector3.ZERO if i == 0 else Vector3(_s.rand(-0.7, 0.7) * wide, 0, _s.rand(-0.7, 0.7) * wide)) + Vector3(0, 0.022 + 0.002 * i, 0)
+		var rim := PackedVector3Array()
+		for k in 11:
+			var a := TAU * k / 11.0
+			rim.append(c + Vector3(cos(a), 0, sin(a)) * size * _s.rand(0.55, 1.0) * (1.25 if k % 4 == 0 else 1.0))
+		for k in 11:
+			_s.tri(c, rim[(k + 1) % 11], rim[k], Color(0.2, 0.025, 0.025))
 
 # --- What lies beyond ------------------------------------------------------------------------------------------------------------------------------
 

@@ -320,7 +320,7 @@ func _results() -> void:
 	var won: bool = result.won
 	var l := Ui.label("YOU MADE IT" if won else "EVERYBODY'S DEAD", 60, Ui.good() if won else Ui.bad(), "title")
 	_body.add_child(l)
-	_body.add_child(Ui.label("%s, %s     %s     %s" % [Data.MAPS[hud.world.map].name, Data.LEVELS[hud.world.level_no], Ui.clock(result.secs), "all the way" if won else "%d%% of the way" % int(result.share * 100.0)], 20, Ui.DIM))
+	_body.add_child(Ui.label("%s, %s     %s     %s" % [Data.MAPS.get(hud.world.map, Data.MAPS[&"base"]).name, Data.LEVELS[hud.world.level_no], Ui.clock(result.secs), "all the way" if won else "%d%% of the way" % int(result.share * 100.0)], 20, Ui.DIM))
 	var g := GridContainer.new()
 	g.columns = 7
 	g.add_theme_constant_override("h_separation", 26)

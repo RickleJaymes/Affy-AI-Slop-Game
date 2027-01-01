@@ -49,6 +49,9 @@ var jumps := 0
 var _thing_was := 0
 var _since := 0.0
 var _worked := 0.0
+var _freeing := 0.0                   ## how long a friend has been held
+var _free_think := 0.0
+var _free_at := Vector3.ZERO
 var _skip := {}                       ## things it couldn't get to -> until when
 
 
@@ -116,7 +119,7 @@ func _look_round() -> void:
 		if z.state == Zed.FLOORED:
 			v += 4.0
 		if z == _foe:
-			v -= 3.0
+			v -= 3.0 if not z.mem.has("has") else 0.0
 		if z.prey == p.pid:
 			v -= 2.0
 		if v < low and w.clear(eye, z.middle()):
@@ -150,7 +153,8 @@ func _shoot(delta: float) -> void:
 				at = z.joint(People.HEAD) + Vector3(0, 0.75, 0)
 		Zed.TOW:
 			if z.phase == 3 and z.mem.has("has") and w.people.has(z.mem.has):
-				at = (z.joint(People.HAND_R) + w.people[z.mem.has].chest()) * 0.5 if d > 3.0 else at
+				if not w.clear(from, at):                                      # only the cable shows
+					at = w.people[z.mem.has].chest().lerp(z.joint(People.HAND_R), 0.35)
 		Zed.CARL:
 			at = z.joint(People.CHEST) + z.global_basis.z * 0.5
 	at += z.vel * 0.05
@@ -168,7 +172,8 @@ func _shoot(delta: float) -> void:
 	var size := atan2(0.32 * z.size, maxf(d, 0.5)) + 0.02
 	if z.kind == Zed.WATCHMAN and z.phase < 2:
 		return
-	if off < size * lerpf(3.0, 1.35, skill) and (d < 2.4 if close_up else _friend_clear(from, way, d)):
+	var holds := z.mem.has("has")                                           # whoever it has got is always in the line: shoot anyway
+	if off < size * lerpf(3.0, 1.35, skill) * (1.5 if holds else 1.0) and (d < 2.4 if close_up else holds or _friend_clear(from, way, d)):
 		if _rest <= 0.0:
 			fire = true
 			if _burst <= 0.0:
@@ -215,6 +220,9 @@ func _decide() -> void:
 	var boss := _leader()
 	var engaged := w.horde.around(p.position, 9.0).filter(func(z: Zed) -> bool: return not z.asleep and z.state != Zed.FLOORED).size()
 	# Somebody needs a hand.
+	if _free_somebody():
+		return
+	_freeing = 0.0
 	var low := INF
 	for o: Survivor in w.people.values():
 		if o == me:
@@ -229,15 +237,6 @@ func _decide() -> void:
 		_job = "help"
 		_go(_mate.at if _mate.state == Survivor.DOWN else w.nav.near(_mate.at + Vector3(0, 1.9, 0)), 1.3)
 		return
-	for o: Survivor in w.people.values():
-		if o.held_by > 0 and o != me and o.at.distance_to(p.position) < 40.0:
-			var z: Zed = w.horde.all.get(o.held_by)
-			if z and not w.clear(p.eyes(), z.middle()):
-				_go(o.at, 4.0)
-				return
-			elif z and z.at.distance_to(p.position) < 2.6 and p.shoves_left() > 0:
-				p.yaw = atan2(p.position.x - z.at.x, p.position.z - z.at.z)
-				p.shove()
 	for i: int in w.level._closet_nodes:
 		var t: Thing = w.level._closet_nodes[i].thing
 		if t.enabled and t.global_position.distance_to(p.position) < (60.0 if lead else 22.0):
@@ -278,6 +277,73 @@ func _decide() -> void:
 	_go(spot, 1.6 if boss.vel.length() > 1.0 else 3.2)
 	if p.position.distance_to(boss.at) > 11.0:
 		sprint = true
+
+
+## Something has hold of a friend. Nothing matters more: shoots it from wherever it can be seen, and keeps closing in on it
+## or on the friend meanwhile, whichever there is a way to. Up close it shoves, or pulls the friend loose.
+func _free_somebody() -> bool:
+	var o: Survivor
+	var low := 60.0
+	for q: Survivor in w.people.values():
+		if q != me and q.held_by > 0 and w.horde.all.has(q.held_by) and q.at.distance_to(p.position) < low:
+			low = q.at.distance_to(p.position)
+			o = q
+	if o == null:
+		return false
+	var z: Zed = w.horde.all[o.held_by]
+	_job = "free"
+	_freeing += 0.19
+	sprint = true
+	if p.healing() >= 0.0:
+		p._stop_all()
+	if z.at.distance_to(p.position) < 2.7 and absf(z.at.y - p.position.y) < 1.5 and p.shoves_left() > 0:
+		p.yaw = atan2(p.position.x - z.at.x, p.position.z - z.at.z)
+		p.shove()
+		return true
+	if low < 2.1:
+		_mate = o
+		_go(p.position, 1.0)
+		return true
+	# To it if one can get there, else to the friend: whoever is pulled ends up at its feet anyway.
+	if _free_think < w.clock:
+		_free_think = w.clock + 0.8
+		_free_at = o.at
+		for to: Vector3 in [z.at, o.at]:
+			var way := w.nav.way(p.position, to, true)
+			if not way.is_empty() and (way[-1][0] as Vector3).distance_to(to) < 2.0:
+				_free_at = to
+				break
+	_go(_free_at, 1.2)
+	# Can't get there and can't see it: nobody is left hanging because of a fence.
+	if _freeing > 4.0 and not w.clear(p.eyes(), z.middle()) and not _watched(p.position):
+		for k in 16:
+			var a := k * PI / 4
+			var mid := o.at if k < 8 else z.at
+			var at := w.nav.near(mid + Vector3(cos(a), 0, sin(a)) * 2.0)
+			if at.distance_to(mid) < 3.0 and absf(at.y - mid.y) < 1.5 and not _watched(at):
+				_put(at)
+				_freeing = 0.0
+				break
+	return true
+
+
+## Does a human look at that place?
+func _watched(at: Vector3) -> bool:
+	for o: Survivor in w.people.values():
+		if o.pid < 0 or not o.in_play():
+			continue
+		var d := at + Vector3(0, 1.0, 0) - o.eyes()
+		if d.length() < 2.0 or d.normalized().dot(o.look()) > 0.35 and w.clear(o.eyes(), at + Vector3(0, 1.0, 0)):
+			return true
+	return false
+
+
+func _put(at: Vector3) -> void:
+	p.position = at + Vector3(0, 0.1, 0)
+	p._top = at.y
+	p.velocity = Vector3.ZERO
+	p.reset_physics_interpolation()
+	_way = []
 
 
 func _led() -> bool:
@@ -392,7 +458,7 @@ func _step(delta: float) -> void:
 			var d := (_mate.at - p.position)
 			if p.mate == null:
 				p.mate = _mate
-				p.mate_need = "up" if _mate.state == Survivor.DOWN else "pull"
+				p.mate_need = "free" if _mate.held_by > 0 else "up" if _mate.state == Survivor.DOWN else "pull"
 			if d.length() > 0.2 and (_foe == null or _foe.at.distance_to(p.position) > 3.0):
 				_turn(atan2(-d.x, -d.z), -0.5, 8.0, delta)
 			if p.work(delta):
@@ -436,7 +502,7 @@ func _step(delta: float) -> void:
 				p.yaw = atan2(-move.x, -move.z)
 				p.jump()
 	var dist := p.position.distance_to(_goal)
-	sprint = sprint or dist > 7.0 and (_foe == null or _foe.at.distance_to(p.position) > 14.0 or _job == "help")
+	sprint = sprint or dist > 7.0 and (_foe == null or _foe.at.distance_to(p.position) > 14.0 or _job in ["help", "free"])
 	if sprint and _foe == null:
 		_turn(atan2(-move.x, -move.z), -0.03, 9.0, delta)
 	# A shut door, or something else in the way.
@@ -462,9 +528,5 @@ func _step(delta: float) -> void:
 		if boss and (p.position.distance_to(boss.at) > 25.0 or _stuck > 5.0):
 			var at := w.nav.near(boss.at + Vector3(sin(boss.yaw), 0, cos(boss.yaw)) * 3.0)
 			if at.distance_to(boss.at) < 7.0 and absf(at.y - boss.at.y) < 1.5:
-				p.position = at + Vector3(0, 0.1, 0)
-				p._top = at.y
-				p.velocity = Vector3.ZERO
-				p.reset_physics_interpolation()
-				_way = []
+				_put(at)
 			_lost = 0.0

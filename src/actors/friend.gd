@@ -131,4 +131,4 @@ func safe() -> bool:
 
 
 func shot() -> void:
-	body.recoil = 1.0
+	body.fire(Arsenal.weight(body.gun))

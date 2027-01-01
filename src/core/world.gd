@@ -292,6 +292,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	horde.frame(delta)
+	_answer(delta)
 
 
 ## The dead turn up further on, shut in somewhere.
@@ -491,7 +492,7 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 			if people.has(args[1]):
 				to(args[1], "helped", [])
 		"friendly":
-			if people.has(args[1]) and fight():
+			if pid > 0 and people.has(args[1]) and fight():
 				var k: float = maxf(Data.FRIENDLY[level_no], 0.3 if friendly else 0.0)
 				score(pid, "friendly", args[2] * k)
 				hurt(args[1], minf(args[2], 260.0) * k, p.at, 0)
@@ -703,7 +704,7 @@ func blast(at: Vector3, far: float, damage: float, by: int) -> void:
 	for p: Survivor in people.values():
 		var d := p.chest().distance_to(at)
 		if p.in_play() and d < far * 0.75 and clear(at + Vector3(0, 0.3, 0), p.chest()):
-			var k: float = 0.16 if p.pid == by or by == 0 else 0.16 * clampf(Data.FRIENDLY[level_no] * 4.0, 0.1, 1.5)
+			var k: float = 0.16 if p.pid == by or by == 0 else 0.0 if by < 0 else 0.16 * clampf(Data.FRIENDLY[level_no] * 4.0, 0.1, 1.5)
 			hurt(p.pid, damage * k * (1.0 - d / far), at, -1, (p.at - at).normalized() * 3.0)
 	horde.noise(at, 32.0, by)
 	pieces.shaken(at, far * 0.8, by)
@@ -783,6 +784,11 @@ func _help(p: Survivor, who: int, need: String) -> void:
 				banter("revived", who)
 				if bonus(&"bd"):
 					m.ignored = 3.0
+		"free":
+			var z: Zed = horde.all.get(m.held_by)
+			if z and m.at.distance_to(p.at) < 3.5:
+				score(p.pid, "saves", 1)
+				horde.pulled_off(z, (z.at - p.at).normalized(), p.pid)
 		"pull":
 			if m.state == Survivor.HANG:
 				to(who, "pulled", [])
@@ -1173,8 +1179,20 @@ func shot_fx(pid: int, gun: StringName, from: Vector3, ends: PackedVector3Array,
 	if ends.is_empty() and people.has(pid):
 		way = (people[pid] as Survivor).look()
 	var own := pid == Net.my_id()
-	Sound.at(g.sound, from, -5.0 if own else -8.0, 9.0 if own else 11.0, g.pitch, 0.04)
-	shots.flash(from, way, clampf(0.75 + g.push * 0.2, 0.7, 1.35) * (0.8 if g.get("small", false) else 1.0))
+	var heavy := Arsenal.weight(gun)
+	_take = (_take + 1 + randi() % 2) % 3                              # never the same one twice in a row
+	var bang: String = g.sound + ["", "_2", "_3"][_take]
+	if own:
+		Sound.ui(bang, lerpf(-9.0, -5.5, heavy), float(g.pitch) * randf_range(0.97, 1.03))
+		_echo = 0.11
+		_echo_loud = lerpf(-19.0, -11.0, heavy)
+	else:
+		Sound.at(bang, from, -9.0, 11.0, g.pitch, 0.04)
+	var big := lerpf(0.85, 1.7, heavy) * (0.85 if g.get("small", false) else 1.0)
+	if gun != &"potato":
+		shots.flash(from, way, big, own)
+	if from.distance_to(eye()) < 20.0:
+		shots.smoke(from, way, heavy)
 	for e in ends:
 		if ends.size() < 4 or randf() < 0.5:
 			shots.streak(from + way * 0.3, e)
@@ -1198,6 +1216,19 @@ func shot_fx(pid: int, gun: StringName, from: Vector3, ends: PackedVector3Array,
 					impact(h.position, h.normal, h.collider)
 
 
+var _take := 0
+var _echo := 0.0
+var _echo_loud := -14.0
+
+## The place answers when the shooting stops: a street, or four walls.
+func _answer(delta: float) -> void:
+	if _echo > 0.0:
+		_echo -= delta
+		if _echo <= 0.0 and player:
+			var inside := not clear(player.eyes(), player.eyes() + Vector3(0, 7.0, 0))
+			Sound.ui("gun_tail_room" if inside else "gun_tail", _echo_loud - (1.0 if inside else 0.0), randf_range(0.94, 1.06))
+
+
 func casing(gun: StringName, at: Transform3D) -> void:
 	var kind := int(Arsenal.of(gun).get("casing", -1))
 	if kind >= 0 and at.origin.distance_to(eye()) < 14.0:
@@ -1207,7 +1238,7 @@ func casing(gun: StringName, at: Transform3D) -> void:
 func impact(at: Vector3, normal: Vector3, what: Object) -> void:
 	shots.hole(at, normal)
 	if at.distance_to(eye()) < 40.0:
-		Fx.burst(self, at, Color(0.62, 0.58, 0.52), 5, 2.6, 0.045, 0.35, normal)
+		shots.chips(at, normal)
 		if randf() < 0.5:
 			Sound.at("impact_world", at, -16.0, 4.0, 1.3, 0.2)
 	if what is Node and (what as Node).has_meta("soft"):

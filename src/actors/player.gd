@@ -142,9 +142,9 @@ func setup(w: World, p_pid: int, p_id: StringName, at: Vector3, p_yaw: float, p_
 		cam.reset(at, p_yaw)
 		cam.current = true
 		_torch = SpotLight3D.new()
-		_torch.light_energy = 4.0
+		_torch.light_energy = 5.0
 		_torch.light_color = Color(1.0, 0.94, 0.82)
-		_torch.spot_range = 26.0
+		_torch.spot_range = 32.0
 		_torch.spot_angle = 30.0
 		_torch.spot_attenuation = 0.75
 		_torch.shadow_enabled = Display.level() > 0
@@ -732,12 +732,18 @@ func _fire() -> void:
 	var skip := 0.0
 	if cam and brain == null:                          # what is between the camera and oneself can't be hit
 		skip = maxf((eyes() - from).dot(way), 0.0) + 0.1
-	body.recoil = 1.0
+	var jolt := Arsenal.weight(name)
+	body.fire(jolt)
 	body.empty = rounds() <= 0 and name == &"nine"
 	heat = minf(heat + float(g.bloom), 4.5)
 	if cam:
 		var steady := lerpf(1.0, 0.7, _aim) * (0.8 if _crouch else 1.0)
 		cam.recoil(float(g.kick) * steady, randf_range(-1.0, 1.0) * float(g.side) * steady)
+	if cam and brain == null:
+		cam.punch(jolt * lerpf(1.0, 0.75, _aim))
+		world.hud.draw.kick(jolt)
+		if Controls.pad and float(Settings.get_value("camera_shake")) > 0.0:
+			Input.start_joy_vibration(0, jolt * 0.5, minf(0.35 + jolt * 0.6, 1.0), 0.06 + jolt * 0.1)
 	if g.has("blast"):
 		var at := _muzzle_end(from + way * skip, way, 60.0)
 		var start := body.muzzle()
@@ -810,7 +816,7 @@ func _trace(from: Vector3, way: Vector3, g: Dictionary, hits: Array) -> Vector3:
 			break
 	if left > 0:
 		end = from + way * stop
-		if Data.FRIENDLY[world.level_no] > 0.0 or world.friendly:
+		if brain == null and (Data.FRIENDLY[world.level_no] > 0.0 or world.friendly):           # a computer's bullets never hurt a friend
 			var f := world.friend_in_line(pid, from, way, stop)
 			if f:
 				Net.ask("friendly", [pid, f.pid, float(g.damage) * strong])
@@ -1256,7 +1262,7 @@ func _fan_shot() -> void:
 		if d < 32.0 and score > top and not world.fan_hit.has(zid) and world.clear(from, z.middle()):
 			top = score
 			best = z
-	body.recoil = 1.0
+	body.fire(0.5)
 	var end := from + look_way() * 30.0
 	if best:
 		world.fan_hit[best.id] = true
@@ -1266,6 +1272,7 @@ func _fan_shot() -> void:
 		hit_something.emit(1)
 	if cam:
 		cam.recoil(0.012, 0.0)
+		cam.punch(0.45)
 	world.shot_fx(pid, &"sixer", body.muzzle(), PackedVector3Array([end]))
 	Net.shot(pid, &"sixer", body.muzzle(), PackedVector3Array([end]))
 	if _fan == 0:
@@ -1435,7 +1442,12 @@ func _choose() -> void:
 		if p.pid == pid:
 			continue
 		var d := p.at.distance_to(position)
-		if p.state == Survivor.HANG:
+		if p.held_by > 0:
+			if d < 2.2 and world.horde.all.has(p.held_by):
+				mate = p
+				mate_need = "free"
+				return
+		elif p.state == Survivor.HANG:
 			d = Vector2(p.at.x - position.x, p.at.z - position.z).length()
 			if d < 2.3 and absf(p.at.y + 1.9 - position.y) < 1.2:
 				mate = p
@@ -1506,7 +1518,7 @@ func _hold_key(delta: float) -> void:
 func work(delta: float) -> bool:
 	var long := 0.0
 	if mate:
-		long = {"up": 3.6, "pull": 1.6, "jump": 2.6}[mate_need]
+		long = {"up": 3.6, "pull": 1.6, "jump": 2.6, "free": 1.0}[mate_need]
 		world.help(pid, mate.pid)
 	elif target:
 		long = target.hold * (0.8 if world.bonus(&"affy") else 1.0)

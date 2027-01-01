@@ -12,6 +12,7 @@ var _hit_kind := 0
 var _arcs: Array = []                   ## [from, time left]
 var _health := 100.0
 var _gap := 8.0
+var _bump := 0.0                        ## the crosshair jumps with a shot
 var _team_high := 0.0
 var _fade := {}
 
@@ -21,7 +22,11 @@ func hit(kind: int) -> void:
 		_hit_kind = 4
 	elif _hit <= 0.0 or kind in [2, 5] or _hit_kind not in [2, 5]:
 		_hit_kind = kind
-	_hit = 0.22 if kind in [2, 5] else 0.14
+	_hit = 0.26 if kind in [2, 5] else 0.14
+
+
+func kick(much: float) -> void:
+	_bump = maxf(_bump, 5.0 + much * 16.0)
 
 
 func hurt(from: Vector3) -> void:
@@ -37,6 +42,7 @@ func team_top() -> float:
 
 func _process(delta: float) -> void:
 	_hit = maxf(_hit - delta, 0.0)
+	_bump *= exp(-13.0 * delta)
 	pulse = maxf(pulse - delta * 0.5, 0.0)
 	reveal = maxf(reveal - delta, 0.0)
 	for i in range(_arcs.size() - 1, -1, -1):
@@ -94,7 +100,7 @@ func _cross(p: Player) -> void:
 	var c := size * 0.5
 	if _hit > 0.0:
 		var col := Color(1, 1, 1, 0.95) if _hit_kind in [0, 1] else Ui.bad() if _hit_kind in [2, 5] else Color(0.6, 0.65, 0.7) if _hit_kind == 3 else Color(0.3, 0.7, 1.0)
-		var r := 7.0 + _hit * 26.0
+		var r := 7.0 + _hit * (44.0 if _hit_kind in [2, 5] else 26.0)
 		for a in 4:
 			var d := Vector2.from_angle(PI / 4 + a * PI / 2)
 			draw_line(c + d * r, c + d * (r + (9.0 if _hit_kind in [1, 2, 5] else 6.0)), Color(0, 0, 0, 0.5), 4.0)
@@ -108,7 +114,7 @@ func _cross(p: Player) -> void:
 		return
 	var px := size.y * 0.5 / tan(deg_to_rad(p.cam.fov * 0.5)) * tan(deg_to_rad(p.spread()))
 	_gap = lerpf(_gap, px, 0.35)
-	var g := clampf(_gap, 3.0, 120.0)
+	var g := clampf(_gap + _bump, 3.0, 130.0)
 	var white := Color(1, 1, 1, 0.85)
 	if int(Arsenal.of(p.held()).get("pellets", 1)) > 1:
 		draw_arc(c, g, 0, TAU, 40, Color(0, 0, 0, 0.35), 3.5)
@@ -195,7 +201,7 @@ func _prompt(p: Player) -> void:
 		return
 	if p.mate:
 		var n := world.name_of(p.mate.pid)
-		text = {"up": "Help %s up", "pull": "Pull %s up", "jump": "Bring %s back"}[p.mate_need] % n
+		text = {"up": "Help %s up", "pull": "Pull %s up", "jump": "Bring %s back", "free": "Pull %s loose"}[p.mate_need] % n
 		sub = "hold"
 	elif p.target:
 		text = p.target.prompt
@@ -247,7 +253,7 @@ func _trouble(p: Player) -> void:
 			if p.using > 0.0:
 				_ring(c + Vector2(0, 62), p.using)
 		else:
-			_text(c + Vector2(0, 28), "A friend has to shoot it or shove it off you", 18, Color.WHITE, 1)
+			_text(c + Vector2(0, 28), "A friend has to shoot it, shove it or pull you loose", 18, Color.WHITE, 1)
 	elif p.state == Survivor.DOWN:
 		_text(c, "YOU'RE DOWN", 30, Ui.bad(), 1, "title")
 		_text(c + Vector2(0, 28), "Somebody is helping you" if helped else "Hold [%s] to patch yourself up" % Controls.key_name("heal") if p.can_save_self() else "Keep shooting. A friend can get you up" if not alone else "", 18, Color.WHITE, 1)
@@ -390,19 +396,93 @@ func _objective() -> void:
 		_text(Vector2(34, 76), o[1], 16, Ui.AMBER)
 
 
+## Held down: who one is, what one can do and carries, what the others do for everybody, and how everybody is doing.
 func _scores() -> void:
-	var w := 660.0
-	var at := Vector2((size.x - w) * 0.5, size.y * 0.2)
-	draw_rect(Rect2(at - Vector2(24, 40), Vector2(w + 48, 70 + world.people.size() * 34)), Color(Ui.INK, 0.86))
-	for i: Array in [[0.0, "", 0], [300.0, "Kills", 2], [400.0, "Specials", 2], [520.0, "Headshots", 2], [640.0, "Saves", 2]]:
-		_text(at + Vector2(i[0], 0), i[1], 16, Ui.DIM, i[2])
-	var y := 34.0
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+	var p := world.player
+	var k := maxf(float(Settings.get_value("text_size")), 1.0)
+	var brief := k > 1.1                                           # big letters: names only for what one carries
+	var c: Dictionary = Data.CAST[p.id]
+	var wide := minf((size.x - 110.0) * 0.5, 640.0)
+	var tall := minf(size.y - 90.0, 640.0 * minf(k, 1.25))
+	var x := size.x * 0.5 - wide - 12.0
+	var top := (size.y - tall) * 0.5
+	var right := size.x * 0.5 + 12.0
+	for r: float in [x, right]:
+		draw_rect(Rect2(r, top, wide, tall), Color(Ui.INK, 0.93))
+	draw_rect(Rect2(x, top, wide, 4), c.color)
+	draw_rect(Rect2(right, top, wide, 4), Ui.AMBER)
+	# Oneself
+	var pad := 24.0
+	var w := wide - pad * 2.0
+	x += pad
+	var y := top + 46.0 * minf(k, 1.2)
+	var lv: Array = Game.level_of(int(Game.profile.xp.get(p.id, 0)))
+	_text(Vector2(x, y), String(c.name).to_upper(), 34, c.color, 0, "title")
+	_text(Vector2(x + w, y), "Level %d" % lv[0], 19, Ui.BONE, 2)
+	draw_rect(Rect2(x + w - 120, y + 8, 120, 4), Color(1, 1, 1, 0.15))
+	draw_rect(Rect2(x + w - 120, y + 8, 120.0 * lv[1] / lv[2], 4), Ui.AMBER)
+	y += 42.0 * k
+	var ready := p.wait <= 0.0
+	_text(Vector2(x, y), "[%s]  %s" % [Controls.key_name("ability"), c.ability], 21, Ui.AMBER)
+	_text(Vector2(x + w, y), "Ready" if ready else "%d s" % ceili(p.wait), 17, Ui.good() if ready else Ui.DIM, 2)
+	y = _para(Vector2(x, y), "%s Every %d s." % [c.ability_text, c.wait], w, 17) + 30.0 * k
+	_text(Vector2(x, y), c.passive, 21, Ui.AMBER)
+	_text(Vector2(x + w, y), "Always on", 17, Ui.DIM, 2)
+	y = _para(Vector2(x, y), c.passive_text, w, 17) + 30.0 * k
+	_text(Vector2(x, y), c.team, 21, Ui.AMBER)
+	_text(Vector2(x + w, y), "Helps the whole team", 17, Ui.DIM, 2)
+	y = _para(Vector2(x, y), c.team_text, w, 17) + 20.0 * k
+	draw_rect(Rect2(x, y, w, 1), Color(1, 1, 1, 0.16))
+	y += 28.0 * k
+	for i: Array in [["first", p.kit.get("primary", &"")], ["second", p.kit.get("secondary", &"")], ["heal", p.kit.get("medical", &"")], ["gadget", p.kit.get("gadget", &"") if p.gadgets > 0 else &""]]:
+		if y > top + tall - 14.0:
+			break
+		var what: StringName = i[1]
+		_text(Vector2(x, y), "[%s]" % Controls.key_name(i[0]), 17, Ui.AMBER if what != &"" else Ui.DIM)
+		if what == &"":
+			_text(Vector2(x + 46 * k, y), "nothing", 17, Ui.DIM)
+			y += 27.0 * k
+			continue
+		_text(Vector2(x + 46 * k, y), Arsenal.title(what), 18, Color.WHITE)
+		y = y + 27.0 * k if brief else _para(Vector2(x + 46, y - 2), Arsenal.of(what).text, w - 46, 15, Ui.DIM) + 23.0
+	# The team
+	x = right + pad
+	y = top + 46.0 * minf(k, 1.2)
+	_text(Vector2(x, y), "YOUR TEAM", 34, Ui.BONE, 0, "title")
+	y += 36.0 * k
+	var cols: Array = [[w - 270.0, "Kills", "kills"], [w - 180.0, "Specials", "specials"], [w - 80.0, "Heads", "heads"], [w, "Saves", "saves"]]
+	for i: Array in cols:
+		_text(Vector2(x + i[0], y), i[1], 14, Ui.DIM, 2)
+	y += 27.0 * k
 	for s: Survivor in world.people.values():
-		var k: Dictionary = world.st.score.get(s.pid, {})
-		_text(at + Vector2(0, y), world.name_of(s.pid) + ("" if s.pid > 0 else "  (computer)"), 20, world.color_of(s.pid))
-		for i: Array in [[300.0, "kills"], [400.0, "specials"], [520.0, "heads"], [640.0, "saves"]]:
-			_text(at + Vector2(i[0], y), "%d" % k.get(i[1], 0), 20, Color.WHITE, 2)
-		y += 34.0
+		var n: Dictionary = world.st.score.get(s.pid, {})
+		_text(Vector2(x, y), world.name_of(s.pid).left(18) + ("" if s.pid > 0 else "  (computer)"), 18, world.color_of(s.pid))
+		for i: Array in cols:
+			_text(Vector2(x + i[0], y), "%d" % n.get(i[2], 0), 18, Color.WHITE, 2)
+		y += 28.0 * k
+	draw_rect(Rect2(x, y - 8, w, 1), Color(1, 1, 1, 0.16))
+	y += 24.0 * k
+	_text(Vector2(x, y), "What you all get from each other", 17, Ui.DIM)
+	y += 30.0 * k
+	var had := {}
+	for s: Survivor in world.people.values():
+		if had.has(s.who) or y > top + tall - 24.0:
+			continue
+		had[s.who] = true
+		var o: Dictionary = Data.CAST[s.who]
+		var tw := _text(Vector2(x, y), o.team, 18, Ui.AMBER)
+		_text(Vector2(x + tw + 10, y), o.name, 15, o.color)
+		y = y + 27.0 * k if brief or world.people.size() > 5 else _para(Vector2(x, y), o.team_text, w, 16) + 28.0
+
+
+## Text over as many lines as it takes, under `at`. Returns where the last one is.
+func _para(at: Vector2, text: String, wide: float, points: int, color := Ui.BONE) -> float:
+	var f := Ui.font("text")
+	var s := Ui.pt(points)
+	var high := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, wide, s).y
+	draw_multiline_string(f, at + Vector2(0, f.get_ascent(s) + 7.0), text, HORIZONTAL_ALIGNMENT_LEFT, wide, s, -1, color)
+	return at.y + high + 5.0
 
 # --- F3 -----------------------------------------------------------------------------------------------------------------------------------------------------
 

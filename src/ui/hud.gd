@@ -99,7 +99,7 @@ func start() -> void:
 	banner(String(Data.MAPS[world.map].name).to_upper() if Data.MAPS.has(world.map) else "", Data.MAPS[world.map].sub if Data.MAPS.has(world.map) else "", 4.5)
 	if Settings.get_value("show_hints") and Game.profile.get("played", 0) < 2:
 		if world.fight():
-			_hints = ["[attack]: shoot     [aim]: aim     [reload]: reload", "[shove]: shove zombies off you     [dodge]: roll out of the way", "[heal]: heal     [gadget]: gadget     [ability]: your ability", "[swap]: switch weapons     [shoulder]: camera over the other shoulder", "[point]: mark what you're looking at for everybody", "Stay together. If something grabs you, only a friend can help"]
+			_hints = ["Hold [scores]: what you can do, and what your team does for you", "[attack]: shoot     [aim]: aim     [reload]: reload", "[shove]: shove zombies off you     [dodge]: roll out of the way", "[heal]: heal     [gadget]: gadget     [ability]: your ability", "[swap]: switch weapons     [shoulder]: camera over the other shoulder", "[point]: mark what you're looking at for everybody", "Stay together. If something grabs you, only a friend can help"]
 		else:
 			_hints = ["[interact]: talk and use things", "Go to the board at the fire to start"]
 
@@ -111,6 +111,9 @@ func _process(delta: float) -> void:
 	var a := clampf(_big, 0.0, 1.0)
 	_title.modulate.a = move_toward(_title.modulate.a, a, delta * 2.5)
 	_sub.modulate.a = _title.modulate.a
+	_title.visible = not draw.scores
+	_sub.visible = not draw.scores
+	_talk.visible = not draw.scores
 	_fps.visible = Settings.get_value("show_fps")
 	if _fps.visible:
 		_fps.text = "%d" % Engine.get_frames_per_second()
@@ -198,10 +201,9 @@ func hit(kind: int) -> void:
 	draw.hit(kind)
 	if Settings.get_value("hit_sound"):
 		match kind:
-			0: Sound.ui("tick", -19.0, 1.5)
-			1: Sound.ui("tick", -14.0, 2.1)
-			2, 5: Sound.ui("tick", -11.0, 1.15 if kind == 2 else 1.7)
-			3: Sound.ui("melee_hit", -18.0, 2.2)
+			0: Sound.ui("tick", -23.0, 1.5)
+			1: Sound.ui("tick", -16.0, 2.1)
+			2, 5: Sound.ui("kill_tick", -8.0, 1.0 if kind == 2 else 1.3)
 
 
 func hurt(from: Vector3) -> void:

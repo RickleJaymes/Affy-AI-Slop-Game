@@ -376,6 +376,8 @@ func shot(id: int, damage: float, by: int, _at: Vector3) -> void:
 	if not targets.has(id) or world.st.spent.has(id):
 		return
 	var t: Dictionary = targets[id]
+	if by < 0 and t.kind == &"alarm":                                # a computer never calls a horde by accident
+		return
 	t.hp -= damage
 	if t.hp > 0.0:
 		return
@@ -465,7 +467,9 @@ func tick(delta: float) -> void:
 			for s: Survivor in world.people.values():
 				if s.in_play() and s.state != Survivor.HANG and Vector2(s.at.x - p.at.x, s.at.z - p.at.z).length() < p.wide + 0.1 and absf(s.at.y - p.at.y) < 1.0:
 					var k: float = Data.SPECIAL_BITE[world.level_no]
-					if p.by > 0 or p.by < 0:                    # one's own fire
+					if p.by < 0:                                # a computer's fire only burns the dead
+						continue
+					if p.by > 0:                                # one's own fire
 						k = maxf(Data.FRIENDLY[world.level_no], 0.35)
 					world.hurt(s.pid, (5.0 if p.fire else 4.0) * k, p.at, -1)
 			if p.fire:

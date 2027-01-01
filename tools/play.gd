@@ -72,6 +72,8 @@ func _process(_delta: float) -> void:
 	w.player.cam.pitch = lerpf(w.player.cam.pitch, w.player.pitch, 0.4)
 	if _snaps.is_empty():
 		_snaps = Array(String(opt.get("snaps", "10,20,30")).split_floats(","))
+	if opt.has("scores"):
+		w.hud.draw.scores = true
 	if t >= _snaps[0]:
 		get_viewport().get_texture().get_image().save_png("%s%03d.png" % [opt.snap, int(_snaps[0])])
 		_snaps.pop_front()

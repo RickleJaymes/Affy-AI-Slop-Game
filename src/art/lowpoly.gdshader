@@ -19,5 +19,5 @@ void vertex() {
 void fragment() {
 	ALBEDO = COLOR.rgb * tint.rgb;
 	ROUGHNESS = 1.0;
-	EMISSION = COLOR.rgb * tint.rgb * UV.x * 2.2 + vec3(0.17, 0.035, 0.025) * flash;
+	EMISSION = COLOR.rgb * tint.rgb * UV.x * 2.2 + vec3(0.11, 0.02, 0.015) * flash;
 }

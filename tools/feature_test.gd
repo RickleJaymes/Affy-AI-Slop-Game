@@ -1,5 +1,5 @@
 ## Tries every single thing once and says whether it did what it should.
-## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd|flow   (without: all)
+## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd|flow|rescue|mates   (without: all)
 extends Node
 
 ## A player with a hand up its back.
@@ -27,7 +27,7 @@ var p: Player
 var b: Puppet
 var bad := 0
 var done := 0
-const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow"]
+const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow", "rescue", "mates"]
 
 
 func _enter_tree() -> void:
@@ -623,3 +623,137 @@ func _flow() -> void:
 	ok("to the title", await _press("Main menu") and await until(func() -> bool: return Game.world == null or _button(main, "Play") != null, 10.0))
 	main.queue_free()
 	await secs(0.2)
+
+
+## Hooked at many places of the map: the computer teammates have to get one loose, soon, everywhere.
+func _rescue() -> void:
+	for back: float in [2.5, 20.0]:
+		await open(&"rick", [&"affy", &"bunny", &"tdog"], &"detour")
+		w.st.start = 1
+		w.frozen = false
+		w.director.on = false
+		await _hooked(back)
+
+
+func _hooked(back: float) -> void:
+	var took := []
+	var at := 24.0
+	var never := 0
+	while at < w.level.length - 20.0 and not w.over:
+		var here := w.nav.near(_on_route(at))
+		at += 13.0
+		var from := Vector3.INF
+		for k in 40:                                       # a place it could throw from: seen, 9 to 15 m off
+			var a := k * 2.4
+			var q := w.nav.near(here + Vector3(cos(a), 0, sin(a)) * (9.0 + k % 4 * 2.0))
+			if q.distance_to(here) > 8.0 and q.distance_to(here) < 15.5 and w.clear(q + Vector3(0, 1.6, 0), here + Vector3(0, 1.2, 0)):
+				from = q
+				break
+		if from == Vector3.INF:
+			continue
+		await fresh(here + Vector3(0, 0.05, 0))
+		p.god = true
+		var i := 0
+		for pid: int in w.mine:
+			var m: Player = w.mine[pid]
+			if m == p:
+				continue
+			if m.state != Survivor.UP:
+				m.come_back(here, 1.0)
+			m.god = true
+			m.position = w.nav.near((here + (here - from).normalized() * 2.5 if back < 5.0 else _on_route(at - 13.0 - back)) + Vector3(i - 1, 0, (i % 2) * 1.2)) + Vector3(0, 0.05, 0)
+			m.velocity = Vector3.ZERO
+			m.brain._foe = null
+			i += 1
+		await secs(0.4)
+		var z := w.horde.spawn(Zed.TOW, from, 0.0)
+		z.prey = 1
+		z.mem.has = 1
+		z.mem.cable = 55.0
+		w.grab(1, z.id)
+		Specials._enter(z, 3, &"tow_pull")
+		await secs(0.1)
+		var t := 0.0
+		while p.held_by > 0 and t < 20.0:
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+		if w.over:                                       # everybody was already in the last room
+			break
+		took.append(t)
+		if t >= 20.0:
+			never += 1
+			print("     over %s, me %.1v, it %.1v, wanted from %.1v" % [w.over, p.position, z.at, from])
+			for m: Player in w.mine.values():
+				if m != p:
+					print("       %s at %.1v %s goal %.1v foe %s rounds %d" % [m.id, m.position, m.brain._job, m.brain._goal, m.brain._foe == z, m.rounds()])
+		print("     at %.0f m: %s" % [at - 13.0, "never" if t >= 20.0 else "%.1f s" % t])
+	took.sort()
+	ok("friends %d m off: gets loose everywhere (%d places)" % [back, took.size()], took.size() > 6 and never == 0, never)
+	ok("and soon: half in %.1f s, the longest %.1f s" % [took[took.size() / 2], took[-1]], took[took.size() / 2] < (2.0 if back < 5.0 else 6.0) and took[-1] < 10.0)
+
+
+func _on_route(far: float) -> Vector3:
+	var r := w.level.route
+	for i in r.size() - 1:
+		var d := r[i].distance_to(r[i + 1])
+		if far <= d:
+			return r[i].lerp(r[i + 1], far / d)
+		far -= d
+	return r[-1]
+
+
+## Nothing a computer teammate does hurts anybody with a pulse, at any difficulty and with friendly fire forced on.
+func _mates() -> void:
+	await open(&"rick", [&"affy"])
+	Game.run.friendly = true
+	w.friendly = true
+	w.level_no = 3
+	w.horde.frozen = true
+	var bot: Player
+	for m: Player in w.mine.values():
+		if m != p:
+			bot = m
+	await fresh(Vector3(0, 0.05, 6))
+	bot.brain = Puppet.new()
+	bot.brain.p = bot
+	bot.position = Vector3(0, 0.05, 11)
+	bot.god = true
+	var z := w.horde.spawn(Zed.COMMON, Vector3(0, 0, 1), PI)
+	z.hp = 400.0
+	bot.brain.at = z
+	bot.brain.fire = true
+	await secs(3.0)
+	ok("bullets through a friend: the friend is fine, the zombie isn't", p.hp == p.most and z.hp < 400.0, [p.hp, z.hp])
+	bot.brain.fire = false
+	w.blast(p.position + Vector3(1.0, 0.5, 0), 5.0, 260.0, bot.pid)
+	await secs(0.3)
+	ok("their explosions don't hurt", p.hp == p.most, p.hp)
+	Net.tell("pool", [p.position, 3.0, 4.0, true, bot.pid])
+	await secs(2.0)
+	ok("their fire doesn't burn", p.hp == p.most, p.hp)
+	b.at = bot.position
+	p.god = false
+	w.blast(p.position + Vector3(1.0, 0.5, 0), 5.0, 260.0, 1)
+	await secs(0.3)
+	ok("one's own explosion still does", p.hp < p.most, p.hp)
+	# Pulled loose by hand.
+	w.horde.frozen = false
+	await fresh(Vector3(0, 0.05, 6))
+	p.god = true
+	var t := w.horde.spawn(Zed.TOW, Vector3(0, 0, -6), 0.0)
+	t.mem.has = bot.pid
+	t.mem.cable = 9999.0
+	w.grab(bot.pid, t.id)
+	Specials._enter(t, 3, &"tow_pull")
+	bot.position = Vector3(0, 0.05, 5)
+	p.mate = w.people[bot.pid]
+	p.mate_need = "free"
+	for i in 100:
+		p.position = bot.position + Vector3(0, 0, 1.2)
+		p.mate = w.people[bot.pid]
+		p.mate_need = "free"
+		if p.work(1.0 / 60.0) or bot.held_by == 0:
+			break
+		await get_tree().physics_frame
+	await secs(0.2)
+	ok("holding the use key pulls a friend loose", bot.held_by == 0, bot.held_by)

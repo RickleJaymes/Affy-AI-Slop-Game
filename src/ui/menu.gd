@@ -311,6 +311,7 @@ func _tabs(now: String) -> void:
 func _page_settings() -> void:
 	_tabs("settings")
 	var g := _grid()
+	_slide(g, "Brightness", "brightness", 0.6, 2.0, 0.05)
 	_pick(g, "Graphics", "quality", [[0.0, "Low"], [1.0, "Medium"], [2.0, "High"], [3.0, "Ultra"]])
 	_pick(g, "3D resolution", "render_scale", [[0.5, "50%"], [0.67, "67%"], [0.8, "80%"], [1.0, "100%"]])
 	_pick(g, "Full screen", "fullscreen", [[true, "On"], [false, "Off"]])
@@ -405,7 +406,7 @@ func _slide(g: Control, text: String, key: String, from: float, to: float, step:
 
 const ACTIONS := [["move_forward", "Forward"], ["move_back", "Back"], ["move_left", "Left"], ["move_right", "Right"], ["sprint", "Sprint"], ["crouch", "Crouch"], ["jump", "Jump, climb"], ["dodge", "Dodge"], ["attack", "Shoot, hit"], ["aim", "Aim"],
 	["reload", "Reload"], ["swap", "Switch weapons"], ["first", "Main gun"], ["second", "Sidearm"], ["shove", "Shove"], ["interact", "Use, help up"], ["heal", "Heal"], ["gadget", "Gadget"], ["ability", "Ability"], ["share", "Give to a friend"],
-	["shoulder", "Other shoulder"], ["point", "Point something out"], ["torch", "Flashlight"], ["scores", "Scores"]]
+	["shoulder", "Other shoulder"], ["point", "Point something out"], ["torch", "Flashlight"], ["scores", "Your skills, the team"]]
 
 
 func _page_keys() -> void:

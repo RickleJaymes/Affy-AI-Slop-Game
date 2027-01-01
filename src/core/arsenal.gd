@@ -57,6 +57,11 @@ const GADGETS := {
 }
 
 
+## How much of a jolt one shot is, 0 to 1: the camera, the arms, the flash and a controller all go by it.
+static func weight(id: StringName) -> float:
+	return clampf(float(GUNS[id].kick) * 18.0, 0.16, 1.0) if GUNS.has(id) else 0.3
+
+
 static func is_gun(id: StringName) -> bool:
 	return GUNS.has(id)
 

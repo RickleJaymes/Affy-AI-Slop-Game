@@ -18,7 +18,7 @@ if [ -f "$LINUX" ]; then
   T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
   cp "$LINUX" "$T/game"; chmod +x "$T/game"; ln -s "$EXE" "$T/game.pck"
   n=0                                              # in parts at once: they don't need each other
-  for part in guns powers gadgets specials bosses body saves crowd flow; do
+  for part in guns powers gadgets specials bosses body saves crowd flow rescue mates; do
     n=$((n + 1))
     ( cd "$T" && XDG_DATA_HOME="$T/$n" timeout 115 ./game --headless --fixed-fps 60 -- --test=feature_test part=$part >"features$n.log" 2>&1 ) || true &
   done

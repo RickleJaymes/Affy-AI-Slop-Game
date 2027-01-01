@@ -1,6 +1,6 @@
 # No Pulse: campaign shooter, plan
 
-Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step 1, the core and the map Detour, is built in 6.0.0. Everything after it isn't.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
+Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step 1, the core and the map Detour, is built in 6.0.0; 6.1.0 answers the first play-test. Everything after it isn't.** The maze game is safe on `maze-rebuild` (5.6.0); the older open-town shooter is on `main` (4.8.0).
 
 ## 1. Keep, rework, remove
 
@@ -49,7 +49,7 @@ Status: **approved (story, cuts; Gob stays at the base and isn't playable). Step
 ## 3. Campaigns
 | | Look and weather | Obstacle | Maps | Finale |
 |---|---|---|---|---|
-| **1. Closed for Business** (town) | Rainy dusk, neon, quarantine tape | Alarms: cars, shops, checkpoints | Detour - Main Street - Aisle Nine - The Clinic | **Holdout** on the clinic roof until the truck comes |
+| **1. Closed for Business** (town) | Rainy night, neon, quarantine tape | Alarms: cars, shops, checkpoints | Detour - Main Street - Aisle Nine - The Clinic | **Holdout** on the clinic roof until the truck comes |
 | **2. Visiting Hours** (hospital) | Night storm, emergency lights | Rising water: low routes close | Parking Deck - Ward B - The Basement - High Water | **Running escape**: the water comes up with Sheriff Dukes in it |
 | **3. Dead Freight** (rail yard, factories) | Dusty orange heat, later sparks and smoke | Trains that cut the way | Switchyard - Cold Storage - The Foundry - Last Train | **Defend and repair** the locomotive |
 | **4. The Great Wall** (lab) | Ash like snow, searchlights, red dawn | Searchlights and closing bulkheads | No Man's Land - Inside the Wall - The Lab - Over the Top | **Boss fight** on top of the wall, then out with the cure |
@@ -127,3 +127,9 @@ AI teammates are tried in step 1. If they get stuck or ruin fights they stay out
 - 60 FPS in a full horde can't be measured where this is built (no graphics card). It needs a play-test on a real PC.
 - Sounds are generated and can't be judged by ear here.
 - Controllers are new to this game and can only be tested with pretend input.
+
+## Play-test notes (the rules from here on)
+- 6.0.0: maps have to be **dark**: night, lit places stand out, the rest is for the flashlight. That goes for every campaign; its own colours come from its lamps, sky and weather.
+- Computer teammates never hurt anybody with a pulse, and getting somebody loose comes before everything else they do.
+- Shots need a crack one can hear on small speakers, a jolt one can see, and something that happens to whoever gets hit.
+- What a character can do is one key away during a map (Tab). Perks and upgrades go on that same page once they are built.

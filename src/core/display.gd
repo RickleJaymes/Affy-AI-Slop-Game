@@ -12,6 +12,8 @@ func _ready() -> void:
 			_apply_window()
 		elif key in ["wait_for_screen", "fps_limit"]:
 			apply_timing()
+		if key == "brightness":
+			apply_brightness()
 		if key in ["quality", "render_scale", "resolution", "fullscreen"]:
 			apply_quality())
 	_apply_window()
@@ -79,7 +81,20 @@ func grass() -> float:
 func dress(env: Environment, sun: DirectionalLight3D) -> void:
 	_env = env
 	_sun = sun
+	_exposure = env.tonemap_exposure
+	_ambient = env.ambient_light_energy
+	apply_brightness()
 	apply_quality()
+
+
+var _exposure := 1.0
+var _ambient := 1.0
+
+func apply_brightness() -> void:
+	if _env:
+		var k := float(Settings.get_value("brightness"))
+		_env.tonemap_exposure = _exposure * k
+		_env.ambient_light_energy = _ambient * (k if k > 1.0 else 1.0)
 
 
 func apply_quality() -> void:

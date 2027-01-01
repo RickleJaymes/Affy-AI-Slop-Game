@@ -36,7 +36,10 @@ var talk := 0.0
 var held := ""
 var gun := &""                       ## a gun in both hands, see arm()
 var raised := 0.0                    ## the gun at the shoulder
-var recoil := 0.0                    ## 1 right after a shot, falls by itself
+var recoil := 0.0                    ## 1 right after a shot, springs back by itself
+var kick := 0.3                      ## how hard the last one was, 0 to 1
+var _recoil_v := 0.0
+var _kick_way := Vector2.ZERO
 var clip := &""                      ## what the hands are doing with it, see GunClips
 var clip_u := 0.0                    ## how far that is, 0..1
 var empty := false                   ## the slide stays back
@@ -200,6 +203,14 @@ static func pace(kind: int, at: float) -> float:
 	return 2.8 if at < 0.28 else 3.4 if at < 0.4 else 2.3 if at < 0.6 else 1.0
 
 
+## A shot goes off in its hands.
+func fire(much: float) -> void:
+	recoil = 1.0
+	_recoil_v = 0.0
+	kick = much
+	_kick_way = Vector2(randf_range(-1, 1), randf_range(-1, 1))
+
+
 static func _damp(now: float, to: float, speed: float, delta: float) -> float:
 	return lerpf(now, to, 1.0 - exp(-speed * delta))
 
@@ -207,7 +218,12 @@ static func _damp(now: float, to: float, speed: float, delta: float) -> float:
 func animate(delta: float) -> void:
 	_t += delta
 	jolt = move_toward(jolt, 0.0, delta * 4.5)
-	recoil = move_toward(recoil * exp(-9.0 * delta), 0.0, delta * 0.6)
+	var left := minf(delta, 0.1)
+	while left > 0.0:                                         # a spring: back hard, a little past it, and home
+		var dt := minf(left, 0.012)
+		left -= dt
+		_recoil_v += (-recoil * lerpf(900.0, 420.0, kick) - _recoil_v * lerpf(34.0, 23.0, kick)) * dt
+		recoil += _recoil_v * dt
 	_vel = _vel.lerp(velocity * Vector3(1, 0, 1), 1.0 - exp(-14.0 * delta)) if delta > 0.0 else velocity
 	_speed = _vel.length()
 	_air = _damp(_air, 0.0 if grounded else 1.0, 12.0, delta)
@@ -277,7 +293,7 @@ func animate(delta: float) -> void:
 	var up := maxf(raised, aim)
 	_run = _damp(_run, run if up < 0.3 and clip == &"" else 0.0, 9.0, delta)
 	var turned := lerpf(0.0, 0.62 if long else 0.12, up) + (0.22 * (1.0 - up) if long else 0.0) if gun != &"" else aim * 0.28
-	_g[CHEST] = Basis(Vector3.UP, twist * (0.8 - up * 0.6) + s_yaw - turned + jolt * 0.75) * Basis(Vector3.RIGHT, -fwd - s_fwd + pitch * 0.3 * (0.4 + aim * 0.6)) * Basis(Vector3.BACK, roll_side)
+	_g[CHEST] = Basis(Vector3.UP, twist * (0.8 - up * 0.6) + s_yaw - turned + jolt * 0.75 - recoil * kick * 0.07) * Basis(Vector3.RIGHT, -fwd - s_fwd + pitch * 0.3 * (0.4 + aim * 0.6) + recoil * lerpf(0.02, 0.13, kick)) * Basis(Vector3.BACK, roll_side)
 	var look := clampf(pitch, -0.9, 0.9)
 	_g[HEAD] = Basis(Vector3.UP, s_yaw * 0.25 - aim * 0.05) * Basis(Vector3.BACK, -0.16 * aim if long else 0.0) * Basis(Vector3.RIGHT, look * 0.75 + talk * sin(_t * 9.0) * 0.05 - down * 0.1)
 	if dead:
@@ -451,7 +467,9 @@ func _gun_arms(delta: float, chest_at: Vector3, at: Callable, long: bool) -> voi
 			var mid := Transform3D(Basis.from_euler(Vector3(-0.1, 0.42, 0.0)), chest_at + (Vector3(0.12, 0.17, -0.27) if long else Vector3(0.07, 0.2, -0.35)))
 			base = g.interpolate_with(mid, busy)
 		g = Transform3D(Basis.from_euler(base.basis.orthonormalized().get_euler() + add[1]), base.origin + add[0])
-	g = g * Transform3D(Basis(Vector3.RIGHT, recoil * (0.05 if long else 0.16)), Vector3(0, recoil * 0.004, recoil * (0.055 if long else 0.03)))
+	var hard := recoil * lerpf(0.75, 1.0, 1.0 - aim)                    # steadier against the shoulder
+	g = g * Transform3D(Basis.from_euler(Vector3(hard * (lerpf(0.05, 0.3, kick) if long else lerpf(0.14, 0.5, kick)), _kick_way.x * hard * 0.05, _kick_way.y * hard * lerpf(0.04, 0.12, kick))),
+			Vector3(_kick_way.x * hard * 0.006, hard * lerpf(0.004, 0.02, kick), hard * (lerpf(0.05, 0.13, kick) if long else lerpf(0.03, 0.07, kick))))
 	_g3 = g
 	_work(pts)
 	for i in [1, 0]:

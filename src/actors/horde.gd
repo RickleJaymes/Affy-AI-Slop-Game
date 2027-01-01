@@ -730,6 +730,8 @@ func _reel(z: Zed, way: Vector3, push: float, part: int) -> void:
 		z.act(name)
 	else:                                                         # breaks its stride
 		z.hold = 0.22
+		if z.state == Zed.CHASE:
+			z.vel = z.vel * 0.55 + flat * 1.5 * clampf(push, 0.4, 1.0)
 
 
 ## Off its feet.
@@ -798,6 +800,13 @@ func shove(from: Vector3, way: Vector3, far: float, wide: float, by: int, hard :
 			floor_(z, flat, 0.75 * hard)
 			z.hold = randf_range(0.5, 1.0)
 	return n
+
+
+## Somebody has pulled a friend out of its hands.
+func pulled_off(z: Zed, way: Vector3, by: int) -> void:
+	Specials.shoved(self, z, way, by)
+	if z.mem.has("has"):
+		Specials.let_go(self, z)
 
 
 func blast(at: Vector3, far: float, damage: float, by: int, gun: StringName = &"blast") -> void:

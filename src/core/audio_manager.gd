@@ -38,7 +38,7 @@ func _ready() -> void:
 		p.attenuation_filter_db = -26.0
 		add_child(p)
 		_pool_3d.append(p)
-	for i in 8:
+	for i in 16:
 		var p := AudioStreamPlayer.new()
 		p.bus = EFFECTS
 		add_child(p)

@@ -256,13 +256,27 @@ func probe(from: Vector3, way_: Vector3, far: float, thick := 0.0) -> Array:
 ## Something has gone into it. Everywhere, at once; what it does to it is the host's to say.
 func hit(part: int, place: Vector3, way_: Vector3, hard: float) -> void:
 	var local := way_.rotated(Vector3.UP, -rotation.y)
-	_jolt += Vector2(clampf(place.x - position.x, -1, 1) * (1.0 if local.z > 0 else -1.0), local.z) * 0.35 * clampf(hard, 0.4, 1.6)
-	_jolt = _jolt.limit_length(0.9)
+	_jolt += Vector2(clampf(place.x - position.x, -1, 1) * (1.0 if local.z > 0 else -1.0), local.z) * 0.62 * clampf(hard, 0.5, 1.6)
+	_jolt = _jolt.limit_length(1.25)
 	if part == ARMOR:
-		Fx.burst(get_parent(), place, Color(1.0, 0.85, 0.45), 7, 6.0, 0.025, 0.25, -way_)
+		if Shots.now:
+			Shots.now.sparks(place, -way_)
+		_smack("ping_steel", place, -13.0)
 		return
-	Fx.blood(get_parent(), place, -way_ * 0.5 + Vector3.UP * 0.5)
+	if Shots.now:
+		Shots.now.gore(place, way_, hard, part == HEAD)
+	_smack("skull_%d" % (1 + randi() % 2) if part == HEAD else "flesh_%d" % (1 + randi() % 4), place, -5.0 if part == HEAD else -8.0)
 	mesh.set_instance_shader_parameter("flash", 0.8)
+
+
+static var _smacked := 0
+
+## Every bullet is heard going in, but never two at the same instant.
+static func _smack(what: String, at: Vector3, loud: float) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _smacked >= 38:
+		_smacked = now
+		Sound.at(what, at, loud, 7.0, 1.0, 0.12)
 
 
 ## Off it comes.
@@ -284,6 +298,7 @@ func die(way_: Vector3, hard: float, part: int) -> void:
 	dead_for = 0.0
 	state = DEAD
 	mesh.material_overlay = null
+	mesh.set_instance_shader_parameter("flash", 0.0)
 	marked = 0.0
 	var flat := Vector3(way_.x, 0, way_.z)
 	flat = flat.normalized() if flat.length_squared() > 0.001 else Vector3(sin(rotation.y), 0, cos(rotation.y))
@@ -305,7 +320,7 @@ func die(way_: Vector3, hard: float, part: int) -> void:
 	var run := Vector3(vel.x, 0, vel.z)
 	if Net.guest:
 		run = (to - _last).limit_length(1.0) * 5.0
-	_slide = flat * (3.2 * hard) + run * (0.5 if name != &"fall_f" else 0.8)
+	_slide = flat * (1.1 + 3.2 * hard) + run * (0.5 if name != &"fall_f" else 0.8)
 	_fall = 1.6 * hard if name == &"thrown" else 0.0
 	clip = name
 	if name == &"crawl":
@@ -371,9 +386,10 @@ func frame(delta: float, eye: Vector3, seen: bool) -> void:
 		anim.speed_scale = clampf(_pace / size / ZedClips.PACE[clip], 0.35, 1.9)
 	anim.advance(dt)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < 26.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_jolt = _jolt.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * dt))
+	_jolt = _jolt.lerp(Vector2.ZERO, 1.0 - exp(-11.0 * dt))
 	if _jolt.length_squared() > 0.0004:
 		sk.set_bone_pose_rotation(People.CHEST, sk.get_bone_pose_rotation(People.CHEST) * Quaternion.from_euler(Vector3(_jolt.y, _jolt.x, 0)))
+		sk.set_bone_pose_rotation(People.HEAD, sk.get_bone_pose_rotation(People.HEAD) * Quaternion.from_euler(Vector3(_jolt.y * 0.7, 0, _jolt.x * 0.5)))
 		mesh.set_instance_shader_parameter("flash", clampf(_jolt.length() * 2.0, 0.0, 1.0))
 	elif _tick % 30 < every:
 		mesh.set_instance_shader_parameter("flash", 0.0)

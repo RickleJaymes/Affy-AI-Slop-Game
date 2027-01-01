@@ -30,6 +30,11 @@ var _shake := 0.0
 var _t := 0.0
 var _up := 0.0
 var skip: Array[RID] = []
+var _punch := 0.0                 ## a shot pushes the picture back and tilts it; a spring brings it home
+var _punch_v := 0.0
+var _tilt := 0.0
+var _tilt_v := 0.0
+var _fov := 60.0
 
 
 func _ready() -> void:
@@ -38,6 +43,7 @@ func _ready() -> void:
 	near = 0.06
 	far = 900.0
 	fov = Settings.vertical_fov()
+	_fov = fov
 
 
 func reset(p: Vector3, p_yaw: float) -> void:
@@ -70,6 +76,24 @@ func recoil(up: float, side: float) -> void:
 	_spin += side * 0.5
 
 
+## What a shot does to the picture besides moving the aim. The middle stays where it is.
+func punch(much: float) -> void:
+	much *= float(Settings.get_value("camera_shake"))
+	_punch_v = minf(_punch_v + much * 24.0, 34.0)
+	_tilt_v = clampf(_tilt_v + much * randf_range(0.35, 1.0) * (1.0 if randf() < 0.5 else -1.0) * 0.85, -1.2, 1.2)
+
+
+func _spring(delta: float) -> void:
+	var left := minf(delta, 0.1)
+	while left > 0.0:
+		var dt := minf(left, 0.012)
+		left -= dt
+		_punch_v += (-_punch * 620.0 - _punch_v * 30.0) * dt
+		_punch += _punch_v * dt
+		_tilt_v += (-_tilt * 520.0 - _tilt_v * 24.0) * dt
+		_tilt += _tilt_v * dt
+
+
 ## The right stick of a controller.
 func pad(delta: float, slow: bool) -> void:
 	var s := Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -98,6 +122,7 @@ func _sweep(from: Vector3, by: Vector3) -> float:
 ## `p` is where the feet are drawn this frame.
 func follow(p: Vector3, delta: float) -> void:
 	_t += delta
+	_spring(delta)
 	# Feet are exact sideways; steps up and down are smoothed.
 	_at = Vector3(p.x, lerpf(_at.y, p.y, 1.0 - exp(-16.0 * delta)), p.z)
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-11.0 * delta))
@@ -126,11 +151,12 @@ func follow(p: Vector3, delta: float) -> void:
 		share = _sweep(pivot, back)
 	var dist := want * share
 	_back = dist if dist < _back else lerpf(_back, dist, 1.0 - exp(-6.5 * delta))
-	var pos := pivot + turn_ * Vector3(0, 0, _back)
+	var pos := pivot + turn_ * Vector3(0, 0, maxf(_back + clampf(_punch, -0.5, 1.0) * 0.075 * minf(share * 1.2, 1.0), 0.05))
 	var s := _shake * _shake
 	var jitter := Basis.from_euler(Vector3(sin(_t * 47.0), cos(_t * 39.0), sin(_t * 31.0)) * s * 0.03)
-	global_transform = Transform3D(turn_ * jitter, pos)
-	fov = lerpf(fov, Settings.vertical_fov() * lerpf(1.0, zoom, aim) * (1.0 + run * 0.05), 1.0 - exp(-10.0 * delta))
+	global_transform = Transform3D(turn_ * jitter * Basis(Vector3.BACK, _tilt), pos)
+	_fov = lerpf(_fov, Settings.vertical_fov() * lerpf(1.0, zoom, aim) * (1.0 + run * 0.05), 1.0 - exp(-10.0 * delta))
+	fov = _fov * (1.0 + _punch * 0.045)
 
 
 ## What the middle of the picture points at.

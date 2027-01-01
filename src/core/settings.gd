@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"resolution": 0.0,           # picture height, 0 = automatic
 	"wait_for_screen": false,    # vertical sync; off = as many frames as the computer can draw
 	"fps_limit": 0.0,            # 0 = none
+	"brightness": 1.0,           # of the picture; for dark maps on dark screens
 	"quality": 2.0,              # Display.LEVELS
 	"render_scale": 1.0,
 	"show_fps": false,
