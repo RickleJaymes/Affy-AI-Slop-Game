@@ -3,7 +3,9 @@
 extends Node
 
 var w: World
-var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "hold": "40", "god": "0"}
+var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "hold": "40", "god": "0", "stuck": "45"}
+var _best := 0.0
+var _still := 0.0
 var t := 0.0
 var said := 0.0
 var worst := 0.0
@@ -75,6 +77,18 @@ func _physics_process(delta: float) -> void:
 				var z: Zed = w.horde.all[id]
 				if z.hunts:
 					print("    %d kind %d state %d at %.1v prey %d stuck %.1f way %d/%d next %s link %s" % [id, z.kind, z.state, z.at, z.prey, z.stuck, z.step_i if "step_i" in z else -1, z.way.size() if "way" in z else -1, str(z.way).left(160) if "way" in z else "", z.link])
+	if w.director.lead > _best + 1.0 or not w.director.event.is_empty():
+		_best = maxf(_best, w.director.lead)
+		_still = 0.0
+	_still += delta
+	if _still > float(opt.stuck) and opt.style != "idle":
+		print("STUCK")
+		for p: Survivor in w.people.values():
+			if w.mine.has(p.pid):
+				var b: Bot = w.mine[p.pid].brain
+				print("  %s at %.1v job %s goal %.1v near %.1f thing %s step %d of %s move %.1v" % [p.who, p.at, b._job, b._goal, b._near, b._thing.what if is_instance_valid(b._thing) else "-", b._i, str(b._way).left(260), b.move])
+		_report()
+		return
 	if w.over or t > float(opt.secs):
 		_report()
 
@@ -82,8 +96,9 @@ func _physics_process(delta: float) -> void:
 func _report() -> void:
 	set_physics_process(false)
 	var d := w.director
-	print("RESULT %s after %ds, %d%% of the way" % ["over" if w.over else "time's up", w.clock, 100.0 * d.lead / w.level.length])
-	print("score ", w.st.score)
+	print("RESULT %s after %ds, %d%% of the way" % [("MADE IT" if w.level.s.get("stage", 0) == 6 else "all dead") if w.over else "time's up", w.clock, 100.0 * d.lead / w.level.length])
+	for p: Survivor in w.people.values():
+		print("  %-6s %s" % [p.who, w.st.score.get(p.pid, {})])
 	print("hordes %d  spawned %d  in view %d  too close %d  paths asked %d  %s" % [d.hordes, d.spawned, d.in_view, d.too_close, w.nav.asked, stats])
 	print("step: %.2f ms on average, worst %.1f, %d of %d over 16 ms" % [spent / maxf(frames, 1), worst, slow, frames])
 	await get_tree().create_timer(1.0).timeout

@@ -401,8 +401,8 @@ func instant_death() -> bool:
 	return false
 
 
-func bottom() -> float:
-	return level.bottom
+func bottom(at: Vector3) -> float:
+	return level.bottom_at(at)
 
 
 func drag_at(at: Vector3) -> float:

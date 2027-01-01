@@ -420,7 +420,15 @@ func _walk(z: Zed, goal: Vector3, pace: float, dt: float) -> bool:
 		if z.way.size() > 1 and z.way[0][1].is_empty():
 			z.step = 1
 		z.next_way = _clock + clampf(flat * 0.035, 0.5, 2.2) + randf() * 0.3
+		if not z.way.is_empty() and z.at.y - (z.way[0][0] as Vector3).y > 0.9:             # on top of something: off it
+			_enter(z, z.way[0][0], Nav.DROP)
+			return false
 	if z.step >= z.way.size():
+		if gap.y > 0.65 and gap.y < 3.7 and flat < 2.8 and z.state == Zed.CHASE and not z.crawls and z.kind != Zed.CARL:
+			var on := goal - Vector3(gap.x, 0, gap.z).limit_length(0.45)                     # it stands on a car: up after it
+			if flat < 0.9 or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(on + Vector3(0, 0.6, 0), on - Vector3(0, 0.5, 0), Build.WALLS | Build.THINGS)).is_empty():
+				_enter(z, on, Nav.CLIMB)
+				return false
 		_go(z, gap if z.way.is_empty() else Vector3.ZERO, pace, dt)
 		return false
 	var here: Vector3 = z.way[z.step][0]

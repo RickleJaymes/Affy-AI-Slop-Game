@@ -70,6 +70,7 @@ func setup(w: World) -> void:
 		nav.bake(self, bounds)
 	for l: Array in _links:
 		nav.link(l[0], l[1], l[2], l[3], l[4], l[5])
+	nav.prune(_links, start)
 	NavigationServer3D.map_force_update(nav.map)
 	after()
 
@@ -77,6 +78,11 @@ func setup(w: World) -> void:
 ## The map itself.
 func make() -> void:
 	pass
+
+
+## Where everybody has to be at the end, once it counts: {"at", "in" (AABB)}
+func gather() -> Dictionary:
+	return {}
 
 
 ## Once one can walk in it.
@@ -159,6 +165,11 @@ func along(p: Vector3, near: float) -> float:
 			best = at
 		gone_ += a.distance_to(b)
 	return best
+
+
+## Whoever is lower than this has fallen to death.
+func bottom_at(_at: Vector3) -> float:
+	return bottom
 
 
 func drag(at: Vector3) -> float:
@@ -311,6 +322,96 @@ func _wall_piece(a: Vector3, way: Vector3, left: Vector3, yaw: float, from: floa
 	block(mid, Vector3(size.x, size.y, thick), yaw)
 
 
+## Along x at z: `north` and `south` are the colours of its sides; holes as in wall(), but with their places on x.
+func wall_x(z: float, x0: float, x1: float, y: float, high: float, north: Color, south: Color, holes: Array = [], thick := 0.24) -> void:
+	wall(Vector3(x0, y, z), Vector3(x1, y, z), high, north, south, holes.map(func(h: Array) -> Array: return [h[0] - x0, h[1] - x0] + h.slice(2)), thick)
+
+
+## Along z at x, from the north end (z0) to the south end (z1).
+func wall_z(x: float, z0: float, z1: float, y: float, high: float, east: Color, west: Color, holes: Array = [], thick := 0.24) -> void:
+	wall(Vector3(x, y, z0), Vector3(x, y, z1), high, east, west, holes.map(func(h: Array) -> Array: return [h[0] - z0, h[1] - z0] + h.slice(2)), thick)
+
+
+## Four walls. `holes`: {"n": [...], "s": [...], "e": [...], "w": [...]}
+func house(x0: float, z0: float, x1: float, z1: float, y: float, high: float, out: Color, inn: Color, holes := {}) -> void:
+	wall_x(z0, x0, x1, y, high, out, inn, holes.get("n", []))
+	wall_x(z1, x0, x1, y, high, inn, out, holes.get("s", []))
+	wall_z(x1, z0, z1, y, high, out, inn, holes.get("e", []))
+	wall_z(x0, z0, z1, y, high, inn, out, holes.get("w", []))
+
+
+## The same prop many times in a row, with one solid block behind it. `step`: how long one is.
+func row(name: String, a: Vector3, b: Vector3, step: float, high: float, thick: float, kinds := 3, layer := Build.WALLS) -> void:
+	var d := b - a
+	var n := maxi(roundi(d.length() / step), 1)
+	var yaw := atan2(-d.z, d.x)
+	var lists := {}
+	for i in n:
+		var k := (i * 7 + int(a.x)) % kinds
+		if not lists.has(k):
+			lists[k] = []
+		lists[k].append(Transform3D(Basis(Vector3.UP, yaw + (PI if i % 2 else 0.0)) * Basis.from_scale(Vector3(d.length() / n / step, 1, 1)), a + d * (i + 0.5) / n))
+	for k: int in lists:
+		Build.many(self, Props.get_mesh(name, absi(k)), lists[k])
+	block((a + b) * 0.5 + Vector3(0, high * 0.5, 0), Vector3(d.length(), high, thick), yaw, layer)
+
+
+## A car: solid up to the windows, and one can see over it. `loud`: it has an alarm.
+func car(k: int, at: Vector3, yaw: float, loud := false, name := "car") -> MeshInstance3D:
+	var m := Build.prop(self, name, k, at, yaw, 1.0, false)
+	Build.solid(m, Vector3(1.72, 0.95, 4.4), Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), Build.WALLS)
+	Build.solid(m, Vector3(1.4, 0.5, 2.2), Transform3D(Basis.IDENTITY, Vector3(0, 1.22, 0.25)), Build.THINGS)
+	if loud:
+		world.pieces.target(&"alarm", m, 1.0)
+		var s := Shape.new(5)
+		s.glow = 1.6
+		s.box(Vector3(0.3, 1.06, -0.72), Vector3(0.05, 0.03, 0.05), Color(1.0, 0.12, 0.08))
+		var l := MeshInstance3D.new()
+		l.mesh = s.commit()
+		m.add_child(l)
+		_blink.append(l)
+	return m
+
+
+## Goes off when it's shot: "barrel" or "gas".
+func bang(kind: StringName, at: Vector3, yaw := 0.0) -> void:
+	var m := Build.prop(self, "barrel" if kind == &"barrel" else "gas_bottle", 1, at, yaw, 1.0, true, false)
+	world.pieces.target(kind, m, 20.0)
+
+
+## A pane that breaks. `size`: wide, high.
+func pane(at: Vector3, size: Vector2, yaw: float) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(size.x, size.y, 0.03)
+	m.mesh = b
+	if _pane == null:
+		_pane = StandardMaterial3D.new()
+		_pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pane.albedo_color = Color(0.5, 0.62, 0.66, 0.22)
+		_pane.roughness = 0.08
+		_pane.metallic_specular = 0.6
+	m.material_override = _pane
+	m.transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	add_child(m)
+	Build.solid(m, Vector3(size.x, size.y, 0.08), Transform3D.IDENTITY, Build.THINGS)
+	world.pieces.target(&"glass", m, 1.0)
+
+
+static var _pane: StandardMaterial3D
+var _blink: Array[Node3D] = []
+
+
+## Planks nailed over a doorway or a window: only to look at, the wall behind is whole. Local z of `at` points away from the wall.
+func planks(at: Transform3D, wide: float, high: float) -> void:
+	var was := _s.at
+	_s.at = at
+	var n := maxi(int(high / 0.5), 2)
+	for i in n:
+		_s.box(Vector3(_s.rand(-0.06, 0.06), (i + 0.5) * high / n, 0.05 + 0.02 * (i % 2)), Vector3(wide + 0.3, 0.2, 0.04), Color(0.46, 0.35, 0.23).darkened(_s.rand(0, 0.25)), Vector2.ONE, Vector3(0, 0, _s.rand(-0.12, 0.12)))
+	_s.at = was
+
+
 ## A level slab whose top is at y.
 func slab(x0: float, z0: float, x1: float, z1: float, y: float, color: Color, thick := 0.3, under: Variant = null) -> void:
 	var size := Vector3(absf(x1 - x0), thick, absf(z1 - z0))
@@ -423,7 +524,8 @@ func rail(a: Vector3, b: Vector3, color: Color, high := 1.05, solid := true) -> 
 		_s.rod(p, p + Vector3(0, high, 0), 0.028, color, 4)
 	if solid:
 		var d := b - a
-		block((a + b) * 0.5 + Vector3(0, high * 0.5, 0), Vector3(d.length(), high, 0.08), atan2(-d.z, d.x), Build.THINGS)
+		var flat := Vector2(d.x, d.z).length()
+		block((a + b) * 0.5 + Vector3(0, high * 0.5, 0), Vector3(d.length(), high, 0.08), atan2(-d.z, d.x), Build.THINGS, Vector3(0, 0, atan2(d.y, flat)))
 
 
 ## A fence one can see through and not pass.
@@ -459,6 +561,10 @@ func lamp(at: Vector3, color: Color, energy := 2.0, reach := 9.0, flicker := fal
 var _flicker: Array = []
 
 func _process(delta: float) -> void:
+	if not _blink.is_empty():
+		var lit := Time.get_ticks_msec() % 1400 < 160
+		for b in _blink:
+			b.visible = lit
 	for f: Array in _flicker:
 		f[2] += delta
 		var t: float = f[2]

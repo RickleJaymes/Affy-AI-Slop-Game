@@ -473,7 +473,7 @@ func _physics_process(delta: float) -> void:
 	var before := position
 	move_and_slide()
 	_on_air(delta, before)
-	if position.y < world.bottom():
+	if position.y < world.bottom(position):
 		position = _last_ground
 		velocity = Vector3.ZERO
 		_top = position.y
@@ -1633,8 +1633,9 @@ func _process(delta: float) -> void:
 	cam.pad(delta, _on_target())
 	cam.follow(watch, delta)
 	_torch.visible = torch_on and state != Survivor.DEAD and world.dark_enough()
-	_choose()
-	_hold_key(delta)
+	if brain == null:
+		_choose()
+		_hold_key(delta)
 	_walk_over()
 	if is_free() and not busy and _heal < 0.0 and Input.is_action_just_pressed("heal"):
 		var f := heal_target()

@@ -46,6 +46,9 @@ var _rest := 0.0
 var _lost := 0.0
 var _said_done := 0.0
 var jumps := 0
+var _thing_was := 0
+var _since := 0.0
+var _skip := {}                       ## things it couldn't get to -> until when
 
 
 static func loadout(who: StringName) -> Dictionary:
@@ -259,6 +262,11 @@ func _decide() -> void:
 		return
 	var n := absi(p.pid) + 1
 	var a := n * 2.3
+	var meet := w.level.gather()
+	if not meet.is_empty() and ((meet.in as AABB).has_point(boss.at + Vector3(0, 0.3, 0)) or (meet.in as AABB).grow(6.0).has_point(boss.at)):
+		_go(w.nav.near(meet.at + Vector3(cos(a), 0, sin(a)) * 1.6), 1.0)                          # everybody in
+		sprint = p.position.distance_to(meet.at) > 6.0
+		return
 	var behind := Vector3(sin(boss.yaw), 0, cos(boss.yaw)).rotated(Vector3.UP, 0.75 * (1 if n % 2 else -1))
 	var spot := w.nav.near(boss.at + behind * (1.8 + 0.8 * (n % 3)) + Vector3(cos(a), 0, sin(a)) * 0.4)
 	if absf(spot.y - boss.at.y) > 1.5 or spot.distance_to(boss.at) > 6.0:
@@ -289,12 +297,17 @@ func _wants() -> bool:
 			continue
 		var k := w.pieces.kind_of(id)
 		if k == &"rounds" and me.ammo < 0.6 or Arsenal.MEDICAL.has(k) and k != &"paddles" and p.kit.medical == &"" and _human_has() or Arsenal.GADGETS.has(k) and p.kit.gadget == &"" and _human_has():
-			_use(t)
-			return true
+			if _reach(t):
+				if w.clock - _since > 9.0:
+					_skip[t.get_instance_id()] = w.clock + 30.0
+					_thing_was = 0
+					continue
+				_use(t)
+				return true
 	if need_ammo:
 		for n in w.get_tree().get_nodes_in_group("piles"):
 			var t := n as Thing
-			if t.enabled and t.global_position.distance_to(p.position) < 24.0:
+			if t.enabled and t.global_position.distance_to(p.position) < 24.0 and _reach(t) and w.clock - _since < 20.0:
 				_use(t)
 				return true
 	return false
@@ -305,6 +318,23 @@ func _human_has() -> bool:
 	for o: Survivor in w.people.values():
 		if o.pid > 0 and o.in_play() and (o.medical == &"" or o.gadget == &"") and o.at.distance_to(p.position) < 25.0 and not (w.mine.has(o.pid) and w.mine[o.pid].brain):
 			return false
+	return true
+
+
+## False when there is no way to it just now.
+func _reach(t: Thing) -> bool:
+	var id := t.get_instance_id()
+	if _skip.get(id, 0.0) > w.clock:
+		return false
+	if _thing_was == id:
+		return true
+	var way := w.nav.way(p.position, t.global_position, true)
+	var last: Vector3 = way[-1][0] if not way.is_empty() else p.position
+	if Vector2(last.x - t.global_position.x, last.z - t.global_position.z).length() > 1.5 or absf(last.y - t.global_position.y) > 1.7 or w.nav.length(way) > 26.0:
+		_skip[id] = w.clock + 8.0
+		return false
+	_thing_was = id
+	_since = w.clock
 	return true
 
 
@@ -382,7 +412,7 @@ func _step(delta: float) -> void:
 		while _i < _way.size() - 1:
 			var q: Vector3 = _way[_i][0]
 			var flat := Vector2(q.x - p.position.x, q.z - p.position.z).length()
-			if flat < 0.55 and absf(q.y - p.position.y) < 1.9:
+			if flat < 0.55 and absf(q.y - p.position.y) < 0.8:
 				_i += 1
 			else:
 				break
