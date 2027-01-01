@@ -4,7 +4,7 @@ class_name Lines
 ## These may be said while it's loud: they are warnings or about somebody in trouble.
 const URGENT := {"grabbed": true, "down": true, "dead": true, "horde": true, "carl": true, "watchman": true, "hang": true, "lost_plates": true}
 ## Seconds until the same kind of thing is said again.
-const PAUSE := {"reload": 70.0, "relax": 50.0, "horde": 60.0, "grabbed": 14.0, "down": 10.0, "dead": 5.0, "special_down": 30.0, "scrap": 90.0, "kill": 60.0, "friendly": 25.0, "revived": 15.0, "hang": 10.0, "alarm": 30.0}
+const PAUSE := {"reload": 70.0, "relax": 50.0, "horde": 60.0, "grabbed": 14.0, "down": 10.0, "dead": 5.0, "special_down": 30.0, "scrap": 90.0, "kill": 60.0, "friendly": 25.0, "revived": 15.0, "hang": 10.0, "alarm": 30.0, "main_wait": 40.0}
 
 ## what happened -> who says it -> lines. {n}: the one it is about. Who it is about doesn't say these; "self" lines they do.
 const SAY := {
@@ -201,6 +201,49 @@ const SAY := {
 		&"tdog": ["Dot's. Her gravy was a crime, and I said so to her face."],
 		&"rick": ["Down the hatch. Ladies, gentlemen, and Moist first."],
 		&"bunny": ["Cellar's got a real door on it. Move your asses."],
+	},
+	"main_yard": {
+		&"tdog": ["Dot's back lot. I've parked a smoker here. I've been ASKED to unpark a smoker here."],
+		&"rick": ["Through the barber's. Nobody say a word about the hair."],
+		&"moist": ["Smells like wet dog and gravy. Could be one thing. Could be two."],
+	},
+	"main_cage": {
+		&"affy": ["You broke the one thing in town that still works!"],
+		&"bunny": ["Grab it fast. That bell just bought everybody dinner."],
+		&"lapper": ["Well, now they ALL know where we shop."],
+	},
+	"main_street": {
+		&"rick": ["Main Street. I had my first drink here and my last three fights."],
+		&"affy": ["I painted every line on this road. Look at that. Straight as a preacher on a Sunday."],
+		&"bd": ["They're sitting in the Palace. All of them. Facing front."],
+		&"bunny": ["I've thrown folks out of half these doors."],
+	},
+	"main_scanner": {
+		&"lapper": ["Well, THAT'S behind us. Square's up ahead, and it is crowded as hell."],
+		&"moist": ["Checks for a pulse. I been runnin' ten minutes, it can hear mine from the parkin' lot."],
+		&"rick": ["Never met a door that wanted my heart rate before."],
+	},
+	"main_square": {
+		&"affy": ["Aw, hell. They had the whole parade set up. I was gonna drive the sweeper."],
+		&"tdog": ["I had the corner booth for Founders' Day. Paid in advance. I want that money back."],
+		&"bunny": ["Keys are on the big shot in the hat. They're always on the big shot in the hat."],
+		&"bd": ["Listen. One of them jingles."],
+	},
+	"main_float": {
+		&"rick": ["I'm gonna be killed next to a ham in a crown. Put something else on the stone."],
+		&"moist": ["She's beautiful. Nobody let anything happen to her."],
+		&"affy": ["Two miles an hour, boys! Hang on to your asses!"],
+		&"tdog": ["That is the best lookin' ham I ever walked behind."],
+	},
+	"main_wait": {
+		&"affy": ["She's stopped! Somebody get back on the damn ham!"],
+		&"lapper": ["Float's stopped. It wants company. Same as everybody."],
+		&"bunny": ["Get back to the float. I ain't pushin' it."],
+	},
+	"main_end": {
+		&"moist": ["Best parade I ever been to. Nobody threw candy, but still."],
+		&"rick": ["Jeweler's on the left. Keep your hands where I can see 'em, Moist."],
+		&"affy": ["There's the Big Deal. I still got a coupon."],
 	},
 }
 

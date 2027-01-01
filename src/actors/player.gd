@@ -504,7 +504,7 @@ func _on_air(delta: float, before: Vector3) -> void:
 	# Walked off something high: hands on the edge. Whoever jumps has meant it, and so has whoever goes down where one is meant to.
 	if state == Survivor.UP and not _jumped and _air < 0.3 and velocity.y < -1.0 and _roll < 0.0 and not world.meant_drop(position):
 		var space := get_world_3d().direct_space_state
-		var q := PhysicsRayQueryParameters3D.create(position, position - Vector3(0, 4.6, 0), Build.WALLS | Build.THINGS, [get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(position + Vector3(0, 0.3, 0), position - Vector3(0, 4.6, 0), Build.WALLS | Build.THINGS, [get_rid()])
 		if space.intersect_ray(q).is_empty():
 			_edge = _last_ground
 			_edge_out = Vector3(position.x - _last_ground.x, 0, position.z - _last_ground.z).normalized()

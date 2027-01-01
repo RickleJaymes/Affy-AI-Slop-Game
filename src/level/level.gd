@@ -428,6 +428,8 @@ func planks(at: Transform3D, wide: float, high: float) -> void:
 
 ## A level slab whose top is at y.
 func slab(x0: float, z0: float, x1: float, z1: float, y: float, color: Color, thick := 0.3, under: Variant = null) -> void:
+	if y > 2.4:
+		_dry.append([Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5, 0, (z1 - z0) * 0.5)])
 	var size := Vector3(absf(x1 - x0), thick, absf(z1 - z0))
 	var mid := Vector3((x0 + x1) * 0.5, y - thick * 0.5, (z0 + z1) * 0.5)
 	block(mid, size)
@@ -459,6 +461,8 @@ func tiles(x0: float, z0: float, x1: float, z1: float, y: float, a: Color, b: Co
 
 ## Ground in triangles of changing tones, top at y; `h` lifts corners a little.
 func ground(x0: float, z0: float, x1: float, z1: float, y: float, tones: Array, rough := 0.02, size := 2.0) -> void:
+	if y > 2.4:
+		_dry.append([Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), Vector3((x1 - x0) * 0.5, 0, (z1 - z0) * 0.5)])
 	var noise := FastNoiseLite.new()
 	noise.seed = 5
 	noise.frequency = 0.07
@@ -794,36 +798,65 @@ func rain(amount := 1500) -> void:
 	m.initial_velocity_min = 19.0
 	m.initial_velocity_max = 23.0
 	m.gravity = Vector3.ZERO
-	m.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	p.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.012, 0.62)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.72, 0.78, 0.86, 0.2)
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	mat.billboard_keep_scale = true
-	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA          # none of it right in front of the eye
-	mat.distance_fade_min_distance = 1.6
-	mat.distance_fade_max_distance = 5.0
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = RAIN
 	q.material = mat
 	p.draw_pass_1 = q
 	p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(p)
 	_rain = p
-	var h := GPUParticlesCollisionHeightField3D.new()
-	h.size = Vector3(34, 40, 34)
-	h.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256
-	h.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
-	h.follow_camera_enabled = true
-	h.position.y = 6.0
-	add_child(h)
+	_rain_mat = mat
 
 
+## A drop is drawn unless there is a roof over it. The nearest roofs are told to it: middle and height, half the size.
+const RAIN := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+uniform vec4 roof[16];
+uniform vec4 wide[16];
+void vertex() {
+	vec3 at = MODEL_MATRIX[3].xyz;
+	for (int i = 0; i < 16; i++) {
+		vec3 d = at - roof[i].xyz;
+		if (d.y < 0.3 && d.y > -11.0 && abs(d.x) < wide[i].x && abs(d.z) < wide[i].z) VERTEX = vec3(0.0);
+	}
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0), MODEL_MATRIX[3]);
+}
+void fragment() {
+	ALBEDO = vec3(0.72, 0.78, 0.86);
+	ALPHA = 0.2 * smoothstep(1.6, 5.0, -VERTEX.z);
+}
+"""
 var _rain: GPUParticles3D
+var _rain_mat: ShaderMaterial
+var _dry: Array = []                                ## [middle, half the size]
+var _dry_for := Vector3(9999, 0, 0)
+
+
+func _tell_rain(e: Vector3) -> void:
+	_dry_for = e
+	var near := _dry.filter(func(r: Array) -> bool:
+		return absf(e.x - r[0].x) < r[1].x + 17.0 and absf(e.z - r[0].z) < r[1].z + 17.0)
+	near.sort_custom(func(x: Array, y: Array) -> bool:
+		return x[1].x * x[1].z > y[1].x * y[1].z)
+	var at := PackedVector4Array()
+	var w := PackedVector4Array()
+	for i in 16:
+		var r: Array = near[i] if i < near.size() else [Vector3(0, -900, 0), Vector3.ZERO]
+		at.append(Vector4(r[0].x, r[0].y, r[0].z, 0))
+		w.append(Vector4(r[1].x, r[1].y, r[1].z, 0))
+	_rain_mat.set_shader_parameter("roof", at)
+	_rain_mat.set_shader_parameter("wide", w)
+
+
 
 func _physics_process(_delta: float) -> void:
 	if _rain:
 		var e := world.eye()
 		_rain.global_position = e + Vector3(0, 11.0, 0)
+		if e.distance_squared_to(_dry_for) > 4.0:
+			_tell_rain(e)
