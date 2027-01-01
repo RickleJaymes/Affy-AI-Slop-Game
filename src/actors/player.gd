@@ -39,6 +39,9 @@ var gadgets := 0
 var mount := {}                               ## the fixed gun one stands at: {"id", "at", "yaw", "arc"}
 var gun_heat := 0.0
 var _too_hot := false
+var traits := {}                              ## perks and gear that are always on
+var _once := false                            ## Not Today has been used
+var _kills := 0
 var cased := &""                              ## a part of something that has to go somewhere: both hands full
 # Everything that is under way
 var target: Thing
@@ -152,6 +155,7 @@ func setup(w: World, p_pid: int, p_id: StringName, at: Vector3, p_yaw: float, p_
 		_torch.position = Vector3(0.1, -0.3, -0.9)
 	most = Data.CAST[id].health
 	hp = most
+	traits = Game.traits(id) if brain == null else {}
 	outfit({})
 	reset_physics_interpolation()
 
@@ -170,22 +174,45 @@ func become(who: StringName) -> void:
 	body.wear(hat)
 	most = Data.CAST[id].health
 	hp = most
+	traits = Game.traits(who) if brain == null else {}
 	outfit(Game.loadout(who))
 
 
 ## Everything new: at the start, out of the safe room, back from the dead.
 func outfit(loadout: Dictionary) -> void:
 	kit = Arsenal.fix(loadout)
-	mag = {0: int(Arsenal.GUNS[kit.primary].mag), 1: int(Arsenal.of(kit.secondary).get("mag", 0))}
-	spare = most_spare() * 2 / 3
-	gadgets = Arsenal.GADGETS[kit.gadget].count
+	mag = {0: most_rounds(0), 1: most_rounds(1)}
+	spare = most_spare() if traits.has(&"press") else most_spare() * 2 / 3
+	gadgets = Arsenal.GADGETS[kit.gadget].count + (1 if traits.has(&"pockets") else 0) + (1 if traits.has({&"lure": &"lures", &"wire": &"reel"}.get(kit.gadget, &"")) else 0)
+	temp = 30.0 if traits.has(&"stove") and world.fight() else 0.0
 	slot = 0
+	_stop_all()
+	_dress()
+
+
+## Into the next map: what one has on them, a little better off than one came in.
+func packed_up() -> Dictionary:
+	var up := state != Survivor.DEAD and state != Survivor.WAITING
+	return {"kit": kit.duplicate(), "mag": {0: most_rounds(0), 1: most_rounds(1)}, "spare": maxi(spare, most_spare() / 3), "gadgets": gadgets, "slot": slot,
+		"hp": maxf(hp if up and state != Survivor.DOWN else 0.0, most * 0.5)}
+
+
+func unpack(d: Dictionary) -> void:
+	kit = Arsenal.fix(d.kit)
+	for s: String in ["medical", "gadget"]:                     # used up is used up
+		kit[s] = d.kit[s]
+	mag = d.mag.duplicate()
+	spare = d.spare
+	gadgets = d.gadgets
+	slot = d.slot
+	hp = d.hp
 	_stop_all()
 	_dress()
 
 
 func _dress() -> void:
 	var g := held()
+	body.fits = Arsenal.parts_of(kit) if slot == 0 and state != Survivor.DOWN and mount.is_empty() else []
 	if state == Survivor.DOWN:
 		body.hold("")
 		body.arm(g)
@@ -212,7 +239,24 @@ func held() -> StringName:
 
 
 func gun() -> Dictionary:
-	return Arsenal.of(held())
+	if slot != 0 or state == Survivor.DOWN or not mount.is_empty():
+		return Arsenal.of(held())
+	return _main_gun()
+
+
+var _fitted := {}
+var _fitted_for := ""
+
+func _main_gun() -> Dictionary:
+	var key := "%s %s %s %s" % [kit.get("primary"), kit.get("barrel"), kit.get("sight"), kit.get("clip")]
+	if key != _fitted_for:
+		_fitted_for = key
+		_fitted = Growth.fitted(kit.primary, Arsenal.parts_of(kit))
+	return _fitted
+
+
+func most_rounds(which: int) -> int:
+	return int(_main_gun().mag) if which == 0 else int(Arsenal.of(kit.get("secondary", &"nine")).get("mag", 0))
 
 
 func most_spare() -> int:
@@ -400,7 +444,7 @@ func _physics_process(delta: float) -> void:
 			_hanging(delta)
 			return
 		Survivor.DOWN:
-			hp -= delta * 100.0 / BLEED * (0.55 if using_on_me() else 1.0)
+			hp -= delta * 100.0 / BLEED * (0.55 if using_on_me() else 1.0) * (0.66 if traits.has(&"stubborn") else 1.0)
 			if hp <= 0.0 and not god:
 				die()
 	if _climb >= 0.0:
@@ -602,8 +646,10 @@ func _timers(delta: float) -> void:
 	wait = maxf(wait - delta, 0.0)
 	show_time = maxf(show_time - delta, 0.0)
 	rush = maxf(rush - delta, 0.0)
-	tired = maxf(tired - delta * 0.75, 0.0)
-	temp = maxf(temp - delta * 0.45, 0.0)
+	tired = maxf(tired - delta * (1.5 if traits.has(&"cardio") else 0.75), 0.0)
+	if traits.has(&"secondwind") and state == Survivor.UP and hp < 40.0 and since_hurt > 8.0:
+		hp = minf(hp + delta * 2.5, 40.0)
+	temp = maxf(temp - delta * (0.22 if traits.has(&"slow") else 0.45), 0.0)
 	heat = maxf(heat - delta * (5.0 + heat * 2.0), 0.0)
 	if not mount.is_empty() and (_next_shot <= 0.0 or _too_hot):
 		gun_heat = maxf(gun_heat - delta * 0.34, 0.0)
@@ -612,7 +658,7 @@ func _timers(delta: float) -> void:
 	if state not in [Survivor.UP, Survivor.DOWN]:
 		return
 	if _swap >= 0.0:
-		_swap += delta / 0.34 * quick()
+		_swap += delta / 0.34 * quick() * (2.0 if traits.has(&"fiddle") else 1.0)
 		if _swap >= 0.5 and slot != _swap_to:
 			slot = _swap_to
 			_dress()
@@ -654,7 +700,7 @@ func _shooting(delta: float) -> void:
 	var can := held_by == 0 and _roll < 0.0 and _heal < 0.0 and _swap < 0.0 and _climb < 0.0 and cased == &"" and state in [Survivor.UP, Survivor.DOWN]
 	var is_gun := Arsenal.is_gun(held())
 	var aim_now := aims and can and is_gun and _clip not in [&"magazine", &"stick", &"pistol", &"box", &"cylinder", &"tube", &"sniper"] and _shove <= 0.0
-	_aim = move_toward(_aim, 1.0 if aim_now or _fan > 0 else 0.0, delta * (7.5 if g.get("small", false) else 6.0 if not g.has("heavy") else 4.5))
+	_aim = move_toward(_aim, 1.0 if aim_now or _fan > 0 else 0.0, delta * (7.5 if g.get("small", false) else 6.0 if not g.has("heavy") else 4.5) * float(g.get("raise", 1.0)))
 	var hold := _wants_fire()
 	if not can or _use > 0.05:
 		_trigger = false
@@ -705,7 +751,7 @@ func spread() -> float:
 	var v := Vector2(velocity.x, velocity.z).length()
 	var wide: float = lerpf(g.spread, g.aim, _aim)
 	wide += heat * lerpf(1.0, 0.55, _aim) + clampf((v - 2.0) / 5.0, 0.0, 1.0) * 1.5 * (1.0 - _aim * 0.7) + (1.6 if not is_on_floor() else 0.0)
-	return wide * (0.82 if _crouch else 1.0) * (1.25 if state == Survivor.DOWN else 1.0)
+	return wide * ((0.55 if traits.has(&"planted") else 0.82) if _crouch else 1.0) * ((0.6 if traits.has(&"lastword") else 1.25) if state == Survivor.DOWN else 1.0)
 
 
 func _fire() -> void:
@@ -737,7 +783,7 @@ func _fire() -> void:
 	body.empty = rounds() <= 0 and name == &"nine"
 	heat = minf(heat + float(g.bloom), 4.5)
 	if cam:
-		var steady := lerpf(1.0, 0.7, _aim) * (0.8 if _crouch else 1.0)
+		var steady := lerpf(1.0, 0.7, _aim) * ((0.5 if traits.has(&"planted") else 0.8) if _crouch else 1.0)
 		cam.recoil(float(g.kick) * steady, randf_range(-1.0, 1.0) * float(g.side) * steady)
 	if cam and brain == null:
 		cam.punch(jolt * lerpf(1.0, 0.75, _aim))
@@ -894,6 +940,10 @@ func _clips(delta: float) -> void:
 	var speed := quick() if _clip not in [&"pump", &"lever", &"bolt_action"] else 1.0
 	if id == &"rick" and held() == &"sixer":
 		speed *= 1.35
+	if traits.has(&"lastword") and state == Survivor.DOWN:
+		speed *= 2.0
+	elif traits.has(&"topup") and _clip not in [&"pump", &"lever", &"bolt_action"] and rounds() > 0:
+		speed *= 1.43
 	_clip_u += delta / _clip_time * speed
 	body.clip_u = minf(_clip_u, 1.0)
 	_clip_sounds(before, _clip_u)
@@ -1015,7 +1065,7 @@ func shove() -> void:
 	if _clip != &"" and _loads > 0:
 		_clip = &""
 		_loads = 0
-	var far := 2.3 * (1.3 if id == &"bunny" else 1.0)
+	var far := 2.3 * (1.3 if id == &"bunny" else 1.0) * (1.2 if traits.has(&"doorman") else 1.0)
 	Sound.at("melee_swing", position + Vector3(0, 1.3, 0), -7.0, 4.0, 0.75)
 	Net.ask("shove", [pid, position, flat_way(), far])
 
@@ -1025,7 +1075,7 @@ func dodge(way: Vector3) -> void:
 		return
 	_roll_way = way.normalized() if way.length() > 0.2 else -flat_way()
 	_roll = 0.0
-	_roll_rest = 1.25
+	_roll_rest = 0.7 if traits.has(&"slippery") else 1.25
 	_safe = 0.42
 	_heal = -1.0
 	_use = 0.0
@@ -1125,7 +1175,7 @@ func _healing(delta: float) -> void:
 		_dress()
 		return
 	var before := _heal
-	_heal += delta / float(Arsenal.MEDICAL[kit.medical].time) * quick()
+	_heal += delta / float(Arsenal.MEDICAL[kit.medical].time) * quick() * (1.5 if traits.has(&"medic") else 1.0) * (1.3 if traits.has(&"gauze") and kit.medical == &"medkit" else 1.0)
 	if fmod(before, 0.35) > fmod(_heal, 0.35):
 		Sound.at("cloth_rip", position + Vector3(0, 1, 0), -14.0, 3.0, 1.2)
 	if _heal < 1.0:
@@ -1135,7 +1185,7 @@ func _healing(delta: float) -> void:
 	kit.medical = &""
 	_dress()
 	if _heal_who != 0:
-		Net.ask("patch", [pid, _heal_who])
+		Net.ask("patch", [pid, _heal_who, traits.has(&"gauze")])
 		if id == &"tdog":
 			mend(most * 0.4)
 		return
@@ -1143,18 +1193,18 @@ func _healing(delta: float) -> void:
 	Net.ask("healed", [pid, what])
 
 
-func take_medicine(what: StringName) -> void:
+func take_medicine(what: StringName, all_of_it := false) -> void:
 	var k := 1.1 if world.bonus(&"tdog") else 1.0
 	match what:
 		&"medkit":
-			hp += (most - hp) * 0.8 * k
+			hp += (most - hp) * (1.0 if all_of_it or traits.has(&"gauze") and _heal_who == 0 else 0.8) * k
 			hp = minf(hp, most)
 			downs = 0
 		&"pills":
 			temp = minf(temp + 50.0 * k, most - hp)
 		&"shot":
 			temp = minf(temp + 25.0 * k, most - hp)
-			rush = 18.0
+			rush = 30.0 if traits.has(&"cow") else 18.0
 	Sound.at("item_pickup", position + Vector3(0, 1, 0), -6.0, 3.0, 1.2)
 
 
@@ -1234,13 +1284,13 @@ func use_ability() -> void:
 	wait = float(Data.CAST[id].wait)
 	match id:
 		&"rick":
-			_fan = 6
+			_fan = 8 if traits.has(&"eight") else 6
 			_fan_wait = 0.25
 			_stop_all()
 			body.hold("")
 			body.arm(&"sixer")
 		&"moist", &"bd":
-			show_time = 8.0 if id == &"moist" else 12.0
+			show_time = (12.0 if traits.has(&"overtime") else 8.0) if id == &"moist" else 18.0 if traits.has(&"ghost") else 12.0
 		_:
 			pass
 	Net.ask("ability", [pid, id, eyes() + flat_way() * 0.4, look_way() * 12.0 + Vector3(0, 3.0, 0)])
@@ -1333,7 +1383,14 @@ func hurt(damage: float, from: Vector3, zid: int, push := Vector3.ZERO, knock :=
 			_air = 0.01
 			_stop_all()
 			_dress()
-	if hp <= 0.0 and not god:
+	if hp <= 0.0 and not god and traits.has(&"nottoday") and not _once:
+		_once = true
+		hp = 1.0
+		_safe = 1.5
+		if brain == null:
+			world.hud.note("NOT TODAY", true)
+			Sound.ui("sting", -14.0, 1.3)
+	elif hp <= 0.0 and not god:
 		go_down()
 	elif god:
 		hp = maxf(hp, 1.0)
@@ -1363,6 +1420,8 @@ func get_up(share := 0.3) -> void:
 		return
 	hp = most * share
 	temp = 0.0
+	if traits.has(&"grudge"):
+		rush = maxf(rush, 8.0)
 	_set_state(Survivor.UP)
 	_dress()
 
@@ -1393,7 +1452,7 @@ func come_back(at: Vector3, share: float, full := true) -> void:
 	cased = &""
 	if full:
 		spare = maxi(spare, most_spare() / 3)
-		mag = {0: int(Arsenal.GUNS[kit.primary].mag), 1: int(Arsenal.of(kit.secondary).get("mag", 0))}
+		mag = {0: most_rounds(0), 1: most_rounds(1)}
 	_set_state(Survivor.UP)
 	_dress()
 	_safe = 1.5
@@ -1413,6 +1472,8 @@ func grabbed(zid: int) -> void:
 
 
 func freed() -> void:
+	if traits.has(&"payback") and held_by > 0 and state == Survivor.UP:
+		Net.ask("shove", [pid, position, flat_way(), 3.2, 0])
 	held_by = 0
 	_safe = maxf(_safe, 0.5)
 
@@ -1518,7 +1579,7 @@ func _hold_key(delta: float) -> void:
 func work(delta: float) -> bool:
 	var long := 0.0
 	if mate:
-		long = {"up": 3.6, "pull": 1.6, "jump": 2.6, "free": 1.0}[mate_need]
+		long = {"up": 3.6, "pull": 1.6, "jump": 2.6, "free": 1.0}[mate_need] * (0.66 if traits.has(&"hands") else 1.0)
 		world.help(pid, mate.pid)
 	elif target:
 		long = target.hold * (0.8 if world.bonus(&"affy") else 1.0)
@@ -1569,7 +1630,7 @@ func take(kind: StringName, n: int) -> void:
 	if kind in Arsenal.PRIMARIES:
 		var share := clampf((spare + mag[0]) / maxf(most_spare(), 1.0), 0.15, 1.0)
 		kit.primary = kind
-		mag[0] = int(Arsenal.GUNS[kind].mag)
+		mag[0] = most_rounds(0)
 		spare = int(most_spare() * share)
 		if slot == 0:
 			_stop_all()
@@ -1585,6 +1646,22 @@ func take(kind: StringName, n: int) -> void:
 		gadgets = maxi(n, 1)
 	if cased == &"":
 		_dress()
+
+
+## The host says this one has killed something.
+func scored(head: bool, special: bool) -> void:
+	_kills += 1
+	if traits.has(&"scav") and _kills % 25 == 0 and kit.gadget != &"" and gadgets < Arsenal.GADGETS[kit.gadget].count + 1:
+		gadgets += 1
+		Sound.ui("item_pickup", -10.0)
+	if special and traits.has(&"hungry") and _clip == &"" and state == Survivor.UP:
+		mag[slot] = maxi(mag[slot], most_rounds(slot))
+	if special and traits.has(&"encore"):
+		wait = maxf(wait - 8.0, 0.0)
+	if head and traits.has(&"coolhead") and _fan == 0:
+		wait = maxf(wait - 1.0, 0.0)
+	if show_time > 0.0 and traits.has(&"seconds"):
+		mend(3.0)
 
 
 func fill(share: float) -> void:
@@ -1691,4 +1768,14 @@ func healing() -> float:
 func pack() -> Array:
 	var bits := state | (8 if _crouch else 0) | (16 if is_on_floor() else 0) | (32 if _safe > 0.0 else 0) | (64 if _shove > 0.0 else 0) | (128 if _swing >= 0.0 else 0) | (256 if _roll >= 0.0 else 0) | (512 if _heal >= 0.0 else 0) | (1024 if torch_on else 0)
 	return [pid, position, velocity, _turn, yaw, pitch, bits, hp, temp, held() if cased == &"" else cased, _clip, _clip_u, _aim, _raise, kit.get("medical", &""), kit.get("gadget", &"") if gadgets > 0 else &"", downs,
-			clampf((spare + mag[0]) / maxf(most_spare(), 1.0), 0.0, 1.0), kit.get("secondary" if slot == 0 else "primary", &""), _roll_way, using]
+			clampf((spare + mag[0]) / maxf(most_spare(), 1.0), 0.0, 1.0), kit.get("secondary" if slot == 0 else "primary", &""), _roll_way, using, _mask(), body.fits]
+
+
+var _mask_for := {}
+var _mask_is := 0
+
+func _mask() -> int:
+	if _mask_for.hash() != traits.hash():
+		_mask_for = traits.duplicate()
+		_mask_is = Growth.packed(traits)
+	return _mask_is

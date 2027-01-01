@@ -54,6 +54,53 @@ static func whole(id: StringName) -> ArrayMesh:
 	return _made[key]
 
 
+## Something screwed onto it, in the gun's own place.
+static func part(id: StringName, what: StringName) -> ArrayMesh:
+	var key := "p_%s_%s" % [id, what]
+	if not _made.has(key):
+		var s := Shape.new(hash(key))
+		var at: Dictionary = POINTS[id]
+		var m: Vector3 = at.muzzle
+		var fat := 0.03 if id in [&"pump", &"yardsale", &"potato"] else 0.019
+		match what:
+			&"long":
+				s.rod(m + Vector3(0, 0, 0.03), m - Vector3(0, 0, 0.17), fat, DARK, 8)
+				s.rod(m - Vector3(0, 0, 0.13), m - Vector3(0, 0, 0.16), fat * 1.3, STEEL, 8)
+			&"choke":
+				s.rod(m + Vector3(0, 0, 0.03), m - Vector3(0, 0, 0.07), fat * 1.5, STEEL, 8)
+				for i in 3:
+					s.rod(m - Vector3(0, 0, 0.005 + i * 0.022), m - Vector3(0, 0, 0.014 + i * 0.022), fat * 1.66, DARK, 8)
+			&"brake":
+				s.box(m - Vector3(0, 0, 0.035), Vector3(fat * 3.2, fat * 2.6, 0.1), DARK)
+				for i in 2:
+					s.box(m - Vector3(0, 0, 0.015 + i * 0.038), Vector3(fat * 3.5, fat * 1.4, 0.016), Color(0.55, 0.3, 0.18))
+			&"dot":
+				var y: float = at.sight
+				s.box(Vector3(0, y, -0.06), Vector3(0.036, 0.014, 0.07), DARK)
+				for x: float in [-0.02, 0.02]:
+					s.box(Vector3(x, y + 0.026, -0.075), Vector3(0.005, 0.045, 0.02), DARK)
+				s.box(Vector3(0, y + 0.05, -0.075), Vector3(0.045, 0.005, 0.02), DARK)
+				s.glow = 1.6
+				s.box(Vector3(0, y + 0.026, -0.075), Vector3(0.006, 0.006, 0.004), Color(1.0, 0.15, 0.1))
+				s.glow = 0.0
+			&"scope":
+				var y: float = at.sight + 0.032
+				for z: float in [-0.02, -0.12]:
+					s.box(Vector3(0, y - 0.022, z), Vector3(0.016, 0.03, 0.018), STEEL)
+				s.rod(Vector3(0, y, 0.05), Vector3(0, y, -0.17), 0.016, DARK, 8)
+				s.rod(Vector3(0, y, -0.14), Vector3(0, y, -0.21), 0.026, DARK, 8)
+				s.rod(Vector3(0, y, 0.03), Vector3(0, y, 0.08), 0.021, DARK, 8)
+			&"big", &"pull":                       # tape round the magazine, or a loop to pull it by
+				var g: Vector3 = at.mag
+				if what == &"big":
+					s.box(g + Vector3(0.026, -0.05, 0.0), Vector3(0.026, 0.13, 0.05), DARK)
+					s.box(g + Vector3(0.01, -0.03, 0.0), Vector3(0.07, 0.022, 0.06), Color(0.72, 0.7, 0.62))
+				else:
+					s.box(g + Vector3(0, -0.1, 0.0), Vector3(0.012, 0.05, 0.034), Color(0.95, 0.5, 0.15))
+		_made[key] = s.commit()
+	return _made[key]
+
+
 static func _grip(s: Shape, c: Color, tall := 0.13) -> void:
 	s.box(Vector3(0, -0.035, 0.02), Vector3(0.036, tall, 0.052), c, Vector2(1, 0.9), Vector3(0.28, 0, 0))
 

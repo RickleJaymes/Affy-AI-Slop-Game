@@ -166,6 +166,11 @@ func set_door(id: int, s: int, from: Vector3) -> void:
 
 # --- What is put down ------------------------------------------------------------------------------------------------------------------------
 
+func _has(by: int, what: StringName) -> bool:
+	var p := world.person(by)
+	return p != null and p.traits.has(what)
+
+
 func longer(by: int) -> float:
 	var p := world.person(by)
 	return 1.5 if p and p.who == &"lapper" else 1.0
@@ -190,7 +195,7 @@ func place(id: int, kind: StringName, at: Vector3, way: Vector3, by: int, extra:
 			Build.solid(n, Vector3(wide, 2.3, 0.2), Transform3D(Basis.IDENTITY, Vector3(0, 1.15, 0)), Build.THINGS)
 			var t := Thing.make(n, Vector3(0, 0.2, 0), "Pull down the barricade", "unboard", [id], 1.2, 1.7)
 			t.mark = 1.0
-			world.nav.add_barrier(5000 + id, d[0], d[1], float(g.get("hp", BOARD_HP * longer(by))), n, 2.3)
+			world.nav.add_barrier(5000 + id, d[0], d[1], float(g.get("hp", BOARD_HP * longer(by) * (1.8 if _has(by, &"thick") else 1.0))), n, 2.3)
 			g.node = n
 			Sound.at("structure_hit_wood", at + Vector3.UP, -2.0, 7.0)
 		&"wire":
@@ -217,7 +222,7 @@ func place(id: int, kind: StringName, at: Vector3, way: Vector3, by: int, extra:
 			var h := Build.prop(n, "turret", 2, Vector3.ZERO, 0.0, 1.0, false)
 			h.name = "head"
 			g.node = n
-			g.rounds = int(240 * longer(by))
+			g.rounds = int(240 * longer(by) * (1.8 if _has(by, &"belt") else 1.0))
 			g.wait = 1.0
 			Sound.at("bolt_home", at, -2.0, 6.0)
 		&"ammobag":
@@ -276,7 +281,7 @@ func _throw(id: int, g: Dictionary) -> void:
 		if not is_inside_tree():
 			return
 	m.rotation = Vector3.ZERO
-	var secs: float = (8.0 if g.kind == &"decoy" else 6.0) * longer(g.by)
+	var secs: float = ((12.0 if _has(g.by, &"longtape") else 8.0) if g.kind == &"decoy" else 6.0) * longer(g.by)
 	if not Net.guest:
 		world.horde.lures.append({"at": world.nav.near(m.position), "left": secs})
 		world.horde.noise(m.position, 24.0, g.by)
@@ -292,7 +297,7 @@ func _throw(id: int, g: Dictionary) -> void:
 	var at := m.position
 	gadgets.erase(id)
 	m.queue_free()
-	if g.kind == &"lure":
+	if g.kind == &"lure" or _has(g.by, &"boom"):
 		if not Net.guest:
 			world.blast(at, 5.2, 260.0, g.by)
 	else:

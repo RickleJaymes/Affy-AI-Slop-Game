@@ -2,7 +2,7 @@
 class_name Shop
 
 const ALL := ["cinema_seats", "barber_chair", "barber_pole", "popcorn", "projector", "statue", "scanner", "parade_float", "podium", "glass_case", "teller", "gondola", "checkout", "freezer", "produce", "pallet_rack",
-	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck", "gnome", "piggy", "deckchair", "parasol", "telescope", "solar_rack", "baster", "fish_pills", "vodka"]
+	"forklift", "cart_row", "brush", "tent", "cot_sick", "xray", "kennel", "exam_table", "monitor", "cabinet_file", "microscope", "incubator", "vent", "skylight", "safe_box", "hat_stand", "mop", "wet_sign", "dog_bowl", "cash_bag", "hydro_tank", "pickup", "hat_duck", "gnome", "piggy", "deckchair", "hat_gnome", "hat_antlers", "ammo_press", "breakfast", "antenna", "parasol", "telescope", "solar_rack", "baster", "fish_pills", "vodka"]
 const DARK := Color(0.13, 0.13, 0.14)
 const STEEL := Color(0.5, 0.52, 0.54)
 const WOOD := Color(0.45, 0.32, 0.2)
@@ -551,3 +551,61 @@ static func solar_rack(s: Shape, _k: int) -> void:
 		for x: float in [-1.5, 1.5]:
 			s.rod(Vector3(x, 0, z - 0.4), Vector3(x, 0.82, z - 0.4), 0.03, STEEL)
 			s.rod(Vector3(x, 0, z + 0.4), Vector3(x, 0.42, z + 0.4), 0.03, STEEL)
+
+
+static func hat_gnome(s: Shape, _k: int) -> void:
+	s.loft([[Vector3(0, -0.03, 0), 0.15, 0.16, RED], [Vector3(0, 0.2, 0.01), 0.08, 0.08, RED], [Vector3(0, 0.42, 0.07), 0.008, 0.008, RED]], 9, true, true)
+	s.loft([[Vector3(0, -0.05, 0), 0.155, 0.165, RED.darkened(0.25)], [Vector3(0, 0.0, 0), 0.155, 0.165, RED.darkened(0.25)]], 9, true, true)
+
+
+static func hat_antlers(s: Shape, _k: int) -> void:
+	var c := Color(0.62, 0.48, 0.34)
+	s.rod(Vector3(-0.15, -0.01, 0), Vector3(0.15, -0.01, 0), 0.014, DARK, 5)
+	for x: float in [-1.0, 1.0]:
+		s.rod(Vector3(0.07 * x, 0, 0), Vector3(0.2 * x, 0.2, 0.02), 0.016, c, 5)
+		s.rod(Vector3(0.2 * x, 0.2, 0.02), Vector3(0.17 * x, 0.38, 0.0), 0.013, c, 5)
+		s.rod(Vector3(0.13 * x, 0.1, 0.01), Vector3(0.24 * x, 0.12, -0.06), 0.01, c, 4)
+		s.rod(Vector3(0.2 * x, 0.2, 0.02), Vector3(0.3 * x, 0.28, 0.0), 0.011, c, 4)
+		s.rod(Vector3(0.185 * x, 0.3, 0.01), Vector3(0.26 * x, 0.37, 0.0), 0.009, c, 4)
+
+
+static func ammo_press(s: Shape, _k: int) -> void:
+	s.box(Vector3(0, 0.4, 0), Vector3(1.3, 0.8, 0.7), WOOD)
+	s.box(Vector3(0, 0.83, 0), Vector3(1.4, 0.06, 0.8), WOOD.darkened(0.2))
+	s.box(Vector3(-0.2, 1.15, 0), Vector3(0.2, 0.6, 0.24), Color(0.2, 0.36, 0.3))
+	s.box(Vector3(-0.2, 1.5, 0.06), Vector3(0.3, 0.14, 0.4), Color(0.2, 0.36, 0.3))
+	s.rod(Vector3(-0.2, 1.48, 0.2), Vector3(0.35, 1.75, 0.2), 0.025, STEEL)
+	s.rock(Vector3(0.37, 1.77, 0.2), Vector3(0.09, 0.09, 0.09), RED)
+	for i in 12:
+		s.rod(Vector3(0.2 + (i % 4) * 0.07, 0.86, -0.12 + (i / 4) * 0.08), Vector3(0.2 + (i % 4) * 0.07, 0.95, -0.12 + (i / 4) * 0.08), 0.014, Color(0.82, 0.62, 0.25), 5)
+
+
+static func breakfast(s: Shape, _k: int) -> void:
+	s.box(Vector3(0, 0.45, 0), Vector3(0.9, 0.9, 0.7), Color(0.55, 0.57, 0.56))
+	s.box(Vector3(0, 0.45, 0.36), Vector3(0.6, 0.4, 0.02), DARK)
+	s.box(Vector3(0, 0.92, 0), Vector3(1.0, 0.05, 0.8), DARK)
+	s.plate(Vector3(-0.2, 0.98, 0.05), 0.2, 0.05, DARK, 10)
+	s.rod(Vector3(-0.36, 0.99, 0.15), Vector3(-0.62, 1.02, 0.35), 0.015, DARK)
+	for p: Vector3 in [Vector3(-0.26, 1.02, 0.02), Vector3(-0.13, 1.02, 0.1)]:
+		s.plate(p, 0.07, 0.015, Color(0.95, 0.94, 0.9), 8)
+		s.rock(p + Vector3(0, 0.015, 0), Vector3(0.05, 0.04, 0.05), Color(0.98, 0.72, 0.15))
+	s.loft([[Vector3(0.27, 0.95, 0), 0.11, 0.11, Color(0.2, 0.45, 0.45)], [Vector3(0.27, 1.15, 0), 0.08, 0.08, Color(0.2, 0.45, 0.45)]], 8, true, true)
+	s.rod(Vector3(-0.35, 0.9, -0.3), Vector3(-0.35, 2.4, -0.3), 0.06, DARK, 6)
+
+
+static func antenna(s: Shape, _k: int) -> void:
+	for i in 3:
+		var a := TAU * i / 3.0
+		s.rod(Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3(cos(a) * 0.08, 9.0, sin(a) * 0.08), 0.025, STEEL, 4)
+	for k in 12:
+		var r := lerpf(0.34, 0.1, k / 12.0)
+		for i in 3:
+			var a := TAU * i / 3.0
+			var b := TAU * (i + 1) / 3.0
+			s.rod(Vector3(cos(a) * r, 0.5 + k * 0.72, sin(a) * r), Vector3(cos(b) * r, 0.5 + k * 0.72 + 0.35, sin(b) * r), 0.012, STEEL, 3)
+	s.rod(Vector3(0, 9, 0), Vector3(0, 11, 0), 0.02, STEEL, 4)
+	for y: float in [9.3, 9.9, 10.5]:
+		s.rod(Vector3(-0.6, y, 0), Vector3(0.6, y, 0), 0.014, STEEL, 3)
+	s.glow = 2.0
+	s.box(Vector3(0, 11.05, 0), Vector3(0.1, 0.1, 0.1), Color(1.0, 0.2, 0.15))
+	s.glow = 0.0

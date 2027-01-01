@@ -159,6 +159,10 @@ func say_now(who: StringName, text: String) -> void:
 	say(who, text)
 
 
+func talking() -> bool:
+	return not _queue.is_empty() or _left > 0.0
+
+
 func _speak(delta: float) -> void:
 	_left -= delta
 	if _left <= 0.0 and not _queue.is_empty():

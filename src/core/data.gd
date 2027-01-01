@@ -58,7 +58,8 @@ const TOUGH: Array[float] = [0.85, 1.0, 1.15, 1.35]           ## health of speci
 const SWIFT: Array[float] = [0.9, 1.0, 1.06, 1.12]            ## how fast they run
 const PAY: Array[float] = [1.0, 1.25, 1.6, 2.2]               ## scrap and experience
 ## Bought at the mirror, worn by everybody one plays. Looks only.
-const HATS := {"cap": ["Railroad Cap", 60], "straw": ["Straw Hat", 90], "hardhat": ["Hard Hat", 140], "taco": ["Taco Hat", 260], "tophat": ["Top Hat", 400]}
+const HATS := {"cap": ["Railroad Cap", 60], "straw": ["Straw Hat", 90], "hardhat": ["Hard Hat", 140], "taco": ["Taco Hat", 260], "tophat": ["Top Hat", 400],
+	"duck": ["Duck", 0], "gnome": ["Gnome Hat", 0], "antlers": ["Antlers", 0]}                       ## price 0: won, see Growth.CHALLENGES
 const DOWNS := 3                                              ## the third time down is the last
 
 static func team_bonus(world_cast: Array, who: StringName) -> bool:

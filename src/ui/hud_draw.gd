@@ -403,14 +403,16 @@ func _scores() -> void:
 	var k := maxf(float(Settings.get_value("text_size")), 1.0)
 	var brief := k > 1.1                                           # big letters: names only for what one carries
 	var c: Dictionary = Data.CAST[p.id]
-	var wide := minf((size.x - 110.0) * 0.5, 640.0)
-	var tall := minf(size.y - 90.0, 640.0 * minf(k, 1.25))
-	var x := size.x * 0.5 - wide - 12.0
+	var wide := minf((size.x - 130.0) / 3.0, 520.0)
+	var tall := minf(size.y - 90.0, 700.0 * minf(k, 1.25))
+	var x := size.x * 0.5 - wide * 1.5 - 12.0
 	var top := (size.y - tall) * 0.5
-	var right := size.x * 0.5 + 12.0
-	for r: float in [x, right]:
+	var mid := x + wide + 12.0
+	var right := mid + wide + 12.0
+	for r: float in [x, mid, right]:
 		draw_rect(Rect2(r, top, wide, tall), Color(Ui.INK, 0.93))
 	draw_rect(Rect2(x, top, wide, 4), c.color)
+	draw_rect(Rect2(mid, top, wide, 4), c.color)
 	draw_rect(Rect2(right, top, wide, 4), Ui.AMBER)
 	# Oneself
 	var pad := 24.0
@@ -446,6 +448,31 @@ func _scores() -> void:
 			continue
 		_text(Vector2(x + 46 * k, y), Arsenal.title(what), 18, Color.WHITE)
 		y = y + 27.0 * k if brief else _para(Vector2(x + 46, y - 2), Arsenal.of(what).text, w - 46, 15, Ui.DIM) + 23.0
+	# What one has earned
+	x = mid + pad
+	y = top + 46.0 * minf(k, 1.2)
+	_text(Vector2(x, y), "PERKS", 34, c.color, 0, "title")
+	var left := Game.unpicked(p.id)
+	if left > 0:
+		_text(Vector2(x + w, y), "%d to pick in the Yard" % left, 16, Ui.AMBER, 2)
+	y += 34.0 * k
+	var any := false
+	for lv_ in range(1, Growth.MOST + 1):
+		var id := Game.perk(p.id, lv_)
+		if id == &"" or y > top + tall - 30.0:
+			continue
+		any = true
+		_text(Vector2(x, y), Growth.TEXT[id][0], 17, Ui.AMBER)
+		y = y + 24.0 * k if brief else _para(Vector2(x, y - 3), Growth.TEXT[id][1], w, 15) + 21.0
+	if not any:
+		y = _para(Vector2(x, y), "None yet. You pick them at the mirror in the Yard, one per level.", w, 16, Ui.DIM) + 30.0 * k
+	var bought := Arsenal.parts_of(p.kit).map(func(n: StringName) -> String: return Growth.PARTS[n].name)
+	for id: StringName in Game.profile.gear:
+		bought.append(Growth.GEAR[id].name)
+	if not bought.is_empty() and y < top + tall - 50.0:
+		draw_rect(Rect2(x, y - 6, w, 1), Color(1, 1, 1, 0.16))
+		_text(Vector2(x, y + 22 * k), "Bought", 17, Ui.DIM)
+		_para(Vector2(x, y + 24 * k), ", ".join(bought), w, 16)
 	# The team
 	x = right + pad
 	y = top + 46.0 * minf(k, 1.2)

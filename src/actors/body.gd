@@ -104,11 +104,15 @@ func hold(name: String) -> void:
 
 
 ## A gun for both hands; &"" puts it away.
+var fits: Array = []                          ## parts on the gun: set before arm()
+var _fits_on: Array = []
+
 func arm(id: StringName) -> void:
 	if id == &"mounted":
 		id = &"baler"
-	if gun == id:
+	if gun == id and (id == &"" or fits == _fits_on):
 		return
+	_fits_on = fits.duplicate()
 	gun = id
 	clip = &""
 	if _rig:
@@ -127,6 +131,10 @@ func arm(id: StringName) -> void:
 			m.mesh = p[k]
 			_rig.add_child(m)
 			_parts[k] = m
+	for part: StringName in _fits_on:
+		var m := MeshInstance3D.new()
+		m.mesh = Guns.part(id, part)
+		_rig.add_child(m)
 	_fresh = MeshInstance3D.new()
 	_fresh.mesh = p.mag if p.mag and id not in [&"pump", &"lever"] else Props.get_mesh("shell", 0 if id == &"pump" else 1)
 	_fresh.visible = false
@@ -167,8 +175,8 @@ func wear(name: String) -> void:
 	sk.add_child(_hat)
 	_hat.bone_idx = HEAD
 	var m := MeshInstance3D.new()
-	if name in ["tophat", "taco"]:
-		m.mesh = Props.get_mesh("top_hat" if name == "tophat" else "taco_hat")
+	if name in ["tophat", "taco", "duck", "gnome", "antlers"]:
+		m.mesh = Props.get_mesh({"tophat": "top_hat", "taco": "taco_hat", "duck": "hat_duck", "gnome": "hat_gnome", "antlers": "hat_antlers"}[name])
 	else:
 		m.mesh = Props.get_mesh("straw_hat" if name in ["straw", "cap"] else "hard_hat", 0 if name in ["straw", "hardhat"] else 1)
 	m.position = Vector3(0, 0.205, 0.005)

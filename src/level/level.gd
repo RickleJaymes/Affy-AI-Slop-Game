@@ -741,8 +741,8 @@ func note(at: Vector3, yaw: float, title: String, text: String, flat := true) ->
 func show_note(i: int, by: int) -> void:
 	var key := "%s/%d" % [world.map, i]
 	var first: bool = not Game.profile.notes.has(key)
-	if first:
-		Game.profile.notes[key] = true
+	if first or not Game.profile.notes[key] is Array:
+		Game.profile.notes[key] = [_notes[i][0], _notes[i][1]]
 		Game.changed()
 	if by == Net.my_id():
 		world.hud.paper(_notes[i][0], _notes[i][1])

@@ -68,8 +68,10 @@ func take(s: Array) -> void:
 	_raise = s[13]
 	using = s[20]
 	var g: StringName = s[9]
+	if s.size() > 22 and s[22] is Array:
+		body.fits = s[22].filter(func(f: Variant) -> bool: return f is StringName and Growth.PARTS.has(f)).slice(0, 3)
 	if Arsenal.is_gun(g):
-		if body.gun != g:
+		if body.gun != g or body.fits != body._fits_on:
 			body.hold("")
 			body.arm(g)
 	else:

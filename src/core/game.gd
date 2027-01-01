@@ -29,7 +29,7 @@ func _ready() -> void:
 # --- Saves ----------------------------------------------------------------------------------------------------------------------------
 
 static func fresh() -> Dictionary:
-	return {"v": 1, "scrap": 0, "earned": 0, "xp": {}, "loadouts": {}, "pick": {}, "done": {}, "notes": {}, "secrets": {}, "hats": [], "wear": {}, "last_boss": -1, "hard": 1, "bots": 3, "friendly": false, "played": 0, "told": {}}
+	return {"v": 1, "scrap": 0, "earned": 0, "xp": {}, "loadouts": {}, "pick": {}, "done": {}, "notes": {}, "secrets": {}, "hats": [], "wear": {}, "last_boss": -1, "hard": 1, "bots": 3, "friendly": false, "played": 0, "told": {}, "perks": {}, "parts": [], "gear": [], "tally": {}, "won": []}
 
 
 func load_profile() -> void:
@@ -83,7 +83,11 @@ func picked(who: StringName) -> int:
 
 
 func loadout(who: StringName) -> Dictionary:
-	return Arsenal.fix(loadouts(who)[picked(who)])
+	var l := Arsenal.fix(loadouts(who)[picked(who)])
+	for s: String in Growth.SLOTS:
+		if l[s] not in profile.parts:
+			l[s] = &""
+	return l
 
 
 func bank(n: int) -> void:
@@ -100,15 +104,80 @@ func earn(who: StringName, xp: int, won: bool, map: StringName, hard: int) -> vo
 	changed()
 
 
+## What was done in a run, added up over all of them, and what that wins. Returns the challenges just finished.
+func count(what: Dictionary) -> Array:
+	for k: String in what:
+		profile.tally[k] = profile.tally.get(k, 0) + what[k]
+	var out := []
+	for c: Array in Growth.CHALLENGES:
+		if c[0] not in profile.won and profile.tally.get(c[2], 0) >= c[3]:
+			profile.won.append(c[0])
+			profile.scrap += c[4]
+			profile.earned += c[4]
+			if c[5] != "" and c[5] not in profile.hats:
+				profile.hats.append(c[5])
+			out.append(c)
+	changed()
+	return out
+
+
+## How many steps towards the cure: this computer's own, or the host's if they are further.
+func steps() -> int:
+	return maxi(1 if profile.done.has(Data.CAMPAIGNS[0].maps[-1]) else 0, int(run.get("steps", 0)))
+
+
+func level_now(who: StringName) -> int:
+	return level_of(int(profile.xp.get(who, 0)))[0]
+
+
+func perk(who: StringName, level_: int) -> StringName:
+	var id := StringName((profile.perks.get(who, {}) as Dictionary).get(level_, ""))
+	return id if level_ <= level_now(who) and id in Growth.choices(who, level_) else &""
+
+
+func pick_perk(who: StringName, level_: int, id: StringName) -> void:
+	if not profile.perks.has(who):
+		profile.perks[who] = {}
+	profile.perks[who][level_] = id
+	changed()
+
+
+## Levels with nothing picked yet.
+func unpicked(who: StringName) -> int:
+	var n := 0
+	for i in range(1, level_now(who) + 1):
+		n += 1 if perk(who, i) == &"" else 0
+	return n
+
+
+## Everything that is always on: perks and gear.
+func traits(who: StringName) -> Dictionary:
+	var out := {}
+	for i in range(1, Growth.MOST + 1):
+		if perk(who, i) != &"":
+			out[perk(who, i)] = true
+	for id: StringName in profile.gear:
+		out[id] = true
+	return out
+
+
+func buy(what: StringName, price: int, list: String) -> bool:
+	if what in profile[list] or profile.scrap < price:
+		return false
+	profile.scrap -= price
+	profile[list].append(what)
+	changed()
+	return true
+
 ## 100 for the second level, 20 more for each one after that.
 static func level_of(xp: int) -> Array:
 	var n := 1
 	var need := 100
-	while xp >= need and n < 50:
+	while xp >= need and n < Growth.MOST:
 		xp -= need
 		n += 1
 		need += 20
-	return [n, xp, need]
+	return [n, mini(xp, need), need]
 
 
 func hat_of(who: StringName) -> String:
@@ -128,7 +197,7 @@ func level() -> Dictionary:
 
 ## From the title to the Yard.
 func start() -> void:
-	run = {"hard": clampi(int(profile.hard), 0, 3), "friendly": bool(profile.friendly), "bots": []}
+	run = {"hard": clampi(int(profile.hard), 0, 3), "friendly": bool(profile.friendly), "bots": [], "steps": steps()}
 	travel(&"base")
 
 
@@ -146,14 +215,35 @@ func _fill_up() -> Array:
 	return out
 
 
-## Host: everybody goes there.
-func travel(map: StringName) -> void:
+var packs := {}                      ## what everybody this computer plays had on them at the end of the last map: who -> see Player.packed_up()
+
+
+static func next_map(map: StringName) -> StringName:
+	for c: Dictionary in Data.CAMPAIGNS:
+		var i: int = c.maps.find(map)
+		if i >= 0 and i + 1 < c.maps.size():
+			return c.maps[i + 1]
+	return &""
+
+
+## How far into a campaign one may start: the first map, and every one that comes after one that has been finished.
+func may_start(map: StringName) -> bool:
+	for c: Dictionary in Data.CAMPAIGNS:
+		var i: int = c.maps.find(map)
+		if i >= 0:
+			return i == 0 or profile.done.has(c.maps[i - 1]) or profile.done.has(map)
+	return false
+
+
+## Host: everybody goes there. `carry`: with what they had at the end of the map before.
+func travel(map: StringName, carry := false) -> void:
 	if Net.guest:
 		return
 	_serial += 1
+	run.steps = maxi(steps(), int(run.get("steps", 0)))
 	if map != &"base":
 		run.bots = _fill_up()
-	_level = {"map": map, "seed": randi(), "hard": int(run.hard), "serial": _serial}
+	_level = {"map": map, "seed": randi(), "hard": int(run.hard), "serial": _serial, "carry": carry}
 	Net.move_all(_level)
 	visit(run, _level)
 

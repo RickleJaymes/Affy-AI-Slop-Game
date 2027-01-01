@@ -24,6 +24,7 @@ var temp := 0.0
 var downs := 0
 var shut_in := -1                             ## the place this one waits in to be let out
 var dead_for := 0.0
+var traits := {}                              ## perks and gear that are always on, see Growth
 var node: Node3D                              ## Player or Friend
 # The Director's:
 var stress := 0.0

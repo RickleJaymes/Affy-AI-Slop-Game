@@ -6,6 +6,7 @@ var hud: Hud
 var title := ""
 var text := ""
 var result := {}
+var extra := {}                      ## what the run won: {"levels", "won", "steps"}
 var _body: VBoxContainer
 var _edit := 0
 
@@ -61,7 +62,9 @@ func _wrap(t: String, wide: float, size := 17, color := Ui.DIM) -> Label:
 
 
 func _close_button(t := "Done") -> void:
-	_body.add_child(Ui.button(t, func() -> void: hud.close(), 22))
+	var b := Ui.button(t, func() -> void: hud.close(), 22)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_body.add_child(b)
 
 # --- Paper ------------------------------------------------------------------------------------------------------------------------------
 
@@ -100,12 +103,16 @@ func _bench() -> void:
 			_kit()
 			_again("bench"), 22)
 		tabs.add_child(b)
+	var more := Ui.button("    Better gadgets", func() -> void: hud.open("gadgets"), 22)
+	more.set_meta("quiet", true)
+	tabs.add_child(more)
+	tabs.add_child(_money())
 	var l := Arsenal.fix(all[now])
-	var row := Ui.cols(22)
+	var row := Ui.cols(20)
 	_body.add_child(row)
 	for part: Array in [["primary", "Main gun", Arsenal.PRIMARIES], ["secondary", "Sidearm or melee", Arsenal.SECONDARIES], ["medical", "Medical", Arsenal.MEDICAL.keys()], ["gadget", "Gadget", Arsenal.GADGETS.keys()]]:
 		var v := Ui.rows(0)
-		v.custom_minimum_size = Vector2(286, 0)
+		v.custom_minimum_size = Vector2(212, 0)
 		row.add_child(v)
 		v.add_child(Ui.label(part[1], 17, Ui.AMBER, "bold"))
 		v.add_child(Ui.gap(4))
@@ -121,10 +128,201 @@ func _bench() -> void:
 			b.mouse_entered.connect(_tell.bind(id))
 			b.focus_entered.connect(_tell.bind(id))
 			v.add_child(b)
-	_info = _wrap("", 1180, 19, Ui.BONE)
+	var v := Ui.rows(0)
+	v.custom_minimum_size = Vector2(300, 0)
+	row.add_child(v)
+	for slot: String in Growth.SLOTS:
+		v.add_child(Ui.label(Growth.SLOTS[slot], 17, Ui.AMBER, "bold"))
+		for id: StringName in Growth.PARTS:
+			var g: Dictionary = Growth.PARTS[id]
+			if g.slot != slot:
+				continue
+			var own: bool = id in Game.profile.parts
+			var on: bool = own and l[slot] == id
+			var b := Ui.button(("● " if on else "") + g.name + ("" if own else "   %d" % g.price), func() -> void:
+				if not own:
+					if not Game.buy(id, g.price, "parts"):
+						Sound.ui("dry_fire", -14.0)
+						return
+					Sound.ui("till", -10.0)
+				all[now] = l.duplicate()
+				all[now][slot] = &"" if on else id
+				_kit()
+				_again("bench"), 18)
+			b.add_theme_color_override("font_color", Ui.AMBER if on else Ui.BONE if own or Game.profile.scrap >= g.price else Ui.DIM)
+			b.set_meta("quiet", true)
+			b.mouse_entered.connect(_tell_part.bind(id))
+			b.focus_entered.connect(_tell_part.bind(id))
+			v.add_child(b)
+		v.add_child(Ui.gap(5))
+	_info = _wrap("", 1220, 19, Ui.BONE)
 	_info.custom_minimum_size.y = 56
 	_body.add_child(_info)
 	_tell(l.primary)
+	_close_button()
+
+
+func _money() -> Label:
+	var l := Ui.label("        %d scrap" % Game.profile.scrap, 21, Ui.AMBER, "bold")
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return l
+
+
+func _tell_part(id: StringName) -> void:
+	if is_instance_valid(_info):
+		var g: Dictionary = Growth.PARTS[id]
+		_info.text = "%s: %s\n%s" % [g.name, g.text, "Yours. Goes on any main gun, click to put it on or take it off." if id in Game.profile.parts else "%d scrap, once. Goes on any main gun." % g.price]
+
+# --- Bought once, always on ---------------------------------------------------------------------------------------------------------------
+
+func _gadgets() -> void:
+	_head("BETTER GADGETS", "Bought once, always on, whoever you play.")
+	_shop("bench", "gadgets")
+
+
+func _clinic() -> void:
+	_head("DOC'S CLINIC", "\"I've only ever treated cows. Lie down and moo.\"")
+	_shop("doc", "clinic")
+
+
+func _works() -> void:
+	_head("FIX UP THE YARD", "Affy builds it, you pay for it. Everybody here gets to look at it.")
+	_shop("yard", "works")
+
+
+func _shop(where: String, again: String) -> void:
+	_body.add_child(_money())
+	_body.add_child(Ui.gap(2))
+	for id: StringName in Growth.GEAR:
+		var g: Dictionary = Growth.GEAR[id]
+		if g.where != where:
+			continue
+		var own: bool = id in Game.profile.gear
+		var h := Ui.cols(20)
+		_body.add_child(h)
+		var b := Ui.button(("● " if own else "") + g.name, func() -> void:
+			if Game.buy(id, g.price, "gear"):
+				Sound.ui("till", -10.0)
+				_refresh()
+				_again(again), 22)
+		b.custom_minimum_size.x = 270
+		b.disabled = own or Game.profile.scrap < g.price
+		if own:
+			b.add_theme_color_override("font_disabled_color", Ui.AMBER)
+		h.add_child(b)
+		var p := Ui.label("yours" if own else "%d scrap" % g.price, 18, Ui.DIM if own or Game.profile.scrap < g.price else Ui.AMBER)
+		p.custom_minimum_size.x = 100
+		p.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(p)
+		var l := _wrap(g.text, 560, 18, Ui.BONE)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(l)
+	_body.add_child(Ui.gap(6))
+	_close_button()
+
+
+## The one in the Yard has it from now on.
+func _refresh() -> void:
+	var p := hud.world.player
+	if p:
+		p.traits = Game.traits(p.id)
+		if not hud.world.fight():
+			p.outfit(Game.loadout(p.id))
+			hud.world.level.people_changed()
+
+# --- Perks ------------------------------------------------------------------------------------------------------------------------------------
+
+func _perks() -> void:
+	var who := Game.character
+	var now := Game.level_now(who)
+	var left := Game.unpicked(who)
+	_head("PERKS", "%s is level %d. Pick one of two at every level. You can change your mind here any time." % [Data.CAST[who].name, now])
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 18)
+	g.add_theme_constant_override("v_separation", 1)
+	_body.add_child(g)
+	for lv in range(1, Growth.MOST + 1):
+		var open := lv <= now
+		var picked := Game.perk(who, lv)
+		var n := Ui.label(str(lv), 24, Ui.AMBER if open and picked == &"" else Ui.BONE if open else Ui.DIM, "title")
+		n.custom_minimum_size.x = 34
+		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		g.add_child(n)
+		for id: StringName in Growth.choices(who, lv):
+			var v := Ui.rows(0)
+			v.custom_minimum_size.x = 640
+			g.add_child(v)
+			var b := Ui.button(("● " if picked == id else "") + Growth.TEXT[id][0], func() -> void:
+				Game.pick_perk(who, lv, id)
+				Sound.ui("keys", -16.0)
+				_refresh()
+				_again("perks"), 19)
+			for s: String in ["normal", "hover", "focus", "pressed", "disabled"]:
+				var st: StyleBox = b.get_theme_stylebox(s)
+				st.content_margin_top = 1
+				st.content_margin_bottom = 1
+			b.disabled = not open
+			if picked == id:
+				b.add_theme_color_override("font_color", Ui.AMBER)
+			if picked != &"":
+				b.set_meta("quiet", true)
+			v.add_child(b)
+			v.add_child(_wrap("    " + Growth.TEXT[id][1], 640, 16, Ui.BONE if picked == id else Ui.DIM))
+	if left > 0:
+		_body.add_child(Ui.label("%d left to pick" % left, 19, Ui.AMBER, "bold"))
+	_close_button()
+
+# --- What has been done --------------------------------------------------------------------------------------------------------------------------
+
+func _marks() -> void:
+	_head("THE WALL", "What you've done, and what you've found.")
+	var h := Ui.cols(44)
+	_body.add_child(h)
+	var left := Ui.rows(3)
+	left.custom_minimum_size.x = 620
+	h.add_child(left)
+	left.add_child(Ui.label("Challenges", 20, Ui.AMBER, "bold"))
+	for c: Array in Growth.CHALLENGES:
+		var won: bool = c[0] in Game.profile.won
+		var n := mini(int(Game.profile.tally.get(c[2], 0)), c[3])
+		var row := Ui.cols(12)
+		left.add_child(row)
+		var what := Ui.label(("● " if won else "") + String(c[1]), 18, Ui.DIM if won else Ui.BONE)
+		what.custom_minimum_size.x = 350
+		row.add_child(what)
+		var much := Ui.label("done" if won else "%d / %d" % [n, c[3]], 18, Ui.good() if won else Ui.BONE)
+		much.custom_minimum_size.x = 80
+		row.add_child(much)
+		row.add_child(Ui.label("%d scrap%s" % [c[4], " + " + Data.HATS[c[5]][0] if c[5] != "" else ""], 16, Ui.DIM))
+	var right := Ui.rows(3)
+	right.custom_minimum_size.x = 480
+	h.add_child(right)
+	right.add_child(Ui.label("Secrets", 20, Ui.AMBER, "bold"))
+	var any := false
+	for k: String in Game.profile.secrets:
+		any = true
+		right.add_child(Ui.label("%s: %s" % [Data.MAPS.get(StringName(k.get_slice("/", 0)), {"name": "?"}).name, Game.profile.secrets[k]], 17, Ui.BONE))
+	if not any:
+		right.add_child(Ui.label("None yet. Every map hides one.", 17, Ui.DIM))
+	right.add_child(Ui.gap(8))
+	right.add_child(Ui.label("Notes", 20, Ui.AMBER, "bold"))
+	var box := ScrollContainer.new()
+	box.custom_minimum_size = Vector2(480, 220)
+	box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(box)
+	var list := Ui.rows(0)
+	box.add_child(list)
+	any = false
+	for k: String in Game.profile.notes:
+		if Game.profile.notes[k] is Array:
+			any = true
+			var b := Ui.button(Game.profile.notes[k][0], func() -> void: hud.paper(Game.profile.notes[k][0], Game.profile.notes[k][1]), 17)
+			b.set_meta("quiet", true)
+			list.add_child(b)
+	if not any:
+		list.add_child(Ui.label("None yet. Read what people left lying around.", 17, Ui.DIM))
+	_body.add_child(Ui.gap(4))
 	_close_button()
 
 
@@ -143,7 +341,11 @@ func _kit() -> void:
 
 # --- The board --------------------------------------------------------------------------------------------------------------------------------
 
+var _where: StringName = &"detour"
+
 func _board() -> void:
+	if not Game.may_start(_where):
+		_where = &"detour"
 	var boss := not Net.guest
 	_head("WHERE TO", "Gob runs the board. Don't touch her pins." if boss else "Only the host can pick. Talk them into something stupid.")
 	var h := Ui.cols(40)
@@ -155,11 +357,20 @@ func _board() -> void:
 		left.add_child(Ui.label(c.name, 28, Ui.AMBER, "title"))
 		left.add_child(_wrap(c.text, 500))
 		left.add_child(Ui.gap(6))
-		for m: StringName in c.maps:
+		for i: int in c.maps.size():
+			var m: StringName = c.maps[i]
 			var done := int(Game.profile.done.get(m, -1))
-			left.add_child(Ui.label("1.  %s%s" % [Data.MAPS[m].name, "     done on %s" % Data.LEVELS[done] if done >= 0 else ""], 22, Ui.BONE, "bold"))
+			var may := Game.may_start(m)
+			var b := Ui.button("%s%d.  %s%s" % ["● " if m == _where else "    ", i + 1, Data.MAPS[m].name, "     done on %s" % Data.LEVELS[done] if done >= 0 else ""], func() -> void:
+				_where = m
+				_again("board"), 22)
+			b.disabled = not boss or not may
+			b.set_meta("quiet", true)
+			if m == _where:
+				b.add_theme_color_override("font_color", Ui.AMBER)
+			left.add_child(b)
 	left.add_child(Ui.gap(4))
-	left.add_child(_wrap("This is the first map. The rest of the campaign isn't built yet.", 500, 16))
+	left.add_child(_wrap("The maps follow each other, and you keep what you carry. Once you've reached one you can start from it here.", 500, 16))
 	var right := Ui.rows(4)
 	right.custom_minimum_size.x = 480
 	h.add_child(right)
@@ -195,7 +406,7 @@ func _board() -> void:
 	if boss:
 		go.add_child(Ui.button("Start", func() -> void:
 			hud.close()
-			Game.travel(&"detour"), 32))
+			Game.travel(_where), 32))
 	go.add_child(Ui.button("Not yet", func() -> void: hud.close(), 22))
 
 
@@ -246,7 +457,13 @@ func _mirror() -> void:
 		r.add_child(Ui.gap(2))
 		r.add_child(Ui.label("%s: %s" % [p[0], p[1]], 19, Ui.AMBER, "bold"))
 		r.add_child(_wrap(p[2], 620, 18, Ui.BONE))
-	r.add_child(Ui.gap(8))
+	r.add_child(Ui.gap(4))
+	var left := Game.unpicked(Game.character)
+	var pk := Ui.button("Perks%s" % ("   %d to pick" % left if left > 0 else ""), func() -> void: hud.open("perks"), 24)
+	pk.set_meta("quiet", true)
+	if left > 0:
+		pk.add_theme_color_override("font_color", Ui.AMBER)
+	r.add_child(pk)
 	r.add_child(Ui.label("Hats        you have %d scrap" % Game.profile.scrap, 19, Ui.AMBER, "bold"))
 	var g := Ui.cols(4)
 	r.add_child(g)
@@ -255,13 +472,13 @@ func _mirror() -> void:
 	g.add_child(col)
 	var k := 0
 	for hat: String in [""] + Data.HATS.keys():
-		if k == 3:
+		if k % 3 == 0 and k > 0:
 			col = Ui.rows(0)
 			g.add_child(col)
 		k += 1
 		var own: bool = hat == "" or hat in Game.profile.hats
 		var price: int = 0 if hat == "" else Data.HATS[hat][1]
-		var b := Ui.button(("● " if hat == wears else "") + ("No hat" if hat == "" else Data.HATS[hat][0]) + ("" if own else "   %d scrap" % price), func() -> void:
+		var b := Ui.button(("● " if hat == wears else "") + ("No hat" if hat == "" else Data.HATS[hat][0]) + ("" if own else "   %d scrap" % price if price > 0 else "   (a challenge)"), func() -> void:
 			if not own:
 				Game.profile.scrap -= price
 				Game.profile.hats.append(hat)
@@ -271,7 +488,7 @@ func _mirror() -> void:
 			hud.world.player.body.wear(hat)
 			Game.set_character(Game.character)
 			_again("mirror"), 18)
-		b.disabled = not own and Game.profile.scrap < price
+		b.disabled = not own and (Game.profile.scrap < price or price == 0)
 		b.set_meta("quiet", true)
 		col.add_child(b)
 	_close_button()
@@ -318,7 +535,8 @@ static func awards(score: Dictionary, names: Dictionary) -> Dictionary:
 
 func _results() -> void:
 	var won: bool = result.won
-	var l := Ui.label("YOU MADE IT" if won else "EVERYBODY'S DEAD", 60, Ui.good() if won else Ui.bad(), "title")
+	var ends := won and hud.world.map == Data.CAMPAIGNS[0].maps[-1]
+	var l := Ui.label("YOU GOT DOC OUT" if ends else "YOU MADE IT" if won else "EVERYBODY'S DEAD", 60, Ui.good() if won else Ui.bad(), "title")
 	_body.add_child(l)
 	_body.add_child(Ui.label("%s, %s     %s     %s" % [Data.MAPS.get(hud.world.map, Data.MAPS[&"base"]).name, Data.LEVELS[hud.world.level_no], Ui.clock(result.secs), "all the way" if won else "%d%% of the way" % int(result.share * 100.0)], 20, Ui.DIM))
 	var g := GridContainer.new()
@@ -346,11 +564,23 @@ func _results() -> void:
 	_body.add_child(Ui.gap(6))
 	var lv: Array = Game.level_of(int(Game.profile.xp.get(Game.character, 0)))
 	_body.add_child(Ui.label("+%d experience for %s (level %d)      %d scrap in all" % [result.xp, Data.CAST[Game.character].name, lv[0], Game.profile.scrap], 20, Ui.BONE))
+	if extra.get("levels", 0) > 0:
+		_body.add_child(Ui.label("New perk to pick, at the mirror in the Yard", 20, Ui.AMBER, "bold"))
+	for c: Array in extra.get("won", []):
+		_body.add_child(Ui.label("Challenge done: %s      +%d scrap%s" % [c[1], c[4], ", " + Data.HATS[c[5]][0] if c[5] != "" else ""], 19, Ui.good(), "bold"))
+	if ends:
+		_body.add_child(_wrap("Doc Hollis is coming home with you. This Old Man has what they all have, only slower. Next question: how does it work?", 900, 20, Ui.BONE))
 	_body.add_child(Ui.gap(6))
 	if Net.guest:
 		_body.add_child(Ui.label("The host picks what happens next.", 20, Ui.DIM))
 		return
 	var h := Ui.cols(16)
 	_body.add_child(h)
+	var next := Game.next_map(hud.world.map)
+	if ends:
+		h.add_child(Ui.button("Take Doc to the Yard", func() -> void: Net.ask("home", [Net.my_id()]), 28))
+	if won and next != &"":
+		h.add_child(Ui.button("Go on: %s" % Data.MAPS[next].name, func() -> void: Net.ask("next", [Net.my_id()]), 28))
 	h.add_child(Ui.button("Again" if won else "Try again", func() -> void: Net.ask("again", [Net.my_id()]), 28))
-	h.add_child(Ui.button("Back to the Yard", func() -> void: Net.ask("home", [Net.my_id()]), 28))
+	if not ends:
+		h.add_child(Ui.button("Back to the Yard", func() -> void: Net.ask("home", [Net.my_id()]), 28))

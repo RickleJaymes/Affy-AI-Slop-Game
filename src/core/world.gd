@@ -197,6 +197,8 @@ func _add(pid: int, who: StringName) -> void:
 			l.outfit(Game.loadout(who) if pid > 0 else Bot.loadout(who))
 		else:
 			l.outfit(Game.loadout(who))
+		if fight() and Game.level().get("carry", false) and Game.packs.has(who):
+			l.unpack(Game.packs[who])
 		if pid > 0:
 			player = l
 			l.hit_something.connect(hud.hit)
@@ -231,6 +233,7 @@ func local(p: Player) -> void:
 	var s: Survivor = people.get(p.pid)
 	if s:
 		_read(s, p.position, p.velocity, p.yaw, p.pitch, p.low(), p.hp, p.temp, p.held(), p.downs, clampf((p.spare + p.mag[0]) / maxf(p.most_spare(), 1.0), 0.0, 1.0), p.kit.get("medical", &""), p.kit.get("gadget", &"") if p.gadgets > 0 else &"")
+		s.traits = p.traits
 
 
 func _read(s: Survivor, at: Vector3, vel: Vector3, yaw: float, pitch: float, low: bool, hp: float, temp: float, gun: StringName, downs: int, ammo: float, medical: StringName, gadget: StringName) -> void:
@@ -253,6 +256,9 @@ func on_push(sender: int, a: Array) -> void:
 		return
 	var s: Survivor = people[a[0]]
 	_read(s, a[1], a[2], a[4], a[5], a[6] & 8 != 0, a[7], a[8], a[9], a[16], a[17], a[14], a[15])
+	if a.size() > 21 and a[21] is int and a[21] != s.get_meta("mask", 0):
+		s.set_meta("mask", a[21])
+		s.traits = Growth.unpacked(a[21])
 	(friends[a[0]] as Friend).take(a)
 
 # --- Every step ---------------------------------------------------------------------------------------------------------------------------------
@@ -286,6 +292,7 @@ func _physics_process(delta: float) -> void:
 	if over:
 		return
 	director.tick(delta)
+	_secrets()
 	_waiting_rooms()
 	_is_it_over(delta)
 
@@ -358,6 +365,17 @@ func score(pid: int, what: String, much: float) -> void:
 
 func left_safe_room() -> void:
 	Net.tell("left_room", [])
+	_warn()
+
+
+## Somebody has paid for the antenna.
+func _warn() -> void:
+	await get_tree().create_timer(9.0).timeout
+	if not is_inside_tree() or not people.values().any(func(p: Survivor) -> bool: return p.traits.has(&"antenna")):
+		return
+	var big := director.bosses.any(func(b: Dictionary) -> bool: return b.kind != 0 and not b.done)
+	hush(4.0)
+	Net.tell("line", [&"lapper", "Antenna's got one fat dot ahead of you. That ain't a dot. That's a problem." if big else "Antenna's clean. Nothing big out there. Plenty of small."])
 
 
 func quiet_now() -> void:
@@ -480,7 +498,7 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 			_hits(p, args[1], args[2], args[3])
 		"shove":
 			p.ignored = 0.0
-			var n := horde.shove(args[1], args[2], minf(args[3], 3.2), -1.1 if args.size() > 4 and people.size() == 1 else 0.1, pid, 1.5 if p.who == &"bunny" else 1.0)
+			var n := horde.shove(args[1], args[2], minf(args[3], 3.2), -1.1 if args.size() > 4 and (people.size() == 1 or p.traits.has(&"payback")) else 0.1, pid, (1.5 if p.who == &"bunny" else 1.0) * (1.6 if p.traits.has(&"doorman") else 1.0))
 			pieces.shoved(args[1], args[2], args[3], pid)
 			if n > 0:
 				Net.tell("shoved", [args[1] + args[2]])
@@ -532,13 +550,14 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 			_bag(p, args[1])
 		"eat":
 			if pieces.gadgets.has(args[1]):
+				var cook: Survivor = people.get(pieces.gadgets[args[1]].by)
 				Net.tell("dropped", [args[1]])
-				to(pid, "mend", [30.0])
+				to(pid, "mend", [30.0, cook != null and cook.traits.has(&"spicy")])
 		"ability":
 			_ability(p, args[1], args[2], args[3])
 		"patch":
 			if people.has(args[1]):
-				to(args[1], "patched", [])
+				to(args[1], "patched", [args.size() > 2 and args[2] == true])
 				score(pid, "healed", 1)
 				banter("heal_friend", args[1])
 		"healed":
@@ -570,7 +589,10 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 				score(pid, k, args[1][k])
 		"again":
 			if pid == 1 and over:
-				Game.travel(map)
+				Game.travel(map, Game.level().get("carry", false))
+		"next":
+			if pid == 1 and over and won and Game.next_map(map) != &"":
+				Game.travel(Game.next_map(map), true)
 		"home":
 			if pid == 1:
 				Game.travel(&"base")
@@ -611,12 +633,14 @@ func _to_me(p: Player, what: String, a: Array) -> void:
 			Sound.at("mag_in", p.position + Vector3.UP, -5.0, 3.0)
 		"mend":
 			p.mend(a[0])
+			if a.size() > 1 and a[1]:
+				p.rush = maxf(p.rush, 8.0)
 			Sound.at("use_eat", p.position + Vector3.UP, -5.0, 3.0)
 		"patched":
-			p.take_medicine(&"medkit")
+			p.take_medicine(&"medkit", a.size() > 0 and a[0])
 			p.downs = 0
 		"round":
-			if p.slot == 0 and p.mag[0] < int(Arsenal.GUNS[p.kit.primary].mag):
+			if p.slot == 0 and p.mag[0] < p.most_rounds(0):
 				p.mag[0] += 1
 			elif p.slot == 1 and Arsenal.is_gun(p.kit.secondary) and p.mag[1] < int(Arsenal.GUNS[p.kit.secondary].mag):
 				p.mag[1] += 1
@@ -626,6 +650,7 @@ func _to_me(p: Player, what: String, a: Array) -> void:
 			p.cased = &""
 			p._dress()
 		"kill":
+			p.scored(a[0], a.size() > 1 and a[1])
 			if p.brain == null:
 				hud.hit(5 if a[0] else 2)
 		"note":
@@ -658,7 +683,7 @@ func _hits(p: Survivor, gun: StringName, hits: Array, way: Vector3) -> void:
 		score(p.pid, "damage", dmg)
 		if not z.alive():
 			var head: bool = h[1] == Zed.HEAD
-			to(p.pid, "kill", [head])
+			to(p.pid, "kill", [head, z.kind != Zed.COMMON])
 			if head:
 				score(p.pid, "heads", 1)
 				if bonus(&"rick"):
@@ -796,7 +821,7 @@ func _help(p: Survivor, who: int, need: String) -> void:
 				score(p.pid, "saves", 1)
 		"jump":
 			if m.state == Survivor.DEAD:
-				to(who, "back", [m.at, 0.5, false])
+				to(who, "back", [m.at, 1.0 if p.traits.has(&"charge") else 0.5, false])
 				score(p.pid, "saves", 1)
 				Net.tell("zap", [m.at])
 				banter("jumped", who)
@@ -857,12 +882,14 @@ func _gadget(p: Survivor, kind: StringName, at: Vector3, way: Vector3, extra: Va
 
 func _bag(p: Survivor, id: int) -> void:
 	var g: Dictionary = pieces.gadgets.get(id, {})
-	if g.is_empty() or g.used.has(p.pid):
+	var by: Survivor = people.get(g.get("by", 0))
+	var each := 2 if by and by.traits.has(&"bags") else 1
+	if g.is_empty() or g.used.get(p.pid, 0) >= each:
 		to(p.pid, "note", ["bag"])
 		return
-	g.used[p.pid] = true
+	g.used[p.pid] = g.used.get(p.pid, 0) + 1
 	to(p.pid, "ammo", [1.0])
-	if g.used.size() >= people.size():
+	if g.used.size() >= people.size() and g.used.values().min() >= each:
 		Net.tell("dropped", [id])
 
 
@@ -875,11 +902,19 @@ func _ability(p: Survivor, who: StringName, at: Vector3, way: Vector3) -> void:
 			_next += 1
 			Net.tell("placed", [_next, &"decoy", at, way, p.pid, 0])
 		&"moist":
-			p.wanted = 8.0
+			p.wanted = 12.0 if p.traits.has(&"overtime") else 8.0
 		&"bd":
-			p.ignored = 12.0
+			p.ignored = 18.0 if p.traits.has(&"ghost") else 12.0
+			if p.traits.has(&"cover"):
+				for o: Survivor in people.values():
+					if o != p and o.at.distance_to(p.at) < 8.0:
+						o.ignored = maxf(o.ignored, 6.0)
 		&"bunny":
-			horde.shove(p.at, Vector3.FORWARD, 6.0, -2.0, p.pid, 1.8)
+			horde.shove(p.at, Vector3.FORWARD, 9.0 if p.traits.has(&"wide") else 6.0, -2.0, p.pid, 1.8)
+			if p.traits.has(&"chaser"):
+				for o: Survivor in people.values():
+					if o.is_up() and o.at.distance_to(p.at) < 10.0:
+						to(o.pid, "mend", [25.0])
 			for o: Survivor in people.values():
 				if o.held_by and o.at.distance_to(p.at) < 14.0:
 					var z: Zed = horde.all.get(o.held_by)
@@ -887,12 +922,15 @@ func _ability(p: Survivor, who: StringName, at: Vector3, way: Vector3) -> void:
 						Specials.shoved(horde, z, (z.at - p.at).normalized(), p.pid)
 					let_go(o.pid)
 		&"tdog":
-			for i in 4:
-				var a := TAU * i / 4.0 + 0.4
+			var plates := 6 if p.traits.has(&"platter") else 4
+			for i in plates:
+				var a := TAU * i / plates + 0.4
 				_next += 1
 				Net.tell("placed", [_next, &"plate", floor_at(p.at + Vector3(cos(a), 0, sin(a)) * 0.95, p.at), Vector3.FORWARD, p.pid, 0])
 		&"lapper":
-			Net.tell("reveal", [8.0])
+			Net.tell("reveal", [14.0 if p.traits.has(&"longping") else 8.0])
+			if p.traits.has(&"jam"):
+				horde.shove(p.at, Vector3.FORWARD, 7.0, -2.0, p.pid, 1.4)
 
 
 func floor_at(at: Vector3, otherwise := Vector3.INF) -> Vector3:
@@ -1059,6 +1097,8 @@ func on_tell(what: String, a: Array) -> void:
 			_scrap(a[0], a[1])
 		"read":
 			level.show_note(a[0], a[1])
+		"secret":
+			_found(a[0], a[1])
 		"zap":
 			Sound.at("zap", a[0] + Vector3.UP, 0.0, 8.0)
 			Fx.burst(self, a[0] + Vector3.UP, Color(0.8, 0.9, 1.0), 18, 4.0, 0.04, 0.4)
@@ -1129,12 +1169,57 @@ func on_tell(what: String, a: Array) -> void:
 			level.on_tell(what, a)
 
 
+## Host: somebody stands in a room nobody was meant to find.
+func _secrets() -> void:
+	if Engine.get_physics_frames() % 20:
+		return
+	for i in level.secrets.size():
+		if st.secrets.has(i):
+			continue
+		for p: Survivor in people.values():
+			if p.pid > 0 and p.is_up() and (level.secrets[i][0] as AABB).has_point(p.at + Vector3(0, 0.3, 0)):
+				Net.tell("secret", [i, p.pid])
+				break
+
+
+func _found(i: int, by: int) -> void:
+	if st.secrets.has(i) or i >= level.secrets.size():
+		return
+	st.secrets[i] = true
+	var key := "%s/%d" % [map, i]
+	var n := int(25 * Data.PAY[level_no])
+	Game.bank(n)
+	if not Game.profile.secrets.has(key):
+		Game.profile.secrets[key] = level.secrets[i][1]
+		Game.count({"secrets": 1})
+	hud.banner("SECRET ROOM", level.secrets[i][1])
+	hud.gain(n, by)
+	Sound.ui("reward", -10.0)
+
+
+var won := false
+
 func _end(a: Array) -> void:
 	Sound.music(0)
-	var won: bool = a[0]
+	won = a[0]
 	var pay: float = Data.PAY[level_no]
 	var xp := int((150.0 if won else 25.0 + 90.0 * a[2]) * pay)
+	var before := Game.level_now(Game.character)
+	var steps := Game.steps()
 	Game.earn(Game.character, xp, won, map, level_no)
+	if won:                                             # into the next safe room with what one has on them
+		Game.packs.clear()
+		for pid: int in mine:
+			Game.packs[people[pid].who] = (mine[pid] as Player).packed_up()
+	var did := {}
+	var mine_: Dictionary = a[1].get(Net.my_id(), {})
+	for k: String in ["heads", "specials", "bosses", "saves", "healed", "gifts"]:
+		did[k] = int(mine_.get(k, 0))
+	if won:
+		did.clean = 0 if mine_.get("downs", 0) > 0 else 1
+		did.brutal = 1 if level_no >= 2 else 0
+		did.closed = 1 if map == Data.CAMPAIGNS[0].maps[-1] else 0
+	hud._panels.extra = {"levels": Game.level_now(Game.character) - before, "won": Game.count(did), "steps": Game.steps() > steps}
 	Sound.ui("reward" if won else "dead_air", -8.0)
 	hud.results(won, a[1], a[2], a[3], a[4], xp)
 

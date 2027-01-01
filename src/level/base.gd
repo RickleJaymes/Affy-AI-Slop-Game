@@ -4,7 +4,7 @@ extends Level
 
 const HALF := Vector2(27, 21)
 const FOLK := {&"rick": [Vector3(-3.6, 0, 3.8), -0.9], &"affy": [Vector3(-9.2, 0, -8.4), 2.4], &"gob": [Vector3(-3.9, 0, -16.6), 2.9], &"moist": [Vector3(-9.6, 0, 9.2), -1.4],
-	&"bd": [Vector3(-16.0, 0, 4.0), 2.6], &"bunny": [Vector3(11.0, 0, 9.0), 1.0], &"tdog": [Vector3(-7.4, 0, 10.8), 0.5], &"old_man": [Vector3(3.9, 0, 5.4), 0.95], &"lapper": [Vector3(6.4, 0, -9.0), 0.9]}
+	&"bd": [Vector3(-16.0, 0, 4.0), 2.6], &"bunny": [Vector3(11.0, 0, 9.0), 1.0], &"tdog": [Vector3(-7.4, 0, 10.8), 0.5], &"old_man": [Vector3(3.9, 0, 5.4), 0.95], &"lapper": [Vector3(6.4, 0, -9.0), 0.9], &"doc": [Vector3(-17.4, 0, 1.4), -1.7]}
 const TARGETS := [Vector3(15.5, 0, 2.5), Vector3(20.5, 0, 3.5), Vector3(24.5, 0, 0), Vector3(13.8, 0, -4.5), Vector3(18.0, 0, -6), Vector3(23.0, 0, -8), Vector3(15.5, 0, -13), Vector3(20.5, 0, -16.5), Vector3(24.8, 0, -17)]
 
 var picture := false                  ## only behind the title
@@ -42,9 +42,11 @@ func make() -> void:
 	_board()
 	_middle()
 	_range()
+	_bought()
 	_plants()
 	for id: StringName in FOLK:
 		_person(id)
+	_doc_here()
 	if picture:
 		for id: StringName in {&"rick": 0, &"affy": 0, &"moist": 0, &"bunny": 0, &"tdog": 0, &"old_man": 0, &"lapper": 0, &"bd": 0, &"gob": 0}:
 			var s: Array = {&"rick": [Vector3(1.5, 0, 6.6), 0.35], &"affy": [Vector3(2.6, 0, 6.2), 0.5], &"moist": [Vector3(3.8, 0, 7.6), 0.75], &"bunny": [Vector3(0.5, 0, 5.4), 0.2], &"tdog": [Vector3(2.0, 0, 4.7), 0.3],
@@ -164,7 +166,7 @@ func _middle() -> void:
 	for x: float in [-6.0, 8.0]:
 		lamp(Vector3(x, 4.3, -9 if x < 0 else -6.5), Color(1, 0.82, 0.5), 1.6, 9.0)
 	var glass := Thing.make(self, Vector3(-3, 0, 16.2), "Change who you are", "open", ["mirror"], 0.0, 2.4)
-	glass.sub = "Character, level, hats"
+	glass.sub = "Character, perks, hats"
 	glass.mark = 1.2
 	glass.model(Props.get_mesh("mirror"), Transform3D(Basis(Vector3.UP, 0.1), Vector3.ZERO))
 	# This Old Man: a chair by the fire, a blanket, and everything anybody brought him.
@@ -179,11 +181,89 @@ func _middle() -> void:
 		var m := MeshInstance3D.new()
 		m.mesh = Critters.deer()
 		d.add_child(m)
-		d.position = Vector3(-14 - i * 5.0, 0, -2 + i * 3.0)
+		d.position = Vector3(-9 - i * 5.0, 0, -3 - i * 3.0)
 		d.set_meta("goal", d.position)
 		add_child(d)
 		_deer.append(d)
 
+
+# --- What scrap and rescued people have added ------------------------------------------------------------------------------------------------
+
+var _clinic: Node3D                   ## only once Doc Hollis lives here
+var _works := {}                      ## gear id -> what of it stands in the Yard
+
+func _bought() -> void:
+	_clinic = Node3D.new()
+	add_child(_clinic)
+	var at := Vector3(-21.6, 0, 1.4)
+	for p: Array in [["tent", 0, at, PI / 2, 1.15], ["cot_sick", 0, at + Vector3(-0.6, 0, -1.3), PI / 2, 1.0], ["exam_table", 0, at + Vector3(-0.4, 0, 1.1), PI / 2, 1.0], ["cabinet_file", 0, at + Vector3(-3.6, 0, 0.2), PI / 2, 1.0],
+			["monitor", 0, at + Vector3(1.4, 0, -1.6), 0.4, 1.0], ["microscope", 0, Vector3(-18.9, 0.84, 3.7), 0.3, 1.0], ["table", 1, Vector3(-18.7, 0, 3.7), 0.0, 1.0], ["bottle", 2, Vector3(-18.2, 0.84, 3.6), 0.0, 0.6], ["dog_bowl", 0, Vector3(-17.4, 0, -0.6), 0.0, 1.0]]:
+		var m := Build.prop(_clinic, p[0], p[1], p[2], p[3], p[4], false)
+		m.name = p[0]
+	for q: Array in [[at + Vector3(0, 1.1, 2.2), Vector3(6.6, 2.2, 0.15)], [at + Vector3(0, 1.1, -2.2), Vector3(6.6, 2.2, 0.15)], [at + Vector3(-0.5, 0.45, -1.3), Vector3(2.0, 0.9, 0.9)], [at + Vector3(-0.4, 0.45, 1.1), Vector3(2.0, 0.9, 0.8)], [Vector3(-18.7, 0.42, 3.7), Vector3(1.8, 0.84, 0.9)]]:
+		Build.solid(_clinic, q[1], Transform3D(Basis.IDENTITY, q[0]), Build.THINGS)
+	Build.lamp_light(_clinic, at + Vector3(0, 2.2, 0), Color(0.85, 1.0, 0.95), 1.6, 7.0)
+	var s := Shape.new()                                               # a door from somewhere, painted over
+	for x: float in [-0.85, 0.85]:
+		s.box(Vector3(x, 0.95, -0.06), Vector3(0.09, 1.9, 0.09), Color(0.34, 0.25, 0.17))
+	s.box(Vector3(0, 1.5, 0), Vector3(2.0, 0.85, 0.06), Color(0.86, 0.84, 0.76))
+	s.box(Vector3(0, 1.1, 0.02), Vector3(2.0, 0.07, 0.05), Color(0.3, 0.5, 0.46))
+	var board := MeshInstance3D.new()
+	board.mesh = s.commit()
+	board.transform = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-17.3, 0, -2.2))
+	_clinic.add_child(board)
+	Build.label(_clinic, "DOC IS IN\n(people and cows)", board.transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.55, 0.045)), 0.2, Color(0.12, 0.14, 0.14))
+	var t := Thing.make(_clinic, at + Vector3(2.2, 0, 0.0), "Better medicine", "open", ["clinic"], 0.0, 2.4)
+	t.mark = 1.3
+	for p: Array in [[&"press", "ammo_press", Vector3(10.2, 0, 17.6), 2.6, Vector3(1.4, 1.0, 1.4)], [&"stove", "breakfast", Vector3(-5.4, 0, 12.9), 2.9, Vector3(1.0, 1.0, 1.0)], [&"antenna", "antenna", Vector3(9.2, 0, -11.4), 0.3, Vector3(0.7, 4.0, 0.7)]]:
+		var n := Node3D.new()
+		n.position = p[2]
+		n.rotation.y = p[3]
+		add_child(n)
+		var m := MeshInstance3D.new()
+		m.mesh = Props.get_mesh(p[1])
+		n.add_child(m)
+		_works[p[0]] = [n, Build.solid(n, p[4], Transform3D(Basis.IDENTITY, Vector3(0, p[4].y * 0.5, 0)), Build.THINGS)]
+	prop("table", 1, Vector3(-11.6, 0, -6.4), 0.5)
+	prop("crate", 0, Vector3(-12.9, 0, -7.4), 0.2)
+	var w := Thing.make(self, Vector3(-11.6, 0, -6.4), "Fix up the Yard", "open", ["works"], 0.0, 2.6)
+	w.mark = 1.0
+	w.sub = "Costs scrap"
+	var wall := Thing.make(self, Vector3(6.2, 0, -HALF.y + 0.9), "Look at the wall", "open", ["marks"], 0.0, 3.0)
+	wall.mark = 1.5
+	wall.sub = "Challenges, secrets, notes"
+
+
+## Everybody sees what this computer has paid for, and Doc as soon as the host or oneself has got them out.
+func _doc_here() -> void:
+	var here := Game.steps() > 0 and not picture
+	_clinic.visible = here
+	for b in _clinic.find_children("*", "StaticBody3D", true, false):
+		(b as StaticBody3D).collision_layer = Build.THINGS if here else 0
+	folk[&"doc"].node.visible = here
+	(folk[&"doc"].thing as Thing).enabled = here
+	(folk[&"doc"].solid as StaticBody3D).collision_layer = Build.THINGS if here else 0
+	for id: StringName in _works:
+		var have: bool = id in Game.profile.gear and not picture
+		(_works[id][0] as Node3D).visible = have
+		(_works[id][1] as StaticBody3D).collision_layer = Build.THINGS if have else 0
+
+
+## The first evening after Doc moved in.
+func _welcome() -> void:
+	if Game.steps() < 1 or Game.profile.told.has("doc"):
+		return
+	Game.profile.told["doc"] = true
+	Game.changed()
+	for l: Array in [[&"gob", "Everybody, this is Doc Hollis. Be nice. Or be quiet."], [&"doc", "So that's him. Sir, I'm going to look in your mouth. Don't bite."], [&"old_man", "Lady, sir, whoever you are, I ain't a cow."], [&"doc", "No. A cow would hold still."], [&"doc", "He's turning. But slow. What takes them a night is taking him months."], [&"bunny", "So there's time."], [&"doc", "There's some. I need to know how this thing works. Let me set up. Somebody get me a table that isn't a door."]]:
+		await get_tree().create_timer(1.2).timeout
+		while is_inside_tree() and (world.hud.talking() or world.hud.panel_kind != ""):
+			await get_tree().create_timer(0.3).timeout
+		if not is_inside_tree():
+			return
+		if folk.has(l[0]):
+			folk[l[0]].talk = 1.2 + String(l[1]).length() * 0.045
+		world.hud.say(l[0], l[1])
 
 # --- Where one can shoot ------------------------------------------------------------------------------------------------------------------------
 
@@ -230,6 +310,7 @@ func _range() -> void:
 	for id: Array in [["medkit", 12.3], ["pills", 12.7], ["noisemaker", 13.2], ["wire", 13.9], ["ammobag", 14.7]]:
 		prop(id[0], 0, Vector3(9.4, 0.98, id[1]), id[1], 1.0, false)
 	t = Thing.make(self, Vector3(9.9, 0, 13.6), "Choose what to carry", "open", ["bench"], 0.0, 2.4)
+	t.sub = "Guns, gun parts, gadgets"
 	t.mark = 1.1
 	lamp(Vector3(10.2, 2.8, 13.6), Color(1, 0.85, 0.6), 1.5, 5.0)
 
@@ -437,6 +518,12 @@ func people_changed() -> void:
 		folk[id].node.visible = here
 		folk[id].thing.enabled = here
 		(folk[id].solid as StaticBody3D).collision_layer = Build.THINGS if here else 0
+	_doc_here()
+
+
+func begin() -> void:
+	_doc_here()
+	_welcome()
 
 
 func open(what: String, a: Array) -> void:
@@ -451,7 +538,10 @@ func open(what: String, a: Array) -> void:
 
 
 func objective() -> Array:
-	return ["Go to Gob's board" if Game.profile.played == 0 else "", ""]
+	if Game.profile.played == 0:
+		return ["Go to Gob's board", "By the gate."]
+	var n := Game.unpicked(Game.character)
+	return ["Pick a perk", "At the mirror, %d to pick." % n] if n > 0 else ["", ""]
 
 
 func _process(delta: float) -> void:
@@ -479,7 +569,7 @@ func _process(delta: float) -> void:
 		var fear := d.position.distance_to(scare) < 5.0
 		if fear and d.position.distance_to(goal) < 1.0 or d.position.distance_to(goal) < 0.5 and randf() < delta * 0.12:
 			for i in 8:
-				goal = Vector3(randf_range(-21, -4), 0, randf_range(-8, 3))
+				goal = Vector3(randf_range(-15, -4), 0, randf_range(-8, -2))
 				if goal.distance_to(scare) > 9.0:
 					break
 			d.set_meta("goal", goal)

@@ -81,4 +81,14 @@ static func fix(l: Dictionary) -> Dictionary:
 		"secondary": StringName(l.get("secondary", "")) if StringName(l.get("secondary", "")) in SECONDARIES else &"nine",
 		"medical": StringName(l.get("medical", "")) if MEDICAL.has(StringName(l.get("medical", ""))) else &"medkit",
 		"gadget": StringName(l.get("gadget", "")) if GADGETS.has(StringName(l.get("gadget", ""))) else &"lure",
+		"barrel": _part(l, "barrel"), "sight": _part(l, "sight"), "clip": _part(l, "clip"),
 	}
+
+
+static func _part(l: Dictionary, slot: String) -> StringName:
+	var id := StringName(l.get(slot, ""))
+	return id if Growth.PARTS.has(id) and Growth.PARTS[id].slot == slot else &""
+
+
+static func parts_of(l: Dictionary) -> Array:
+	return ["barrel", "sight", "clip"].map(func(s: String) -> StringName: return l.get(s, &"")).filter(func(id: StringName) -> bool: return id != &"")

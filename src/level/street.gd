@@ -181,6 +181,9 @@ func on_tell(what: String, a: Array) -> void:
 	if world.st.eggs.size() == _egg.many:
 		var n := int(60 * Data.PAY[world.level_no])
 		Game.bank(n)
+		if not Game.profile.secrets.has("%s/eggs" % world.map):
+			Game.profile.secrets["%s/eggs" % world.map] = _egg.title.capitalize()
+			Game.count({"eggs": 1})
 		world.hud.banner(_egg.title, _egg.text)
 		world.hud.gain(n, a[1])
 		Sound.ui("reward", -10.0)

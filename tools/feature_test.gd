@@ -1,5 +1,5 @@
 ## Tries every single thing once and says whether it did what it should.
-## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd|flow|rescue|mates   (without: all)
+## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd|flow|rescue|mates|perks|growth|campaign   (without: all)
 extends Node
 
 ## A player with a hand up its back.
@@ -27,7 +27,7 @@ var p: Player
 var b: Puppet
 var bad := 0
 var done := 0
-const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow", "rescue", "mates"]
+const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow", "rescue", "mates", "perks", "growth", "campaign"]
 
 
 func _enter_tree() -> void:
@@ -521,7 +521,7 @@ func _saves() -> void:
 		DirAccess.remove_absolute(s)
 	Game.load_profile()
 	ok("no file: a new start", Game.profile.scrap == 0)
-	ok("nonsense in a loadout is put right", Arsenal.fix({"primary": "laser", "secondary": 5 if false else "", "medical": "beer"}) == {"primary": &"deputy", "secondary": &"nine", "medical": &"medkit", "gadget": &"lure"})
+	ok("nonsense in a loadout is put right", Arsenal.fix({"primary": "laser", "secondary": 5 if false else "", "medical": "beer"}) == {"primary": &"deputy", "secondary": &"nine", "medical": &"medkit", "gadget": &"lure", "barrel": &"", "sight": &"", "clip": &""})
 	ok("the old maze save is untouched", FileAccess.get_file_as_bytes(old) == was)
 	if not there:
 		DirAccess.remove_absolute(old)
@@ -757,3 +757,367 @@ func _mates() -> void:
 		await get_tree().physics_frame
 	await secs(0.2)
 	ok("holding the use key pulls a friend loose", bot.held_by == 0, bot.held_by)
+
+
+func _with(list: Array, who: StringName = &"rick") -> void:
+	if p.id != who:
+		w.people[p.pid].who = who
+		p.become(who)
+	p.traits = {}
+	for id: StringName in list:
+		p.traits[id] = true
+	p._once = false
+	p._kills = 0
+	p.wait = 0.0
+	p.show_time = 0.0
+	p.rush = 0.0
+	await fresh()
+
+
+func _zed(at: Vector3, kind := Zed.COMMON) -> Zed:
+	return w.horde.spawn(kind, at, 0.0, &"")
+
+
+## Every perk and every thing bought does what its text says.
+func _perks() -> void:
+	await open()
+	p.brain = b
+	var seen := {}
+	for list: Array in Growth.PERKS.values() + Growth.OWN.values():
+		for id: StringName in list:
+			seen[id] = true
+	ok("every perk has a name and a text, and can be picked", seen.size() == Growth.TEXT.size() and seen.keys().all(func(id: StringName) -> bool: return Growth.TEXT.has(id)), [seen.size(), Growth.TEXT.size()])
+	var some := {&"hands": true, &"jam": true, &"antenna": true, &"lures": true}
+	ok("they fit into one number and back", Growth.unpacked(Growth.packed(some)) == some and Growth.order().size() < 62, Growth.unpacked(Growth.packed(some)))
+	# Once
+	await _with([&"pockets", &"lures"])
+	p.outfit({"gadget": "lure"})
+	ok("Deep Pockets and a third Noisemaker", p.gadgets == 4, p.gadgets)
+	await _with([&"press", &"stove"])
+	p.outfit({})
+	ok("Ammo Press, Hot Breakfast", p.spare == p.most_spare() and p.temp == 30.0, [p.spare, p.temp])
+	await _with([])
+	p.outfit({})
+	ok("without them: less", p.spare < p.most_spare() and p.temp == 0.0)
+	await _with([&"slippery"])
+	p.dodge(Vector3.RIGHT)
+	await secs(0.78)
+	p.dodge(Vector3.LEFT)
+	ok("Slippery", p._roll >= 0.0)
+	await secs(0.8)
+	await _with([])
+	p.dodge(Vector3.RIGHT)
+	await secs(0.78)
+	p.dodge(Vector3.LEFT)
+	ok("without it: not yet", p._roll < 0.0)
+	await _with([])
+	p._crouch = true
+	var wide := p.spread()
+	p.traits = {&"planted": true}
+	ok("Planted", p.spread() < wide * 0.75, [p.spread(), wide])
+	p._crouch = false
+	# On the ground
+	await _with([&"lastword", &"stubborn"])
+	p.go_down()
+	p.mag[1] = 1
+	p.reload()
+	await secs(1.0)
+	ok("Last Word", p.mag[1] == p.most_rounds(1), p.mag)
+	var left := p.hp
+	await _with([])
+	p.go_down()
+	await secs(1.0)
+	ok("Stubborn", 100.0 - left < (100.0 - p.hp) * 0.75, [left, p.hp])
+	p.get_up()
+	# Reloads
+	var took := []
+	for list: Array in [[], [&"topup"]]:
+		await _with(list)
+		p.outfit({"primary": "deputy"})
+		p.mag[0] = 10
+		p.reload()
+		var t := 0.0
+		while p.mag[0] < 30 and t < 5.0:
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+		took.append(t)
+	ok("Top Up", took[1] < took[0] * 0.78, took)
+	await _with([&"fiddle"])
+	p.swap(1)
+	await secs(0.2)
+	ok("Second Fiddle", p.slot == 1 and p._swap < 0.0)
+	p.swap(0)
+	await secs(0.3)
+	# Shoves
+	await _with([&"doorman"])
+	var z := _zed(p.position + p.flat_way() * 2.75)
+	p.shove()
+	await secs(0.1)
+	ok("Doorman reaches further", z.clip in [&"fall_b", &"fall_s", &"fall_f"] or z.hp < 50.0 and z.state != Zed.IDLE, [z.clip, z.hp])
+	await _with([&"cardio"])
+	p.tired = 3.0
+	await secs(1.0)
+	ok("Cardio", p.tired < 1.6, p.tired)
+	# Medicine
+	await _with([&"gauze"])
+	p.hp = 20.0
+	p.take_medicine(&"medkit")
+	ok("Clean Gauze", p.hp > p.most - 0.1, p.hp)
+	await _with([&"cow"])
+	p.take_medicine(&"shot")
+	ok("Cow Dose", p.rush == 30.0)
+	await _with([&"slow"])
+	p.temp = 50.0
+	await secs(4.0)
+	ok("Slow Release", p.temp > 48.8, p.temp)
+	await _with([&"secondwind"])
+	p.hp = 20.0
+	await secs(2.0)
+	ok("Second Wind", p.hp > 23.0, p.hp)
+	# Kills
+	await _with([&"scav", &"hungry", &"encore", &"coolhead"])
+	p.outfit({"gadget": "wire"})
+	p.gadgets = 1
+	p.mag[0] = 3
+	p.wait = 30.0
+	for i in 24:
+		p.scored(false, false)
+	ok("Scavenger not before 25", p.gadgets == 1)
+	p.scored(true, true)
+	ok("Scavenger, Trophy, Encore, Cool Head", p.gadgets == 2 and p.mag[0] == p.most_rounds(0) and absf(p.wait - 21.0) < 0.1, [p.gadgets, p.mag, p.wait])
+	# Being hurt
+	await _with([&"nottoday"])
+	p.hurt(500.0, Vector3.ZERO, 0)
+	ok("Not Today", p.state == Survivor.UP and p.hp == 1.0)
+	await secs(1.7)
+	p.hurt(500.0, Vector3.ZERO, 0)
+	ok("only once", p.state == Survivor.DOWN)
+	p.traits = {&"grudge": true}
+	p.get_up()
+	ok("Grudge", p.rush == 8.0)
+	await _with([&"payback"])
+	var ring := []
+	for i in 5:
+		ring.append(_zed(p.position + Vector3(cos(TAU * i / 5.0), 0, sin(TAU * i / 5.0)) * 1.8))
+	p.held_by = 9999
+	await get_tree().physics_frame
+	p.freed()
+	await secs(0.1)
+	ok("Payback", ring.all(func(q: Zed) -> bool: return q.clip in [&"fall_b", &"fall_s", &"fall_f"] or not q.alive()), ring.map(func(q: Zed) -> StringName: return q.clip))
+	# Each character's own
+	await _with([&"eight"])
+	p.use_ability()
+	ok("Eight Shot", p._fan == 8)
+	p._fan = 0
+	await _with([&"overtime", &"seconds"], &"moist")
+	p.hp = 50.0
+	p.use_ability()
+	p.scored(false, false)
+	ok("Overtime, Second Helping", p.show_time == 12.0 and p.hp == 53.0 and w.people[1].wanted == 12.0, [p.show_time, p.hp])
+	await _with([&"ghost"], &"bd")
+	await secs(0.1)
+	p.use_ability()
+	ok("Long Gone", w.people[1].ignored > 17.5)
+	await _with([&"platter", &"spicy"], &"tdog")
+	w.pieces.gadgets.clear()
+	await secs(0.1)
+	p.use_ability()
+	await secs(0.1)
+	var plates: Array = w.pieces.gadgets.keys().filter(func(i: int) -> bool: return w.pieces.gadgets[i].kind == &"plate")
+	ok("Big Order", plates.size() == 6, plates.size())
+	Net.ask("eat", [1, plates[0]])
+	ok("Spicy", p.rush == 8.0, p.rush)
+	await _with([&"wide", &"chaser"], &"bunny")
+	await secs(0.1)
+	p.hp = 50.0
+	z = _zed(p.position + Vector3(7.5, 0, 0))
+	p.use_ability()
+	await secs(0.1)
+	ok("Whole Bar, Chaser", p.hp == 75.0 and z.clip in [&"fall_b", &"fall_s", &"fall_f"], [p.hp, z.clip])
+	await _with([&"longping", &"jam"], &"lapper")
+	await secs(0.1)
+	z = _zed(p.position + Vector3(5.0, 0, 0))
+	p.use_ability()
+	await secs(0.1)
+	ok("Long Ping, Feedback", w._revealed > 13.0 and z.clip in [&"fall_b", &"fall_s", &"fall_f"], [w._revealed, z.clip])
+	await _with([&"longtape", &"boom"], &"affy")
+	await secs(0.1)
+	z = _zed(p.position + p.flat_way() * 9.0)
+	var n: int = w.horde.all.size()
+	p.use_ability()
+	await secs(10.5)
+	ok("Long Tape still runs", not w.horde.lures.is_empty())
+	p.god = true
+	await secs(4.5)
+	ok("Goes Out Loud", w.horde.all.size() < n or not is_instance_valid(z) or not z.alive(), w.horde.all.size())
+	# What is put down
+	await _with([&"thick", &"belt", &"bags"], &"rick")
+	await secs(0.1)
+	w.pieces.gadgets.clear()
+	Net.ask("gadget", [1, &"turret", p.position + Vector3(2, 0, 0), Vector3.FORWARD, 0])
+	Net.ask("gadget", [1, &"ammobag", p.position + Vector3(-2, 0, 0), Vector3.FORWARD, 0])
+	await secs(0.1)
+	var turret := 0
+	var bag := 0
+	for i: int in w.pieces.gadgets:
+		if w.pieces.gadgets[i].kind == &"turret":
+			turret = w.pieces.gadgets[i].rounds
+		elif w.pieces.gadgets[i].kind == &"ammobag":
+			bag = i
+	ok("Second Belt", turret >= 430, turret)
+	p.spare = 0
+	Net.ask("bag", [1, bag])
+	var once := p.spare
+	p.spare = 0
+	Net.ask("bag", [1, bag])
+	ok("Double Bag", once > 0 and p.spare == once and not w.pieces.gadgets.has(bag), [once, p.spare])
+
+
+## Parts, buying, levels, challenges, and that an older save still works.
+func _growth() -> void:
+	var keep := [FileAccess.get_file_as_bytes(Game.SAVE) if FileAccess.file_exists(Game.SAVE) else PackedByteArray()]
+	# 6.1.0 wrote this; everything that is new has to be there afterwards
+	var old := {"v": 1, "scrap": 333, "earned": 400, "xp": {&"rick": 700, &"bd": 90}, "loadouts": {&"rick": [{"primary": &"lever", "secondary": &"nine", "medical": &"pills", "gadget": &"wire"}, {}, {}]}, "pick": {}, "done": {&"detour": 1}, "notes": {"detour/1": true}, "secrets": {}, "hats": ["cap"], "wear": {}, "last_boss": -1, "hard": 1, "bots": 3, "friendly": false, "played": 4, "told": {}}
+	var f := FileAccess.open(Game.SAVE, FileAccess.WRITE)
+	f.store_buffer(var_to_bytes(old))
+	f.close()
+	Game.load_profile()
+	ok("a 6.1.0 save: everything still there", Game.profile.scrap == 333 and Game.loadout(&"rick").primary == &"lever" and Game.profile.hats == ["cap"] and Game.profile.done.has(&"detour") and Game.profile.gear == [] and Game.profile.perks == {}, Game.profile)
+	ok("perks for the levels one already has", Game.level_now(&"rick") == 6 and Game.unpicked(&"rick") == 6 and Game.level_now(&"bd") == 1, [Game.level_now(&"rick"), Game.unpicked(&"rick")])
+	Game.pick_perk(&"rick", 5, &"eight")
+	Game.pick_perk(&"rick", 1, &"pockets")
+	Game.pick_perk(&"rick", 9, &"grudge")
+	ok("picked; not above one's level; not for others", Game.traits(&"rick") == {&"eight": true, &"pockets": true} and Game.traits(&"bd") == {}, Game.traits(&"rick"))
+	ok("a level has an end", Game.level_of(99999)[0] == Growth.MOST)
+	# Buying
+	ok("bought once", Game.buy(&"dot", 80, "parts") and not Game.buy(&"dot", 80, "parts") and Game.profile.scrap == 253, Game.profile.scrap)
+	ok("not without money", not Game.buy(&"press", 900, "gear"))
+	Game.loadouts(&"rick")[0].sight = &"dot"
+	Game.loadouts(&"rick")[0].clip = &"big"
+	ok("only parts one owns", Game.loadout(&"rick").sight == &"dot" and Game.loadout(&"rick").clip == &"")
+	await open()
+	for id: StringName in Arsenal.PRIMARIES:
+		var fine := true
+		for part: StringName in Growth.PARTS:
+			var g := Growth.fitted(id, [part])
+			fine = fine and g != Arsenal.GUNS[id] and g.damage == Arsenal.GUNS[id].damage and Guns.part(id, part) != null
+		ok("parts on %s, and no more damage" % Arsenal.title(id), fine)
+	var l := Arsenal.fix({"primary": "deputy", "clip": "big", "barrel": "long", "sight": "scope"})
+	p.outfit(l)
+	ok("Fat Magazine", p.rounds() == 45 and p.body._rig.get_child_count() >= 6, [p.rounds(), p.body._rig.get_child_count()])
+	p.mag[0] = 1
+	p.reload()
+	await secs(3.2)
+	ok("and it's filled up", p.rounds() == 45, p.rounds())
+	# Challenges
+	var had: int = Game.profile.scrap
+	ok("challenges add up", Game.count({"heads": 149}).is_empty() and Game.count({"heads": 1}).size() == 1 and Game.profile.scrap == had + 60 and Game.count({"heads": 50}).is_empty())
+	ok("and some win a hat", Game.count({"secrets": 4}).size() == 1 and "gnome" in Game.profile.hats)
+	for hat: String in Data.HATS:
+		p.body.wear(hat)
+		ok("hat: " + hat, p.body._hat != null)
+	DirAccess.remove_absolute(Game.SAVE)
+	if not (keep[0] as PackedByteArray).is_empty():
+		f = FileAccess.open(Game.SAVE, FileAccess.WRITE)
+		f.store_buffer(keep[0])
+		f.close()
+	Game.load_profile()
+
+
+## From the board through all four maps, and home with Doc.
+func _campaign() -> void:
+	if w:
+		w.queue_free()
+		w = null
+		Game.world = null
+	Game.profile = Game.fresh()
+	Game.character = &"rick"
+	var main: Node = load("res://src/main.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await main.ready
+	main.show_menu()
+	await until(func() -> bool: return _button(main, "Play") != null, 20.0)
+	await _press("Play")
+	var at := func(map: StringName) -> bool: return Game.world != null and Game.world.map == map and not main._cover.visible
+	await until(at.bind(&"base"), 20.0)
+	await secs(0.3)
+	var yard: Base = Game.world.level
+	ok("no Doc in the Yard yet", not yard.folk[&"doc"].node.visible and not yard._clinic.visible)
+	ok("later maps can't be picked yet", Game.may_start(&"detour") and not Game.may_start(&"main_street") and not Game.may_start(&"clinic"))
+	Game.travel(&"detour")
+	for i in 4:
+		var map: StringName = Data.CAMPAIGNS[0].maps[i]
+		ok("here: %s" % map, await until(at.bind(map), 30.0))
+		await secs(0.5)
+		var me := Game.world.player
+		var mates: Array = Game.world.mine.values().filter(func(q: Player) -> bool: return q.brain != null)
+		if i == 0:
+			me.take(&"baler", 1)
+			me.hp = 71.0
+			me.spare = 211
+			me.kit.medical = &""
+			me.kit.gadget = &"wire"
+			me.gadgets = 1
+			mates[0].take(&"goodbye", 1)
+			mates[1].hp = 12.0
+			mates[2].die()
+		else:
+			ok("with what one had", me.kit.primary == &"baler" and me.spare == 211 and me.kit.medical == &"" and me.kit.gadget == &"wire" and me.gadgets == 1 and absf(me.hp - 71.0) < 1.0, [me.kit, me.spare, me.hp, me.gadgets])
+			ok("the computer's people too, and the dead are back", mates.size() == 3 and mates.any(func(q: Player) -> bool: return q.kit.primary == &"goodbye") and mates.all(func(q: Player) -> bool: return q.state == Survivor.UP and q.hp >= q.most * 0.5 - 1.0), mates.map(func(q: Player) -> Array: return [q.kit.primary, q.hp, q.state]))
+		if i == 1:                                         # dead: again from this safe room, with the same things
+			Game.world.finish(false)
+			await until(func() -> bool: return Game.world.hud.panel_kind == "results", 6.0)
+			var was: int = Game.world.serial
+			ok("no going on after losing", _button(main, "Go on: Aisle Nine") == null)
+			ok("try again", await _press("Try again"))
+			await until(func() -> bool: return Game.world != null and Game.world.serial != was and Game.world.map == map and not main._cover.visible, 30.0)
+			await secs(0.5)
+			me = Game.world.player
+			ok("from the same safe room with the same things", me.kit.primary == &"baler" and me.spare == 211, [me.kit, me.spare])
+		if not Game.world.level.secrets.is_empty():
+			var room: AABB = Game.world.level.secrets[0][0]
+			var had: int = Game.profile.scrap
+			var back := me.position
+			me.position = room.get_center() - Vector3(0, room.size.y * 0.3, 0)
+			ok("a secret room: %s" % Game.world.level.secrets[0][1], await until(func() -> bool: return Game.world.st.secrets.has(0), 2.0) and Game.profile.scrap > had and Game.profile.secrets.size() == i + 1, Game.profile.secrets)
+			me.position = back
+			me.velocity = Vector3.ZERO
+			await secs(0.1)
+		else:
+			ok("this map has a secret room", false)
+		me.hp = 71.0
+		me.god = true
+		Game.world.finish(true)
+		await until(func() -> bool: return Game.world.hud.panel_kind == "results", 6.0)
+		if i < 3:
+			ok("go on", await _press("Go on: %s" % Data.MAPS[Data.CAMPAIGNS[0].maps[i + 1]].name))
+	ok("home with Doc", await _press("Take Doc to the Yard") and await until(at.bind(&"base"), 20.0))
+	await secs(1.0)
+	yard = Game.world.level
+	ok("Doc lives here now", Game.steps() == 1 and yard.folk[&"doc"].node.visible and yard._clinic.visible)
+	ok("the gnome hat for four secret rooms", "gnome" in Game.profile.hats, Game.profile.secrets)
+	ok("This Old Man has moved on a step", Talk.pick(&"old_man", 0) == Talk.OLD_MAN[1][0] and Talk.pick(&"doc", 0) != "...")
+	ok("everybody says something welcome", await until(func() -> bool: return Game.world.hud.talking(), 5.0))
+	Game.profile.scrap = 900
+	for kind: String in ["clinic", "works", "gadgets"]:
+		Game.world.hud.open(kind)
+		await get_tree().process_frame
+		ok("shop: %s" % kind, await _press({"clinic": "Clean Gauze", "works": "Antenna", "gadgets": "Third Noisemaker"}[kind]))
+		await _press("Done")
+	ok("bought, and it stands in the Yard", Game.profile.gear.size() == 3 and yard._works[&"antenna"][0].visible and not yard._works[&"stove"][0].visible, Game.profile.gear)
+	Game.world.hud.open("perks")
+	await get_tree().process_frame
+	ok("a perk picked", await _press("Deep Pockets") and Game.perk(&"rick", 1) == &"pockets" and Game.world.player.traits.has(&"pockets"), Game.profile.perks)
+	await _press("Done")
+	Game.world.hud.open("bench")
+	await get_tree().process_frame
+	ok("a part bought and put on", await _press("Red Dot   80") and Game.loadout(&"rick").sight == &"dot" and Game.world.player.kit.sight == &"dot", Game.loadout(&"rick"))
+	await _press("Done")
+	for kind: String in ["marks", "board", "mirror"]:
+		Game.world.hud.open(kind)
+		await get_tree().process_frame
+		ok("page: " + kind, Game.world.hud.panel_kind == kind)
+		await _press("Done" if kind != "board" else "Not yet")
+	ok("every map can be picked", Data.CAMPAIGNS[0].maps.all(func(m: StringName) -> bool: return Game.may_start(m)))
+	main.queue_free()
+	await secs(0.2)
