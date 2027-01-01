@@ -9,8 +9,28 @@ const AMBER := Color(1.0, 0.72, 0.28)
 const RED := Color(0.92, 0.24, 0.17)
 const GREEN := Color(0.55, 0.8, 0.36)
 
+## For those who can't tell red from green: [bad, good, careful]
+const PALETTES := [[Color(0.92, 0.24, 0.17), Color(0.55, 0.8, 0.36), Color(1.0, 0.72, 0.28)], [Color(0.95, 0.45, 0.05), Color(0.3, 0.65, 0.98), Color(0.98, 0.88, 0.35)], [Color(0.98, 0.3, 0.5), Color(0.2, 0.8, 0.85), Color(0.95, 0.9, 0.85)]]
+
 static var _fonts := {}
 static var _faces := {}
+
+
+static func bad() -> Color:
+	return PALETTES[int(Settings.get_value("colors"))][0]
+
+
+static func good() -> Color:
+	return PALETTES[int(Settings.get_value("colors"))][1]
+
+
+static func careful() -> Color:
+	return PALETTES[int(Settings.get_value("colors"))][2]
+
+
+## A size of letters, as large as the player wants them.
+static func pt(size: float) -> int:
+	return roundi(size * float(Settings.get_value("text_size")))
 
 
 ## "text", "bold", "title" (narrow and heavy), "hand" (leaning)

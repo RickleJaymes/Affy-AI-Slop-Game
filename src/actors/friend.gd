@@ -126,5 +126,9 @@ func _process(delta: float) -> void:
 	_torch.rotation.x = _pitch
 
 
+func safe() -> bool:
+	return _bits & 32 != 0
+
+
 func shot() -> void:
 	body.recoil = 1.0

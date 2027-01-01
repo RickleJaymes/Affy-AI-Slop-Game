@@ -18,7 +18,12 @@ var held_by := 0                              ## the special that has this one
 var ignored := 0.0                            ## seconds the dead look through this one
 var wanted := 0.0                             ## seconds they all want this one
 var ammo := 1.0                               ## share of what can be carried
-var items := 0                                ## has something that heals
+var medical: StringName = &""
+var gadget: StringName = &""
+var temp := 0.0
+var downs := 0
+var shut_in := -1                             ## the place this one waits in to be let out
+var dead_for := 0.0
 var node: Node3D                              ## Player or Friend
 # The Director's:
 var stress := 0.0

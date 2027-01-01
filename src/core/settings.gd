@@ -22,6 +22,13 @@ const DEFAULTS := {
 	"show_fps": false,
 	"show_hints": true,          # a line about what can be done, the first time it is of use
 	"toggle_sprint": false,
+	"toggle_crouch": true,
+	"pad_sensitivity": 1.0,
+	"crosshair": true,
+	"hit_sound": true,
+	"text_size": 1.0,            # everything written while playing
+	"colors": 0.0,               # Ui.PALETTES: for those who can't tell red from green
+	"outlines": true,            # friends through walls
 	"text_speed": 1.0,
 	"relay_address": "",         # where playit.gg lets friends in, see RELAY HOST
 	"player_name": "",           # how friends see the player
@@ -31,6 +38,7 @@ const DEFAULTS := {
 	"volume_effects": 1.0,
 	"volume_ambience": 0.8,
 	"volume_music": 0.6,
+	"volume_zombies": 0.3,
 }
 ## Before 5.0 the game went by another name and kept its files elsewhere: who has set up a relay there keeps it.
 const OLD_FOLDER := "AFFY AI SLOP"

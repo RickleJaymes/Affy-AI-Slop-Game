@@ -123,7 +123,8 @@ func grabbed(p: Survivor) -> void:
 	p.fought = 0.0
 
 
-func died(z: Zed, _by: int) -> void:
+func died(z: Zed, by: int) -> void:
+	world.died(z, by)
 	_form_kills += 1.0
 	for p: Survivor in world.people.values():
 		if p.in_play():

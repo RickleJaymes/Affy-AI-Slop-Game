@@ -300,7 +300,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_crouch = false
 	elif event.is_action_pressed("gadget"):
 		use_gadget()
-	elif event.is_action_pressed("reload"):
+	elif event.is_action_pressed("reload") and not (event is InputEventJoypadButton and (target or mate)):
 		reload()
 	elif event.is_action_pressed("ability"):
 		use_ability()
@@ -310,7 +310,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		swap(0)
 	elif event.is_action_pressed("second"):
 		swap(1)
-	elif event.is_action_pressed("sprint") and Settings.get_value("toggle_sprint"):
+	elif event.is_action_pressed("share"):
+		share()
+	elif event.is_action_pressed("sprint") and (event is InputEventJoypadButton or Settings.get_value("toggle_sprint")):
 		_sprint = not _sprint
 
 
@@ -333,7 +335,7 @@ func _physics_process(delta: float) -> void:
 		yaw = cam.yaw
 		pitch = cam.pitch
 		way = _stick()
-		wants_run = _sprint if Settings.get_value("toggle_sprint") else Input.is_action_pressed("sprint") and not busy
+		wants_run = not busy and (_sprint or not Settings.get_value("toggle_sprint") and not Controls.pad and Input.is_action_pressed("sprint"))
 	_timers(delta)
 	match state:
 		Survivor.DEAD, Survivor.WAITING:
@@ -1060,6 +1062,30 @@ func mend(much: float) -> void:
 	hp = minf(hp + much, most)
 
 
+## Hands a friend what one carries: something that heals if they have none, or else the gadget.
+func share() -> void:
+	if not is_free() or _heal >= 0.0:
+		return
+	var what: StringName = &""
+	for p: Survivor in world.people.values():
+		if p.pid != pid and p.is_up() and p.at.distance_to(position) < 3.0:
+			if kit.medical != &"" and p.medical == &"":
+				what = kit.medical
+			elif kit.gadget != &"" and gadgets > 0 and p.gadget == &"" and what == &"":
+				what = kit.gadget
+	if what == &"":
+		if brain == null:
+			world.hud_note("nobody")
+		return
+	if what == kit.medical:
+		kit.medical = &""
+	else:
+		gadgets -= 1
+		if gadgets <= 0:
+			kit.gadget = &""
+	Net.ask("share", [pid, what])
+
+
 func use_gadget() -> void:
 	if not is_free() or _throw >= 0.0 or _heal >= 0.0:
 		return
@@ -1313,7 +1339,7 @@ func _choose() -> void:
 		_use = 0.0
 		return
 	for p: Survivor in world.people.values():                    # friends come first
-		if p.pid == pid or not p.in_play():
+		if p.pid == pid:
 			continue
 		var d := p.at.distance_to(position)
 		if p.state == Survivor.HANG:
@@ -1322,6 +1348,10 @@ func _choose() -> void:
 				mate = p
 				mate_need = "pull"
 				return
+		elif p.state == Survivor.DEAD and kit.medical == &"paddles" and d < 2.4 and p.shut_in < 0:
+			mate = p
+			mate_need = "jump"
+			return
 		elif d < 2.2 and p.state == Survivor.DOWN and (d < 0.9 or (p.at - position).normalized().dot(flat_way()) > 0.35):
 			mate = p
 			mate_need = "up"
@@ -1373,7 +1403,7 @@ func _hold_key(delta: float) -> void:
 func work(delta: float) -> bool:
 	var long := 0.0
 	if mate:
-		long = {"up": 3.6, "pull": 1.6}[mate_need]
+		long = {"up": 3.6, "pull": 1.6, "jump": 2.6}[mate_need]
 		world.help(pid, mate.pid)
 	elif target:
 		long = target.hold * (0.8 if world.bonus(&"affy") else 1.0)
@@ -1389,13 +1419,57 @@ func work(delta: float) -> bool:
 	_use_done = true
 	if mate:
 		Net.ask("help", [pid, mate.pid, mate_need])
+		if mate_need == "jump":
+			kit.medical = &""
 	else:
 		use(target)
 	return true
 
 
 func use(t: Thing) -> void:
-	Net.ask(t.what, [pid] + t.args)
+	if t.what == "take":
+		Net.ask("take", [pid] + t.args + give_up_for(world.pieces.kind_of(t.args[0])))
+	else:
+		Net.ask(t.what, [pid] + t.args)
+
+
+## What goes on the ground when `kind` is picked up: [what, how much of it].
+func give_up_for(kind: StringName) -> Array:
+	if kind in Arsenal.PRIMARIES:
+		return [kit.primary, 1]
+	if kind in Arsenal.SECONDARIES:
+		return [kit.secondary, 1]
+	if Arsenal.MEDICAL.has(kind):
+		return [kit.medical, 1]
+	if Arsenal.GADGETS.has(kind):
+		return [kit.gadget, gadgets]
+	return [&"", 0]
+
+
+func take(kind: StringName, n: int) -> void:
+	if kind in Arsenal.PRIMARIES:
+		var share := clampf((spare + mag[0]) / maxf(most_spare(), 1.0), 0.15, 1.0)
+		kit.primary = kind
+		mag[0] = int(Arsenal.GUNS[kind].mag)
+		spare = int(most_spare() * share)
+		if slot == 0:
+			_stop_all()
+	elif kind in Arsenal.SECONDARIES:
+		kit.secondary = kind
+		mag[1] = int(Arsenal.of(kind).get("mag", 0))
+		if slot == 1:
+			_stop_all()
+	elif Arsenal.MEDICAL.has(kind):
+		kit.medical = kind
+	elif Arsenal.GADGETS.has(kind):
+		kit.gadget = kind
+		gadgets = maxi(n, 1)
+	if cased == &"":
+		_dress()
+
+
+func fill(share: float) -> void:
+	spare = mini(spare + ceili(most_spare() * share), most_spare())
 
 # --- Every picture ----------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -1476,7 +1550,7 @@ func _process(delta: float) -> void:
 	if is_free() and not busy and _heal < 0.0 and Input.is_action_just_pressed("heal"):
 		var f := heal_target()
 		if kit.medical == &"paddles":
-			Net.ask("paddles", [pid])
+			world.hud_note("paddles")
 		elif f and (hp > most * 0.5 or not can_heal()):
 			start_heal(f.pid)
 		else:

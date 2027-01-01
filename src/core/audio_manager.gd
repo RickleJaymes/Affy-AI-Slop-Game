@@ -4,18 +4,23 @@ extends Node
 const EFFECTS := &"Effects"
 const AMBIENCE := &"Ambience"
 const MUSIC := &"Music"
-const VOLUMES := {"volume_master": &"Master", "volume_effects": EFFECTS, "volume_ambience": AMBIENCE, "volume_music": MUSIC}
+const ZOMBIES := &"Zombies"               ## on its own slider, low from the start: they get on one's nerves
+const LAYERS: Array[String] = ["tension", "drive", "peak"]
+const VOLUMES := {"volume_master": &"Master", "volume_zombies": ZOMBIES, "volume_effects": EFFECTS, "volume_ambience": AMBIENCE, "volume_music": MUSIC}
 
 var _streams := {}
 var _pool_3d: Array[AudioStreamPlayer3D] = []
 var _pool_2d: Array[AudioStreamPlayer] = []
 var _next_3d := 0
 var _next_2d := 0
-
+var playing := 0                          ## how far up the music is: 0 nothing .. 3 everything
+var _band: AudioStreamPlayer
+var _parts: AudioStreamSynchronized
+var _loud: Array[float] = [-60.0, -60.0, -60.0]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus: StringName in [EFFECTS, AMBIENCE, MUSIC]:
+	for bus: StringName in [EFFECTS, AMBIENCE, MUSIC, ZOMBIES]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 		AudioServer.set_bus_send(AudioServer.get_bus_index(bus), &"Master")
@@ -42,9 +47,49 @@ func _ready() -> void:
 
 ## Waits for a mix in progress. Godot 4.8 frees replaced volume data a frame later even if the audio
 ## thread is still reading it (AudioServer::update), which is a rare crash; this closes the gap.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	AudioServer.lock()
 	AudioServer.unlock()
+	_mix(delta)
+
+
+## The Director's music: three parts that always run together, each one faded in and out.
+func music(n: int) -> void:
+	playing = n
+
+
+func _mix(delta: float) -> void:
+	if playing == 0 and (_band == null or not _band.playing):
+		return
+	if _band == null:
+		_parts = AudioStreamSynchronized.new()
+		_parts.stream_count = LAYERS.size()
+		for i in LAYERS.size():
+			var s: AudioStreamOggVorbis = load("res://assets/loops/%s.ogg" % LAYERS[i])
+			s.loop = true
+			_parts.set_sync_stream(i, s)
+			_parts.set_sync_stream_volume(i, -60.0)
+		_band = AudioStreamPlayer.new()
+		_band.stream = _parts
+		_band.bus = MUSIC
+		add_child(_band)
+	if not _band.playing:
+		_band.play()
+	var any := false
+	for i in LAYERS.size():
+		var to := [-9.0, -5.0, -3.0][i] as float if playing > i else -60.0
+		if i == 0 and playing == 3:
+			to = -14.0
+		var quick := 30.0 if to > _loud[i] else (9.0 if playing > 0 else 6.0)
+		if to > _loud[i] and _loud[i] < -30.0:
+			_loud[i] = -30.0
+		_loud[i] = move_toward(_loud[i], to, quick * delta)
+		_parts.set_sync_stream_volume(i, _loud[i])
+		any = any or _loud[i] > -50.0
+	if not any and playing == 0:
+		_band.stop()
+		for i in LAYERS.size():
+			_loud[i] = -60.0
 
 
 func _set_volume(key: String, value: Variant) -> void:
@@ -62,10 +107,11 @@ func stream(name: String) -> AudioStream:
 
 
 ## A sound in the world. `far` = how loud it stays with distance (metres at full volume).
-func at(name: String, place: Vector3, volume := 0.0, far := 5.0, pitch := 1.0, jitter := 0.07) -> void:
+func at(name: String, place: Vector3, volume := 0.0, far := 5.0, pitch := 1.0, jitter := 0.07, bus := EFFECTS) -> void:
 	var p := _pool_3d[_next_3d]
 	_next_3d = (_next_3d + 1) % _pool_3d.size()
 	p.stream = stream(name)
+	p.bus = bus
 	p.global_position = place
 	p.volume_db = volume
 	p.unit_size = far
@@ -105,3 +151,5 @@ func stop_all() -> void:
 	for p: Node in _pool_3d + _pool_2d:
 		p.call("stop")
 		p.set("stream", null)
+	if _band:
+		_band.stop()

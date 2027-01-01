@@ -624,6 +624,19 @@ func _push(serial: int, state: Array) -> void:
 		Game.world.on_push(multiplayer.get_remote_sender_id(), state)
 
 
+## Shots are drawn on every screen; whoever misses one misses nothing.
+func shot(pid: int, gun: StringName, from: Vector3, ends: PackedVector3Array) -> void:
+	if active and Game.world and roster.size() > 1:
+		_shot.rpc(Game.world.serial, pid, gun, from, ends)
+
+
+@rpc("any_peer", "unreliable", "call_remote", 3)
+func _shot(serial: int, pid: int, gun: StringName, from: Vector3, ends: PackedVector3Array) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if Game.world and Game.world.serial == serial and (pid == id or id == 1 and pid < 0):
+		Game.world.shot_fx(pid, gun, from, ends, true)
+
+
 func push_horde(state: PackedByteArray) -> void:
 	if active and Game.world and roster.size() > 1:
 		_horde.rpc(Game.world.serial, state)

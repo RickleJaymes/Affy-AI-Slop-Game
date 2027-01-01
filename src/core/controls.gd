@@ -4,7 +4,7 @@ extends Node
 
 signal changed
 
-const PATH := "user://controls.cfg"
+const PATH := "user://campaign_controls.cfg"      ## not the maze game's: keys mean other things now
 
 ## action -> list of bindings. "key:<Keycode name>", "mouse:<button index>".
 const DEFAULT_BINDINGS := {
@@ -15,37 +15,72 @@ const DEFAULT_BINDINGS := {
 	"sprint": ["key:Shift"],
 	"crouch": ["key:C", "key:Ctrl"],
 	"jump": ["key:Space"],
-	"dodge": ["key:Alt", "key:V"],
+	"dodge": ["key:Alt", "mouse:9"],
 	"attack": ["mouse:1"],
 	"aim": ["mouse:2"],
+	"shoulder": ["key:V"],
 	"shove": ["key:F", "mouse:3"],
 	"interact": ["key:E"],
-	"ability": ["key:Q"],
-	"throw": ["key:G"],
-	"heal": ["key:H"],
 	"reload": ["key:R"],
+	"first": ["key:1"],
+	"second": ["key:2"],
+	"swap": ["key:X", "mouse:4", "mouse:5"],
+	"heal": ["key:H", "key:3"],
+	"gadget": ["key:G", "key:4"],
+	"ability": ["key:Q"],
+	"share": ["key:Z"],
 	"point": ["key:B", "mouse:8"],
 	"torch": ["key:T"],
-	"notebook": ["key:Tab", "key:J"],
-	"map": ["key:M"],
+	"scores": ["key:Tab"],
+	"director": ["key:F3"],
 	"fullscreen": ["key:F11"],
 	"pause": ["key:Escape"],
 }
+## The same on a controller. Not changed in the menu; Steam and the like can do that.
+const PAD := {
+	"move_forward": ["axis:1:-"], "move_back": ["axis:1:+"], "move_left": ["axis:0:-"], "move_right": ["axis:0:+"],
+	"look_up": ["axis:3:-"], "look_down": ["axis:3:+"], "look_left": ["axis:2:-"], "look_right": ["axis:2:+"],
+	"sprint": ["pad:7"], "crouch": ["pad:8"], "jump": ["pad:0"], "dodge": ["pad:1"], "attack": ["axis:5:+"], "aim": ["axis:4:+"],
+	"shove": ["pad:9"], "ability": ["pad:10"], "interact": ["pad:2"], "reload": ["pad:2"], "swap": ["pad:3"],
+	"shoulder": ["pad:11"], "point": ["pad:12"], "heal": ["pad:13"], "gadget": ["pad:14"], "scores": ["pad:4"], "pause": ["pad:6"],
+}
+const PAD_NAMES := {"pad:0": "A", "pad:1": "B", "pad:2": "X", "pad:3": "Y", "pad:4": "View", "pad:6": "Menu", "pad:7": "L3", "pad:8": "R3", "pad:9": "LB", "pad:10": "RB", "pad:11": "D-pad up", "pad:12": "D-pad down", "pad:13": "D-pad left", "pad:14": "D-pad right",
+	"axis:5:+": "RT", "axis:4:+": "LT"}
 
 ## Pairs that never apply at the same moment and may share a key.
 const MAY_SHARE := []
 ## Keys nothing uses, see _make_room_for().
-const SPARE := ["key:Y", "key:U", "key:O", "key:P", "key:L", "key:F2", "key:F3", "key:F4"]
+const SPARE := ["key:Y", "key:U", "key:O", "key:P", "key:L", "key:F2", "key:F4", "key:N"]
 ## Always there, so nobody can lock themselves out of the menu.
 const FIXED: Array[String] = ["pause"]
 
 ## What is in use: action -> list of bindings, the first one is shown and can be changed.
 var bindings := {}
 var path := PATH
+var pad := false                 ## the last thing touched was a controller
 
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 	load_file()
+
+
+func _input(event: InputEvent) -> void:
+	var was := pad
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+		pad = true
+	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion and event.relative.length() > 3.0:
+		pad = false
+	if pad != was:
+		changed.emit()
+
+
+## Puts the names of keys where a text says [action].
+func fill(text: String) -> String:
+	for action: String in DEFAULT_BINDINGS:
+		if text.contains("[%s]" % action):
+			text = text.replace("[%s]" % action, "[%s]" % key_name(action))
+	return text
 
 
 ## Puts `spec` first for an action. Whoever used that key gets the old one in return.
@@ -101,6 +136,9 @@ func load_file() -> void:
 		_make_room_for(own)
 	for action: String in bindings:
 		_register(action, bindings[action])
+	for action: String in PAD:
+		if not bindings.has(action):
+			_register(action, [])
 
 
 ## An update may bring an action whose usual key the player has given to something else: it moves aside.
@@ -136,12 +174,14 @@ func _register(action: String, specs: Array) -> void:
 		InputMap.action_erase_events(action)
 	else:
 		InputMap.add_action(action, 0.2)
-	for spec: String in specs:
+	for spec: String in specs + PAD.get(action, []):
 		InputMap.action_add_event(action, make_event(spec))
 
 
 ## Short name of the first key or button bound to an action, for on-screen prompts.
 func key_name(action: StringName) -> String:
+	if pad and PAD.has(String(action)) and PAD_NAMES.has(PAD[String(action)][0]):
+		return PAD_NAMES[PAD[String(action)][0]]
 	var spec: String = bindings[String(action)][0]
 	var what := spec.get_slice(":", 1)
 	if spec.begins_with("mouse"):
@@ -169,6 +209,17 @@ static func is_valid(spec: Variant) -> bool:
 ## Turns a binding into an InputEvent.
 static func make_event(spec: String) -> InputEvent:
 	var what := spec.get_slice(":", 1)
+	if spec.begins_with("pad"):
+		var b := InputEventJoypadButton.new()
+		b.button_index = int(what) as JoyButton
+		b.device = -1
+		return b
+	if spec.begins_with("axis"):
+		var a := InputEventJoypadMotion.new()
+		a.axis = int(what) as JoyAxis
+		a.axis_value = -1.0 if spec.ends_with("-") else 1.0
+		a.device = -1
+		return a
 	if spec.begins_with("mouse"):
 		var button := InputEventMouseButton.new()
 		button.button_index = int(what) as MouseButton

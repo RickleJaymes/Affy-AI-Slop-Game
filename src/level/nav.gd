@@ -55,14 +55,15 @@ func bake(root: Node, bounds: AABB) -> void:
 
 
 ## `both`: can be used either way. `extra`: how much further than it is it counts as, so walking round is tried first.
-func link(a: Vector3, b: Vector3, kind: int, both := false, extra := 3.0) -> RID:
+## `dead_only`: people can't go this way (climbing up a wall).
+func link(a: Vector3, b: Vector3, kind: int, both := false, extra := 3.0, dead_only := false) -> RID:
 	var l := NavigationServer3D.link_create()
 	NavigationServer3D.link_set_map(l, map)
 	NavigationServer3D.link_set_start_position(l, a)
 	NavigationServer3D.link_set_end_position(l, b)
 	NavigationServer3D.link_set_bidirectional(l, both)
 	NavigationServer3D.link_set_enter_cost(l, extra)
-	NavigationServer3D.link_set_navigation_layers(l, 1)
+	NavigationServer3D.link_set_navigation_layers(l, 2 if dead_only else 1)
 	NavigationServer3D.link_set_enabled(l, true)
 	links[l] = {"a": a, "b": b, "kind": kind}
 	return l
@@ -74,8 +75,9 @@ func unlink(l: RID) -> void:
 
 
 ## [[place, link or {}], ...]: a link means that one gets from there to the next place by it.
-func way(from: Vector3, to: Vector3) -> Array:
+func way(from: Vector3, to: Vector3, living := false) -> Array:
 	asked += 1
+	_q.navigation_layers = 1 if living else 3
 	_q.start_position = from
 	_q.target_position = to
 	NavigationServer3D.query_path(_q, _r)
