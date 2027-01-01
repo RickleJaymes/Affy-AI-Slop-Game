@@ -1,4 +1,4 @@
-## Builds whole mazes and checks on foot, square by square, that everything can be got to in every phase: -- <zone> [mazes]
+## Builds whole mazes and checks on foot, square by square, that everything can be got to in every phase: -- <zone> [mazes] [from which on]
 extends Node
 
 func _ready() -> void:
@@ -6,7 +6,7 @@ func _ready() -> void:
 	var zone := int(a[0])
 	var bad := 0
 	var t := Time.get_ticks_msec()
-	for s in int(a[1]) if a.size() > 1 else 12:
+	for s in range(int(a[2]) if a.size() > 2 else 0, (int(a[2]) if a.size() > 2 else 0) + (int(a[1]) if a.size() > 1 else 12)):
 		var plan := MazePlan.make(zone, s * 77 + 3)
 		var m := Maze.new()
 		add_child(m)

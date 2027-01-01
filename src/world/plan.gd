@@ -664,7 +664,7 @@ const FREIGHT := {
 	"loot": [["yard", 3.2, 20.6, "chest"], ["yard", 26.6, 20.8, "ammo"], ["cold", 5.0, 6.2, "chest"], ["cold", 18.6, 16.6, "bandage"], ["bay", 3.0, 9.0, "chest"], ["bay", 9.2, 9.2, "chest"], ["bay", 9.4, 5.6, "ammo"], ["siding", 9.4, 9.2, "chest"], ["siding", 2.6, 9.2, "bandage"],
 			["office", 16.4, 8.2, "bandage"], ["office", 8.6, 7.4, "bottle"], ["camp", 9.6, 2.6, "chest"], ["signal", 15.0, 14.6, "scrap"], ["signal", 14.8, 9.0, "ammo"], ["tanks", 3.0, 21.0, "chest"]],
 	# One in a cage by the gate, wide awake; the others lie in the cold and on the loading dock until the power goes.
-	"beds": [["weigh", 3.5, 3.5, 0], ["cold", 6.4, 8.8, 0], ["cold", 17.6, 9.4, 0], ["cold", 6.8, 14.6, 0], ["yard", 22.5, 26.6, 0], ["tanks", 20.4, 9.6, 0], ["yard", 9.6, 4.2, 0]],
+	"beds": [["weigh", 4.5, 4.5, 0], ["cold", 6.4, 8.8, 0], ["cold", 17.6, 9.4, 0], ["cold", 6.8, 14.6, 0], ["yard", 22.5, 26.6, 0], ["tanks", 20.4, 9.6, 0], ["yard", 9.6, 4.2, 0]],
 	"meals": [["signal", 13.5, 12.4], ["cold", 22.2, 12.0]],
 }
 
@@ -751,7 +751,7 @@ func _fill_by_hand(made: Dictionary) -> void:
 
 ## Where the ground is steel. In a corridor there's always a way round it, along the wall; through a container there is none.
 func _steel(halls: Array[int]) -> void:
-	plate(origin("weigh") + Vector3(9, 0, 4), Vector2(8, 3))              # right in the way, and somebody in a cage who hears it
+	plate(origin("weigh") + Vector3(10.5, 0, 4.5), Vector2(7, 3))              # right in the way, and somebody in a cage who hears it
 	plate(origin("yard") + Vector3(15, 0, 20), Vector2(10, 3))
 	plate(origin("tanks") + Vector3(12, 0, 15), Vector2(10, 3))
 	plate(origin("signal") + Vector3(9, 0, 12.5), Vector2(6, 3))

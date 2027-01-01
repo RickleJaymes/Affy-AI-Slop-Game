@@ -298,16 +298,19 @@ func _cold() -> void:
 
 func _tanks() -> void:
 	var o := plan.origin("tanks")
-	for t: Array in [[4.4, 4.4, 0], [19.6, 4.4, 1], [4.4, 19.6 - 4.4, 2]]:
+	for t: Array in [[5.3, 5.3, 0], [18.7, 5.3, 1], [5.3, 15.2, 2]]:
 		var at := o + Vector3(t[0], 0, t[1])
 		_put("tank", t[2], at, PI if t[1] < 10 else -PI / 2, 0.0, 1.0, false).visibility_range_end = 0.0
-		Build.solid(self, Vector3(4.6, 13, 4.6), Transform3D(Basis.IDENTITY, at + Vector3(0, 6.5, 0)))
-		Build.solid(self, Vector3(4.6, 13, 4.6), Transform3D(Basis(Vector3.UP, PI / 4), at + Vector3(0, 6.5, 0)))
-		plan.block(at, 2.5)
+		var round_ := CylinderShape3D.new()
+		round_.radius = 2.5
+		round_.height = 13.0
+		var c := Build.solid(self, Vector3.ONE, Transform3D(Basis.IDENTITY, at + Vector3(0, 6.5, 0)))
+		(c.get_child(0) as CollisionShape3D).shape = round_
+		plan.block(at, 2.7)
 	var s := Shape.new(41)                            # pipes overhead, from one to the other
-	for q: Array in [[Vector3(4.4, 5.2, 4.4), Vector3(19.6, 5.2, 4.4), 0], [Vector3(4.4, 4.6, 4.4), Vector3(4.4, 4.6, 15.2), 2], [Vector3(12, 5.2, 4.4), Vector3(12, 5.2, 20.6), 1]]:
+	for q: Array in [[Vector3(5.3, 5.2, 5.3), Vector3(18.7, 5.2, 5.3), 0], [Vector3(5.3, 4.6, 5.3), Vector3(5.3, 4.6, 15.2), 2], [Vector3(12, 5.2, 5.3), Vector3(12, 5.2, 20.6), 1]]:
 		s.rod(o + q[0], o + q[1], 0.17, Props.SIGN[q[2]].darkened(0.15), 7)
-	for p: Vector2 in [Vector2(12, 20.6), Vector2(12, 4.4)]:
+	for p: Vector2 in [Vector2(12, 20.6), Vector2(12, 5.3)]:
 		s.rod(o + Vector3(p.x, 0, p.y), o + Vector3(p.x, 5.2, p.y), 0.14, Props.RUST, 7)
 		plan.block(o + Vector3(p.x, 0, p.y), 0.3)
 		Build.solid(self, Vector3(0.35, 5, 0.35), Transform3D(Basis.IDENTITY, o + Vector3(p.x, 2.5, p.y)), Build.THINGS)
