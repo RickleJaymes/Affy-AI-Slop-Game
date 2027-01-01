@@ -14,4 +14,5 @@ void fragment() {
 	float rim = 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)));
 	ALBEDO = color.rgb;
 	ALPHA = here > there + 0.25 ? much * mix(0.35, 1.0, rim) : 0.0;
+	ALPHA *= smoothstep(4.0, 9.0, here);          // somebody right here needs no pointing out, and mustn't shine through oneself
 }
