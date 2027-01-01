@@ -166,7 +166,7 @@ func link(a: Vector3, b: Vector3, kind: int, both := false, extra := 3.0, dead_o
 	NavigationServer3D.link_set_enter_cost(l, extra)
 	NavigationServer3D.link_set_navigation_layers(l, 2 if dead_only else 1)
 	NavigationServer3D.link_set_enabled(l, true)
-	links[l] = {"a": a, "b": b, "kind": kind}
+	links[l] = {"a": a, "b": b, "kind": kind, "both": both}
 	for p: Vector3 in [a, b]:
 		if not _ends.has(_key(p)):
 			_ends[_key(p)] = []
@@ -181,7 +181,7 @@ static func _key(p: Vector3) -> Vector2i:
 ## The link between two places of a path, if they are its two ends. (The server's own word for it is not reliable.)
 func _link_of(a: Vector3, b: Vector3) -> Dictionary:
 	for l: Dictionary in _ends.get(_key(a), []):
-		for f: bool in [true, false]:
+		for f: bool in ([true, false] if l.both else [true]):
 			var x: Vector3 = l.a if f else l.b
 			var y: Vector3 = l.b if f else l.a
 			if absf(x.y - a.y) < 1.0 and absf(y.y - b.y) < 1.0 and Vector2(y.x - b.x, y.z - b.z).length() < 0.12:

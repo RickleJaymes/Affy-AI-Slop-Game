@@ -275,7 +275,7 @@ func _hurt(p: Player) -> void:
 		var ang := atan2(d.x, -d.z) + p.cam.yaw - PI / 2
 		draw_arc(c, 120, ang - 0.28, ang + 0.28, 14, Color(Ui.bad(), a[1] * 0.85), 7.0)
 	var low := 1.0 - clampf(p.health() / 32.0, 0.0, 1.0) if p.state == Survivor.UP else 0.7 if p.state in [Survivor.DOWN, Survivor.HANG] else 0.0
-	var much := maxf(low * 0.55, clampf(0.35 - p.since_hurt, 0.0, 0.35) * 1.5)
+	var much := maxf(low * 0.55, clampf(0.35 - p.since_hurt, 0.0, 0.35) * 0.8)
 	much = maxf(much, pulse * 0.25)
 	if p.held_by > 0:
 		much = maxf(much, 0.6)

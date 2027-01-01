@@ -113,6 +113,27 @@ func _neon(text: String, at: Vector3, yaw: float, size: float, color: Color, ene
 	lamp(at + Basis(Vector3.UP, yaw) * Vector3(0, -0.2, 0.9), color, energy, reach, flicker)
 
 
+## A picture in a frame, a poster, a notice: what hangs on walls. `yaw`: where it looks (0 = +z).
+func _hang(at: Vector3, yaw: float, wide := 0.7, high := 0.5, a := Color(0.5, 0.62, 0.6), b := Color(0.3, 0.4, 0.3), frame := WOOD) -> void:
+	_s.at = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, _s.rand(-0.05, 0.05)), at)
+	_s.box(Vector3(0, 0, 0.02), Vector3(wide + 0.1, high + 0.1, 0.03), frame)
+	_s.box(Vector3(0, high * 0.14, 0.04), Vector3(wide, high * 0.72, 0.01), a)
+	_s.box(Vector3(0, -high * 0.36, 0.04), Vector3(wide, high * 0.28, 0.01), b)
+	_s.box(Vector3(wide * 0.2, high * 0.05, 0.046), Vector3(wide * 0.16, high * 0.24, 0.01), b.lightened(0.25))
+	_s.at = Transform3D.IDENTITY
+
+
+func _clock(at: Vector3, yaw: float) -> void:
+	_s.at = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2), at)
+	_s.disc(Vector3.ZERO, 0.24, 0.06, DARK, 12)
+	_s.at = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2), at + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.02))
+	_s.disc(Vector3.ZERO, 0.21, 0.05, PAPER, 12)
+	_s.at = Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * Vector3(0, 0, 0.05))
+	_s.box(Vector3(0, 0.06, 0), Vector3(0.02, 0.13, 0.01), DARK)
+	_s.box(Vector3(0.05, -0.03, 0), Vector3(0.1, 0.02, 0.01), DARK)
+	_s.at = Transform3D.IDENTITY
+
+
 func _lines(x: float, z0: float, z1: float, y: float, dashed := true, color := Color(0.72, 0.7, 0.62)) -> void:
 	var z := z0
 	while z < z1:
@@ -534,6 +555,10 @@ func _rooms(front: Transform3D, wide: float, theme: int) -> void:
 	][theme]
 	for t: Array in things:
 		prop(t[0], t[1], front * Vector3(t[2], 0, t[3]), yaw + t[4], 1.0, t[0] not in ["bag", "drip", "suitcase", "tv"])
+	_hang(front * Vector3(wide * 0.62, 1.75, 4.85), yaw + PI, 0.9, 0.6, Color(0.62, 0.5, 0.42), Color(0.28, 0.36, 0.3))
+	_s.at = front
+	_s.box(Vector3(wide * 0.5, 0.03, 2.2), Vector3(2.6, 0.03, 1.7), [Color(0.55, 0.42, 0.25), Color(0.3, 0.42, 0.44), Color(0.45, 0.22, 0.2)][theme % 3])
+	_s.at = Transform3D.IDENTITY
 	# The bathroom at the back
 	prop("toilet", 0, front * Vector3(0.8, 0, 6.35), yaw)
 	prop("sink", 0, front * Vector3(2.1, 0, 6.55), yaw)
@@ -651,7 +676,8 @@ func _north_wing() -> void:
 	lamp(Vector3(1.0, 2.2, -115.5), PINK, 1.8, 7.0)
 	shine(Vector3(1.2, 2.3, -117.95), Vector3(1.0, 0.12, 0.05), PINK, 1.3)
 	sign_text("HONEYMOON SUITE", Vector3(-1.1, 2.55, -110.84), 0.0, 0.2, CORAL)
-	sign_text("TO LAUNDRY  ↑", Vector3(-5.5, 3.02, -110.8), 0.0, 0.26, PAPER)
+	deco(Vector3(-5.5, 3.5, -108.98), Vector3(3.2, 0.5, 0.06), CORAL.darkened(0.25))
+	sign_text("LAUNDRY", Vector3(-5.5, 3.5, -108.94), 0.0, 0.36, PAPER)
 	sign_text("ICE", Vector3(-9.0, 2.8, -110.84), 0.0, 0.3, AQUA, true)
 	scrawl("just divorced", Vector3(3.9, 1.7, -117.96), 0.0, 0.34)
 	note(Vector3(2.6, 0.62, -117.3), 0.5, "Motel postcard", "Dear Denise,\n\nYou were right about the motel. You were right about the weather. You were right about your cousin, who bit a man at the ice machine.\n\nI'd say wish you were here, but I've only got the one shotgun.\n\nYours, or I was,\nDwight")
@@ -733,6 +759,10 @@ func _office() -> void:
 	_neon("OFFICE", Vector3(12.8, 2.9, -78.3), -PI / 2, 0.5, AQUA, 1.6, 8.0)
 	_bulb(Vector3(16.5, 3.15, -78), WARM, 1.9, 8.0)
 	_bulb(Vector3(22.6, 3.15, -78), WARM, 1.3, 6.5, true)
+	_hang(Vector3(16.4, 1.9, -83.86), 0.0, 1.2, 0.7, Color(0.7, 0.55, 0.42), Color(0.25, 0.38, 0.4))
+	_hang(Vector3(14.6, 1.7, -72.14), PI, 0.5, 0.7, Color(0.75, 0.7, 0.5), RED)
+	_clock(Vector3(20.05, 2.6, -81.6), -PI / 2)
+	_s.box(Vector3(15.4, 0.02, -78.3), Vector3(2.6, 0.03, 1.8), TEAL.darkened(0.3))
 	scrawl("check-out was at 11\nnobody checked out", Vector3(16.6, 2.3, -72.14), PI, 0.2, DARK)
 	find(Vector3(18.3, 1.14, -78.5), 0.2, ["small", "gun"], true)
 	find(Vector3(23.3, 0.02, -80.9), 0.2, ["medical", "gadget"])
@@ -799,6 +829,11 @@ func _laundry() -> void:
 		_s.box(Vector3(-5.9 + _s.rand(-0.2, 0.2), 1.03, -130.2 + i * 0.8), Vector3(0.5, 0.15, 0.4), _s.pick([Color(0.6, 0.25, 0.25), Color(0.35, 0.42, 0.6), PAPER]), Vector2(0.85, 0.85), Vector3(0, _s.rand(-0.4, 0.4), 0))
 	for l: Array in [[-19, -125, false], [-12, -125, true], [-5, -126, false], [-17, -130.5, true], [-9, -130.5, false], [-1, -130.5, false]]:
 		_bulb(Vector3(l[0], 3.9, l[1]), COLD, 1.7, 7.5, l[2], 1.6)
+	_clock(Vector3(-6.9, 3.1, -133.86), 0.0)
+	_hang(Vector3(1.86, 2.2, -127.0), -PI / 2, 0.9, 1.2, AQUA.darkened(0.35), PINK.darkened(0.2), STEEL)
+	_hang(Vector3(-23.86, 2.2, -131.6), PI / 2, 0.9, 1.2, Color(0.8, 0.7, 0.4), BRICK, STEEL)
+	for z: float in [-133.84, -122.16]:
+		deco(Vector3(-11, 3.5, z), Vector3(25.6, 0.22, 0.03), Color(0.3, 0.48, 0.46))
 	sign_text("NO DYEING", Vector3(-11, 2.9, -133.86), 0.0, 0.34, RED)
 	scrawl("(too late)", Vector3(-9.2, 2.72, -133.85), 0.05, 0.24, DARK)
 	scrawl("back door. left. LEFT.\nyour other left" if left_door else "back door. right.\nnot that one, dummy", Vector3(-5.6, 2.7, -133.85), 0.0, 0.2, Color(0.15, 0.16, 0.5))
@@ -1344,23 +1379,57 @@ func _diner() -> void:
 		prop(p[0], p[1], Vector3(p[2], p[3], p[4]), 0.4, 0.8, false)
 	for l: Array in [[-10, -227.5], [-2, -227.5], [6, -227.5]]:
 		_bulb(Vector3(l[0], 3.6, l[1]), WARM, 1.8, 8.0, l[0] == 6, 1.2)
+	_clock(Vector3(3.4, 2.9, -232.24), 0.0)
+	for i in 4:
+		_hang(Vector3(-13.84, 1.9, -225.2 - i * 1.8), PI / 2, 0.5, 0.4, Color(0.62, 0.56, 0.44).darkened(0.1 * (i % 2)), Color(0.35, 0.3, 0.26))
+	sign_text("OUR REGULARS", Vector3(-13.84, 2.45, -227.9), PI / 2, 0.2, RED)
+	_hang(Vector3(9.84, 1.95, -226.0), -PI / 2, 1.2, 0.8, PINK.darkened(0.3), AQUA.darkened(0.4), CHROME)
+	for x: float in [-13.84, 9.84]:
+		deco(Vector3(x, 1.15, -228.1), Vector3(0.04, 0.12, 8.0), RED)
 	# The kitchen
 	prop("grill", 0, Vector3(-4.6, 0.02, -244.3), PI, 1.0)
 	prop("grill", 0, Vector3(-2.7, 0.02, -244.3), PI, 1.0)
-	for p: Array in [["fridge", 1, 9.4, -236.0, PI / 2], ["fridge", 1, 9.4, -237.0, PI / 2], ["sink", 1, 1.0, -244.4, PI], ["sink", 1, 2.0, -244.4, PI], ["boxes", 2, 8.6, -243.9, 0.3], ["flour_sack", 0, 6.6, -244.0, 0.4], ["flour_sack", 0, 7.2, -243.7, 1.4], ["bin", 1, -0.6, -233.2, 0.0], ["shelf_soap", 2, 4.6, -244.5, PI]]:
+	for p: Array in [["fridge", 1, 9.4, -236.0, PI / 2], ["sink", 1, 1.0, -244.4, PI], ["sink", 1, 2.0, -244.4, PI], ["boxes", 2, 9.1, -240.0, 0.3], ["flour_sack", 0, 2.9, -233.1, 0.4], ["flour_sack", 0, 3.5, -233.0, 1.4], ["bin", 1, -0.6, -233.2, 0.0], ["bin", 0, 3.4, -244.3, 0.0]]:
 		prop(p[0], p[1], Vector3(p[2], 0.02, p[3]), p[4])
 	box(Vector3(-2.5, 0.47, -238.6), Vector3(5.0, 0.94, 1.3), CHROME.darkened(0.1))
 	deco(Vector3(-2.5, 0.96, -238.6), Vector3(5.1, 0.05, 1.4), CHROME)
 	_bulb(Vector3(-3, 3.6, -236), COLD, 1.7, 8.0, false, 1.3)
 	_bulb(Vector3(5, 3.6, -240), COLD, 1.4, 7.5, true, 1.3)
 	_bulb(Vector3(-12, 3.6, -234.2), Color(0.5, 1.0, 0.6), 1.6, 6.5)
+	# The walk-in, and what Dot kept in it
+	var cold := Color(0.6, 0.66, 0.7)
+	wall_x(-239.0, 4.2, 9.9, 0.02, 3.66, cold, cold)
+	wall_z(4.2, -244.9, -239.0, 0.02, 3.66, cold, cold, [[-242.4, -240.8, 0, 2.2, STEEL]])
+	_bulb(Vector3(7.2, 3.6, -242), Color(0.55, 0.8, 1.0), 1.8, 6.0, true)
+	for i in 5:
+		_s.rod(Vector3(5.4 + i * 0.9, 3.6, -243.8), Vector3(5.4 + i * 0.9, 2.7, -243.8), 0.015, STEEL, 4)
+		_s.box(Vector3(5.4 + i * 0.9, 2.05, -243.8), Vector3(0.34, 1.3, 0.3), Color(0.55, 0.2, 0.18).darkened(0.08 * (i % 3)), Vector2(0.7, 0.7), Vector3(0, i * 0.7, 0.04))
+	scrawl("NOT HAM", Vector3(7.2, 1.0, -244.72), 0.0, 0.34)
+	sign_text("WALK-IN", Vector3(4.04, 2.5, -241.6), -PI / 2, 0.24, RED)
+	# Hood, pots, pass
+	_s.box(Vector3(-3.6, 2.6, -244.2), Vector3(4.6, 0.7, 1.2), CHROME.darkened(0.15), Vector2(0.8, 0.8))
+	box(Vector3(-4.8, 0.47, -233.3), Vector3(5.6, 0.94, 0.8), CHROME.darkened(0.1))
+	_s.rod(Vector3(-5.0, 2.5, -238.6), Vector3(0.0, 2.5, -238.6), 0.03, STEEL.darkened(0.2), 5)
+	for i in 7:
+		_s.rod(Vector3(-4.8 + i * 0.76, 2.5, -238.6), Vector3(-4.8 + i * 0.76, 2.25, -238.6), 0.012, STEEL, 4)
+		_s.at = Transform3D(Basis(Vector3.UP, i), Vector3(-4.8 + i * 0.76, 2.08, -238.6))
+		_s.disc(Vector3.ZERO, 0.13 + 0.03 * (i % 3), 0.16, [DARK, CHROME, Color(0.6, 0.35, 0.2)][i % 3], 8)
+	_s.at = Transform3D.IDENTITY
+	box(Vector3(-2.5, 0.47, -241.4), Vector3(3.4, 0.94, 0.9), WOOD)
+	for p: Array in [["platter", 0, -3.4, -241.4], ["platter", 2, -1.8, -238.5], ["platter", 1, -6.2, -233.3]]:
+		prop(p[0], p[1], Vector3(p[2], 0.95, p[3]), 0.5, 0.8, false)
+	prop("cart", 1, Vector3(1.9, 0.02, -235.4), 0.6)
+	prop("boxes", 1, Vector3(8.9, 0.02, -233.2), 0.2)
+	prop("shelf_soap", 1, Vector3(9.5, 0.02, -235.0), PI / 2)
+	prop("trash", 0, Vector3(3.3, 0.02, -238.0), 0.8)
+	_stain(Vector3(1.5, 0.03, -240.0), 1.4)
 	sign_text("CELLAR  ←", Vector3(-9.2, 2.5, -232.55), PI, 0.26, PAPER)
 	sign_text("CELLAR", Vector3(-11.7, 2.56, -232.25), 0.0, 0.26, Color(0.5, 1.0, 0.6), true)
 	scrawl("gravy was fine. leave her alone.", Vector3(9.84, 1.9, -241), -PI / 2, 0.22, DARK)
 	find(Vector3(-2.0, 1.0, -238.6), 0.3, ["medical", "ammo"])
 	find(Vector3(8.6, 0.05, -241.6), 0.3, ["gadget", "gun"])
 	scrap(Vector3(9.2, 0.02, -234.0), 15)
-	lair(Vector3(8.0, 0, -242.0))
+	lair(Vector3(8.6, 0, -242.6))
 	lair(Vector3(-13.0, 0, -229.0))
 	roam(Vector3(2, 0, -235.5), 2.5, 2)
 	roam(Vector3(4, 0, -227.5), 2.2, 2, &"sit")

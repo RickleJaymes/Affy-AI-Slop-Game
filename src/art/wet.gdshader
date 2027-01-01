@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	float up = smoothstep(0.9, 0.99, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
+	float up = smoothstep(0.9, 0.99, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	float p = n(w.xz * 0.33) * 0.65 + n(w.xz * 0.9 + 3.0) * 0.35;
 	float wet = smoothstep(0.52, 0.56, p) * up;
 	float far = smoothstep(40.0, 15.0, length(VERTEX));
@@ -27,8 +27,8 @@ void fragment() {
 	vec2 o = fract(q) - 0.3 - 0.4 * vec2(h(cell + 7.0), h(cell + 19.0));
 	float ring = smoothstep(0.06, 0.0, abs(length(o) - t * 0.32)) * (1.0 - t) * far;
 	ALBEDO = COLOR.rgb * mix(0.8, 0.45, wet);
-	ROUGHNESS = mix(0.62, 0.07, wet);
-	SPECULAR = mix(0.25, 0.55, wet);
+	ROUGHNESS = mix(0.7, 0.24, wet);
+	SPECULAR = mix(0.2, 0.5, wet);
 	EMISSION = COLOR.rgb * UV.x * 2.2;
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(o.x, 0.0, o.y, 0.0)).xyz * ring * 2.2 * wet);
 }

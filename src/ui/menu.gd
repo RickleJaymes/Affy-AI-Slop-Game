@@ -59,8 +59,8 @@ func _ready() -> void:
 	_shade = TextureRect.new()
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.colors = PackedColorArray([Color(0.03, 0.025, 0.04, 0.94), Color(0.03, 0.025, 0.04, 0.7), Color(0.03, 0.025, 0.04, 0.0)])
-	g.gradient.offsets = PackedFloat32Array([0.0, 0.42, 0.85])
+	g.gradient.colors = PackedColorArray([Color(0.03, 0.025, 0.04, 0.94), Color(0.03, 0.025, 0.04, 0.78), Color(0.03, 0.025, 0.04, 0.0)])
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.5, 0.95])
 	_shade.texture = g
 	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	root.add_child(_shade)
@@ -394,7 +394,7 @@ func _slide(g: Control, text: String, key: String, from: float, to: float, step:
 	s.value = Settings.get_value(key)
 	s.custom_minimum_size = Vector2(220, 32)
 	h.add_child(s)
-	var l := Ui.label("", 18, Ui.DIM)
+	var l := Ui.label("", 18, Ui.BONE)
 	h.add_child(l)
 	var show_it := func() -> void: l.text = "%d%s" % [int(s.value), unit] if step >= 1.0 else "%d%%" % roundi(s.value * 100.0)
 	show_it.call()

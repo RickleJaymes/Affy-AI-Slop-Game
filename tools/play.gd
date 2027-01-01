@@ -6,6 +6,7 @@ var w: World
 var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "hold": "40", "god": "0", "stuck": "45"}
 var _best := 0.0
 var _still := 0.0
+var _snaps: Array = []
 var t := 0.0
 var said := 0.0
 var worst := 0.0
@@ -44,6 +45,21 @@ func _ready() -> void:
 		if pid == 1 and opt.style == "runaway":
 			p.brain.style = "runaway"
 	_last = Time.get_ticks_usec()
+
+
+## Pictures of it as a player sees it: snap=<folder/prefix> snaps=12,20,30.5 (seconds)
+func _process(_delta: float) -> void:
+	if not opt.has("snap") or w == null or w.player == null or w.player.cam == null:
+		return
+	w.player.cam.yaw = lerp_angle(w.player.cam.yaw, w.player.yaw, 0.4)
+	w.player.cam.pitch = lerpf(w.player.cam.pitch, w.player.pitch, 0.4)
+	if _snaps.is_empty():
+		_snaps = Array(String(opt.get("snaps", "10,20,30")).split_floats(","))
+	if t >= _snaps[0]:
+		get_viewport().get_texture().get_image().save_png("%s%03d.png" % [opt.snap, int(_snaps[0])])
+		_snaps.pop_front()
+		if _snaps.is_empty():
+			get_tree().quit()
 
 
 func _physics_process(delta: float) -> void:
@@ -86,7 +102,7 @@ func _physics_process(delta: float) -> void:
 		for p: Survivor in w.people.values():
 			if w.mine.has(p.pid):
 				var b: Bot = w.mine[p.pid].brain
-				print("  %s at %.1v job %s goal %.1v near %.1f thing %s step %d of %s move %.1v" % [p.who, p.at, b._job, b._goal, b._near, b._thing.what if is_instance_valid(b._thing) else "-", b._i, str(b._way).left(260), b.move])
+				print("  %s at %.1v job %s goal %.1v near %.1f thing %s step %d of %s move %.1v vel %.1v yaw %.1f climb %.2f" % [p.who, p.at, b._job, b._goal, b._near, b._thing.what if is_instance_valid(b._thing) else "-", b._i, str(b._way).left(260), b.move, w.mine[p.pid].velocity, w.mine[p.pid].yaw, w.mine[p.pid]._climb])
 		_report()
 		return
 	if w.over or t > float(opt.secs):

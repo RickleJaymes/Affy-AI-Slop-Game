@@ -48,6 +48,7 @@ var _said_done := 0.0
 var jumps := 0
 var _thing_was := 0
 var _since := 0.0
+var _worked := 0.0
 var _skip := {}                       ## things it couldn't get to -> until when
 
 
@@ -397,7 +398,8 @@ func _step(delta: float) -> void:
 		p.mate = null
 		if _thing and is_instance_valid(_thing) and _thing.enabled:
 			p.target = _thing
-			p.work(delta)
+			if w.clock > _worked and p.work(delta):
+				_worked = w.clock + 1.2
 			return
 		p._use = 0.0
 		if _foe and _foe.at.distance_to(p.position) < 3.2 and _foe.state != Zed.FLOORED and _foe.kind != Zed.COMMON:           # some room
@@ -412,7 +414,7 @@ func _step(delta: float) -> void:
 		while _i < _way.size() - 1:
 			var q: Vector3 = _way[_i][0]
 			var flat := Vector2(q.x - p.position.x, q.z - p.position.z).length()
-			if flat < 0.55 and absf(q.y - p.position.y) < 0.8:
+			if flat < 0.55 and q.y - p.position.y < 0.8 and p.position.y - q.y < (2.0 if p.is_on_floor() else 0.8):
 				_i += 1
 			else:
 				break
@@ -423,6 +425,8 @@ func _step(delta: float) -> void:
 		if not by.is_empty():
 			if by.kind == Nav.DROP:
 				p._jumped = true                                                   # meant to
+				if p.is_on_floor() and _stuck > 0.25:
+					p.jump()
 			elif by.kind == Nav.VAULT and p.is_on_floor() and p.velocity.length() > 0.5:
 				p.yaw = atan2(-move.x, -move.z)
 				p.jump()

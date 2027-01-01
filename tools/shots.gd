@@ -37,7 +37,6 @@ func _ready() -> void:
 		cam.make_current()
 		for m in w.find_children("*", "GPUParticles3D", true, false):
 			(m as GPUParticles3D).speed_scale = 1.0
-		for i in 5:
-			await get_tree().process_frame
+		await get_tree().create_timer(1.2).timeout
 		get_viewport().get_texture().get_image().save_png("%s%s.png" % [out, s.get_slice(":", 0)])
 	get_tree().quit()
