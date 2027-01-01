@@ -17,9 +17,15 @@ LINUX="$HOME/.local/share/godot/export_templates/$("$GODOT" --version | cut -d. 
 if [ -f "$LINUX" ]; then
   T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
   cp "$LINUX" "$T/game"; chmod +x "$T/game"; ln -s "$EXE" "$T/game.pck"
-  ( cd "$T" && XDG_DATA_HOME="$T/a" timeout 110 ./game --headless --fixed-fps 60 -- --test=feature_test >features.log 2>&1 ) || true
-  grep -E "FAIL|FEATURES|SCRIPT ERROR" "$T/features.log" || true
-  grep -q "FEATURES PASSED" "$T/features.log" || { echo "the packed game fails its test"; exit 1; }
+  n=0                                              # in six parts at once: they don't need each other
+  for part in "yard sneak death" "fight powers" "zone saves end rows" rows2 freight freight2; do
+    n=$((n + 1))
+    # shellcheck disable=SC2086
+    ( cd "$T" && XDG_DATA_HOME="$T/$n" timeout 110 ./game --headless --fixed-fps 60 -- --test=feature_test $part >"features$n.log" 2>&1 ) || true &
+  done
+  wait
+  grep -hE "FAIL|FEATURES|SCRIPT ERROR" "$T"/features*.log || true
+  [ "$(grep -l "FEATURES PASSED" "$T"/features*.log | wc -l)" = "$n" ] || { echo "the packed game fails its test"; exit 1; }
 else
   echo "no Linux template: the packed data wasn't played"
 fi

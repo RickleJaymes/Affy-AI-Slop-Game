@@ -53,6 +53,15 @@ func _ready() -> void:
 					Net.tell("surge", [f._by_distance(Game.world.player.position)])
 				while f.surge_t < float(w[1]) - 0.1:
 					f._run_surge(0.05)
+				f.mood.night = float(f.mood.out)
+				f.mood._move(1.0)
+			"man":                                      # in front of whoever stands under a lamp
+				var m: Node3D = Game.world.freight.watcher
+				if m:
+					var way := (Game.world.plan.origin("yard") + Vector3(15, 0, 15) - m.position).normalized()
+					Game.world.player.position = m.position + way * 8.0 + Vector3(0, 0.1, 0)
+					Game.world.player.reset_physics_interpolation()
+					Game.world.player.cam.reset(Game.world.player.position, atan2(way.x, way.z) + 0.12)
 			"box":
 				Net.ask("box", [int(w[1]), false])
 			"tobox":

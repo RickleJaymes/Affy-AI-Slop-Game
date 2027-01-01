@@ -117,8 +117,18 @@ func _yard() -> void:
 		m.visibility_range_end = 0.0
 		plan.block(at, 0.3)
 		Build.solid(self, Vector3(0.35, 6, 0.35), Transform3D(Basis.IDENTITY, at + Vector3(0, 3, 0)), Build.THINGS)
-		var l := Build.lamp_light(self, at + Vector3(0, 5.6, 0) + to.normalized() * 1.8, Color(1.0, 0.8, 0.52), 4.2, 12.0)
+		var l := SpotLight3D.new()                       # a pool of light on the ground, and dark round it
+		l.position = at + Vector3(0, 6.3, 0) + to.normalized() * 0.5
+		l.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -1.25)
+		l.light_color = Color(1.0, 0.82, 0.55)
+		l.light_energy = 9.0
+		l.spot_range = 13.0
+		l.spot_angle = 50.0
+		l.spot_angle_attenuation = 0.7
+		l.shadow_enabled = false
+		l.distance_fade_enabled = true
 		l.distance_fade_begin = 60.0
+		add_child(l)
 		flood_at.append(at + to.normalized() * 1.5)
 		add_lamp(at, l, m, Props.get_mesh("flood", 0), Props.get_mesh("flood", 1))
 	# Two tracks, and what was left standing on them.

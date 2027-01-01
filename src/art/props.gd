@@ -1162,15 +1162,17 @@ static func scale_head(s: Shape, _k: int) -> void:         ## the big scale's fa
 static func hard_hat(s: Shape, k: int) -> void:            ## on a head like `straw_hat`; k = 1: a striped railroad cap
 	if k == 0:
 		var y := Color(0.93, 0.72, 0.1)
-		s.loft([[Vector3(0, -0.03, -0.02), 0.2, 0.23, y.darkened(0.1)], [Vector3(0, 0.0, -0.01), 0.155, 0.175, y], [Vector3(0, 0.07, 0), 0.14, 0.155, y], [Vector3(0, 0.125, 0), 0.07, 0.085, y]], 10)
-		s.box(Vector3(0, 0.115, 0), Vector3(0.04, 0.03, 0.24), y.lightened(0.1))
+		s.loft([[Vector3(0, 0.04, -0.015), 0.205, 0.235, y.darkened(0.15)], [Vector3(0, 0.06, -0.015), 0.2, 0.23, y.darkened(0.05)]], 12)
+		s.loft([[Vector3(0, 0.05, 0), 0.172, 0.188, y], [Vector3(0, 0.13, 0), 0.16, 0.176, y], [Vector3(0, 0.195, 0), 0.115, 0.13, y.lightened(0.05)], [Vector3(0, 0.225, 0), 0.05, 0.06, y.lightened(0.05)]], 12)
+		s.box(Vector3(0, 0.205, 0), Vector3(0.045, 0.05, 0.24), y.darkened(0.08))
+		s.box(Vector3(0, 0.12, -0.18), Vector3(0.09, 0.07, 0.012), Color(0.62, 0.17, 0.12), Vector2.ONE, Vector3(0.12, 0, 0))
 		return
 	var blue := Color(0.36, 0.43, 0.55)
-	s.loft([[Vector3(0, -0.03, 0), 0.142, 0.158, blue], [Vector3(0, 0.03, 0), 0.142, 0.158, blue], [Vector3(0, 0.1, 0.0), 0.165, 0.175, blue], [Vector3(0, 0.13, 0), 0.13, 0.14, blue.lightened(0.05)]], 12)
+	s.loft([[Vector3(0, 0.02, 0), 0.158, 0.174, blue], [Vector3(0, 0.09, 0), 0.158, 0.174, blue], [Vector3(0, 0.17, 0), 0.178, 0.19, blue], [Vector3(0, 0.2, 0), 0.14, 0.15, blue.lightened(0.05)]], 12)
 	for i in 12:
 		var a := TAU * i / 12.0
-		s.box(Vector3(cos(a) * 0.151, 0.045, sin(a) * 0.166), Vector3(0.014, 0.13, 0.014), Color(0.9, 0.88, 0.82))
-	s.box(Vector3(0, -0.025, -0.2), Vector3(0.2, 0.018, 0.13), blue.darkened(0.3), Vector2.ONE, Vector3(-0.15, 0, 0))
+		s.box(Vector3(cos(a) * 0.167, 0.1, sin(a) * 0.182), Vector3(0.016, 0.13, 0.016), Color(0.9, 0.88, 0.82))
+	s.box(Vector3(0, 0.03, -0.215), Vector3(0.2, 0.018, 0.13), blue.darkened(0.3), Vector2.ONE, Vector3(-0.15, 0, 0))
 
 
 static func galoshes(s: Shape, _k: int) -> void:

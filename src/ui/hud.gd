@@ -331,7 +331,7 @@ func found() -> void:
 	var v := _open("notebook", 1060)
 	var head := Ui.cols(20)
 	v.add_child(head)
-	head.add_child(Ui.label("FOUND IN THE ROWS", 38, Ui.BONE, "title"))
+	head.add_child(Ui.label("WHAT THEY LEFT BEHIND", 38, Ui.BONE, "title"))
 	var lore: Array = Game.run.get("lore", [])
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(990, 500)

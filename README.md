@@ -12,6 +12,7 @@ Unzip `NO-PULSE-<version>.zip` and start `NO PULSE.exe`. 64-bit Windows 10 or 11
 ## How it works
 - **A maze per zone, new every time**: The Rows, The Freight, Main Street, The Drains, The Wall. Each has its own look, light, sounds and three kinds of puzzles. Clues lie in the dead ends.
 - **The Rows is the first finished zone** (5.3): a cornfield, a farmhouse nobody follows you into, a barn, a mill, a chapel, old camps and two hidden places. Corn hides you, and it hides them. Some of the dead are asleep: sneak, don't walk. When everything goes quiet, stay low.
+- **The Freight is the second** (5.4): a switchyard under a crane that moves by itself, a dispatch office, a cold store, tanks that blow steam, the end of the line, and two hidden places. Steel rings when you walk on it. Steam blinds the dead, a passing train deafens them. Listen before you open a sealed box.
 - **The walls move** about every two and a half minutes, after a horn. Everything stays reachable.
 - **Fighting is a last resort.** Stamina for every blow, four or five hits and one is down. Sneaking, bottles, doors of steel plate and running are better.
 - **Eight characters**, the same as in the game before: each with a passive and an ability of their own.

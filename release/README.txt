@@ -38,6 +38,8 @@ Don't. One of them is a fight. Two are a mistake. Everything you do costs stamin
 - Some of them don't know they are dead. Leave those alone.
 - Some stand very still and only move when you look away. Don't look away.
 - New ones come in out of sight after a while. No place stays safe.
+- In The Freight the floor talks: steel plates ring when you walk on them. Go round, or sneak.
+  Crouch in front of a sealed box and you can listen before you open it.
 
 
 WHO YOU CAN BE (change at the mirror in the Yard; Q uses the ability)

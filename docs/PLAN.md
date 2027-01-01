@@ -59,4 +59,25 @@ Laid out by hand on a 17 x 17 grid; mirrored and nudged by the seed, the corrido
 - **False chalk**: a small "s.", and the line through the four leans the other way. Reading it calls the dead, rubbing it out (crouched) pays.
 - **Finds** (`rows_lore.gd`): three sets, 13 pages, kept for good. The Pickards: straw hat. Before us: feed cap. The polite one: nerve. Old tries turn up over several visits.
 - All of it lives in `World.st` (night, slips, mow, found, lies, home, pages, fall), so late joiners and a visit that is resumed see the same.
-- Places are built in `places.gd`, in metres from a room's north-west corner; a new zone needs a layout, a `places` file and a `rows` file of its own.
+- Places are built in metres from a room's north-west corner. What every hand-made zone shares is in `site.gd` (building) and `local.gd` (story: hour, pages, safe house, the one who watches, last death). A new zone needs a layout in `plan.gd`, a `Site` and a `Local` of its own, and its texts in `story`.
+
+## The Freight, the second finished zone
+The same way: `_rooms_freight` in `plan.gd`, built in `depot.gd`, told in `freight.gd`, written in `freight_lore.gd`.
+
+| Place | What it is for |
+|---|---|
+| Gate | the lesson: a steel plate in the middle, and one of the dead in a cage who hears it |
+| Switchyard | breaker puzzle under the crane. When the last one goes green the power fails: five seconds of nothing, then six lamps come back one at a time, far to near, with somebody in a hard hat under each but the last. Then the crane lifts a piece of the north wall out and keeps it |
+| Dispatch | safe: the dead only knock. The departures board takes an interest in who reads it (five steps) |
+| Cold store | keypad between hanging bags. They all turn round when it opens. Sleepers on the floor |
+| Tanks | valves, and three vents: nobody sees into steam or through it |
+| End of the line | lantern, the culvert to Main Street (opens once The Freight is beaten) |
+| Bay 9 | opens for two on the scale: two people, or one and a dead one |
+| The siding | only there when the power's out. Try 44 |
+
+- **Steel** (`plates`): walking rings about twice as far as on dirt, crouching doesn't. There's always a way round, except through the containers that stand across a corridor. Big Carl's galoshes (Bay 9) make it quiet for good, for everybody.
+- **Sealed boxes** (three to six, in dead ends): crouched in front of one, one listens. Silence can be loot or the one that keeps still (look at the ground in front), nails and polite knocking are the dead, paper is a page.
+- **The train** (`director.gd` calls it): 14 seconds in which nobody hears anything but a shot.
+- **The power fails** the way the hour slips in The Rows, and comes back lamp by lamp. Once the hour is taken it's out for good and lamps light up for whoever walks by.
+- **Finds**: the night shift (hard hat), more of us (railroad cap), the riders (nerve). 13 pages.
+- In `World.st` besides: surge, boxes, rider. The crane and the vents run by the shared clock.
