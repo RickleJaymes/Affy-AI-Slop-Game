@@ -7,7 +7,9 @@ enum {WALK, VAULT, CLIMB, DROP}
 var map: RID
 var region: RID
 var mesh: NavigationMesh
-var ready := false
+var _baked := false
+var ready: bool:                    ## the server takes a step until it knows the way
+	get: return _baked and NavigationServer3D.map_get_iteration_id(map) > 0
 var links := {}                     ## RID -> {"a", "b", "kind"}
 var barriers := {}                  ## id -> {"id", "a", "b" (Vector3, the ends of it), "hp", "most", "node", "high"}
 var _q := NavigationPathQueryParameters3D.new()
@@ -51,7 +53,7 @@ func bake(root: Node, bounds: AABB) -> void:
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	NavigationServer3D.region_set_navigation_mesh(region, mesh)
 	NavigationServer3D.map_force_update(map)
-	ready = mesh.get_polygon_count() > 0
+	_baked = mesh.get_polygon_count() > 0
 
 
 ## `both`: can be used either way. `extra`: how much further than it is it counts as, so walking round is tried first.
@@ -77,6 +79,8 @@ func unlink(l: RID) -> void:
 ## [[place, link or {}], ...]: a link means that one gets from there to the next place by it.
 func way(from: Vector3, to: Vector3, living := false) -> Array:
 	asked += 1
+	if not ready:
+		return [[to, {}]]
 	_q.navigation_layers = 1 if living else 3
 	_q.start_position = from
 	_q.target_position = to
@@ -102,6 +106,8 @@ func length(w: Array) -> float:
 
 
 func near(p: Vector3) -> Vector3:
+	if not ready:
+		return p
 	return NavigationServer3D.map_get_closest_point(map, p)
 
 

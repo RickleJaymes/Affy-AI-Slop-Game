@@ -3,7 +3,7 @@
 extends Node
 
 var w: World
-var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "who": "deputy"}
+var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "hold": "40", "god": "0"}
 var t := 0.0
 var said := 0.0
 var worst := 0.0
@@ -38,8 +38,9 @@ func _ready() -> void:
 			p.brain.setup(p)
 			p.brain.lead = true
 		p.brain.skill = float(opt.skill)
-		if pid == 1:
-			p.brain.style = opt.style if opt.style != "lead" else ""
+		p.god = opt.god == "1"
+		if pid == 1 and opt.style == "runaway":
+			p.brain.style = "runaway"
 	_last = Time.get_ticks_usec()
 
 
@@ -61,12 +62,19 @@ func _physics_process(delta: float) -> void:
 	if w.director.phase != _phase:
 		_phase = w.director.phase
 		print("%6.1f  -> %s" % [w.clock, Director.PHASES[_phase]])
+	if opt.style == "idle" and w.director.lead > float(opt.hold):
+		w.player.brain.style = "idle"
 	if t > said:
 		said += float(opt.every)
 		var line := "%6.1f %-8s stress %s  front %3d back %3d  alive %2d hunting %2d  form %+.2f |" % [w.clock, Director.PHASES[w.director.phase], ",".join(w.people.values().map(func(p: Survivor) -> String: return "%.1f" % p.stress)), w.director.lead, w.director.tail, w.horde.count(), w.horde.hunting(), w.director.form]
 		for p: Survivor in w.people.values():
 			line += " %s%d%s(%d,%d,%d)" % [String(p.who)[0], p.hp, ["", "D", "H", "X", "W"][p.state] + ("g" if p.held_by else ""), p.at.x, p.at.y, p.at.z]
 		print(line)
+		if opt.has("zeds"):
+			for id: int in w.horde.all:
+				var z: Zed = w.horde.all[id]
+				if z.hunts:
+					print("    %d kind %d state %d at %.1v prey %d stuck %.1f way %d/%d next %s link %s" % [id, z.kind, z.state, z.at, z.prey, z.stuck, z.step_i if "step_i" in z else -1, z.way.size() if "way" in z else -1, str(z.way).left(160) if "way" in z else "", z.link])
 	if w.over or t > float(opt.secs):
 		_report()
 
