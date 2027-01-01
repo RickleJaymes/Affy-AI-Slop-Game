@@ -614,7 +614,7 @@ func _step(z: Zed, dt: float) -> void:
 func fell(z: Zed, v: Vector3) -> void:
 	var from := z.at + v.normalized() * 0.6
 	var g := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 30, 0), Build.WALLS | Build.THINGS))
-	var deep := z.at.y - (g.position.y if not g.is_empty() else z.at.y - 30.0)
+	var deep: float = z.at.y - (g.position.y if not g.is_empty() else z.at.y - 30.0)
 	if deep > 4.5 or z.kind == Zed.COMMON and deep > 3.0:
 		kill(z, v.normalized(), 1.4, Zed.TORSO, z.last_by)
 		return

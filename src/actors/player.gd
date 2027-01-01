@@ -36,6 +36,9 @@ var slot := 0
 var mag := {0: 0, 1: 0}
 var spare := 0
 var gadgets := 0
+var mount := {}                               ## the fixed gun one stands at: {"id", "at", "yaw", "arc"}
+var gun_heat := 0.0
+var _too_hot := false
 var cased := &""                              ## a part of something that has to go somewhere: both hands full
 # Everything that is under way
 var target: Thing
@@ -153,6 +156,23 @@ func setup(w: World, p_pid: int, p_id: StringName, at: Vector3, p_yaw: float, p_
 	reset_physics_interpolation()
 
 
+## Somebody else from now on: at the mirror.
+func become(who: StringName) -> void:
+	id = who
+	var hat := Game.hat_of(who)
+	body.queue_free()
+	body = Body.new()
+	body.setup(People.survivor(id))
+	body.top_level = true
+	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	body.stepped = _on_step
+	add_child(body)
+	body.wear(hat)
+	most = Data.CAST[id].health
+	hp = most
+	outfit(Game.loadout(who))
+
+
 ## Everything new: at the start, out of the safe room, back from the dead.
 func outfit(loadout: Dictionary) -> void:
 	kit = Arsenal.fix(loadout)
@@ -184,6 +204,8 @@ func _dress() -> void:
 
 
 func held() -> StringName:
+	if not mount.is_empty():
+		return &"mounted"
 	if state == Survivor.DOWN:
 		return kit.secondary if Arsenal.is_gun(kit.get("secondary", &"")) else &"nine"
 	return kit.get("primary" if slot == 0 else "secondary", &"nine")
@@ -199,6 +221,8 @@ func most_spare() -> int:
 
 
 func rounds() -> int:
+	if not mount.is_empty():
+		return 99
 	return mag[1] if state == Survivor.DOWN or slot == 1 else mag[0]
 
 
@@ -211,7 +235,7 @@ func is_free() -> bool:
 
 
 func look_way() -> Vector3:
-	return -cam.global_basis.z if cam else Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
+	return -cam.global_basis.z if cam and brain == null else Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD
 
 
 func flat_way() -> Vector3:
@@ -242,7 +266,31 @@ func quick() -> float:
 	return 1.55 if rush > 0.0 else 1.0
 
 
+## Behind a gun that stands there.
+func take_mount(m: Dictionary) -> void:
+	_stop_all()
+	_crouch = false
+	mount = m
+	gun_heat = 0.0
+	position = m.at
+	yaw = m.yaw
+	if cam:
+		cam.yaw = yaw
+		cam.pitch = 0.0
+	_dress()
+	reset_physics_interpolation()
+
+
+func leave_mount() -> void:
+	if mount.is_empty():
+		return
+	Net.ask("unmount", [pid, mount.id])
+	mount = {}
+	_dress()
+
+
 func _stop_all() -> void:
+	leave_mount()
 	_clip = &""
 	_loads = 0
 	_burst = 0
@@ -284,6 +332,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			use_ability()
 		return
 	if state != Survivor.UP or held_by > 0:
+		return
+	if not mount.is_empty():
+		for a: String in ["interact", "jump", "swap", "first", "second", "dodge", "crouch"]:
+			if event.is_action_pressed(a):
+				leave_mount()
+				_use_done = true
 		return
 	if event.is_action_pressed("attack"):
 		_trigger = true
@@ -361,6 +415,16 @@ func _physics_process(delta: float) -> void:
 		return
 	if held_by > 0:
 		_dragged(delta)
+		return
+	if not mount.is_empty():
+		yaw = mount.yaw + clampf(wrapf(yaw - mount.yaw, -PI, PI), -mount.arc, mount.arc)
+		pitch = clampf(pitch, -0.45, 0.35)
+		if cam:
+			cam.yaw = yaw
+			cam.pitch = pitch
+		position = mount.at
+		velocity = Vector3.ZERO
+		_top = position.y
 		return
 	if state == Survivor.DOWN:
 		way = Vector3.ZERO
@@ -541,6 +605,9 @@ func _timers(delta: float) -> void:
 	tired = maxf(tired - delta * 0.75, 0.0)
 	temp = maxf(temp - delta * 0.45, 0.0)
 	heat = maxf(heat - delta * (5.0 + heat * 2.0), 0.0)
+	if not mount.is_empty() and (_next_shot <= 0.0 or _too_hot):
+		gun_heat = maxf(gun_heat - delta * 0.34, 0.0)
+		_too_hot = _too_hot and gun_heat > 0.25
 	_shove = maxf(_shove - delta / 0.45, 0.0)
 	if state not in [Survivor.UP, Survivor.DOWN]:
 		return
@@ -606,6 +673,8 @@ func _shooting(delta: float) -> void:
 		if _burst == 0:
 			_next_shot += float(g.gap)
 		return
+	if not mount.is_empty() and _too_hot:
+		return
 	var wants := hold if g.auto else _trigger or _soon > 0.0 and _next_shot <= 0.0
 	if brain and hold:
 		wants = true
@@ -642,7 +711,12 @@ func spread() -> float:
 func _fire() -> void:
 	var g := gun()
 	var name := held()
-	if state == Survivor.DOWN or slot == 1:
+	if not mount.is_empty():
+		gun_heat += 0.013
+		if gun_heat >= 1.0:
+			_too_hot = true
+			Sound.at("steam", position + Vector3(0, 1.2, 0), -6.0, 5.0)
+	elif state == Survivor.DOWN or slot == 1:
 		mag[1] -= 1
 	else:
 		mag[0] -= 1
@@ -653,10 +727,10 @@ func _fire() -> void:
 	if show_time > 0.0 and id == &"bd":
 		show_time = 0.0
 		Net.ask("seen", [pid])
-	var from := cam.global_position if cam else eyes()
+	var from := cam.global_position if cam and brain == null else eyes()
 	var way := look_way()
 	var skip := 0.0
-	if cam:                                            # what is between the camera and oneself can't be hit
+	if cam and brain == null:                          # what is between the camera and oneself can't be hit
 		skip = maxf((eyes() - from).dot(way), 0.0) + 0.1
 	body.recoil = 1.0
 	body.empty = rounds() <= 0 and name == &"nine"
@@ -709,7 +783,7 @@ func _trace(from: Vector3, way: Vector3, g: Dictionary, hits: Array) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * far, Build.WALLS | Build.THINGS, [get_rid()]))
 	# Standing behind something: the gun is behind it, whatever the eye sees over it.
-	if cam and not wall.is_empty() and from.distance_to(wall.position) > 1.2:
+	if cam and brain == null and not wall.is_empty() and from.distance_to(wall.position) > 1.2:
 		var m := eyes() - Vector3(0, 0.12, 0)
 		var near := space.intersect_ray(PhysicsRayQueryParameters3D.create(m, m + (wall.position - m).limit_length(1.6), Build.WALLS, [get_rid()]))
 		if not near.is_empty():
@@ -780,6 +854,8 @@ func _send_hits(name: StringName, hits: Array, way: Vector3) -> void:
 
 func reload() -> void:
 	var g := gun()
+	if not mount.is_empty():
+		return
 	if not Arsenal.is_gun(held()) or _clip != &"" and not _clip in [&"pump", &"lever", &"bolt_action"] or _swap >= 0.0 or _heal >= 0.0 or rounds() >= int(g.mag) or cased != &"":
 		return
 	if slot == 0 and state == Survivor.UP and spare <= 0:
@@ -1213,7 +1289,6 @@ func hurt(damage: float, from: Vector3, zid: int, push := Vector3.ZERO, knock :=
 		_grip -= damage * 0.25
 		return
 	since_hurt = 0.0
-	stats.taken = stats.get("taken", 0.0) + damage
 	var from_temp := minf(temp, damage)
 	temp -= from_temp
 	hp -= damage - from_temp
@@ -1387,6 +1462,16 @@ func _walk_over() -> void:
 
 
 func _hold_key(delta: float) -> void:
+	if held_by > 0 and world._alone(pid):                       # nobody is coming: with both hands
+		if Input.is_action_pressed("interact") and not busy:
+			_use += delta / 2.6
+			if _use >= 1.0:
+				_use = 0.0
+				Net.ask("break_free", [pid])
+		else:
+			_use = maxf(_use - delta, 0.0)
+		using = _use
+		return
 	var down := Input.is_action_pressed("interact") and not busy and state == Survivor.UP and held_by == 0
 	if not down:
 		_use = maxf(_use - delta * 5.0, 0.0)
@@ -1427,6 +1512,10 @@ func work(delta: float) -> bool:
 
 
 func use(t: Thing) -> void:
+	if t.what in ["open", "talk"]:
+		if brain == null:
+			world.level.open(t.what, t.args)
+		return
 	if t.what == "take":
 		Net.ask("take", [pid] + t.args + give_up_for(world.pieces.kind_of(t.args[0])))
 	else:

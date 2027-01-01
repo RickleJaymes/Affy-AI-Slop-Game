@@ -274,7 +274,7 @@ func _led() -> bool:
 
 func _somebody_closer(o: Survivor, d: float) -> bool:
 	for q: Survivor in w.people.values():
-		if q != me and q != o and q.pid < 0 and q.free() and q.at.distance_to(o.at) < d - 0.5:
+		if q != me and q != o and q.pid < 0 and q.able() and q.at.distance_to(o.at) < d - 0.5:
 			return true
 	return false
 

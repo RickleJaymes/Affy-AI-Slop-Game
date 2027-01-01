@@ -24,11 +24,12 @@ var closets: Array = []                         ## where somebody dead turns up 
 var openings: Array = []                        ## doorways that can be boarded up: [a, b]
 var scraps: Array = []
 var specials: Array = [Zed.TOW, Zed.FRY, Zed.CART, Zed.DEACON, Zed.PLATES, Zed.PRETENDER]
+var walks := true                               ## the dead come here
 var waters: Array[AABB] = []
 var drops: Array[AABB] = []                     ## down here is where one is meant to go
 var softs: Array[AABB] = []
 var floors: Array = []                          ## [AABB, sound]
-var look := {}
+var mounts: Array = []                          ## guns that stand there: {"id", "at", "yaw", "arc", "by", "gun", "thing"}
 var _links: Array = []
 var _scrap_nodes := {}
 var _closet_nodes := {}
@@ -65,7 +66,8 @@ func setup(w: World) -> void:
 	for l: Array in [roams, finds, boss_spots, closets]:
 		for d: Dictionary in l:
 			d.along = along(d.at, -1.0)
-	nav.bake(self, bounds)
+	if walks:
+		nav.bake(self, bounds)
 	for l: Array in _links:
 		nav.link(l[0], l[1], l[2], l[3], l[4], l[5])
 	NavigationServer3D.map_force_update(nav.map)
@@ -108,6 +110,11 @@ func on_ask(_p: Survivor, _what: String, _a: Array) -> void:
 
 
 func on_tell(_what: String, _a: Array) -> void:
+	pass
+
+
+## Something one opens for oneself: a panel, a talk.
+func open(_what: String, _args: Array) -> void:
 	pass
 
 
@@ -480,7 +487,7 @@ func scrawl(text: String, at: Vector3, yaw: float, size := 0.2, color := Color(0
 
 # --- The kit: what a map has to offer --------------------------------------------------------------------------------------------------------------
 
-func hide(at: Vector3) -> void:
+func lair(at: Vector3) -> void:
 	hides.append({"at": at})
 
 
@@ -510,12 +517,58 @@ func climb(a: Vector3, b: Vector3) -> void:
 	_links.append([b, a, Nav.DROP, false, 2.0, false])
 
 
+## Zombies come over something too high for people; both sides are down below.
+func over(a: Vector3, b: Vector3) -> void:
+	_links.append([a, b, Nav.CLIMB, true, 4.0, true])
+
+
 func drop_link(a: Vector3, b: Vector3) -> void:
 	_links.append([a, b, Nav.DROP, false, 1.0, false])
 
 
 func vault(a: Vector3, b: Vector3) -> void:
 	_links.append([a, b, Nav.VAULT, true, 2.0, false])
+
+
+## A gun on a stand. `at`: where one stands behind it, on the ground.
+func mounted_gun(at: Vector3, yaw: float, arc := 1.0) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var n := Node3D.new()
+	n.transform = Transform3D(b, at + b * Vector3(0, 0, -0.85))
+	add_child(n)
+	var s := Shape.new(3)
+	for a: float in [0.5, 2.6, 4.7]:
+		s.rod(Vector3(sin(a) * 0.5, 0, cos(a) * 0.5), Vector3(0, 0.95, 0), 0.03, Color(0.24, 0.25, 0.26), 5)
+	s.box(Vector3(0, 1.0, 0), Vector3(0.14, 0.14, 0.16), Color(0.3, 0.31, 0.3))
+	s.box(Vector3(0.34, 0.15, 0.2), Vector3(0.3, 0.26, 0.42), Color(0.3, 0.34, 0.24))
+	s.box(Vector3(0, 1.28, -0.34), Vector3(0.95, 0.62, 0.03), Color(0.36, 0.38, 0.33), Vector2.ONE, Vector3(-0.12, 0, 0))
+	var m := MeshInstance3D.new()
+	m.mesh = s.commit()
+	n.add_child(m)
+	Build.solid(n, Vector3(0.9, 1.5, 0.3), Transform3D(Basis.IDENTITY, Vector3(0, 0.75, -0.25)), Build.THINGS)
+	var g := MeshInstance3D.new()
+	g.mesh = Guns.whole(&"baler")
+	g.position = Vector3(0, 1.22, 0.1)
+	n.add_child(g)
+	var t := Thing.make(self, at, "Use the gun", "mount", [mounts.size()], 0.0, 1.7)
+	t.mark = 1.1
+	t.sub = "Never runs dry. Gets hot."
+	mounts.append({"id": mounts.size(), "at": at, "yaw": yaw, "arc": arc, "by": 0, "gun": g, "thing": t})
+
+
+func man(i: int, pid: int) -> void:
+	mounts[i].by = pid
+	(mounts[i].gun as Node3D).visible = pid == 0
+	(mounts[i].thing as Thing).enabled = pid == 0
+
+
+func ammo_pile(at: Vector3, yaw := 0.0) -> Thing:
+	var t := Thing.make(self, at, "Fill up on ammo", "pile", [], 0.7, 2.3)
+	t.rotation.y = yaw
+	t.mark = 0.5
+	t.model(Props.get_mesh("ammo_pile"))
+	t.add_to_group("piles")
+	return t
 
 
 func scrap(at: Vector3, much: int) -> void:

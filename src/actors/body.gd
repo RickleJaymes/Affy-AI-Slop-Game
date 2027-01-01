@@ -102,6 +102,8 @@ func hold(name: String) -> void:
 
 ## A gun for both hands; &"" puts it away.
 func arm(id: StringName) -> void:
+	if id == &"mounted":
+		id = &"baler"
 	if gun == id:
 		return
 	gun = id

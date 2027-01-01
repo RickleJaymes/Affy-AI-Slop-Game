@@ -463,7 +463,7 @@ func _hello(version: String, who: String, character: StringName) -> void:
 	if not Data.CAST.has(character):
 		character = &"rick"
 	_be_patient(id)
-	roster[id] = {"name": who.strip_edges().left(18), "character": character, "in_game": false}
+	roster[id] = {"name": who.strip_edges().left(18), "character": character, "hat": "", "in_game": false}
 	_share_roster()
 	_welcome.rpc_id(id, Game.run, Game.level(), roster)
 
@@ -517,9 +517,10 @@ func arrive(serial: int) -> void:
 	if not active:
 		return
 	if guest:
-		_arrived.rpc_id(1, serial, Game.character)
+		_arrived.rpc_id(1, serial, Game.character, Game.hat_of(Game.character))
 	else:
 		roster[1].character = Game.character
+		roster[1].hat = Game.hat_of(Game.character)
 		roster[1].in_game = true
 		_share_roster()
 		for id: int in _early:                # whoever was quicker than the host
@@ -528,10 +529,11 @@ func arrive(serial: int) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _arrived(serial: int, character: StringName) -> void:
+func _arrived(serial: int, character: StringName, hat := "") -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if guest or not roster.has(id) or not Data.CAST.has(character):
 		return
+	roster[id].hat = hat if Data.HATS.has(hat) else ""
 	if Game.world == null or serial > Game.world.serial or not roster[1].in_game:
 		_early[id] = [serial, character]
 		return
@@ -558,9 +560,10 @@ func _snapshot(serial: int, state: Dictionary) -> void:
 
 func set_character(id: StringName) -> void:
 	if active and guest:
-		_arrived.rpc_id(1, Game.world.serial if Game.world else -1, id)
+		_arrived.rpc_id(1, Game.world.serial if Game.world else -1, id, Game.hat_of(id))
 	elif active:
 		roster[1].character = id
+		roster[1].hat = Game.hat_of(id)
 		_share_roster()
 
 

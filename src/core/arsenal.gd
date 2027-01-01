@@ -29,6 +29,8 @@ const GUNS := {
 		"spread": 1.9, "aim": 0.5, "bloom": 1.3, "kick": 0.034, "side": 0.006, "near": 24.0, "far": 55.0, "least": 0.6, "push": 1.2, "through": 2, "sound": "gun_revolver", "pitch": 1.0, "casing": -1, "small": true},
 	&"nine": {"name": "Nine", "kind": "Pistol", "slot": 1, "text": "Fifteen rounds, as fast as you can click.", "damage": 30.0, "rate": 7.0, "auto": false, "mag": 15, "spare": -1, "reload": 1.5, "clip": &"pistol",
 		"spread": 1.6, "aim": 0.6, "bloom": 0.55, "kick": 0.014, "side": 0.005, "near": 20.0, "far": 45.0, "least": 0.6, "push": 0.5, "through": 1, "sound": "pistol_shot", "pitch": 1.0, "casing": 0, "small": true},
+	&"mounted": {"name": "Mounted Gun", "kind": "Mounted gun", "slot": -1, "text": "Never runs dry. Gets hot.", "damage": 48.0, "rate": 13.0, "auto": true, "mag": 1, "spare": 0, "reload": 1.0, "clip": &"box",
+		"spread": 1.5, "aim": 0.9, "bloom": 0.05, "kick": 0.006, "side": 0.004, "near": 40.0, "far": 90.0, "least": 0.7, "push": 1.1, "through": 2, "sound": "gun_lmg", "pitch": 0.9, "casing": 1},
 }
 ## Carried instead of a pistol. time = one swing in seconds; wide = how many one swing catches.
 const MELEE := {

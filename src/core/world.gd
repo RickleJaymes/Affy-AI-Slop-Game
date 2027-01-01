@@ -140,8 +140,13 @@ func _match_roster() -> void:
 			_add(pid, want[pid])
 		elif people[pid].who != want[pid]:
 			people[pid].who = want[pid]
+			people[pid].most = Data.CAST[want[pid]].health
 			if friends.has(pid):
 				(friends[pid] as Friend).dress(want[pid])
+			elif mine.has(pid):
+				(mine[pid] as Player).become(want[pid])
+		if friends.has(pid) and Net.roster.has(pid):
+			(friends[pid] as Friend).body.wear(Net.roster[pid].get("hat", ""))
 	if director and director.world:
 		director.refit()
 	if level:
@@ -190,6 +195,9 @@ func _remove(pid: int) -> void:
 		let_go(pid)
 	if not Net.guest:
 		level.gone(pid)
+		for m: Dictionary in level.mounts:
+			if m.by == pid:
+				Net.tell("mount", [m.id, 0])
 	people.erase(pid)
 	for d: Dictionary in [mine, friends]:
 		if d.has(pid):
@@ -488,7 +496,7 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 		"pile":
 			to(pid, "ammo", [1.0])
 		"door":
-			if st.doors.get(args[1], 2) < 2 and p.free():
+			if st.doors.get(args[1], 2) < 2 and p.able():
 				Net.tell("door", [args[1], 1 - st.doors[args[1]], p.at])
 		"gadget":
 			_gadget(p, args[1], args[2], args[3], args[4])
@@ -513,6 +521,12 @@ func on_ask(peer: int, what: String, args: Array) -> void:
 			pass
 		"let_out":
 			_let_out(p, args[1])
+		"mount":
+			if args[1] is int and args[1] < level.mounts.size() and level.mounts[args[1]].by == 0 and p.able():
+				Net.tell("mount", [args[1], pid])
+		"unmount":
+			if args[1] is int and args[1] < level.mounts.size() and level.mounts[args[1]].by == pid:
+				Net.tell("mount", [args[1], 0])
 		"break_free":
 			if p.held_by > 0 and _alone(pid):
 				var z: Zed = horde.all.get(p.held_by)
@@ -736,7 +750,7 @@ func help(pid: int, mate: int) -> void:
 
 func _help(p: Survivor, who: int, need: String) -> void:
 	var m: Survivor = people.get(who)
-	if m == null or not p.free():
+	if m == null or not p.able():
 		return
 	match need:
 		"up":
@@ -1007,6 +1021,10 @@ func on_tell(what: String, a: Array) -> void:
 			hud.reveal(a[0])
 		"point":
 			hud.point(a[0], a[1], a[2], a[3])
+		"mount":
+			level.man(a[0], a[1])
+			if mine.has(a[1]):
+				(mine[a[1]] as Player).take_mount(level.mounts[a[0]])
 		"scrap":
 			_scrap(a[0], a[1])
 		"read":
@@ -1312,6 +1330,7 @@ func snapshot() -> Dictionary:
 	for pid: int in people:
 		s.people[pid] = [people[pid].state, people[pid].held_by, people[pid].shut_in, people[pid].at]
 	s.clock = clock
+	s.mounts = level.mounts.map(func(m: Dictionary) -> int: return m.by)
 	s.music = Sound.playing
 	s.over = over
 	var up := any_up()
@@ -1330,6 +1349,8 @@ func catch_up(s: Dictionary) -> void:
 		st[k] = s[k].duplicate(true) if s[k] is Dictionary else s[k]
 	pieces.catch_up()
 	level.catch_up()
+	for i: int in s.mounts.size():
+		level.man(i, s.mounts[i])
 	for i: int in st.scrap:
 		if st.scrap[i]:
 			level.take_scrap(i)

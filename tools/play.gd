@@ -1,0 +1,82 @@
+## Bots play a map and say how it went.
+## godot --headless --fixed-fps 60 --path . res://tools/play.tscn -- map=detour seed=3 hard=1 skill=0.6 team=4 style=lead|idle|runaway secs=900 every=15
+extends Node
+
+var w: World
+var opt := {"map": "proving", "seed": "3", "hard": "1", "skill": "0.55", "team": "4", "style": "lead", "secs": "600", "every": "20", "who": "deputy"}
+var t := 0.0
+var said := 0.0
+var worst := 0.0
+var slow := 0
+var frames := 0
+var spent := 0.0
+var _last := 0
+var stats := {"most alive": 0, "most hunting": 0, "grabs": 0, "downs": 0, "deaths": 0}
+var _phase := -1
+
+
+func _enter_tree() -> void:
+	Game.testing = true
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.contains("="):
+			opt[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	Game.character = &"rick"
+	Game.run = {"hard": int(opt.hard), "friendly": false, "bots": [&"affy", &"bunny", &"tdog", &"lapper", &"moist", &"bd"].slice(0, int(opt.team) - 1)}
+	w = World.new()
+	add_child(w)
+	Game.world = w
+	var t0 := Time.get_ticks_msec()
+	w.build({"map": StringName(opt.map), "seed": int(opt.seed), "hard": int(opt.hard), "serial": 1})
+	print("built in %d ms, route %d m, %d polygons, %d hides, %d finds" % [Time.get_ticks_msec() - t0, w.level.length, w.nav.mesh.get_polygon_count() if w.nav.mesh else 0, w.level.hides.size(), w.level.finds.size()])
+	for pid: int in w.mine:
+		var p: Player = w.mine[pid]
+		if p.brain == null:
+			p.brain = Bot.new()
+			p.brain.setup(p)
+			p.brain.lead = true
+		p.brain.skill = float(opt.skill)
+		if pid == 1:
+			p.brain.style = opt.style if opt.style != "lead" else ""
+	_last = Time.get_ticks_usec()
+
+
+func _physics_process(delta: float) -> void:
+	if w == null or w.director == null:
+		return
+	var now := Time.get_ticks_usec()
+	if t > 1.0:
+		var ms := (now - _last) / 1000.0
+		spent += ms
+		frames += 1
+		worst = maxf(worst, ms)
+		if ms > 16.0:
+			slow += 1
+	_last = now
+	t += delta
+	stats["most alive"] = maxi(stats["most alive"], w.horde.count())
+	stats["most hunting"] = maxi(stats["most hunting"], w.horde.hunting())
+	if w.director.phase != _phase:
+		_phase = w.director.phase
+		print("%6.1f  -> %s" % [w.clock, Director.PHASES[_phase]])
+	if t > said:
+		said += float(opt.every)
+		var line := "%6.1f %-8s stress %s  front %3d back %3d  alive %2d hunting %2d  form %+.2f |" % [w.clock, Director.PHASES[w.director.phase], ",".join(w.people.values().map(func(p: Survivor) -> String: return "%.1f" % p.stress)), w.director.lead, w.director.tail, w.horde.count(), w.horde.hunting(), w.director.form]
+		for p: Survivor in w.people.values():
+			line += " %s%d%s(%d,%d,%d)" % [String(p.who)[0], p.hp, ["", "D", "H", "X", "W"][p.state] + ("g" if p.held_by else ""), p.at.x, p.at.y, p.at.z]
+		print(line)
+	if w.over or t > float(opt.secs):
+		_report()
+
+
+func _report() -> void:
+	set_physics_process(false)
+	var d := w.director
+	print("RESULT %s after %ds, %d%% of the way" % ["over" if w.over else "time's up", w.clock, 100.0 * d.lead / w.level.length])
+	print("score ", w.st.score)
+	print("hordes %d  spawned %d  in view %d  too close %d  paths asked %d  %s" % [d.hordes, d.spawned, d.in_view, d.too_close, w.nav.asked, stats])
+	print("step: %.2f ms on average, worst %.1f, %d of %d over 16 ms" % [spent / maxf(frames, 1), worst, slow, frames])
+	await get_tree().create_timer(1.0).timeout
+	get_tree().quit()

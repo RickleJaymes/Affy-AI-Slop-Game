@@ -69,7 +69,7 @@ func take_away(id: int) -> void:
 
 ## Host: lets somebody have it.
 func taken(p: Survivor, id: int, old: StringName, old_n: int) -> void:
-	if not world.st.items.has(id) or not p.free() or p.at.distance_to(world.st.items[id][1]) > 4.0:
+	if not world.st.items.has(id) or not p.able() or p.at.distance_to(world.st.items[id][1]) > 4.0:
 		return
 	var i: Array = world.st.items[id]
 	if i[0] == &"rounds":

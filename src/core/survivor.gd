@@ -42,7 +42,7 @@ func in_play() -> bool:
 	return state == UP or state == DOWN or state == HANG
 
 
-func free() -> bool:
+func able() -> bool:
 	return state == UP and held_by == 0
 
 

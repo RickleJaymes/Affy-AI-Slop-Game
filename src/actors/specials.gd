@@ -39,7 +39,7 @@ static func _loner(h: Horde, z: Zed, far := 45.0) -> Survivor:
 	var best: Survivor
 	var low := INF
 	for p: Survivor in h.world.people.values():
-		if not p.free() or p.ignored > 0.0:
+		if not p.able() or p.ignored > 0.0:
 			continue
 		var d := z.at.distance_to(p.at)
 		if d > far:
@@ -147,7 +147,7 @@ static func _tow(h: Horde, z: Zed, dt: float, now: float) -> void:
 		1:
 			var p := h.world.person(z.prey)
 			h._go(z, Vector3.ZERO, 0.0, dt)
-			if p == null or not p.free():
+			if p == null or not p.able():
 				_enter(z, 0, &"walk2")
 				return
 			h._face(z, p.at, 6.0, dt)
@@ -160,7 +160,7 @@ static func _tow(h: Horde, z: Zed, dt: float, now: float) -> void:
 				z.struck = true
 				var p := h.world.person(z.prey)
 				# Where it was thrown, not where they are: a step to the side is enough.
-				if p and p.free() and p.at.distance_to(z.mem.aim) < 1.25 and z.at.distance_to(p.at) < 18.0 and _sees(h, z, p) and not h.world.dodging(p.pid):
+				if p and p.able() and p.at.distance_to(z.mem.aim) < 1.25 and z.at.distance_to(p.at) < 18.0 and _sees(h, z, p) and not h.world.dodging(p.pid):
 					z.mem.has = p.pid
 					z.mem.cable = 55.0
 					h.world.grab(p.pid, z.id)
@@ -387,7 +387,7 @@ static func _pretender(h: Horde, z: Zed, dt: float, now: float) -> void:
 			z.yaw = atan2(-z.vel.x, -z.vel.z)
 			h._step(z, dt)
 			for p: Survivor in h.world.people.values():
-				if p.free() and z.at.distance_to(p.at) < 1.05 and not h.world.dodging(p.pid):
+				if p.able() and z.at.distance_to(p.at) < 1.05 and not h.world.dodging(p.pid):
 					z.mem.has = p.pid
 					h.world.grab(p.pid, z.id)
 					_enter(z, 3, &"maul")
