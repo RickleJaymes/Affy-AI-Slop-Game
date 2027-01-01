@@ -281,7 +281,7 @@ func _hurt(p: Player) -> void:
 	much = maxf(much, pulse * 0.25)
 	if p.held_by > 0:
 		much = maxf(much, 0.6)
-	if much > 0.01:
+	if much > 0.01 and size.x > 400.0 and size.y > 400.0:
 		var e := 150.0
 		var bad := Color(Ui.bad().darkened(0.35), much)
 		var no := Color(bad, 0.0)
@@ -354,6 +354,8 @@ func _edge(p: Player, at: Vector3, c: Color, text: String) -> void:
 	var l := p.cam.global_basis.inverse() * d
 	var way := Vector2(l.x, -l.y * 0.5 + (0.6 if l.z > 0 else 0.0) * absf(l.z)).normalized()
 	var q := size * 0.5 + way * minf(size.y * 0.4, 380.0)
+	if way.length_squared() < 0.5:
+		return
 	draw_colored_polygon(PackedVector2Array([q + way * 15, q + way.orthogonal() * 8, q - way.orthogonal() * 8]), c)
 	_text(q - way * 16 + Vector2(0, 5), text, 14, c, 1)
 

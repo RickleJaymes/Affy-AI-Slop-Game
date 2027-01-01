@@ -1,5 +1,5 @@
 ## Tries every single thing once and says whether it did what it should.
-## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd   (without: all)
+## godot --headless --fixed-fps 60 --path . res://tools/feature_test.tscn -- part=guns|powers|gadgets|specials|bosses|body|saves|crowd|flow   (without: all)
 extends Node
 
 ## A player with a hand up its back.
@@ -27,7 +27,7 @@ var p: Player
 var b: Puppet
 var bad := 0
 var done := 0
-const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd"]
+const PARTS := ["guns", "powers", "gadgets", "specials", "bosses", "body", "saves", "crowd", "flow"]
 
 
 func _enter_tree() -> void:
@@ -561,3 +561,65 @@ func _crowd() -> void:
 	var spare := w.horde._spare.size()
 	w.horde.clear()
 	ok("bodies are used again", w.horde._spare.size() > spare, [spare, w.horde._spare.size()])
+
+
+func _button(under: Node, text: String) -> Button:
+	for x: Button in under.find_children("*", "Button", true, false):
+		if x.is_visible_in_tree() and x.text.strip_edges().trim_prefix("● ").begins_with(text):
+			return x
+	return null
+
+
+func _press(text: String) -> bool:
+	var x := _button(get_tree().root, text)
+	if x == null:
+		print("no button '%s', there are: %s" % [text, get_tree().root.find_children("*", "Button", true, false).filter(func(y: Button) -> bool: return y.is_visible_in_tree()).map(func(y: Button) -> String: return y.text)])
+		return false
+	x.pressed.emit()
+	await secs(0.2)
+	return true
+
+
+## From the title to a map and back, only by pressing what is on the screen.
+func _flow() -> void:
+	if w:
+		w.queue_free()
+		w = null
+		Game.world = null
+	Game.profile = Game.fresh()
+	var main: Node = load("res://src/main.tscn").instantiate()
+	get_tree().root.add_child.call_deferred(main)
+	await main.ready
+	main.show_menu()
+	ok("title", await until(func() -> bool: return _button(main, "Play") != null, 20.0))
+	ok("Play", await _press("Play"))
+	ok("the Yard", await until(func() -> bool: return Game.world != null and Game.world.map == &"base" and not main._cover.visible, 20.0))
+	await secs(0.5)
+	# Things there open what they should.
+	var kinds := {}
+	for t in get_tree().get_nodes_in_group("things"):
+		if (t as Thing).what == "open" and (t as Thing).enabled:
+			kinds[t.args[0]] = t
+	ok("bench, board, mirror and radio are there", ["bench", "board", "mirror", "radio"].all(func(k: String) -> bool: return kinds.has(k)), kinds.keys())
+	Game.world.player.use(kinds["mirror"])
+	ok("somebody else at the mirror", await _press("Affy") and Game.character == &"affy" and Game.world.player.id == &"affy", Game.character)
+	await _press("Done")
+	Game.world.player.use(kinds["bench"])
+	ok("another gun at the bench", await _press("Hay Baler") and Game.loadout(&"affy").primary == &"baler", Game.loadout(&"affy"))
+	await _press("Done")
+	Game.world.player.use(kinds["board"])
+	ok("how hard", await _press("Chill") and int(Game.run.hard) == 0, Game.run)
+	ok("Start", await _press("Start"))
+	ok("Detour", await until(func() -> bool: return Game.world != null and Game.world.map == &"detour" and not main._cover.visible, 30.0))
+	await secs(0.5)
+	ok("with the gun, three friends, and on Chill", Game.world.player.kit.primary == &"baler" and Game.world.people.size() == 4 and Game.world.level_no == 0, [Game.world.player.kit, Game.world.people.size()])
+	main.menu.open(true)
+	ok("pause and go on", await _press("Resume") and not main.menu.is_open())
+	Game.world.finish(true)
+	await until(func() -> bool: return Game.world.hud.panel_kind == "results", 6.0)
+	ok("results, and paid", Game.world.hud.panel_kind == "results" and int(Game.profile.xp.get(&"affy", 0)) > 100 and Game.profile.done.has(&"detour"), Game.profile.xp)
+	ok("home again", await _press("Back to the Yard") and await until(func() -> bool: return Game.world != null and Game.world.map == &"base" and not main._cover.visible, 20.0))
+	main.menu.open(true)
+	ok("to the title", await _press("Main menu") and await until(func() -> bool: return Game.world == null or _button(main, "Play") != null, 10.0))
+	main.queue_free()
+	await secs(0.2)
