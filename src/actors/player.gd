@@ -370,7 +370,7 @@ func _timers(delta: float) -> void:
 		if _heal >= 1.0:
 			_heal = -1.0
 			items.bandage -= 1
-			mend((45.0 + (20.0 if Game.has_trait("grease") else 0.0)) * appetite())
+			mend((45.0 + (20.0 if Game.has_trait("grease") else 0.0) + (15.0 if "flour" in Game.run.gear else 0.0)) * appetite())
 	if _reload >= 0.0:
 		_reload += delta / (1.0 if id == &"rick" else 1.9)
 		if _reload >= 1.0:

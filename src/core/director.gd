@@ -106,7 +106,7 @@ func slip(long := SLIP_LONG) -> void:
 func _something() -> void:
 	var can := world.local.events()
 	if stress > 0.45:
-		can = can.filter(func(e: String) -> bool: return e in ["scream", "dark", "train"])
+		can = can.filter(func(e: String) -> bool: return e in ["scream", "dark", "train", "stare"])
 	can = can.filter(func(e: String) -> bool: return e != _last)
 	_last = can[_rng.randi() % can.size()]
 	if world.local.happen(_last, _rng):

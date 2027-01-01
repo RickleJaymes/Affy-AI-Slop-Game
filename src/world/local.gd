@@ -5,7 +5,7 @@
 class_name Local
 extends Node3D
 
-const HATS := ["straw", "hardhat"]      ## what the one who watches has on, by zone
+const HATS := ["straw", "hardhat", "tophat"]      ## what the one who watches has on, by zone
 
 var world: World
 var plan: MazePlan
@@ -29,13 +29,16 @@ var _omen := -1.0
 
 
 static func of(zone: int) -> Local:
-	return Rows.new() if zone == 0 else Freight.new()
+	return [Rows, Freight, MainStreet][zone].new()
 
 
 ## Host, a new visit: what lies where.
 static func fresh(plan_: MazePlan, run: Dictionary) -> Dictionary:
 	var out := {"night": false, "slips": 0, "found": {}, "home": 0, "pages": _deal(plan_, run), "fall": run.get("falls", {}).get(plan_.zone, "")}
-	out.merge(Rows.more() if plan_.zone == 0 else Freight.more(plan_, run))
+	match plan_.zone:
+		0: out.merge(Rows.more())
+		1: out.merge(Freight.more(plan_, run))
+		2: out.merge(MainStreet.more())
 	return out
 
 

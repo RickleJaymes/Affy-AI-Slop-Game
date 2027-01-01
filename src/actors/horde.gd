@@ -44,7 +44,7 @@ func pick_kind() -> int:
 	var r := _rng.randf()
 	if r < 0.07 + hard * 0.8:
 		return 3
-	if r < 0.17 + hard * 1.2 and (plan.zone > 0 or world.heat > 0):
+	if r < 0.17 + hard * 1.2 + (0.08 if plan.zone == 2 else 0.0) and (plan.zone > 0 or world.heat > 0):
 		return 2
 	if r < 0.42 + hard:
 		return 1
@@ -72,7 +72,7 @@ func spawn_somewhere(away: float, kind := -1) -> Dead:
 
 
 func spawn(at: Vector3, kind: int) -> Dead:
-	var d := _make(_next_id, kind, _rng.randi() % 20, at)
+	var d := _make(_next_id, kind, 20 + _rng.randi() % 10 if kind == 2 and plan.zone == 2 else _rng.randi() % 20, at)     # dressed like a mannequin
 	_next_id = _next_id % 60000 + 1
 	d.home = plan.cell_at(at)
 	d.hp *= 1.0 + plan.zone * 0.12 + world.heat * 0.1 if kind != 4 else 1.0
@@ -467,6 +467,8 @@ func _stroll(d: Dead) -> void:
 
 ## Pretenders stand like people. They only move when nobody looks.
 func _pretend(d: Dead, delta: float, folk: Array) -> void:
+	if d.penned:
+		return
 	var near := {}
 	var best := 24.0
 	for p: Dictionary in folk:

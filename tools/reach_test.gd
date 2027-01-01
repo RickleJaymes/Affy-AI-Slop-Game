@@ -36,6 +36,11 @@ func _ready() -> void:
 				var more: Array = m.site.page_things + [m.site.fall_thing]
 				if m.rows:
 					more += m.rows.lie_things + m.rows.crank_things + [m.rows.knife_thing]
+				elif m.site is Street:
+					var st := m.site as Street
+					more += st.clerk_things + [st.gear_thing, st.way_out, st.camera_thing, st.juke]
+					for q: Vector3 in [st.photo_at, st.glass_at + Vector3(0, 0, 3.0)]:
+						goals.append(["marks", q, 1.1])
 				else:
 					more += m.site.box_things + [m.site.gear_thing, m.site.way_out]
 					for q: Vector3 in m.site.flood_at + [m.site.scale_at]:

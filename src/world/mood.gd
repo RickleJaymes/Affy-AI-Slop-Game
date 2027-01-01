@@ -22,8 +22,9 @@ var _day: Dictionary
 var _dark: Dictionary               ## what night does here
 
 const NIGHT := [{"fog": Color(0.1, 0.14, 0.27), "thick": 0.016, "ambient": Color(0.42, 0.54, 0.86), "light": 0.62, "energy": 1.0, "top": Color(0.02, 0.03, 0.09), "low": Color(0.1, 0.15, 0.3), "cloud": Color(0.12, 0.16, 0.28)},
-	{"fog": Color(0.045, 0.055, 0.1), "thick": 0.022, "ambient": Color(0.36, 0.42, 0.7), "light": 0.5, "energy": 0.5, "top": Color(0.01, 0.012, 0.04), "low": Color(0.06, 0.05, 0.1), "cloud": Color(0.06, 0.06, 0.11)}]
-const ROOFS := {"barn": 0.5, "house": 0.72, "office": 0.72, "cold": 0.62}
+	{"fog": Color(0.045, 0.055, 0.1), "thick": 0.022, "ambient": Color(0.36, 0.42, 0.7), "light": 0.5, "energy": 0.5, "top": Color(0.01, 0.012, 0.04), "low": Color(0.06, 0.05, 0.1), "cloud": Color(0.06, 0.06, 0.11)},
+	{"fog": Color(0.09, 0.12, 0.17), "thick": 0.026, "ambient": Color(0.44, 0.54, 0.72), "light": 0.55, "energy": 0.6, "top": Color(0.03, 0.05, 0.1), "low": Color(0.16, 0.2, 0.28), "cloud": Color(0.1, 0.13, 0.19)}]
+const ROOFS := {"barn": 0.5, "house": 0.72, "office": 0.72, "cold": 0.62, "bar": 0.6, "hall": 0.7}
 
 
 func setup(w: World) -> void:

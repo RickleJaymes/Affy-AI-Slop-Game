@@ -57,6 +57,8 @@ const DEAD_LOOKS := 20
 
 ## `kind`: dummy, dont_know, pretender, warm, dukes.
 static func dead(kind: StringName, number: int) -> ArrayMesh:
+	if kind == &"pretender" and number >= DEAD_LOOKS:
+		return doll(number - DEAD_LOOKS, true)
 	number = posmod(number, DEAD_LOOKS)
 	var key := "%s%d" % [kind, number]
 	if _cache.has(key):
@@ -91,6 +93,34 @@ static func dead(kind: StringName, number: int) -> ArrayMesh:
 				look.skin = Color(0.74, 0.42, 0.38)
 				look.wide *= 1.12
 	_cache[key] = build(look, 100 + number)
+	return _cache[key]
+
+
+const SHOP := [4, 6, 7, 8, 9]            ## outfits somebody would put in a window
+
+## A mannequin: `k` is the outfit. `alive`: one that only says it is. Very nearly the same.
+static func doll(k: int, alive := false) -> ArrayMesh:
+	var key := "doll%d%s" % [k, alive]
+	if not _cache.has(key):
+		var look: Dictionary = OUTFITS[SHOP[k % SHOP.size()]].duplicate()
+		look.skin = Color(0.8, 0.72, 0.62) if k % 2 == 0 else Color(0.5, 0.4, 0.33)
+		look.hair = [Color(0.16, 0.12, 0.09), Color(0.5, 0.36, 0.2), Color(0.5, 0.48, 0.44)][k % 3]
+		look.doll = true
+		if alive:
+			look.skin = (look.skin as Color).lerp(Color(0.55, 0.58, 0.47), 0.4)
+			look.blood = 0.22
+		_cache[key] = build(look, 300 + k)
+	return _cache[key]
+
+
+## One made to look like one of the crew.
+static func doll_of(id: StringName) -> ArrayMesh:
+	var key := "doll_%s" % id
+	if not _cache.has(key):
+		var look: Dictionary = (CAST[id] as Dictionary).duplicate()
+		look.skin = (look.skin as Color).lerp(Color(0.8, 0.72, 0.62), 0.35)
+		look.doll = true
+		_cache[key] = build(look, hash(id))
 	return _cache[key]
 
 
@@ -156,6 +186,11 @@ static func _head(s: Shape, look: Dictionary) -> void:
 	s.tri(Vector3(0, 1.712, z), Vector3(-0.021, 1.652, z + 0.004), Vector3(0, 1.655, z - 0.032), tip)
 	s.tri(Vector3(0, 1.712, z), Vector3(0, 1.655, z - 0.032), Vector3(0.021, 1.652, z + 0.004), skin.darkened(0.08))
 	s.tri(Vector3(-0.021, 1.652, z + 0.004), Vector3(0.021, 1.652, z + 0.004), Vector3(0, 1.655, z - 0.032), skin.darkened(0.25))
+	if look.get("doll", false):                        # no eyes, no mouth, only where they would be
+		for x: float in [-1.0, 1.0]:
+			s.box(Vector3(0.036 * x, 1.7, z + 0.02), Vector3(0.034, 0.02, 0.012), skin.darkened(0.14))
+		_hair(s, look, hair, t)
+		return
 	s.box(Vector3(0, 1.625, z + 0.012), Vector3(0.052, 0.009, 0.012), skin.darkened(0.4) if not look.has("eyes") else Color(0.25, 0.05, 0.05))
 	for x: float in [-1.0, 1.0]:
 		s.box(Vector3(0.036 * x, 1.722, z + 0.016), Vector3(0.042, 0.011, 0.018), hair.lerp(skin, 0.15), Vector2.ONE, Vector3(0, -0.35 * x, 0.12 * x * (-1.0 if look.has("eyes") else 1.0)))

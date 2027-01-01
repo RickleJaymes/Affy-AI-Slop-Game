@@ -123,9 +123,11 @@ func _compare_often() -> void:
 			var st := Game.world.st
 			var more := {}
 			if Game.world.local:
-				for k: String in ["night", "mow", "found", "lies", "pages", "home", "fall", "slips", "surge", "boxes", "rider"]:
+				for k: String in ["night", "mow", "found", "lies", "pages", "home", "fall", "slips", "surge", "boxes", "rider", "bought", "shut", "dummy", "juke"]:
 					if st.has(k):
 						more[k] = st[k]
+			if Game.world.street:
+				more["shops"] = st.open
 			if Game.world.rows:
 				more["corn"] = Game.world.plan.corn.size() if st.mow != 1 else -1
 			_same.rpc(Game.world.serial, {"phase": st.phase, "open": Game.world.plan.open, "solved": st.solved, "riddles": st.riddles, "taken": st.taken.keys(), "read": st.read.keys(), "lanterns": st.lanterns.keys(), "vault": st.vault, "hour": st.hour, "bags": st.bags}.merged(more), h, Game.world.player.position)
@@ -138,7 +140,7 @@ func _same(serial: int, st: Dictionary, h: Dictionary, host_at: Vector3) -> void
 		return
 	checks += 1
 	for k: String in st:
-		var mine: Variant = w.plan.open if k == "open" else (w.plan.corn.size() if w.st.mow != 1 else -1) if k == "corn" else w.st[k].keys() if k in ["taken", "read", "lanterns"] else w.st[k]
+		var mine: Variant = w.plan.open if k == "open" else w.st.open if k == "shops" else (w.plan.corn.size() if w.st.mow != 1 else -1) if k == "corn" else w.st[k].keys() if k in ["taken", "read", "lanterns"] else w.st[k]
 		var his: Variant = st[k]
 		if mine is Array and k in ["taken", "read", "lanterns"]:
 			mine.sort()

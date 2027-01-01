@@ -45,7 +45,7 @@ func build(p: MazePlan) -> void:
 	_posts()
 	_rooms()
 	if plan.zone in MazePlan.BY_HAND:
-		site = Places.new() if plan.zone == 0 else Depot.new()
+		site = [Places, Depot, Street][plan.zone].new()
 		rows = site as Places
 		add_child(site)
 		site.build(self)
@@ -115,7 +115,7 @@ func _inner_walls() -> void:
 	var lists := {}                      # [block, variant] -> edges
 	var tall: float = look.tall
 	for e in plan.open.size():
-		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge or e in [plan.extra.get("silo", -1), plan.extra.get("bay", -1)]:
+		if not plan.is_inner(e) or (plan.fixed[e] and plan.open[e]) or e == plan.vault_edge or e in ["silo", "bay", "arcade", "store"].map(func(x: String) -> int: return plan.extra.get(x, -1)):
 			continue
 		var c := plan.xy(e / 2) / BLOCK
 		lists.get_or_add([c, variant(e)], []).append(e)
@@ -244,7 +244,7 @@ func _rooms() -> void:
 						_wheel.position = Vector3(0, 24.2, -0.7)
 						m.add_child(_wheel)
 			"lantern":
-				if r.get("place", "") in ["house", "office"]:        # by the bed, under a roof
+				if r.get("place", "") in ["house", "office", "bar"]:        # by the bed, under a roof
 					_lantern(plan.origin(r.place) + Vector3(15.5, 0, 9.5), lanterns.size(), false)
 				else:
 					_lantern(at, lanterns.size())

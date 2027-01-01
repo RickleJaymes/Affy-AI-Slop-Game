@@ -6,7 +6,8 @@ extends Control
 const HEAD := 62.0
 const FOOT := 40.0
 const NAMES := {"field": "FIELD", "house": "FARMHOUSE (SAFE)", "mill": "MILL", "barn": "BARN", "chapel": "CHAPEL", "camp": "OLD CAMP", "silo": "SILO", "night": "HIDDEN ROOM", "yard": "CRANE YARD", "tanks": "TANKS", "cold": "COLD STORE", "office": "OFFICE (SAFE)",
-	"signal": "SIGNAL", "bay": "BAY 9", "siding": "HIDDEN TRACK"}
+	"signal": "SIGNAL", "bay": "BAY 9", "siding": "HIDDEN TRACK",
+	"front": "", "square": "CLOCK TOWER", "truck": "TACO TRUCK", "hall": "TOWN HALL", "bar": "BUNNY'S BAR (SAFE)", "church": "CHURCH", "store": "MEMBERS' STORE", "lost": "HIDDEN SHOP"}
 
 var world: World
 var _t := 0.0

@@ -53,7 +53,7 @@ func _ready() -> void:
 	await main.ready
 	# Which parts: all of them, or the ones named after "--". They don't need each other.
 	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("--"))
-	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end", "rows", "rows2", "freight", "freight2"]:
+	for part: String in ["yard", "fight", "sneak", "death", "powers", "zone", "saves", "end", "rows", "rows2", "freight", "freight2", "street", "street2"]:
 		if only.is_empty() or part in only:
 			await call("_" + part)
 	if done == 0:
@@ -1200,4 +1200,222 @@ func _freight2() -> void:
 	Net.ask("culvert", [])
 	await wait(3.0)
 	ok("later it leads on to Main Street", Game.world.zone == 2 and Game.run.visit.has(1), Game.world.zone)
+	Game.run = Game.fresh()
+
+
+func _street() -> void:
+	print("Main Street: the window, the cashiers, the photo, the bar")
+	Game.run = Game.fresh()
+	await level(2)
+	var m := w.street
+	var pl := w.plan
+	var h := w.horde
+	var s := m.street
+	w.director.set_process(false)
+	ok("the zone has its own hand-made places", m != null and pl.rooms.size() == 10 and pl.shops.size() >= 16 and s.shutters.size() == pl.shops.size(), [pl.rooms.size(), pl.shops.size()])
+	ok("four shops have somebody in them", pl.shops.filter(func(x: Dictionary) -> bool: return x.what == "dead").size() == 4)
+	ok("what lies in the shops waits", range(pl.loot.size()).filter(func(i: int) -> bool: return pl.loot[i].has("shop")).all(func(i: int) -> bool: return not w.maze.pickups[i].enabled))
+	p.god = true
+	# The one in the window only moves while nobody looks.
+	var caged: Dead = m._caged
+	h.frozen = false
+	p.position = s.glass_at + Vector3(0, 0.1, 6.0)
+	p.reset_physics_interpolation()
+	p.cam.reset(p.position, 0.0)
+	await wait(0.4)
+	var was := caged.position
+	await wait(1.5)
+	ok("looked at, it stands still", caged.position.distance_to(was) < 0.02, caged.position.distance_to(was))
+	p.cam.reset(p.position, PI)
+	await wait(1.6)
+	ok("looked away from, it has come to the glass", caged.position.distance_to(was) > 0.5 and caged.position.z > s.glass_at.z + 0.6, [was, caged.position])
+	var inside := caged.position
+	p.position = s.glass_at + Vector3(4.0, 0.1, 0.5)
+	await wait(1.6)
+	ok("it can't get out", absf(caged.position.x - s.glass_at.x) < 1.3 and absf(caged.position.z - s.glass_at.z) < 1.3 and caged.state == Dead.STILL, [inside, caged.position, caged.state])
+	# Buying from the dead.
+	var clerk: Dead = m._clerks[0]
+	h.all.values().filter(func(x: Dead) -> bool: return not x.penned).all(func(x: Dead) -> bool:
+		h.all.erase(x.id)
+		x.free()
+		return true)
+	p.position = s.clerk_things[0].position + Basis(Vector3.UP, pl.clerks[0].yaw) * Vector3(0, 0.1, -1.0)
+	p.pocket = 3
+	p.items.bottle = 0
+	await wait(0.2)
+	ok("the stand says what it has", "bottle" in s.clerk_things[0].prompt and "8" in s.clerk_things[0].prompt and "3" in s.clerk_things[0].sub, [s.clerk_things[0].prompt, s.clerk_things[0].sub])
+	Net.ask("buy", s.clerk_things[0].args)
+	ok("no money, no gum", p.items.bottle == 0 and p.pocket == 3)
+	p.pocket = 60
+	await wait(0.1)
+	Net.ask("buy", s.clerk_things[0].args)
+	w.hud.close()
+	ok("a bottle for eight", p.items.bottle == 1 and p.pocket == 52, [p.items.bottle, p.pocket])
+	ok("with a receipt", "gum-0" in Game.run.lore and w.st.count.get("bought", 0) == 1)
+	await wait(1.5)
+	ok("he doesn't mind them", clerk.is_up() and not clerk.turned and clerk.state not in [Dead.CHASE, Dead.WINDUP], clerk.state)
+	p.hp = p.hp_most * 0.3
+	var hp := p.hp
+	Net.ask("buy", [2, p.pocket])
+	w.hud.close()
+	ok("a taco heals at once", p.hp > hp + 20.0 and p.pocket == 40, [hp, p.hp, p.pocket])
+	Net.ask("buy", [1, p.pocket])
+	w.hud.close()
+	ok("all three receipts make a set", Lore.has_all("gum", Game.run.lore) and w.st.count.bought == 3, Game.run.lore)
+	h.hurt(clerk.id, 5.0, Vector3(0, 0, 1), "light", 1)
+	await wait(0.3)
+	ok("hit one, and his stand is shut", w.st.shut.has(0) and not s.clerk_things[0].enabled and not clerk.penned and w.st.count.get("cashier", 0) == 1, [clerk.turned, w.st.shut])
+	# A group photo, alone.
+	alone()
+	m._clerks.clear()
+	h.frozen = false
+	ok("the store is shut", pl.open[pl.extra.store] == 0)
+	p.position = s.photo_at + Vector3(0, 0.1, 0)
+	Net.ask("photo", [])
+	await wait(5.6)
+	ok("one isn't a group", not w.st.found.has("store") and "NEED 2" in s.photo.text, s.photo.text)
+	for i in 3:
+		p.position = s.dummy.position + s.photo_turn * Vector3(0.9, 0.1, 0.4)
+		Net.ask("dummy", [])
+		await wait(0.6)
+	ok("the mannequin stands on the marks", int(w.st.dummy) == 3 and m.in_picture(s.dummy.position) and not s.dummy_thing.enabled, s.dummy.position)
+	p.position = s.photo_at + Vector3(0, 0.1, 0)
+	Net.ask("photo", [])
+	await wait(5.6)
+	ok("two are, and there's a third in the picture", w.st.found.has("store") and pl.open[pl.extra.store] == 1 and s.photo.text.begins_with("3"), s.photo.text)
+	p.position = s.gear_thing.position + Vector3(0, 0.1, 1.0)
+	Net.ask("flour", [])
+	ok("the flour is theirs", "flour" in Game.run.gear and not s.gear_thing.visible)
+	# Paper.
+	var most := 0
+	for i in pl.pages.size():
+		if w.st.pages[i] != "":
+			most += 1
+			p.position = pl.pages[i].at + Vector3(0, 0.1, 0.8)
+			Net.ask("page", [i])
+			w.hud.close()
+	ok("all pages can be picked up", w.st.pages.all(func(x: String) -> bool: return x == "") and most >= 7, [most, Game.run.lore])
+	ok("the mayor's set is whole", Lore.has_all("mayor", Game.run.lore), Game.run.lore)
+	w._ask_yard(1, "wear", ["rick", "tophat"])
+	p.refit()
+	ok("his hat can be worn", Game.run.wear.get("rick", "") == "tophat" and p.body._worn == "tophat", Game.run.wear)
+	# The bar.
+	var o := pl.origin("bar")
+	var d1 := h.spawn(o + Vector3(12, 0, 17.0), 0)
+	p.god = false
+	p.hp = p.hp_most
+	p.position = o + Vector3(12, 0.1, 15.0)
+	h.wake(d1, 1)
+	await wait(0.4)
+	p.position = o + Vector3(12, 0.1, 9.6)
+	p.reset_physics_interpolation()
+	hp = p.hp
+	ok("the bar is safe", w.is_safe(p.position) and w.step_sound() == "wood")
+	await wait(6.0)
+	ok("nobody follows inside", not pl.safe.has(pl.tile(d1.position)) and p.hp == hp, d1.position)
+	ok("but it knocks", m._bangs > 0, d1.position)
+	Net.ask("juke", [])
+	ok("the jukebox plays", int(w.st.juke) == 1 and is_instance_valid(m._song))
+	for i in Yard.SONGS.size():
+		Net.ask("juke", [])
+	ok("and stops", int(w.st.juke) == 0 and m._song == null)
+	p.god = true
+	alone()
+	for i in 5:
+		p.position = o + Vector3(12, 0.1, 9.6)
+		await wait(0.2)
+		p.position = pl.gate + Vector3(0, 0.1, 0)
+		m._away = 15.9
+		await wait(0.4)
+		if i == 1:
+			ok("they owe her money", "RICK" in s.tab.text, s.tab.text)
+	ok("the bar changes every time", int(w.st.home) == 5 and s.tab.text == "LAST CALL" and s.regulars.size() >= 2, [w.st.home, s.tab.text])
+
+
+func _street2() -> void:
+	print("Main Street: six strokes, mannequins, a minute before six")
+	Game.run = Game.fresh()
+	await level(2)
+	alone()
+	w.director.set_process(false)
+	var m := w.street
+	var pl := w.plan
+	var s := m.street
+	var h := w.horde
+	p.god = true
+	# Those nobody looks at turn round.
+	p.position = pl.origin("square") + Vector3(18, 0.1, 9.0)
+	p.cam.reset(p.position, 0.0)
+	await wait(0.3)
+	ok("the mannequins turn", m.happen("stare", RandomNumberGenerator.new()) and m._stare > 0.0)
+	await wait(1.0)
+	ok("some have, where they weren't seen", m._turned.size() > 0, m._turned.size())
+	# A minute before six.
+	ok("the lost and found isn't there", pl.open[pl.extra.lost] == 0)
+	Net.tell("slip", [true])
+	await wait(0.3)
+	var a := pl.ends(pl.extra.lost)
+	ok("in the dark it is", w.st.night and pl.open[pl.extra.lost] == 1 and pl.path(a.x, a.y).size() == 2)
+	Net.tell("slip", [false])
+	await wait(0.5)
+	ok("and then it's gone again", pl.open[pl.extra.lost] == 0)
+	Net.tell("slip", [true])
+	p.position = pl.origin("lost") + Vector3(6, 0.1, 7)
+	await wait(0.5)
+	Net.tell("slip", [false])
+	await wait(0.5)
+	ok("found once, it stays", w.st.found.has("lost") and pl.open[pl.extra.lost] == 1)
+	# The clocks are right.
+	p.position = pl.origin("square") + Vector3(15, 0.1, 15)
+	var y := pl.riddles.map(func(r: Dictionary) -> String: return r.kind).find("clocks")
+	ok("no shop is open, and no way through", pl.open[pl.extra.arcade] == 0 and s.shutters[0].position.y < 0.05)
+	w.st.solved[y] = true
+	m.on_solved(y)
+	await wait(3.2)
+	ok("the bell starts", int(w.st.open) == 1 and not m.ready_to_slip() and not m.happen("stare", RandomNumberGenerator.new()))
+	await wait(MainStreet.ALL_UP - 2.0)
+	var up := s.shutters.map(func(x: MeshInstance3D) -> float: return x.position.y)
+	ok("before the last one they're all up a hand's width", up.min() > 0.1 and up.max() < 0.7, [up.min(), up.max()])
+	ok("four wait behind them", m._out.size() == 4 and m._out.all(func(x: Dead) -> bool: return x.state == Dead.STAGGER), m._out.size())
+	h.frozen = false
+	var from: Array = m._out.map(func(x: Dead) -> Vector3: return x.position)
+	p.position = pl.gate + Vector3(0, 0.1, 0)
+	await wait(5.0)
+	ok("all open at once", s.shutters.all(func(x: MeshInstance3D) -> bool: return x.position.y > 2.4) and s.arcade.all(func(x: MeshInstance3D) -> bool: return x.position.y > 2.4))
+	await wait(4.5)
+	var out := 0
+	for i in 4:
+		out += int(is_instance_valid(m._out[i]) and m._out[i].position.distance_to(from[i]) > 1.0)
+	ok("they come out", out >= 3, out)
+	ok("one shop goes right through", int(w.st.open) == 2 and pl.open[pl.extra.arcade] == 1)
+	var e := pl.ends(pl.extra.arcade)
+	ok("one can walk through there", pl.path(e.x, e.y).size() == 2 and not pl.walk(pl.middle(e.x), pl.middle(e.y)).is_empty())
+	ok("now one can take what's in them", range(pl.loot.size()).filter(func(i: int) -> bool: return pl.loot[i].has("shop")).all(func(i: int) -> bool: return w.maze.pickups[i].enabled and w.maze.pickups[i].visible))
+	alone()
+	# Through the shop on foot.
+	p.position = pl.middle(e.y) + Vector3(0, 0.1, 0)
+	p.reset_physics_interpolation()
+	var space := p.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(pl.middle(e.x) + Vector3(0, 1, 0), pl.middle(e.y) + Vector3(0, 1, 0), Build.WALLS | Build.THINGS)
+	ok("nothing is left in the doorway", space.intersect_ray(ray).is_empty(), space.intersect_ray(ray))
+	# Leaving and coming back finds it as it was.
+	Net.tell("found", ["store"])
+	Net.tell("shut", [1, false])
+	Net.tell("dummy", [2])
+	Game.run.visit = {2: w.snapshot()}
+	await level(2)
+	w.director.set_process(false)
+	m = w.street
+	s = m.street
+	ok("all of it is still so after a break", int(w.st.open) == 2 and s.shutters[0].position.y > 2.4 and w.plan.open[w.plan.extra.arcade] == 1 and w.plan.open[w.plan.extra.store] == 1 and w.plan.open[w.plan.extra.lost] == 1 and s.clerk_signs[1].text == "CLOSED" and int(w.st.dummy) == 2)
+	Game.run.visit = {}
+	# On to The Drains.
+	p.god = true
+	p.position = s.way_out.position + Vector3(0, 0.1, -0.8)
+	Net.ask("manhole", [])
+	ok("the manhole is shut at first", not w.over)
+	Game.run.clears[2] = 1
+	Net.ask("manhole", [])
+	await wait(3.0)
+	ok("later it leads on to The Drains", Game.world.zone == 3 and Game.run.visit.has(2), Game.world.zone)
 	Game.run = Game.fresh()

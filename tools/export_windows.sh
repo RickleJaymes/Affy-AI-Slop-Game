@@ -17,8 +17,8 @@ LINUX="$HOME/.local/share/godot/export_templates/$("$GODOT" --version | cut -d. 
 if [ -f "$LINUX" ]; then
   T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
   cp "$LINUX" "$T/game"; chmod +x "$T/game"; ln -s "$EXE" "$T/game.pck"
-  n=0                                              # in six parts at once: they don't need each other
-  for part in "yard sneak death" "fight powers" "zone saves end rows" rows2 freight freight2; do
+  n=0                                              # in eight parts at once: they don't need each other
+  for part in "yard sneak death" "fight powers" "zone saves end rows" rows2 freight freight2 street street2; do
     n=$((n + 1))
     # shellcheck disable=SC2086
     ( cd "$T" && XDG_DATA_HOME="$T/$n" timeout 110 ./game --headless --fixed-fps 60 -- --test=feature_test $part >"features$n.log" 2>&1 ) || true &

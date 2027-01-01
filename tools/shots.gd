@@ -85,6 +85,27 @@ func _ready() -> void:
 					f._run_surge(0.05)
 				f.mood.night = float(f.mood.out)
 				f.mood._move(1.0)
+			"open":                                     # so many seconds after the clocks are right; or a page of the screen
+				if not w[1].is_valid_float():
+					Game.world.hud.call(w[1])
+				else:
+					var ms := Game.world.street
+					if Game.world.st.open == 0:
+						Net.tell("open", [range(Game.world.plan.shops.size())])
+					while ms.open_t > -50.0 and ms.open_t < float(w[1]) - 0.1:
+						ms._run_opening(0.05)
+			"shop":                                     # in front of one
+				var sh: Dictionary = Game.world.plan.shops[int(w[1])]
+				Game.world.player.position = sh.at + sh.out * 4.6 + Vector3(0, 0.1, 0)
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, atan2(sh.out.x, sh.out.z) + 0.25)
+			"dollat":
+				var dl: Dictionary = Game.world.plan.dolls[int(w[1])]
+				var mid := Game.world.plan.middle(dl.cell)
+				var way := ((mid - dl.at) as Vector3).normalized()
+				Game.world.player.position = dl.at + way * 4.0 + Vector3(0, 0.1, 0)
+				Game.world.player.reset_physics_interpolation()
+				Game.world.player.cam.reset(Game.world.player.position, atan2(way.x, way.z) + 0.2)
 			"man":                                      # in front of whoever stands under a lamp
 				var m: Node3D = Game.world.freight.watcher
 				if m:
@@ -166,8 +187,6 @@ func _ready() -> void:
 				Game.world.player.strike(w.size() > 1)
 			"note":
 				Game.world.hud.read(Game.world.plan.notes[int(w[1])])
-			"open":
-				Game.world.hud.call(w[1])
 			"map":
 				Game.world.hud.map.visible = true
 			"seen":

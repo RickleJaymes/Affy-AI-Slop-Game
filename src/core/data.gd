@@ -85,9 +85,11 @@ const WEAPONS := [
 ## Found, not built. Better than anything short of an axe, and quick.
 const CORN_KNIFE := {"model": "corn_knife", "name": "Corn knife", "light": 50.0, "heavy": 92.0, "time": 0.48, "reach": 2.6}
 ## What can be worn, and what has to be complete for it.
-const HATS := {"straw": ["Dell's straw hat", "pickards"], "cap": ["Pickard Feed cap", "us"], "hardhat": ["Odette's hard hat", "shift"], "engineer": ["Railroad cap", "tries"]}
+const HATS := {"straw": ["Dell's straw hat", "pickards"], "cap": ["Pickard Feed cap", "us"], "hardhat": ["Odette's hard hat", "shift"], "engineer": ["Railroad cap", "tries"],
+	"tophat": ["The mayor's hat", "mayor"], "taco": ["Taco hat", "again"]}
 ## What is worn or held from then on: [name, what it does].
-const GEAR := {"corn_knife": ["Corn knife", "New weapon for everybody. You keep it."], "galoshes": ["Big Carl's boots", "Metal floors are much quieter for everybody. You keep them."]}
+const GEAR := {"corn_knife": ["Corn knife", "New weapon for everybody. You keep it."], "galoshes": ["Big Carl's boots", "Metal floors are much quieter for everybody. You keep them."],
+	"flour": ["TDOG's flour", "He bakes biscuits now. Bandages heal 15 more for everybody. You keep it."]}
 
 const ZONES := ["The Rows", "The Freight", "Main Street", "The Drains", "The Wall"]
 const PAR := [1080, 1080, 1080, 1140, 1320]               ## seconds for the medal
@@ -118,9 +120,16 @@ const FREIGHT_DARES := [
 	["Don't go in the office.", "house", 0],
 ]
 
+## Main Street.
+const MAIN_DARES := [
+	["Buy 3 things from the dead cashiers.", "bought", -3],
+	["Don't hit a cashier.", "cashier", 0],
+	["Don't go in the bar.", "house", 0],
+]
+
 
 static func dares(zone: int) -> Array:
-	return DARES + ([ROWS_DARES, FREIGHT_DARES][zone] if zone < 2 else [])
+	return DARES + ([ROWS_DARES, FREIGHT_DARES, MAIN_DARES][zone] if zone < 3 else [])
 
 
 static func dare_done(zone: int, i: int, count: Dictionary) -> bool:

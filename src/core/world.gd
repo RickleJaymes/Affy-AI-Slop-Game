@@ -5,7 +5,7 @@ extends Node3D
 const SHIFT_EVERY := [170.0, 155.0, 150.0, 140.0, 125.0]
 const PUSH_EVERY := 1.0 / 15.0
 
-const MAPS := [2, 3, 1, 1, 1, 1]           ## goes up when a zone is laid out anew: visits left unfinished there start over
+const MAPS := [2, 3, 2, 1, 1, 1]           ## goes up when a zone is laid out anew: visits left unfinished there start over
 var zone := 0
 var heat := 0
 var serial := 0
@@ -38,6 +38,7 @@ var _owed := {}                        ## host: whose pockets haven't been empti
 var local: Local                      ## what happens in a zone made by hand; null elsewhere
 var rows: Rows                        ## the same, in The Rows
 var freight: Freight                  ## and in The Freight
+var street: MainStreet                ## and on Main Street
 var director: Director
 var _show_map := {}                    ## cells everybody has walked
 
@@ -73,6 +74,7 @@ func build(p: Dictionary) -> void:
 			local = Local.of(zone)
 			rows = local as Rows
 			freight = local as Freight
+			street = local as MainStreet
 			add_child(local)
 			local.setup(self)
 			director = Director.new()
@@ -219,7 +221,7 @@ func count(what: String) -> void:
 
 func step_sound() -> String:
 	var s: String = maze.look.steps if maze else "dirt"
-	if plan and plan.indoors.get(plan.tile(player.position), "") in ["house", "office"]:
+	if plan and plan.indoors.get(plan.tile(player.position), "") in ["house", "office", "bar", "hall"]:
 		return "wood"
 	if plan and plan.on_steel(player.position):
 		return "metal"

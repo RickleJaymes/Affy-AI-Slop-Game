@@ -6,7 +6,7 @@ class_name MazePlan
 const C := 6.0
 const SIZES := [17, 17, 17, 17, 18]
 const SWAPS := [6, 7, 8, 8, 10]
-const BY_HAND := [0, 1]                 ## zones whose places are put there by hand
+const BY_HAND := [0, 1, 2]                 ## zones whose places are put there by hand
 
 var zone := 0
 var size := 15
@@ -42,6 +42,10 @@ var plates: Array[Rect2] = []    ## steel on the ground: it rings underfoot
 var tunnels: Array[int] = []     ## cells filled by a stack of containers, open at both ends
 var boxes: Array[Dictionary] = []      ## sealed ones: {at, yaw, cell, kind}
 var steam := {}                  ## squares nobody sees through just now
+# Main Street:
+var shops: Array[Dictionary] = []      ## fronts with a shutter: {edge, cell, at, out, room, what: loot|dead|dolls}
+var dolls: Array[Dictionary] = []      ## mannequins along the corridors: {at, yaw, cell}
+var clerks: Array[Dictionary] = []     ## stands with somebody behind them: {at, yaw}
 
 
 static func make(p_zone: int, p_seed: int, bare := false) -> MazePlan:
@@ -134,6 +138,9 @@ func _rooms() -> void:
 	if zone == 1:
 		_rooms_freight()
 		return
+	if zone == 2:
+		_rooms_main()
+		return
 	var mid := size / 2
 	_room("gate", Rect2i(mid - 1, size - 2, 3, 2))
 	var want := [["vault", 3, 3, -1], ["puzzle", 3, 3, 0], ["puzzle", 3, 3, 1], ["puzzle", 3, 3, 2], ["lantern", 2, 2, 0], ["lantern", 2, 2, 1], ["lantern", 2, 2, 2]]
@@ -181,6 +188,23 @@ func _rooms_freight() -> void:
 	gate = middle(cell(8, size - 1))
 	var up := rng.randi_range(7, 9)
 	extra["lift"] = edge(cell(up, 6), cell(up, 7))
+
+
+## Main Street: a lane up to the square with the clock tower, the truck lot and the church on one side, the town hall and Bunny's bar
+## on the other.
+func _rooms_main() -> void:
+	var mirror := rng.randf() < 0.5
+	_room("gate", Rect2i(7, 15, 3, 2), -1, "front")
+	_room("puzzle", Rect2i(6, 7, 5, 5), 0, "square")
+	for w: Array in [["puzzle", 1, 1, 10, 11, 4, 4, 1, "truck"], ["puzzle", 12, 13, 3, 4, 4, 4, 2, "hall"], ["lantern", 12, 13, 10, 11, 4, 3, -1, "bar"], ["lantern", 1, 2, 5, 6, 3, 3, -1, "church"],
+			["lantern", 13, 14, 15, 15, 2, 2, -1, "camp"], ["vault", 1, 3, 0, 1, 3, 3, -1, "vault"], ["secret", 8, 9, 3, 3, 2, 2, -1, "store"], ["secret", 6, 8, 0, 0, 2, 2, -1, "lost"]]:
+		var x := rng.randi_range(w[1], w[2])
+		if mirror:
+			x = size - x - int(w[5])
+		_room(w[0], Rect2i(x, rng.randi_range(w[3], w[4]), w[5], w[6]), w[7], w[8])
+	gate = middle(cell(8, size - 1))
+	var up := rng.randi_range(7, 9)
+	extra["arcade"] = edge(cell(up, 6), cell(up, 7))
 
 
 func place(name: String) -> Dictionary:
@@ -236,7 +260,7 @@ func _carve() -> void:
 	if zone == 0:                             # out of the gate, straight ahead, into the corn
 		open[edge(cell(8, 15), cell(8, 14))] = 1
 		open[edge(cell(8, 14), cell(8, 13))] = 1
-	elif zone == 1:                           # a lane between the stacks, and the crane at the end of it
+	elif zone in [1, 2]:                      # a lane straight ahead, and the crane or the tower at the end of it
 		for y in [15, 14, 13, 12]:
 			open[edge(cell(8, y), cell(8, y - 1))] = 1
 	# Depth first with a liking for straight on: long corridors, real dead ends.
@@ -286,6 +310,8 @@ func _carve() -> void:
 			extra[r.place] = ways[rng.randi() % ways.size()]
 	if zone == 1:
 		_containers()
+	elif zone == 2:
+		_storefronts()
 
 
 ## Which corridors run through a stack of containers, and which dead ends have a sealed one standing in them. The walls around
@@ -326,6 +352,68 @@ func _containers() -> void:
 		for n in neighbours(c):
 			if open[edge(c, n)] == 0 or c in tunnels:
 				fixed[edge(c, n)] = 1
+
+
+## Shops with a shutter stand in front of walls that never move: all round the square, a few by the truck, some along the corridors.
+func _storefronts() -> void:
+	var by_extra := {}
+	for e: int in extra.values() + [vault_edge]:
+		by_extra[ends(e).x] = true
+		by_extra[ends(e).y] = true
+	var halls: Array[int] = []
+	for c in size * size:
+		var ways := 0
+		var shut: Array[int] = []
+		for n in neighbours(c):
+			if open[edge(c, n)]:
+				ways += 1
+			elif not by_extra.has(c):
+				shut.append(edge(c, n))
+		if shut.is_empty() or ways < 2:
+			continue
+		if room_of(c) >= 0:
+			var r := rooms[room_of(c)]
+			var spot: Vector2i = xy(c) - r.rect.position
+			if r.place == "square" and spot != Vector2i.ZERO or r.place == "truck" and (spot.x + spot.y) % 2 == 1:
+				_storefront(shut[rng.randi() % shut.size()], c, true)
+		elif ways == 2 and not (xy(c).x == 8 and xy(c).y > 11):
+			halls.append(c)
+	_shuffle(halls)
+	var made := 0
+	for c in halls:
+		if made >= 10 or shops.any(func(s: Dictionary) -> bool: return not s.room and Vector2(xy(s.cell) - xy(c)).length() < 2.5):
+			continue
+		for n in neighbours(c):
+			if open[edge(c, n)] == 0:
+				_storefront(edge(c, n), c, false)
+				made += 1
+				break
+	# What is behind them.
+	var order := range(shops.size())
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var keep: int = order[i]
+		order[i] = order[j]
+		order[j] = keep
+	var dead := 0
+	var loot_ := 0
+	for i: int in order:
+		if room_of(shops[i].cell) == room_of(cell(8, 9)) and dead < 4:
+			shops[i].what = "dead"
+			dead += 1
+		elif loot_ < 6:
+			shops[i].what = "loot"
+			loot_ += 1
+
+
+func _storefront(e: int, c: int, in_room: bool) -> void:
+	var out := (middle(c) - edge_at(e)).normalized()
+	fixed[e] = 1
+	shops.append({"edge": e, "cell": c, "at": edge_at(e), "out": out, "room": in_room, "what": "dolls"})
+	for k in 4:                                # nothing else goes in the two corners it takes
+		var d := Vector3(1 if k & 1 else -1, 0, 1 if k & 2 else -1)
+		if d.dot(out) < 0.0:
+			_corners[c] = int(_corners.get(c, 0)) | (1 << k)
 
 
 func _shuffle(a: Array[int]) -> void:
@@ -447,6 +535,11 @@ func _tiles() -> void:
 	for e in open.size():
 		if is_inner(e) and not open[e]:
 			_edge_tiles(e, true)
+	for s in shops:
+		for i in 4:
+			var t := tile((s.at as Vector3) + (s.out as Vector3) * 1.5 + Vector3(s.out.z, 0, s.out.x) * (i - 1.5))
+			tiles.set_point_solid(t)
+			blocked[t] = true
 
 
 ## A pillar stands where four cells meet, but not inside rooms.
@@ -593,7 +686,7 @@ func _fill() -> void:
 	dead_ends.sort_custom(func(a: int, b: int) -> bool: return far[a] > far[b])
 	riddles = Riddles.for_zone(zone, rng)
 	if zone in BY_HAND:
-		_fill_by_hand(ROWS if zone == 0 else FREIGHT)
+		_fill_by_hand([ROWS, FREIGHT, MAIN][zone])
 		return
 	var halls: Array[int] = []
 	for c in size * size:
@@ -666,6 +759,19 @@ const FREIGHT := {
 	# One in a cage by the gate, wide awake; the others lie in the cold and on the loading dock until the power goes.
 	"beds": [["weigh", 4.5, 4.5, 0], ["cold", 6.4, 8.8, 0], ["cold", 17.6, 9.4, 0], ["cold", 6.8, 14.6, 0], ["yard", 22.5, 26.6, 0], ["tanks", 20.4, 9.6, 0], ["yard", 9.6, 4.2, 0]],
 	"meals": [["signal", 13.5, 12.4], ["cold", 22.2, 12.0]],
+}
+
+const MAIN := {
+	"parts": [["square", 0, 3.0], ["front", 0, 0.0], ["bar", 1, 1.0], ["camp", 1, 0.0], ["hall", 2, 1.0], ["truck", 3, 1.0], ["church", 4, 1.0], ["vault", 4, 1.0], ["store", 2, 0.0], ["lost", 4, 0.0]],
+	"notes": {"0/0": ["bar", 9.0, 9.4, PI], "1/1": ["church", 14.6, 4.4, 0.4], "2/0": ["bar", 14.6, 4.9, 0.0]},
+	"pages": [["square", 24.4, 11.4, -0.8, "mayor-0"], ["bar", 10.4, 4.9, 0.0, "mayor-1"], ["hall", 5.2, 16.4, 1.6, "mayor-2"], ["truck", 20.2, 19.6, 2.2, "mayor-3"], ["store", 9.6, 2.4, 0.8, "mayor-4"], ["lost", 6.0, 2.4, 0.0, "again"], ["camp", 2.6, 9.6, -2.3, "again"]],
+	"stray": "again", "lies": 0,
+	"loot": [["square", 4.0, 20.6, "chest"], ["hall", 18.6, 16.6, "bandage"], ["hall", 5.0, 6.4, "chest"], ["store", 3.0, 9.0, "chest"], ["store", 9.2, 9.2, "chest"], ["store", 9.4, 5.6, "ammo"], ["lost", 9.4, 9.2, "chest"], ["lost", 2.6, 9.2, "bandage"],
+			["bar", 16.4, 8.2, "bandage"], ["bar", 8.6, 7.4, "bottle"], ["camp", 9.6, 2.6, "chest"], ["church", 15.0, 14.6, "scrap"], ["church", 14.8, 9.0, "ammo"], ["truck", 3.4, 20.6, "chest"]],
+	# A Pretender in a shop window by the gate; the others lie about until the minute before six.
+	"beds": [["front", 3.6, 4.6, 0], ["hall", 6.4, 8.8, 0], ["hall", 17.6, 9.4, 0], ["square", 20.4, 25.4, 0], ["truck", 20.4, 12.6, 0], ["church", 13.8, 14.4, 0]],
+	"meals": [["church", 13.5, 11.8], ["hall", 22.2, 12.0]],
+	"clerks": [["front", 14.6, 3.9, 2.2], ["square", 24.2, 18.6, 1.57], ["truck", 19.2, 6.4, 2.4]],
 }
 
 
@@ -743,10 +849,32 @@ func _fill_by_hand(made: Dictionary) -> void:
 	give.call("scrap", 26, false)
 	for b: Array in made.beds:
 		beds.append(origin(b[0]) + Vector3(b[1] + rng.randf_range(-1, 1) * b[3], 0, b[2] + rng.randf_range(-1, 1) * b[3]))
+	for c: Array in made.get("clerks", []):
+		clerks.append({"at": origin(c[0]) + Vector3(c[1], 0, c[2]), "yaw": c[3]})
+	if zone == 2:
+		_dolls(halls)
+		for i in shops.size():                     # locked up until the shutters go
+			if shops[i].what == "loot":
+				loot.append({"at": shops[i].at + shops[i].out * 1.45 + Vector3(shops[i].out.z, 0, shops[i].out.x) * 0.5, "yaw": atan2(-shops[i].out.x, -shops[i].out.z), "kind": ["chest", "bandage", "scrap", "chest", "ammo", "bandage"][loot.size() % 6], "shop": i})
 	for m: Array in made.meals:
 		meals.append(origin(m[0]) + Vector3(m[1], 0, m[2]))
 	if zone == 1:
 		_steel(halls)
+
+
+## Mannequins stand about in the corridors, in twos and threes. Most of them are.
+func _dolls(halls: Array[int]) -> void:
+	var from := halls.filter(func(c: int) -> bool: return c not in dead_ends)
+	var used: Array[int] = []
+	for i in 9:
+		var c := _spread(from, used)
+		if c in used:
+			continue
+		used.append(c)
+		for k in 1 + i % 3:
+			var spot := corner(c, 1.75)
+			if not spot.is_empty():
+				dolls.append({"at": spot.at, "yaw": spot.yaw + rng.randf_range(-0.5, 0.5), "cell": c})
 
 
 ## Where the ground is steel. In a corridor there's always a way round it, along the wall; through a container there is none.

@@ -472,7 +472,7 @@ static func mast(s: Shape, _k: int) -> void:
 	s.rock(Vector3(0, 27.3, 0), Vector3(0.5, 0.6, 0.5), Color(1, 0.15, 0.1))
 
 
-static func clock_tower(s: Shape, _k: int) -> void:
+static func clock_tower(s: Shape, k: int) -> void:         ## k = 1: without its hands
 	var b := Color(0.56, 0.3, 0.23)
 	s.box(Vector3(0, 10.5, 0), Vector3(4.4, 21, 4.4), b, Vector2(0.95, 0.95))
 	s.box(Vector3(0, 16.4, 0), Vector3(4.8, 0.4, 4.8), Color(0.8, 0.77, 0.7))
@@ -484,6 +484,10 @@ static func clock_tower(s: Shape, _k: int) -> void:
 		s.glow = 0.5
 		s.disc(Vector3(0.12, 0, 0), 1.4, 0.2, Color(0.93, 0.88, 0.7), 14)
 		s.glow = 0.0
+		if k == 1:
+			for h in 12:
+				s.box(Vector3(0.24, cos(h * TAU / 12) * 1.18, sin(h * TAU / 12) * 1.18), Vector3(0.04, 0.24, 0.09), DARK, Vector2.ONE, Vector3(h * TAU / 12, 0, 0))
+			continue
 		s.box(Vector3(0.25, 0.45, 0), Vector3(0.05, 1.0, 0.14), DARK)
 		s.box(Vector3(0.25, 0, 0.3), Vector3(0.05, 0.14, 0.7), DARK)
 	s.at = Transform3D.IDENTITY
@@ -1201,3 +1205,144 @@ static func culvert(s: Shape, k: int) -> void:             ## a grate in a concr
 	s.box(Vector3(0, 0.75, -0.18), Vector3(1.6, 1.4, 0.06), Color(0.02, 0.02, 0.02))
 	for i in 6:
 		s.box(Vector3(-0.65 + i * 0.26 + (1.45 if k == 1 else 0.0), 0.75, -0.26 - 0.05 * k), Vector3(0.05, 1.4, 0.05), RUST)
+
+# --- Main Street ------------------------------------------------------------------------------------------------------------
+
+const PAINT: Array[Color] = [Color(0.62, 0.2, 0.16), Color(0.16, 0.38, 0.38), Color(0.24, 0.27, 0.42), Color(0.76, 0.58, 0.22), Color(0.34, 0.44, 0.26), Color(0.5, 0.28, 0.42)]
+
+
+## A shop: 4.4 m wide, its back against z = 0.6, its front at z = 1.7 looking to +Z. The opening is 3.4 by 2.7.
+static func storefront(s: Shape, k: int) -> void:
+	var c := PAINT[k % 6]
+	var trim := Color(0.88, 0.84, 0.74)
+	var back := Color(0.62, 0.55, 0.45) if k % 2 else Color(0.48, 0.52, 0.5)
+	s.shade = 0.03
+	s.box(Vector3(0, 1.45, 0.66), Vector3(3.5, 2.9, 0.1), back)
+	s.box(Vector3(0, 0.02, 1.15), Vector3(3.5, 0.05, 1.1), WOOD.darkened(0.15))
+	s.box(Vector3(0, 2.85, 1.15), Vector3(3.5, 0.12, 1.1), back.darkened(0.3))
+	for x: float in [-1.95, 1.95]:
+		s.box(Vector3(x, 1.5, 1.15), Vector3(0.5, 3.0, 1.1), c)
+		s.box(Vector3(x, 1.5, 1.72), Vector3(0.34, 2.5, 0.06), c.lightened(0.12))
+		s.box(Vector3(x, 0.2, 1.74), Vector3(0.56, 0.4, 0.1), c.darkened(0.3))
+	s.box(Vector3(0, 3.35, 1.15), Vector3(4.4, 0.9, 1.1), c)
+	s.box(Vector3(0, 3.35, 1.72), Vector3(3.9, 0.62, 0.07), trim)
+	s.box(Vector3(0, 3.86, 1.2), Vector3(4.6, 0.16, 1.3), trim)
+	s.glow = 1.4
+	s.box(Vector3(0, 2.77, 1.3), Vector3(2.2, 0.06, 0.12), Color(1.0, 0.9, 0.68))
+	s.glow = 0.0
+	for y: float in [1.15, 1.75]:                    # shelves at the back, with whatever it sells
+		s.box(Vector3(0, y, 0.8), Vector3(3.3, 0.05, 0.22), WOOD)
+		for i in 9:
+			if s.rand(0, 1) < 0.72:
+				var h := s.rand(0.14, 0.4)
+				s.box(Vector3(-1.45 + i * 0.36, y + 0.03 + h * 0.5, 0.8), Vector3(s.rand(0.14, 0.28), h, 0.16), PAINT[int(s.rand(0, 5.99))].lightened(s.rand(0, 0.3)))
+
+
+static func shutter(s: Shape, k: int) -> void:            ## hangs in front of it; k = 1 somebody has written on it
+	for i in 18:
+		s.box(Vector3(0, 0.075 + i * 0.15, 0), Vector3(3.44, 0.14, 0.05 + 0.03 * (i % 2)), Color(0.55, 0.57, 0.56).darkened(s.rand(0.0, 0.1) + (0.18 if i < 2 else 0.0)))
+	s.box(Vector3(0, 0.04, 0.03), Vector3(3.44, 0.1, 0.12), DARK)
+	s.box(Vector3(0, 0.3, 0.07), Vector3(0.5, 0.07, 0.05), DARK)
+	for i in 4 + 4 * (k % 2):
+		s.box(Vector3(s.rand(-1.5, 1.5), s.rand(0.5, 2.3), 0.05), Vector3(s.rand(0.06, 0.14), s.rand(0.2, 0.7), 0.03), RUST.lerp(Color(0.55, 0.57, 0.56), 0.45))
+
+
+static func doll_stand(s: Shape, _k: int) -> void:        ## what a real one has under it
+	s.loft([[Vector3.ZERO, 0.36, 0.36, STEEL.lightened(0.15)], [Vector3(0, 0.045, 0), 0.34, 0.34, STEEL.lightened(0.25)]], 14)
+	s.rod(Vector3(0, 0.04, 0.14), Vector3(0, 0.95, 0.14), 0.018, STEEL.lightened(0.2), 5)
+	s.rod(Vector3(0, 0.95, 0.14), Vector3(0, 0.98, 0.02), 0.018, STEEL.lightened(0.2), 5)
+
+
+static func photo_camera(s: Shape, _k: int) -> void:      ## on three legs, looking to -Z
+	for i in 3:
+		var a := TAU * i / 3 + PI / 2
+		s.rod(Vector3(0, 1.25, 0), Vector3(cos(a) * 0.45, 0, sin(a) * 0.45), 0.03, WOOD, 5)
+	s.box(Vector3(0, 1.45, 0), Vector3(0.36, 0.34, 0.34), Color(0.3, 0.16, 0.1))
+	s.box(Vector3(0, 1.45, -0.24), Vector3(0.24, 0.24, 0.2), DARK)
+	s.at = Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 1.45, -0.38))
+	s.disc(Vector3.ZERO, 0.1, 0.12, Color(0.72, 0.55, 0.2), 10)
+	s.disc(Vector3.ZERO, 0.075, 0.14, GLASS, 10)
+	s.at = Transform3D.IDENTITY
+	s.rod(Vector3(0.24, 1.3, 0), Vector3(0.24, 1.9, 0), 0.02, STEEL, 5)
+	s.box(Vector3(0.24, 1.95, -0.05), Vector3(0.3, 0.16, 0.14), Color(0.8, 0.8, 0.78))
+
+
+static func stool(s: Shape, _k: int) -> void:
+	s.loft([[Vector3.ZERO, 0.22, 0.22, STEEL], [Vector3(0, 0.05, 0), 0.2, 0.2, STEEL]], 10)
+	s.rod(Vector3(0, 0.05, 0), Vector3(0, 0.72, 0), 0.035, STEEL, 6)
+	s.loft([[Vector3(0, 0.72, 0), 0.19, 0.19, Color(0.5, 0.12, 0.22)], [Vector3(0, 0.82, 0), 0.21, 0.21, Color(0.62, 0.16, 0.28)]], 10)
+
+
+static func jukebox(s: Shape, _k: int) -> void:           ## looks to -Z
+	s.box(Vector3(0, 0.6, 0), Vector3(0.95, 1.2, 0.6), Color(0.42, 0.13, 0.12))
+	s.loft([[Vector3(0, 1.2, 0), 0.52, 0.34, Color(0.5, 0.16, 0.14)], [Vector3(0, 1.5, 0), 0.42, 0.28, Color(0.62, 0.22, 0.16)], [Vector3(0, 1.66, 0), 0.2, 0.16, Color(0.8, 0.5, 0.2)]], 8, true, true, PI / 8)
+	s.glow = 0.9
+	s.box(Vector3(0, 1.15, -0.31), Vector3(0.7, 0.36, 0.05), Color(1.0, 0.76, 0.36))
+	for x: float in [-0.43, 0.43]:
+		s.box(Vector3(x, 0.72, -0.31), Vector3(0.07, 1.2, 0.05), Color(0.95, 0.35, 0.5))
+	s.glow = 0.0
+	s.box(Vector3(0, 0.5, -0.31), Vector3(0.66, 0.56, 0.04), DARK)
+	for i in 6:
+		s.box(Vector3(-0.27 + i * 0.11, 0.5, -0.34), Vector3(0.03, 0.54, 0.02), STEEL)
+
+
+static func flour_sack(s: Shape, _k: int) -> void:
+	var c := Color(0.88, 0.83, 0.7)
+	s.loft([[Vector3.ZERO, 0.2, 0.15, c.darkened(0.1)], [Vector3(0, 0.12, 0), 0.25, 0.18, c], [Vector3(0, 0.42, 0), 0.23, 0.16, c], [Vector3(0, 0.56, 0), 0.1, 0.06, c.darkened(0.06)], [Vector3(0, 0.66, 0), 0.16, 0.07, c]], 9, true, true, 0.0, 0.04)
+	s.box(Vector3(0, 0.3, -0.175), Vector3(0.28, 0.2, 0.03), Color(0.2, 0.36, 0.55))
+
+
+static func top_hat(s: Shape, _k: int) -> void:           ## sits on a head, as straw_hat
+	var c := Color(0.1, 0.09, 0.11)
+	s.loft([[Vector3(0, 0.055, 0), 0.25, 0.28, c], [Vector3(0, 0.075, 0), 0.245, 0.275, c.lightened(0.06)]], 12)
+	s.loft([[Vector3(0, 0.07, 0), 0.155, 0.172, Color(0.5, 0.12, 0.1)], [Vector3(0, 0.13, 0), 0.153, 0.17, Color(0.5, 0.12, 0.1)], [Vector3(0, 0.135, 0), 0.15, 0.167, c], [Vector3(0, 0.38, 0), 0.165, 0.185, c.lightened(0.05)]], 12)
+
+
+static func taco_hat(s: Shape, _k: int) -> void:
+	s.loft([[Vector3(0, 0.03, 0), 0.15, 0.168, Color(0.72, 0.2, 0.14)], [Vector3(0, 0.1, 0), 0.14, 0.158, Color(0.72, 0.2, 0.14)]], 10)
+	_taco(s, Vector3(0, 0.27, 0), 0.24)
+
+
+static func manhole(s: Shape, k: int) -> void:            ## k = 1: pushed aside, and a ladder goes down
+	s.loft([[Vector3.ZERO, 0.95, 0.95, Color(0.36, 0.36, 0.36)], [Vector3(0, 0.14, 0), 0.85, 0.85, Color(0.45, 0.45, 0.44)]], 14)
+	s.loft([[Vector3(0, 0.1, 0), 0.66, 0.66, Color(0.02, 0.03, 0.03)], [Vector3(0, 0.15, 0), 0.66, 0.66, Color(0.02, 0.03, 0.03)]], 14)
+	var at := Vector3.ZERO if k == 0 else Vector3(1.15, -0.1, 0.35)
+	s.loft([[at + Vector3(0, 0.15, 0), 0.66, 0.66, STEEL.darkened(0.3)], [at + Vector3(0, 0.22, 0), 0.64, 0.64, STEEL.darkened(0.2)]], 14)
+	for i in 4:
+		s.box(at + Vector3(-0.3 + i * 0.2, 0.23, 0), Vector3(0.07, 0.03, 0.8 if i in [1, 2] else 0.5), STEEL)
+	for x: float in [-0.25, 0.25]:
+		s.rod(Vector3(x, 0.1, -0.6), Vector3(x, 0.95, -0.72), 0.03, STEEL, 5)
+	s.rod(Vector3(-0.25, 0.7, -0.69), Vector3(0.25, 0.7, -0.69), 0.025, STEEL, 5)
+
+
+static func judge(s: Shape, _k: int) -> void:             ## a big painting; whoever it is, he has the Sheriff's nose
+	s.box(Vector3.ZERO, Vector3(1.7, 2.1, 0.1), Color(0.62, 0.45, 0.17))
+	s.box(Vector3(0, 0, -0.03), Vector3(1.45, 1.85, 0.09), Color(0.2, 0.16, 0.14))
+	s.box(Vector3(0, -0.62, -0.08), Vector3(1.2, 0.58, 0.08), Color(0.07, 0.06, 0.07), Vector2(0.55, 1))
+	s.box(Vector3(0, -0.36, -0.12), Vector3(0.24, 0.3, 0.05), Color(0.9, 0.88, 0.82), Vector2(0.6, 1))
+	s.box(Vector3(0, 0.12, -0.1), Vector3(0.5, 0.66, 0.1), Color(0.78, 0.6, 0.48), Vector2(1.08, 1))
+	for x: float in [-0.3, 0.3]:
+		s.box(Vector3(x, 0.1, -0.09), Vector3(0.16, 0.78, 0.1), Color(0.86, 0.85, 0.8))
+	s.box(Vector3(0, 0.5, -0.09), Vector3(0.7, 0.22, 0.12), Color(0.9, 0.89, 0.85))
+	s.box(Vector3(0, 0.05, -0.19), Vector3(0.11, 0.26, 0.14), Color(0.72, 0.5, 0.42), Vector2(0.6, 0.7))
+	s.box(Vector3(0, -0.11, -0.17), Vector3(0.3, 0.07, 0.05), Color(0.62, 0.61, 0.57))
+	for x: float in [-0.12, 0.12]:
+		s.box(Vector3(x, 0.2, -0.16), Vector3(0.09, 0.035, 0.03), Color(0.55, 0.9, 0.95))
+		s.box(Vector3(x, 0.27, -0.16), Vector3(0.14, 0.04, 0.04), Color(0.7, 0.69, 0.65), Vector2.ONE, Vector3(0, 0, -0.25 * signf(x)))
+
+
+static func tray(s: Shape, k: int) -> void:               ## what a dead cashier has to offer: 0 gum and bottles, 1 bandages, 2 tacos
+	s.box(Vector3(0, 0.02, 0), Vector3(1.7, 0.04, 0.6), STEEL.lightened(0.1))
+	for i in 5:
+		var at := Vector3(-0.66 + i * 0.33, 0.04, 0)
+		match k:
+			0:
+				s.loft([[at, 0.05, 0.05, Color(0.3, 0.5, 0.34)], [at + Vector3(0, 0.2, 0), 0.05, 0.05, Color(0.3, 0.5, 0.34)], [at + Vector3(0, 0.32, 0), 0.02, 0.02, Color(0.3, 0.5, 0.34)]], 7)
+			1:
+				s.box(at + Vector3(0, 0.1, 0), Vector3(0.24, 0.2, 0.2), Color(0.92, 0.9, 0.86))
+				s.box(at + Vector3(0, 0.1, -0.105), Vector3(0.05, 0.13, 0.01), Color(0.75, 0.12, 0.1))
+				s.box(at + Vector3(0, 0.1, -0.105), Vector3(0.13, 0.05, 0.01), Color(0.75, 0.12, 0.1))
+			2:
+				_taco(s, at + Vector3(0, 0.09, 0), 0.11)
+	s.box(Vector3(0.98, 0.14, 0.05), Vector3(0.36, 0.28, 0.36), Color(0.24, 0.25, 0.27))          # the till
+	s.box(Vector3(0.98, 0.34, 0.12), Vector3(0.3, 0.14, 0.12), Color(0.85, 0.82, 0.7))

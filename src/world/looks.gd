@@ -19,8 +19,8 @@ const ALL: Array[Dictionary] = [
 		"sun": Color(1.0, 0.9, 0.8), "energy": 1.9, "angle": Vector3(-1.0, 0.5, 0), "top": Color(0.52, 0.64, 0.76), "low": Color(0.88, 0.86, 0.84), "cloud": Color(0.95, 0.93, 0.92), "cover": 0.42,
 		"ambient": Color(0.68, 0.76, 0.86), "ambient_energy": 0.85, "fog": Color(0.74, 0.79, 0.83), "fog_density": 0.011, "tall": 12.0, "exposure": 1.05,
 		"ground": [Color(0.3, 0.31, 0.32), Color(0.33, 0.33, 0.33), Color(0.28, 0.29, 0.31)], "grass": [Color(0.36, 0.42, 0.24), Color(0.46, 0.48, 0.28)], "grass_count": 6,
-		"ivy": [Color(0.3, 0.38, 0.2), Color(0.38, 0.42, 0.24)], "ivy_share": 0.2, "loop": "place_creak", "loop2": "birds", "landmarks": ["clock_tower", "taco_sign", "steeple/1"],
-		"corners": [["dumpster", 2], ["hydrant", 1], ["trash", 1], ["trash", 1], ["bench_seat", 1], ["crate", 3], ["cone", 1], ["stall", 3], ["BUSH", 2]], "steps": "concrete", "trees": 0.03, "lamps": Color(1.0, 0.85, 0.6)},
+		"ivy": [Color(0.3, 0.38, 0.2), Color(0.38, 0.42, 0.24)], "ivy_share": 0.2, "loop": "place_creak", "loop2": "birds", "landmarks": [],
+		"corners": [["dumpster", 2], ["hydrant", 1], ["trash", 1], ["trash", 1], ["bench_seat", 1], ["crate", 3], ["cone", 1], ["BUSH", 2]], "steps": "concrete", "trees": 0.03, "lamps": Color(1.0, 0.85, 0.6)},
 	{"name": "THE DRAINS", "hour": "MIDNIGHT", "sub": "The Sheriff is down here. You can't kill him.",
 		"sun": Color(0.62, 0.8, 1.0), "energy": 1.6, "angle": Vector3(-1.25, 0.5, 0), "top": Color(0.02, 0.04, 0.08), "low": Color(0.05, 0.1, 0.13), "cloud": Color(0.1, 0.16, 0.2), "cover": 0.4, "stars": 0.8,
 		"ambient": Color(0.3, 0.52, 0.58), "ambient_energy": 0.42, "fog": Color(0.05, 0.12, 0.13), "fog_density": 0.03, "tall": 9.0, "exposure": 1.3, "roof": true, "dark": true, "water": 0.16,
@@ -65,6 +65,19 @@ const FREIGHT: Array[Dictionary] = [
 	{"name": "END OF THE LINE", "walls": [7, 7, 4], "ground": [Color(0.21, 0.2, 0.2), Color(0.25, 0.23, 0.22), Color(0.18, 0.18, 0.19)], "fog": Color(0.3, 0.2, 0.27), "fog_density": 0.02, "ambient": Color(0.46, 0.44, 0.66), "ambient_energy": 0.58, "sun": Color(0.95, 0.36, 0.3), "energy": 1.4, "grass": 1.2, "trees": 0.06, "dead_trees": true,
 		"corners": [["rubble", 1], ["rubble", 1], ["pallet", 4], ["trash", 1], ["barrel", 4]], "loops": {"wind": -8.0, "place_creak": -15.0}},
 ]
+## And Main Street.
+const MAIN: Array[Dictionary] = [
+	{"name": "THE SQUARE", "walls": [0, 1, 2], "ground": [Color(0.3, 0.31, 0.32), Color(0.34, 0.34, 0.34), Color(0.27, 0.28, 0.3)], "fog": Color(0.76, 0.8, 0.83), "fog_density": 0.009, "energy": 2.0, "grass": 0.7, "trees": 0.02,
+		"corners": [["hydrant", 1], ["trash", 1], ["bench_seat", 1], ["cone", 1], ["crate", 3], ["BUSH", 2]], "loops": {"birds": -15.0, "place_creak": -18.0}},
+	{"name": "BUNNY'S BLOCK", "walls": [3, 3, 0], "ground": [Color(0.27, 0.25, 0.28), Color(0.31, 0.28, 0.3), Color(0.24, 0.23, 0.26)], "fog": Color(0.8, 0.7, 0.72), "fog_density": 0.008, "ambient": Color(0.74, 0.68, 0.8), "ambient_energy": 0.78, "sun": Color(1.0, 0.82, 0.72), "energy": 1.9, "grass": 0.4, "trees": 0.0,
+		"corners": [["dumpster", 2], ["trash", 1], ["crate", 3], ["barrel", 4], ["pallet", 4]], "loops": {"place_hum": -17.0, "wind": -20.0}},
+	{"name": "TOWN HALL", "walls": [4, 4, 5], "ground": [Color(0.44, 0.42, 0.38), Color(0.49, 0.46, 0.41), Color(0.4, 0.39, 0.36)], "fog": Color(0.84, 0.81, 0.74), "fog_density": 0.006, "ambient": Color(0.74, 0.76, 0.8), "sun": Color(1.0, 0.9, 0.74), "energy": 2.1, "grass": 0.8, "trees": 0.1,
+		"corners": [["BUSH", 2], ["BUSH", 2], ["bench_seat", 1], ["hydrant", 1]], "loops": {"birds": -12.0, "wind": -18.0}},
+	{"name": "THE TRUCK LOT", "walls": [5, 6, 6], "ground": [Color(0.34, 0.31, 0.27), Color(0.38, 0.34, 0.29), Color(0.3, 0.28, 0.25)], "fog": Color(0.82, 0.77, 0.68), "fog_density": 0.01, "ambient": Color(0.74, 0.7, 0.7), "sun": Color(1.0, 0.86, 0.66), "energy": 2.0, "grass": 1.2, "trees": 0.0,
+		"corners": [["barrel", 4], ["trash", 1], ["trash", 1], ["crate", 3], ["dumpster", 2], ["cone", 1]], "loops": {"flies": -14.0, "birds": -19.0}},
+	{"name": "CHURCH STREET", "walls": [7, 7, 1], "ground": [Color(0.25, 0.28, 0.26), Color(0.29, 0.32, 0.28), Color(0.22, 0.25, 0.24)], "fog": Color(0.66, 0.73, 0.78), "fog_density": 0.024, "ambient": Color(0.6, 0.7, 0.82), "ambient_energy": 0.78, "sun": Color(0.9, 0.9, 0.95), "energy": 1.4, "grass": 1.6, "trees": 0.18, "dead_trees": true,
+		"corners": [["grave", 3], ["BUSH", 2], ["bench_seat", 1], ["rubble", 1]], "loops": {"wind": -12.0, "place_creak": -15.0}},
+]
 const OUTER := 22.0
 const THICK := 1.2
 const SIGN_RED := Color(0.62, 0.17, 0.12)
@@ -73,7 +86,7 @@ static var _walls := {}
 
 
 static func parts(zone: int) -> Array[Dictionary]:
-	return PARTS if zone == 0 else FREIGHT
+	return [PARTS, FREIGHT, MAIN][zone]
 
 # --- Light and sky -------------------------------------------------------------------------------------------------------
 
@@ -345,6 +358,9 @@ static func _wall_1(s: Shape, k: int, tall: float) -> void:        ## containers
 
 
 static func _wall_2(s: Shape, k: int, tall: float) -> void:        ## shop fronts with flats over them
+	if k > 2:
+		_street_wall(s, k, tall)
+		return
 	s.shade = 0.035
 	var brick: Color = [Color(0.6, 0.33, 0.26), Color(0.72, 0.66, 0.54), Color(0.38, 0.47, 0.5)][k]
 	var trim := Color(0.85, 0.81, 0.72)
@@ -378,6 +394,70 @@ static func _wall_2(s: Shape, k: int, tall: float) -> void:        ## shop front
 		if (k + int(z > 0)) % 2 == 0:
 			for i in 10:
 				s.box(Vector3(-2.25 + i * 0.5, 2.95, 0.98), Vector3(0.5, 0.05, 0.95), shop.lightened(0.15) if i % 2 else trim, Vector2.ONE, Vector3(0.42, 0, 0))
+	s.at = Transform3D.IDENTITY
+
+
+## The other streets: 3 Bunny's block (dark brick, neon), 4 town hall (pale stone, columns), 5 clapboard, 6 a fence of signs round the
+## truck lot, 7 wet stone with tall narrow windows behind the church.
+static func _street_wall(s: Shape, k: int, tall: float) -> void:
+	s.shade = 0.035
+	var tone: Color = [Color(0.34, 0.2, 0.24), Color(0.74, 0.7, 0.61), Color(0.62, 0.66, 0.6), Color(0.66, 0.5, 0.34), Color(0.4, 0.43, 0.43)][k - 3]
+	s.box(Vector3(0, tall * 0.5, 0), Vector3(6.0, tall, THICK - 0.1), tone)
+	s.box(Vector3(0, tall - 0.15, 0), Vector3(6.02, 0.5, THICK + 0.3), tone.lightened(0.14))
+	for z: float in [-1.0, 1.0]:
+		s.at = Transform3D(Basis(Vector3.UP, 0.0 if z > 0 else PI), Vector3.ZERO)
+		match k:
+			3:
+				for i in 46:
+					s.box(Vector3(s.rand(-2.8, 2.8), s.rand(0.3, tall - 0.6), 0.555), Vector3(0.42, 0.16, 0.03), tone.darkened(s.rand(0.03, 0.25)))
+				s.box(Vector3(-1.3, 1.15, 0.58), Vector3(1.2, 2.3, 0.1), Color(0.2, 0.22, 0.24))         # back doors, a fan, a ladder that goes nowhere
+				s.box(Vector3(1.4, 2.5, 0.62), Vector3(1.1, 0.9, 0.2), Props.STEEL.darkened(0.3))
+				for i in 4:
+					s.box(Vector3(1.4, 2.2 + i * 0.2, 0.74), Vector3(1.0, 0.05, 0.03), Props.DARK)
+				for x: float in [0.2, 0.75]:
+					s.rod(Vector3(x, 4.2, 0.85), Vector3(x, tall - 0.5, 0.85), 0.035, Props.DARK, 4)
+				for i in 9:
+					s.rod(Vector3(0.2, 4.6 + i * 0.75, 0.85), Vector3(0.75, 4.6 + i * 0.75, 0.85), 0.025, Props.DARK, 4)
+				s.glow = 0.9
+				s.box(Vector3(-1.3, 3.4, 0.66), Vector3(1.9, 0.12, 0.06), [Color(1.0, 0.35, 0.55), Color(0.35, 0.8, 0.95)][int(z > 0)])
+				s.glow = 0.0
+			4:
+				s.box(Vector3(0, 0.5, 0.6), Vector3(6.0, 1.0, 0.3), tone.darkened(0.16))
+				for x: float in [-2.1, 0.0, 2.1]:
+					s.loft([[Vector3(x, 1.0, 0.68), 0.34, 0.34, tone.lightened(0.1)], [Vector3(x, 8.2, 0.68), 0.27, 0.27, tone.lightened(0.16)]], 9)
+					s.box(Vector3(x, 8.35, 0.7), Vector3(0.9, 0.3, 0.5), tone.lightened(0.14))
+				s.box(Vector3(0, 8.9, 0.66), Vector3(6.0, 0.7, 0.36), tone.lightened(0.05))
+				for x: float in [-1.05, 1.05]:
+					s.box(Vector3(x, 4.4, 0.57), Vector3(1.0, 3.6, 0.07), Props.GLASS.darkened(0.15))
+					s.box(Vector3(x, 4.4, 0.61), Vector3(0.07, 3.6, 0.05), tone.lightened(0.2))
+					s.box(Vector3(x, 4.4, 0.61), Vector3(1.0, 0.07, 0.05), tone.lightened(0.2))
+			5:
+				for y in int(tall / 0.5):
+					s.box(Vector3(0, 0.25 + y * 0.5, 0.56), Vector3(5.98, 0.44, 0.08), tone.darkened(s.rand(0.0, 0.14)), Vector2.ONE, Vector3(-0.09, 0, 0))
+				for p: Vector2 in [Vector2(-1.4, 5.6), Vector2(1.4, 5.6), Vector2(-1.4, 8.9), Vector2(1.4, 8.9)]:
+					s.box(Vector3(p.x, p.y, 0.62), Vector3(1.35, 1.8, 0.08), Color(0.88, 0.85, 0.78))
+					s.box(Vector3(p.x, p.y, 0.66), Vector3(1.05, 1.5, 0.06), Props.GLASS)
+					for side: float in [-1.0, 1.0]:
+						s.box(Vector3(p.x + 0.92 * side, p.y, 0.64), Vector3(0.42, 1.8, 0.07), Color(0.24, 0.34, 0.34))
+				s.box(Vector3(0, 1.3, 0.62), Vector3(1.3, 2.6, 0.1), Color(0.42, 0.17, 0.13))
+				s.box(Vector3(0, 2.95, 1.05), Vector3(2.0, 0.1, 1.0), Color(0.3, 0.32, 0.32), Vector2.ONE, Vector3(0.2, 0, 0))
+			6:                                       # whatever could be nailed up, paint and all
+				var paints := [Color(0.75, 0.24, 0.16), Color(0.88, 0.7, 0.24), Color(0.2, 0.46, 0.46), Color(0.84, 0.8, 0.7), Color(0.36, 0.3, 0.4)]
+				for y in 6:
+					for i in 3:
+						s.box(Vector3(-2.0 + i * 2.0 + s.rand(-0.15, 0.15), 1.0 + y * 2.0, 0.58), Vector3(1.96, s.rand(1.6, 1.96), 0.08), (paints[int(s.rand(0, 4.99))] as Color).lerp(tone, 0.35), Vector2.ONE, Vector3(0, 0, s.rand(-0.03, 0.03)))
+				for x: float in [-2.9, 0.1, 2.9]:
+					s.box(Vector3(x, tall * 0.5, 0.66), Vector3(0.16, tall, 0.1), Props.WOOD.darkened(0.2))
+			7:
+				for y in 6:
+					for i in 4:
+						s.box(Vector3(-2.25 + i * 1.5, y * 2.0 + 1.0, 0.54), Vector3(1.46, 1.95, 0.08 + s.rand(0, 0.05)), tone.darkened(s.rand(0.0, 0.16)).lerp(Color(0.24, 0.34, 0.24), 0.4 if y == 0 else 0.0))
+				for x: float in [-1.5, 1.5]:
+					s.box(Vector3(x, 5.6, 0.62), Vector3(1.0, 4.4, 0.06), tone.lightened(0.12), Vector2(0.7, 1))
+					s.glow = 0.28
+					for i in 5:
+						s.box(Vector3(x, 4.0 + i * 0.75, 0.66), Vector3(0.62, 0.66, 0.05), [Color(0.55, 0.18, 0.16), Color(0.2, 0.36, 0.55), Color(0.72, 0.56, 0.2), Color(0.22, 0.44, 0.3)][(i + int(x > 0)) % 4])
+					s.glow = 0.0
 	s.at = Transform3D.IDENTITY
 
 

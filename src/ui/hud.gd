@@ -116,6 +116,8 @@ func start() -> void:
 				"%s: crouch. Zombies can't hear you" % k.call("crouch"), "Sneak up from behind, then %s: stealth kill" % k.call("interact"), "%s: throw a bottle. Zombies go look at it" % k.call("throw"), "%s: bandage" % k.call("heal"), "%s: %s" % [k.call("ability"), Data.CAST[Game.character].ability], "When you hear the horn, walls are about to move"]
 		elif world.zone == 1 and Game.run.clears[1] == 0:
 			_hints = ["Metal floors are loud. Walk around them, or crouch (%s)" % k.call("crouch"), "Sealed containers: crouch to listen before you open them", "Zombies can't see into steam. They can't hear while the train passes"]
+		elif world.zone == 2 and Game.run.clears[2] == 0:
+			_hints = ["Some mannequins are zombies. They move when you look away", "Real mannequins stand on a round plate. No plate? Zombie", "Dead cashiers sell things. Don't hit them and they won't hit you"]
 	_hint_time = 8.0
 
 
